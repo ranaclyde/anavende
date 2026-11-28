@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminHeader } from "@/components/admin/header";
-import { AltaDeOrdenManual } from "@/components/admin/ordenes/nueva/alta";
+import { ManualOrderCreate } from "@/components/admin/orders/new/create";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
 import { requireAdmin } from "@/lib/session";
 
@@ -44,7 +44,7 @@ export default async function NuevaOrden() {
         }
       />
 
-      <AltaDeOrdenManual />
+      <ManualOrderCreate />
     </div>
   );
 }

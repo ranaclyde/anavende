@@ -5,14 +5,14 @@ import { SectionCard } from "@/components/admin/card";
 import { AdminHeader } from "@/components/admin/header";
 import { TarjetaDeDevolucion } from "@/components/admin/devoluciones/tarjeta";
 import {
-  EstadoDeLaOrden,
-  OrigenDeLaOrden,
-} from "@/components/admin/ordenes/estado";
-import { AgregarALaOrden } from "@/components/admin/ordenes/agregar-item";
-import { DevolverDeLaOrden } from "@/components/admin/ordenes/devolver";
-import { EditarElRenglon } from "@/components/admin/ordenes/editar-item";
-import { HistorialDeLaOrden } from "@/components/admin/ordenes/historial";
-import { ResolverLaOrden } from "@/components/admin/ordenes/resolver";
+  OrderStatusBadge,
+  OrderOriginBadge,
+} from "@/components/admin/orders/status";
+import { AddToOrder } from "@/components/admin/orders/add-item";
+import { ReturnFromOrder } from "@/components/admin/orders/return";
+import { EditRow } from "@/components/admin/orders/edit-item";
+import { OrderHistory } from "@/components/admin/orders/history";
+import { ResolveOrder } from "@/components/admin/orders/resolve";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
 import { Button } from "@/components/ui/button";
 import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
@@ -105,13 +105,13 @@ export default async function DetalleDeLaOrden({ params }: Props) {
   const paraDevolver = orden.items
     .map((item) => ({
       id: item.id,
-      nombre: item.name,
+      name: item.name,
       color: item.color,
-      cantidad: item.quantity,
-      yaDevueltas: devueltas.get(item.id) ?? 0,
+      quantity: item.quantity,
+      alreadyReturned: devueltas.get(item.id) ?? 0,
       stock: item.stock,
     }))
-    .filter((item) => item.cantidad > item.yaDevueltas);
+    .filter((item) => item.quantity > item.alreadyReturned);
 
   const direccion = orden.shippingAddress;
   const envio = deliveryMethod(orden) === "envio" && direccion;
@@ -124,8 +124,8 @@ export default async function DetalleDeLaOrden({ params }: Props) {
         back={{ href: "/admin/ordenes", label: "Órdenes" }}
         badges={
           <>
-            <EstadoDeLaOrden estado={orden.status} />
-            <OrigenDeLaOrden origen={orden.origin} />
+            <OrderStatusBadge status={orden.status} />
+            <OrderOriginBadge origin={orden.origin} />
           </>
         }
         actions={
@@ -149,27 +149,27 @@ export default async function DetalleDeLaOrden({ params }: Props) {
 
             {/* RF-25: solo si queda algo por devolver. */}
             {orden.status === "finalizada" && paraDevolver.length > 0 ? (
-              <DevolverDeLaOrden
-                numero={orden.orderNumber}
+              <ReturnFromOrder
+                orderNumber={orden.orderNumber}
                 items={paraDevolver}
               />
             ) : null}
 
             {/* RF-23: solo desde `activa`, como dice `TRANSITIONS`. */}
             {orden.status === "activa" ? (
-              <ResolverLaOrden
-                numero={orden.orderNumber}
+              <ResolveOrder
+                orderNumber={orden.orderNumber}
                 // Solo lo que usan los diálogos: lo que viaja al cliente se
                 // serializa entero.
                 items={orden.items.map((item) => ({
                   id: item.id,
-                  nombre: item.name,
+                  name: item.name,
                   color: item.color,
-                  cantidad: item.quantity,
-                  disponible: item.available,
+                  quantity: item.quantity,
+                  available: item.available,
                   stock: item.stock,
                 }))}
-                loLeeElComprador={orden.account !== null}
+                customerReadsIt={orden.account !== null}
               />
             ) : null}
 
@@ -281,7 +281,7 @@ export default async function DetalleDeLaOrden({ params }: Props) {
         </div>
 
         <div className="xl:col-start-1 xl:row-start-2">
-          <HistorialDeLaOrden entradas={orden.history} />
+          <OrderHistory entries={orden.history} />
         </div>
       </div>
     </div>
@@ -362,10 +362,10 @@ function Renglones({ orden }: { orden: AdminOrder }) {
               </TableCell>
               {editable ? (
                 <TableCell className="text-right">
-                  <EditarElRenglon
-                    numero={orden.orderNumber}
+                  <EditRow
+                    orderNumber={orden.orderNumber}
                     item={item}
-                    esElUnico={esElUnico}
+                    isOnly={esElUnico}
                   />
                 </TableCell>
               ) : null}
@@ -397,10 +397,10 @@ function Renglones({ orden }: { orden: AdminOrder }) {
               </span>
             </div>
             {editable ? (
-              <EditarElRenglon
-                numero={orden.orderNumber}
+              <EditRow
+                orderNumber={orden.orderNumber}
                 item={item}
-                esElUnico={esElUnico}
+                isOnly={esElUnico}
               />
             ) : null}
           </li>
@@ -408,7 +408,7 @@ function Renglones({ orden }: { orden: AdminOrder }) {
       </ul>
 
       {/* RF-22: agregar va con los renglones, no en la cabecera. */}
-      {editable ? <AgregarALaOrden numero={orden.orderNumber} /> : null}
+      {editable ? <AddToOrder orderNumber={orden.orderNumber} /> : null}
 
       <div className="flex items-baseline justify-between gap-4 border-t border-border bg-surface-sunken px-3 py-3">
         <p className="text-body-sm text-ink">

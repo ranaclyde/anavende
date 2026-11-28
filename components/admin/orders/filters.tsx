@@ -21,7 +21,7 @@ import {
 } from "@/modules/orders/filters-admin";
 
 /** La regla vive en `queries-admin.ts`; esto es cómo se dice. */
-const FECHA_DE_LA_SOLAPA: Record<Tab, string> = {
+const TAB_DATE: Record<Tab, string> = {
   activas: "fecha de carga",
   finalizadas: "fecha de entrega",
   canceladas: "fecha de cancelación",
@@ -32,32 +32,34 @@ const FECHA_DE_LA_SOLAPA: Record<Tab, string> = {
  * Todo va en la URL. Cualquier cambio vuelve a la página 1: quedarse en la 4
  * da una tabla vacía que parece un error.
  */
-export function BarraDeFiltros({
-  filtros,
+export function FilterBar({
+  filters,
   total,
-  porPagina,
+  perPage,
 }: {
-  filtros: OrderFilters;
+  filters: OrderFilters;
   /** Cuántas hay con estos filtros, no cuántas entran en esta página. */
   total: number;
-  porPagina: number;
+  perPage: number;
 }) {
   const router = useRouter();
-  const [pendiente, iniciar] = useTransition();
-  const [texto, setTexto] = useState(filtros.q);
+  const [isPending, startTransition] = useTransition();
+  const [text, setText] = useState(filters.q);
 
-  const aplicar = (cambios: Partial<OrderFilters>) => {
-    iniciar(() => router.push(filtersUrl({ ...filtros, ...cambios, page: 1 })));
+  const apply = (changes: Partial<OrderFilters>) => {
+    startTransition(() =>
+      router.push(filtersUrl({ ...filters, ...changes, page: 1 })),
+    );
   };
 
-  const buscar = (q: string) => aplicar({ q });
+  const search = (q: string) => apply({ q });
 
-  const limpiarTodo = () => {
-    setTexto("");
-    iniciar(() => router.push(filtersUrl(withoutFilters(filtros))));
+  const clearAll = () => {
+    setText("");
+    startTransition(() => router.push(filtersUrl(withoutFilters(filters))));
   };
 
-  const filtrado = hasFilters(filtros);
+  const filtered = hasFilters(filters);
 
   return (
     <div className="flex flex-col gap-3">
@@ -65,16 +67,16 @@ export function BarraDeFiltros({
         <AdminSearch
           label="Buscar por número de orden, nombre o email del comprador"
           placeholder="Buscar por número, nombre o email…"
-          text={texto}
-          onType={setTexto}
-          onSearch={buscar}
+          text={text}
+          onType={setText}
+          onSearch={search}
         />
 
         <Select
           aria-label="Filtrar por origen"
-          value={filtros.origin}
+          value={filters.origin}
           onChange={(e) =>
-            aplicar({ origin: e.target.value as OrderFilters["origin"] })
+            apply({ origin: e.target.value as OrderFilters["origin"] })
           }
           className="md:w-44"
         >
@@ -86,25 +88,25 @@ export function BarraDeFiltros({
         </Select>
 
         <DateRange
-          from={filtros.from}
-          to={filtros.to}
-          onChange={(cambio) => aplicar(cambio)}
-          byWhichDate={FECHA_DE_LA_SOLAPA[filtros.tab]}
+          from={filters.from}
+          to={filters.to}
+          onChange={(change) => apply(change)}
+          byWhichDate={TAB_DATE[filters.tab]}
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         {/* Se anuncia a lectores de pantalla (§9). */}
-        <ResultCounter isPending={pendiente}>
+        <ResultCounter isPending={isPending}>
           {rangeLabel({
-            page: filtros.page,
-            perPage: porPagina,
+            page: filters.page,
+            perPage,
             total,
             noun: { singular: "orden", plural: "órdenes" },
           })}
         </ResultCounter>
-        {filtrado ? (
-          <Button variant="tertiary" size="sm" onClick={limpiarTodo}>
+        {filtered ? (
+          <Button variant="tertiary" size="sm" onClick={clearAll}>
             Limpiar todo
           </Button>
         ) : null}

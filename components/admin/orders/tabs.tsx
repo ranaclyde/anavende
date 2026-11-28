@@ -7,14 +7,14 @@ import {
 } from "@/modules/orders/filters-admin";
 
 /** El conteo es del total, no del filtro puesto (DR §6.9). */
-export function SolapasDeEstado({
-  filtros,
-  conteo,
+export function StatusTabs({
+  filters,
+  count,
 }: {
-  filtros: OrderFilters;
-  conteo: Record<OrderStatus, number>;
+  filters: OrderFilters;
+  count: Record<OrderStatus, number>;
 }) {
-  const total = conteo.activa + conteo.finalizada + conteo.cancelada;
+  const total = count.activa + count.finalizada + count.cancelada;
 
   return (
     <AdminTabs
@@ -22,10 +22,10 @@ export function SolapasDeEstado({
       variant="segmentado"
       countLabel={(n) => (n === 1 ? "1 orden" : `${n} órdenes`)}
       tabs={TABS.map(({ value, label, status }) => ({
-        href: filtersUrl({ ...filtros, tab: value, page: 1 }),
-        label: label,
-        isActive: filtros.tab === value,
-        count: status === null ? total : conteo[status],
+        href: filtersUrl({ ...filters, tab: value, page: 1 }),
+        label,
+        isActive: filters.tab === value,
+        count: status === null ? total : count[status],
       }))}
     />
   );

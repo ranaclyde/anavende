@@ -7,11 +7,11 @@ import { useId, useRef, useState, useTransition } from "react";
 
 import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
 import {
-  CAMPOS_DE_DIRECCION,
-  CamposDeDireccion,
-} from "@/components/admin/ordenes/nueva/direccion";
-import { BuscadorDeComprador } from "@/components/admin/ordenes/nueva/buscador-comprador";
-import { AgregarProductos } from "@/components/admin/ordenes/nueva/buscador-variantes";
+  ADDRESS_FIELDS,
+  AddressFields,
+} from "@/components/admin/orders/new/address";
+import { CustomerSearch } from "@/components/admin/orders/new/customer-search";
+import { AddProducts } from "@/components/admin/orders/new/variant-search";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { Field, Option } from "@/components/admin/form";
@@ -46,17 +46,17 @@ import { OTHER_LOCALITY } from "@/modules/users/addresses/constants";
  * el dominio (`manual.ts`).
  */
 
-type Renglon = {
+type Row = {
   /** Propio del renglón: la misma variante puede entrar dos veces, a precios
    *  distintos, y la clave de React no puede ser la variante. */
   key: string;
-  variante: VariantForOrder;
-  cantidad: number;
+  variant: VariantForOrder;
+  quantity: number;
   /** Texto, no número: es plata y se valida como texto (§7.1). */
-  precio: string;
+  price: string;
 };
 
-type CampoDelFormulario =
+type FormField =
   | "items"
   | "name"
   | "phone"
@@ -67,130 +67,129 @@ type CampoDelFormulario =
   | "status"
   | "saleDate";
 
-export function AltaDeOrdenManual() {
+export function ManualOrderCreate() {
   const router = useRouter();
-  const idBase = useId();
-  const [guardando, iniciar] = useTransition();
-  const [errores, setErrores] =
-    useState<FormErrors<CampoDelFormulario>>(NO_ERRORS);
-  const [erroresDeDireccion, setErroresDeDireccion] = useState<
+  const baseId = useId();
+  const [saving, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<FormField>>(NO_ERRORS);
+  const [addressErrors, setAddressErrors] = useState<
     Partial<Record<string, string>>
   >({});
 
-  const [renglones, setRenglones] = useState<Renglon[]>([]);
-  const [cuenta, setCuenta] = useState<CustomerForOrder | null>(null);
-  const [nombre, setNombre] = useState("");
-  const [telefono, setTelefono] = useState("");
+  const [rows, setRows] = useState<Row[]>([]);
+  const [account, setAccount] = useState<CustomerForOrder | null>(null);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [entrega, setEntrega] = useState<"envio" | "retiro">("retiro");
+  const [delivery, setDelivery] = useState<"envio" | "retiro">("retiro");
   // Finalizada por omisión: lo habitual es anotar una venta ya entregada.
-  const [estado, setEstado] = useState<"finalizada" | "activa">("finalizada");
-  const [hoy] = useState(todayInArgentina);
-  const [fechaDeVenta, setFechaDeVenta] = useState(hoy);
-  const [notas, setNotas] = useState("");
+  const [status, setStatus] = useState<"finalizada" | "activa">("finalizada");
+  const [today] = useState(todayInArgentina);
+  const [saleDate, setSaleDate] = useState(today);
+  const [notes, setNotes] = useState("");
 
   /** `null` = escribir una dirección; un id = usar una guardada de la cuenta. */
-  const [direccionGuardada, setDireccionGuardada] = useState<string | null>(
-    null,
-  );
-  const [direccion, setDireccion] = useState(DIRECCION_VACIA);
+  const [savedAddress, setSavedAddress] = useState<string | null>(null);
+  const [address, setAddress] = useState(EMPTY_ADDRESS);
 
   // Normaliza lo escrito como la validación: «150000,50» ya suma.
-  const total = sum(renglones.map(subtotalDelRenglon));
+  const total = sum(rows.map(rowSubtotal));
 
   // Se cuentan: el mismo color puede estar en dos renglones.
-  const enLaOrden = new Map<string, number>();
-  for (const r of renglones) {
-    const id = r.variante.variantId;
-    enLaOrden.set(id, (enLaOrden.get(id) ?? 0) + 1);
+  const inOrder = new Map<string, number>();
+  for (const r of rows) {
+    const id = r.variant.variantId;
+    inOrder.set(id, (inOrder.get(id) ?? 0) + 1);
   }
 
-  function agregar(variante: VariantForOrder) {
-    setRenglones((previos) => [
-      ...previos,
+  function add(variant: VariantForOrder) {
+    setRows((previous) => [
+      ...previous,
       {
-        key: `${variante.variantId}-${Date.now()}`,
-        variante,
-        cantidad: 1,
-        precio: variante.price,
+        key: `${variant.variantId}-${Date.now()}`,
+        variant,
+        quantity: 1,
+        price: variant.price,
       },
     ]);
   }
 
-  function elegirCuenta(comprador: CustomerForOrder) {
-    setCuenta(comprador);
+  function chooseAccount(customer: CustomerForOrder) {
+    setAccount(customer);
     // Completa lo vacío sin pisar lo ya escrito.
-    setNombre((v) => v || comprador.name);
-    setTelefono((v) => v || localPhone(comprador.phone));
-    setEmail((v) => v || comprador.email);
-    const primera = comprador.addresses[0];
-    if (primera) setDireccionGuardada(primera.id);
+    setName((v) => v || customer.name);
+    setPhone((v) => v || localPhone(customer.phone));
+    setEmail((v) => v || customer.email);
+    const first = customer.addresses[0];
+    if (first) setSavedAddress(first.id);
   }
 
-  function quitarCuenta() {
-    setCuenta(null);
-    setDireccionGuardada(null);
+  function removeAccount() {
+    setAccount(null);
+    setSavedAddress(null);
   }
 
-  const errorGeneral = useRef<HTMLDivElement | null>(null);
+  const generalError = useRef<HTMLDivElement | null>(null);
 
-  function irAlPrimerError(
-    nuevos: FormErrors<CampoDelFormulario>,
-    deLaDireccion: Partial<Record<string, string>>,
+  function goToFirstError(
+    nextErrors: FormErrors<FormField>,
+    ofAddress: Partial<Record<string, string>>,
   ) {
     // El primero que exista: «direccion» e «items» son secciones y no
     // controles, y la dirección escrita no está si se eligió una guardada.
-    const candidatos = [
-      ...CAMPOS.filter((c) => nuevos.fields[c]).map((c) => `${idBase}-${c}`),
-      ...CAMPOS_DE_DIRECCION.filter((c) => deLaDireccion[c]).map(
-        (c) => `${idBase}-address-${c}`,
+    const candidates = [
+      ...FIELDS.filter((c) => nextErrors.fields[c]).map(
+        (c) => `${baseId}-${c}`,
+      ),
+      ...ADDRESS_FIELDS.filter((c) => ofAddress[c]).map(
+        (c) => `${baseId}-address-${c}`,
       ),
     ];
 
-    const control = candidatos
+    const control = candidates
       .map((id) => document.getElementById(id))
       .find((el) => el !== null);
 
-    (control ?? errorGeneral.current)?.focus();
+    (control ?? generalError.current)?.focus();
   }
 
-  function enviar(evento: React.FormEvent) {
-    evento.preventDefault();
-    setErrores(NO_ERRORS);
-    setErroresDeDireccion({});
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setErrors(NO_ERRORS);
+    setAddressErrors({});
 
-    const elegida = cuenta?.addresses.find((d) => d.id === direccionGuardada);
-    const datos = {
-      items: renglones.map((r) => ({
-        variantId: r.variante.variantId,
-        quantity: r.cantidad,
-        price: r.precio,
+    const selected = account?.addresses.find((d) => d.id === savedAddress);
+    const data = {
+      items: rows.map((r) => ({
+        variantId: r.variant.variantId,
+        quantity: r.quantity,
+        price: r.price,
       })),
-      status: estado,
+      status,
       // Con activa no viaja: la venta ocurre el día en que se finalice.
-      saleDate: estado === "finalizada" ? fechaDeVenta : undefined,
-      accountId: cuenta?.id,
-      name: nombre,
-      phone: telefono,
+      saleDate: status === "finalizada" ? saleDate : undefined,
+      accountId: account?.id,
+      name,
+      phone,
       email,
-      delivery: entrega,
+      delivery,
       address:
-        entrega === "envio"
-          ? elegida
-            ? deDireccionGuardada(elegida)
-            : direccion
+        delivery === "envio"
+          ? selected
+            ? fromSavedAddress(selected)
+            : address
           : undefined,
-      notes: notas,
+      notes,
     };
 
-    iniciar(async () => {
-      const r = await createManualOrder(datos);
+    startTransition(async () => {
+      const r = await createManualOrder(data);
       if (!r.ok) {
-        const nuevos = readErrors<CampoDelFormulario>(r);
-        const deLaDireccion = sectionErrors(r, "address");
-        setErrores(nuevos);
-        setErroresDeDireccion(deLaDireccion);
-        irAlPrimerError(nuevos, deLaDireccion);
+        const nextErrors = readErrors<FormField>(r);
+        const ofAddress = sectionErrors(r, "address");
+        setErrors(nextErrors);
+        setAddressErrors(ofAddress);
+        goToFirstError(nextErrors, ofAddress);
         return;
       }
       avisar(`Creaste la orden #${r.data.orderNumber}.`);
@@ -198,10 +197,10 @@ export function AltaDeOrdenManual() {
     });
   }
 
-  const e = errores.fields;
+  const e = errors.fields;
 
   return (
-    <form onSubmit={enviar} noValidate className="min-w-0">
+    <form onSubmit={submit} noValidate className="min-w-0">
       <SectionCard id="datos-de-la-orden" title="Datos de la orden">
         <CardSection
           first
@@ -209,33 +208,33 @@ export function AltaDeOrdenManual() {
           title="Comprador"
           hint="Si tiene cuenta, asociala para que la vea en «Mis compras»."
         >
-          <BuscadorDeComprador
-            elegido={cuenta}
-            alElegir={elegirCuenta}
-            alQuitar={quitarCuenta}
+          <CustomerSearch
+            selected={account}
+            onSelect={chooseAccount}
+            onRemove={removeAccount}
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
-              id={`${idBase}-name`}
+              id={`${baseId}-name`}
               label="A nombre de"
-              value={nombre}
-              onValueChange={setNombre}
+              value={name}
+              onValueChange={setName}
               error={e.name}
               autoComplete="off"
             />
             <Field
-              id={`${idBase}-phone`}
+              id={`${baseId}-phone`}
               label="Teléfono"
-              value={telefono}
-              onValueChange={setTelefono}
+              value={phone}
+              onValueChange={setPhone}
               error={e.phone}
               type="tel"
               hint="Con característica, por ejemplo 2920 55 5555."
             />
           </div>
           <Field
-            id={`${idBase}-email`}
+            id={`${baseId}-email`}
             label="Email (opcional)"
             value={email}
             onValueChange={setEmail}
@@ -245,28 +244,28 @@ export function AltaDeOrdenManual() {
         </CardSection>
 
         <CardSection id="productos" title="Productos">
-          {renglones.length === 0 ? (
+          {rows.length === 0 ? (
             <p className="rounded-panel-card border border-dashed border-border px-3 py-6 text-center text-body-sm text-ink-secondary">
               Agregá los productos de la venta. Podés cambiarles el precio: lo
               que se guarda es lo que se cobró.
             </p>
           ) : (
             <ul className="flex flex-col gap-2">
-              {renglones.map((r) => (
-                <RenglonDeLaOrden
+              {rows.map((r) => (
+                <OrderRow
                   key={r.key}
-                  renglon={r}
-                  estado={estado}
-                  alCambiar={(cambios) =>
-                    setRenglones((previos) =>
-                      previos.map((otro) =>
-                        otro.key === r.key ? { ...otro, ...cambios } : otro,
+                  row={r}
+                  status={status}
+                  onChange={(changes) =>
+                    setRows((previous) =>
+                      previous.map((other) =>
+                        other.key === r.key ? { ...other, ...changes } : other,
                       ),
                     )
                   }
-                  alQuitar={() =>
-                    setRenglones((previos) =>
-                      previos.filter((otro) => otro.key !== r.key),
+                  onRemove={() =>
+                    setRows((previous) =>
+                      previous.filter((other) => other.key !== r.key),
                     )
                   }
                 />
@@ -275,16 +274,16 @@ export function AltaDeOrdenManual() {
           )}
 
           {/* Debajo de la lista: queda donde termina lo ya cargado. */}
-          <AgregarProductos
-            id={`${idBase}-items`}
-            renglones={renglones.length}
-            enLaOrden={enLaOrden}
-            alElegir={agregar}
+          <AddProducts
+            id={`${baseId}-items`}
+            rows={rows.length}
+            inOrder={inOrder}
+            onSelect={add}
           />
 
-          <FieldError id={`${idBase}-items-error`}>{e.items}</FieldError>
+          <FieldError id={`${baseId}-items-error`}>{e.items}</FieldError>
 
-          {renglones.length > 0 ? (
+          {rows.length > 0 ? (
             <div className="flex items-baseline justify-between border-t border-border pt-3">
               <span className="text-body-sm text-ink">Total</span>
               <span className="text-body-lg font-medium text-ink tabular-nums">
@@ -297,32 +296,32 @@ export function AltaDeOrdenManual() {
         <CardSection id="entrega" title="Entrega">
           <div className="grid gap-2 sm:grid-cols-2">
             <Option
-              id={`${idBase}-delivery`}
+              id={`${baseId}-delivery`}
               name="entrega"
-              selected={entrega === "retiro"}
-              onSelect={() => setEntrega("retiro")}
+              selected={delivery === "retiro"}
+              onSelect={() => setDelivery("retiro")}
               title="Retira"
               detail="Lo pasa a buscar por el punto de entrega."
             />
             <Option
               name="entrega"
-              selected={entrega === "envio"}
-              onSelect={() => setEntrega("envio")}
+              selected={delivery === "envio"}
+              onSelect={() => setDelivery("envio")}
               title="Envío"
               detail="Hace falta la dirección: sin ella la orden se lee como retiro."
             />
           </div>
 
-          {entrega === "envio" ? (
+          {delivery === "envio" ? (
             <div className="flex flex-col gap-3">
-              {cuenta && cuenta.addresses.length > 0 ? (
+              {account && account.addresses.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  {cuenta.addresses.map((d) => (
+                  {account.addresses.map((d) => (
                     <Option
                       key={d.id}
                       name="direccion"
-                      selected={direccionGuardada === d.id}
-                      onSelect={() => setDireccionGuardada(d.id)}
+                      selected={savedAddress === d.id}
+                      onSelect={() => setSavedAddress(d.id)}
                       title={d.label}
                       detail={`${d.street} ${d.number}${
                         d.apartment ? `, ${d.apartment}` : ""
@@ -331,26 +330,26 @@ export function AltaDeOrdenManual() {
                   ))}
                   <Option
                     name="direccion"
-                    selected={direccionGuardada === null}
-                    onSelect={() => setDireccionGuardada(null)}
+                    selected={savedAddress === null}
+                    onSelect={() => setSavedAddress(null)}
                     title="Otra dirección"
                     detail="Se escribe acá y no se guarda en su libreta."
                   />
                 </div>
               ) : null}
 
-              {direccionGuardada === null ? (
-                <CamposDeDireccion
-                  idBase={`${idBase}-address`}
-                  valores={direccion}
-                  alCambiar={(cambios) =>
-                    setDireccion((previa) => ({ ...previa, ...cambios }))
+              {savedAddress === null ? (
+                <AddressFields
+                  baseId={`${baseId}-address`}
+                  values={address}
+                  onChange={(changes) =>
+                    setAddress((preview) => ({ ...preview, ...changes }))
                   }
-                  errores={erroresDeDireccion}
+                  errors={addressErrors}
                 />
               ) : null}
 
-              <FieldError id={`${idBase}-address-error`}>
+              <FieldError id={`${baseId}-address-error`}>
                 {e.address}
               </FieldError>
             </div>
@@ -365,33 +364,33 @@ export function AltaDeOrdenManual() {
         >
           <div className="grid gap-2 sm:grid-cols-2">
             <Option
-              id={`${idBase}-status`}
+              id={`${baseId}-status`}
               name="estado"
-              selected={estado === "finalizada"}
-              onSelect={() => setEstado("finalizada")}
+              selected={status === "finalizada"}
+              onSelect={() => setStatus("finalizada")}
               title="Finalizada"
               detail="Ya se entregó y se cobró: descuenta el stock de una."
             />
             <Option
               name="estado"
-              selected={estado === "activa"}
-              onSelect={() => setEstado("activa")}
+              selected={status === "activa"}
+              onSelect={() => setStatus("activa")}
               title="Activa"
               detail="Falta entregarla: reserva el stock hasta que la finalices."
             />
           </div>
-          <FieldError id={`${idBase}-status-error`}>{e.status}</FieldError>
+          <FieldError id={`${baseId}-status-error`}>{e.status}</FieldError>
 
-          {estado === "finalizada" ? (
+          {status === "finalizada" ? (
             // Sin límite hacia atrás: una venta olvidada puede llegar tarde.
             <div className="sm:max-w-56">
               <Field
-                id={`${idBase}-saleDate`}
+                id={`${baseId}-saleDate`}
                 label="Fecha de la venta"
                 type="date"
-                value={fechaDeVenta}
-                onValueChange={setFechaDeVenta}
-                max={hoy}
+                value={saleDate}
+                onValueChange={setSaleDate}
+                max={today}
                 required
                 error={e.saleDate}
               />
@@ -401,20 +400,20 @@ export function AltaDeOrdenManual() {
 
         <CardSection id="notas" title="Notas (opcional)">
           <Textarea
-            id={`${idBase}-notes`}
-            value={notas}
+            id={`${baseId}-notes`}
+            value={notes}
             aria-invalid={e.notes ? true : undefined}
-            aria-describedby={e.notes ? `${idBase}-notes-error` : undefined}
-            onChange={(ev) => setNotas(ev.target.value)}
+            aria-describedby={e.notes ? `${baseId}-notes-error` : undefined}
+            onChange={(ev) => setNotes(ev.target.value)}
             maxLength={MAX_NOTES_LENGTH}
             className="min-h-16"
             placeholder="Lo que haga falta recordar de esta venta."
           />
-          <FieldError id={`${idBase}-notes-error`}>{e.notes}</FieldError>
+          <FieldError id={`${baseId}-notes-error`}>{e.notes}</FieldError>
         </CardSection>
 
-        <div ref={errorGeneral} tabIndex={-1} className="outline-none">
-          <FieldError>{errores.general}</FieldError>
+        <div ref={generalError} tabIndex={-1} className="outline-none">
+          <FieldError>{errors.general}</FieldError>
         </div>
 
         {/* Cancelar es un enlace: no hace nada, va a otro lado. */}
@@ -425,7 +424,7 @@ export function AltaDeOrdenManual() {
           <Button
             type="submit"
             variant="brand"
-            loading={guardando}
+            loading={saving}
             loadingLabel="Guardando"
           >
             Cargar la orden
@@ -437,7 +436,7 @@ export function AltaDeOrdenManual() {
 }
 
 /** En el orden en que se leen: es el orden en que se corrigen. */
-const CAMPOS: CampoDelFormulario[] = [
+const FIELDS: FormField[] = [
   "name",
   "phone",
   "email",
@@ -450,12 +449,12 @@ const CAMPOS: CampoDelFormulario[] = [
 ];
 
 /** Cero mientras el precio no sea un monto. */
-function subtotalDelRenglon(r: Renglon): string {
-  const precio = normalizeAmount(r.precio);
-  return isMoney(precio) ? multiply(precio, r.cantidad) : "0.00";
+function rowSubtotal(r: Row): string {
+  const price = normalizeAmount(r.price);
+  return isMoney(price) ? multiply(price, r.quantity) : "0.00";
 }
 
-export const DIRECCION_VACIA = {
+export const EMPTY_ADDRESS = {
   recipientName: "",
   phone: "",
   street: "",
@@ -467,7 +466,7 @@ export const DIRECCION_VACIA = {
   notes: "",
 };
 
-function deDireccionGuardada(d: {
+function fromSavedAddress(d: {
   recipientName: string;
   phone: string;
   street: string;
@@ -477,8 +476,8 @@ function deDireccionGuardada(d: {
   city: string;
   province: string;
 }) {
-  const conocida = ["Viedma", "Carmen de Patagones", "San Javier", "El Cóndor"];
-  const esConocida = conocida.includes(d.city);
+  const known = ["Viedma", "Carmen de Patagones", "San Javier", "El Cóndor"];
+  const isKnown = known.includes(d.city);
 
   return {
     recipientName: d.recipientName,
@@ -486,9 +485,9 @@ function deDireccionGuardada(d: {
     street: d.street,
     number: d.number,
     apartment: d.apartment ?? "",
-    locality: esConocida ? d.city : OTHER_LOCALITY,
-    otherLocality: esConocida ? "" : d.city,
-    otherProvince: esConocida ? "" : d.province,
+    locality: isKnown ? d.city : OTHER_LOCALITY,
+    otherLocality: isKnown ? "" : d.city,
+    otherProvince: isKnown ? "" : d.province,
     notes: d.notes ?? "",
   };
 }
@@ -497,37 +496,37 @@ function deDireccionGuardada(d: {
  * El aviso de stock mira el total si la orden nace finalizada y el disponible
  * si nace activa (TS §8.1).
  */
-function RenglonDeLaOrden({
-  renglon,
-  estado,
-  alCambiar,
-  alQuitar,
+function OrderRow({
+  row,
+  status,
+  onChange,
+  onRemove,
 }: {
-  renglon: Renglon;
-  estado: "activa" | "finalizada";
-  alCambiar: (cambios: Partial<Renglon>) => void;
-  alQuitar: () => void;
+  row: Row;
+  status: "activa" | "finalizada";
+  onChange: (changes: Partial<Row>) => void;
+  onRemove: () => void;
 }) {
-  const { variante, cantidad, precio } = renglon;
-  const contador = estado === "activa" ? variante.available : variante.stock;
-  const seExcede = cantidad > contador;
+  const { variant, quantity, price } = row;
+  const counter = status === "activa" ? variant.available : variant.stock;
+  const exceeds = quantity > counter;
 
   return (
     <li className="flex flex-col gap-2 rounded-panel-card border border-border bg-surface p-3">
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col">
           <span className="text-body-sm font-medium text-ink">
-            {variante.name}
-            {variante.color ? (
+            {variant.name}
+            {variant.color ? (
               <span className="font-normal text-ink-secondary">
                 {" "}
-                · {variante.color}
+                · {variant.color}
               </span>
             ) : null}
           </span>
           <span className="text-caption text-ink-secondary">
-            {variante.brand}
-            {variante.inactive ? " · dado de baja" : ""}
+            {variant.brand}
+            {variant.inactive ? " · dado de baja" : ""}
           </span>
         </span>
 
@@ -535,10 +534,10 @@ function RenglonDeLaOrden({
           type="button"
           variant="destructive-ghost"
           size="icon"
-          onClick={alQuitar}
+          onClick={onRemove}
         >
           <Trash2 aria-hidden />
-          <span className="sr-only">Quitar {variante.name}</span>
+          <span className="sr-only">Quitar {variant.name}</span>
         </Button>
       </div>
 
@@ -549,10 +548,10 @@ function RenglonDeLaOrden({
             type="number"
             min={1}
             max={9999}
-            value={cantidad}
+            value={quantity}
             onChange={(ev) =>
-              alCambiar({
-                cantidad: Math.max(
+              onChange({
+                quantity: Math.max(
                   1,
                   Number.parseInt(ev.target.value, 10) || 1,
                 ),
@@ -568,28 +567,28 @@ function RenglonDeLaOrden({
           </span>
           <Input
             inputMode="decimal"
-            value={precio}
-            onChange={(ev) => alCambiar({ precio: ev.target.value })}
+            value={price}
+            onChange={(ev) => onChange({ price: ev.target.value })}
             className="w-32"
           />
         </label>
 
         <span className="ml-auto text-body-sm text-ink tabular-nums">
-          {isMoney(normalizeAmount(precio))
-            ? formatMoney(subtotalDelRenglon(renglon))
+          {isMoney(normalizeAmount(price))
+            ? formatMoney(rowSubtotal(row))
             : "—"}
         </span>
       </div>
 
-      {seExcede ? (
+      {exceeds ? (
         // Advierte y no bloquea (RF-24): el stock queda en negativo, como
         // discrepancia (§5.4).
         <p className="flex items-start gap-1.5 rounded-panel-control bg-warning-tint px-2 py-1.5 text-caption text-warning">
           <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
           <span>
-            {estado === "activa"
-              ? `Hay ${contador} disponible${contador === 1 ? "" : "s"}: como activa no se va a poder reservar. Si ya se entregó, cargala como finalizada.`
-              : `El sistema tiene ${contador}. Se va a cargar igual y el stock queda en ${contador - cantidad}, marcado como discrepancia.`}
+            {status === "activa"
+              ? `Hay ${counter} disponible${counter === 1 ? "" : "s"}: como activa no se va a poder reservar. Si ya se entregó, cargala como finalizada.`
+              : `El sistema tiene ${counter}. Se va a cargar igual y el stock queda en ${counter - quantity}, marcado como discrepancia.`}
           </span>
         </p>
       ) : null}

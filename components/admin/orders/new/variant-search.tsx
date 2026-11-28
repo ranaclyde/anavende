@@ -4,11 +4,11 @@ import { Check, Plus } from "lucide-react";
 import { useId, useState } from "react";
 
 import {
-  ALTO_DEL_DIALOGO,
-  CuerpoDeBusqueda,
-  RENGLON_DE_RESULTADO,
-  useBusqueda,
-} from "@/components/admin/ordenes/nueva/busqueda";
+  DIALOG_HEIGHT,
+  SearchBody,
+  RESULT_ROW,
+  useSearch,
+} from "@/components/admin/orders/new/search";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +22,7 @@ import { formatMoney } from "@/lib/money";
 import { searchVariants } from "@/modules/orders/actions-manual";
 import type { VariantForOrder } from "@/modules/orders/queries-manual";
 
-async function buscar(q: string) {
+async function search(q: string) {
   const r = await searchVariants({ q });
   return r.ok ? r.data.results : [];
 }
@@ -31,36 +31,36 @@ async function buscar(q: string) {
  * Lo dado de baja aparece marcado y se puede elegir igual: puede ser la venta
  * del último que quedaba.
  */
-export function BuscadorDeVariantes({
-  alElegir,
-  enLaOrden,
+export function VariantSearch({
+  onSelect,
+  inOrder,
   id,
 }: {
-  alElegir: (variante: VariantForOrder) => void;
+  onSelect: (variant: VariantForOrder) => void;
   /** Cuántos renglones de cada color ya tiene la orden. */
-  enLaOrden?: ReadonlyMap<string, number>;
+  inOrder?: ReadonlyMap<string, number>;
   /** Para que quien lo contiene pueda devolverle el foco. */
   id?: string;
 }) {
-  const [termino, setTermino] = useState("");
-  const { resultados, buscando } = useBusqueda(termino, buscar);
-  const propio = useId();
-  const campo = id ?? propio;
+  const [term, setTerm] = useState("");
+  const { results, searching } = useSearch(term, search);
+  const own = useId();
+  const field = id ?? own;
 
   return (
-    <CuerpoDeBusqueda
-      campo={campo}
-      etiqueta="Buscar un producto"
+    <SearchBody
+      field={field}
+      label="Buscar un producto"
       placeholder="Nombre del producto o marca"
-      termino={termino}
-      alCambiar={setTermino}
-      buscando={buscando}
-      cantidad={resultados.length}
-      inicial="Escribí el nombre del producto o la marca."
-      vacio={`No hay productos que coincidan con «${termino.trim()}».`}
+      term={term}
+      onChange={setTerm}
+      searching={searching}
+      quantity={results.length}
+      initial="Escribí el nombre del producto o la marca."
+      empty={`No hay productos que coincidan con «${term.trim()}».`}
     >
-      {resultados.map((v) => {
-        const yaEsta = enLaOrden?.get(v.variantId) ?? 0;
+      {results.map((v) => {
+        const alreadyThere = inOrder?.get(v.variantId) ?? 0;
         return (
           <li
             key={v.variantId}
@@ -70,8 +70,8 @@ export function BuscadorDeVariantes({
               type="button"
               // Elegir no vacía la búsqueda: se ve «Ya en la orden» y se puede
               // elegir otro color sin volver a escribir.
-              onClick={() => alElegir(v)}
-              className={RENGLON_DE_RESULTADO}
+              onClick={() => onSelect(v)}
+              className={RESULT_ROW}
             >
               <span className="flex min-w-0 flex-1 flex-col">
                 {/* Sin `truncate`: a 390px se comía el color. */}
@@ -85,11 +85,11 @@ export function BuscadorDeVariantes({
                   {v.brand}
                   {v.inactive ? " · dado de baja" : ""}
                 </span>
-                {yaEsta > 0 ? (
+                {alreadyThere > 0 ? (
                   <span className="flex items-center gap-1 text-caption text-success">
                     <Check aria-hidden className="size-3" />
                     Ya en la orden
-                    {yaEsta > 1 ? ` (${yaEsta} renglones)` : ""}
+                    {alreadyThere > 1 ? ` (${alreadyThere} renglones)` : ""}
                   </span>
                 ) : null}
               </span>
@@ -114,32 +114,32 @@ export function BuscadorDeVariantes({
           </li>
         );
       })}
-    </CuerpoDeBusqueda>
+    </SearchBody>
   );
 }
 
 /** Queda abierto al elegir: una venta a mano suele ser de varios productos. */
-export function AgregarProductos({
+export function AddProducts({
   id,
-  renglones,
-  enLaOrden,
-  alElegir,
+  rows,
+  inOrder,
+  onSelect,
 }: {
   /** Para que el formulario pueda enfocar acá cuando falta un ítem. */
   id?: string;
-  renglones: number;
-  enLaOrden: ReadonlyMap<string, number>;
-  alElegir: (variante: VariantForOrder) => void;
+  rows: number;
+  inOrder: ReadonlyMap<string, number>;
+  onSelect: (variant: VariantForOrder) => void;
 }) {
-  const [abierto, setAbierto] = useState(false);
-  const [ultimo, setUltimo] = useState("");
+  const [open, setOpen] = useState(false);
+  const [last, setLast] = useState("");
 
   return (
     <Dialog
-      open={abierto}
+      open={open}
       onOpenChange={(v) => {
-        setAbierto(v);
-        if (!v) setUltimo("");
+        setOpen(v);
+        if (!v) setLast("");
       }}
     >
       <Button
@@ -147,14 +147,14 @@ export function AgregarProductos({
         type="button"
         variant="secondary"
         className="self-start"
-        onClick={() => setAbierto(true)}
+        onClick={() => setOpen(true)}
         data-ayuda="agregar-productos"
       >
         <Plus aria-hidden />
         Agregar productos
       </Button>
 
-      <DialogContent className={ALTO_DEL_DIALOGO}>
+      <DialogContent className={DIALOG_HEIGHT}>
         <DialogHeader>
           <DialogTitle>Agregar productos</DialogTitle>
           <DialogDescription>
@@ -163,11 +163,11 @@ export function AgregarProductos({
           </DialogDescription>
         </DialogHeader>
 
-        <BuscadorDeVariantes
-          enLaOrden={enLaOrden}
-          alElegir={(v) => {
-            alElegir(v);
-            setUltimo(
+        <VariantSearch
+          inOrder={inOrder}
+          onSelect={(v) => {
+            onSelect(v);
+            setLast(
               `Agregaste ${v.name}${v.color ? ` (${v.color.toLowerCase()})` : ""}.`,
             );
           }}
@@ -176,16 +176,12 @@ export function AgregarProductos({
         {/* En una fila también en el teléfono: hay un solo botón. */}
         <DialogFooter className="flex-row items-center justify-between">
           <p aria-live="polite" className="text-body-sm text-ink-secondary">
-            {ultimo ||
-              (renglones === 0
+            {last ||
+              (rows === 0
                 ? "Todavía no hay productos en la orden."
-                : `${renglones} ${renglones === 1 ? "producto" : "productos"} en la orden.`)}
+                : `${rows} ${rows === 1 ? "producto" : "productos"} en la orden.`)}
           </p>
-          <Button
-            type="button"
-            variant="brand"
-            onClick={() => setAbierto(false)}
-          >
+          <Button type="button" variant="brand" onClick={() => setOpen(false)}>
             Listo
           </Button>
         </DialogFooter>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { SectionCard } from "@/components/admin/card";
 import { AdminHeader } from "@/components/admin/header";
-import { EstadoDeLaOrden } from "@/components/admin/ordenes/estado";
+import { OrderStatusBadge } from "@/components/admin/orders/status";
 import { BajaDeLaCuenta } from "@/components/admin/usuarios/baja";
 import { BloqueoDeLaCuenta } from "@/components/admin/usuarios/bloqueo";
 import {
@@ -341,7 +341,7 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
               <span className="text-body-sm font-medium text-ink">
                 #{orden.orderNumber}
               </span>
-              <EstadoDeLaOrden estado={orden.status} />
+              <OrderStatusBadge status={orden.status} />
               <span className="text-caption text-ink-secondary tabular-nums">
                 <time dateTime={orden.createdAt}>
                   {shortDate(orden.createdAt)}

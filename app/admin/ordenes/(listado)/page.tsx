@@ -4,12 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AdminHeader } from "@/components/admin/header";
-import { BarraDeFiltros } from "@/components/admin/ordenes/filtros";
-import {
-  ListadoDeOrdenes,
-  SinOrdenes,
-} from "@/components/admin/ordenes/listado";
-import { SolapasDeEstado } from "@/components/admin/ordenes/solapas";
+import { FilterBar } from "@/components/admin/orders/filters";
+import { OrderList, NoOrders } from "@/components/admin/orders/list";
+import { StatusTabs } from "@/components/admin/orders/tabs";
 import { AdminPagination } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,16 +64,12 @@ export default async function OrdenesDelPanel({
 
       {/* Sin órdenes, no se muestran solapas ni filtros (§8). */}
       {!hayOrdenes ? (
-        <SinOrdenes />
+        <NoOrders />
       ) : (
         <>
-          <SolapasDeEstado filtros={filtros} conteo={conteo} />
-          <BarraDeFiltros
-            filtros={filtros}
-            total={total}
-            porPagina={PAGE_SIZE}
-          />
-          <ListadoDeOrdenes ordenes={orders} filtros={filtros} />
+          <StatusTabs filters={filtros} count={conteo} />
+          <FilterBar filters={filtros} total={total} perPage={PAGE_SIZE} />
+          <OrderList orders={orders} filters={filtros} />
           <AdminPagination
             page={filtros.page}
             pageCount={paginas}

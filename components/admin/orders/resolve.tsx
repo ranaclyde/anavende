@@ -25,24 +25,24 @@ import { MAX_REASON_LENGTH } from "@/modules/orders/schemas-admin";
  * Cada salida mira un contador distinto: finalizar baja el stock real (la
  * reserva ya estaba descontada del disponible); cancelar sube el disponible.
  */
-export function ResolverLaOrden({
-  numero,
+export function ResolveOrder({
+  orderNumber,
   items,
-  loLeeElComprador,
+  customerReadsIt,
 }: {
-  numero: number;
-  items: RenglonParaResolver[];
+  orderNumber: number;
+  items: RowToResolve[];
   /** Si la orden es de una cuenta, el motivo de la cancelación lo va a leer. */
-  loLeeElComprador: boolean;
+  customerReadsIt: boolean;
 }) {
-  const [abierto, setAbierto] = useState<"finalizar" | "cancelar" | null>(null);
+  const [open, setOpen] = useState<"finalizar" | "cancelar" | null>(null);
 
   return (
     <div
       data-ayuda="resolver-orden"
       className="flex flex-wrap items-center gap-2"
     >
-      <Button variant="brand" size="sm" onClick={() => setAbierto("finalizar")}>
+      <Button variant="brand" size="sm" onClick={() => setOpen("finalizar")}>
         <Check aria-hidden />
         Finalizar
       </Button>
@@ -53,74 +53,72 @@ export function ResolverLaOrden({
         variant="secondary"
         size="sm"
         className="border-accent text-accent hover:border-accent-hover hover:bg-accent-tint hover:text-accent-hover"
-        onClick={() => setAbierto("cancelar")}
+        onClick={() => setOpen("cancelar")}
       >
         <X aria-hidden />
         Cancelar la orden
       </Button>
 
-      <DialogoDeFinalizar
-        abierto={abierto === "finalizar"}
-        cerrar={() => setAbierto(null)}
-        numero={numero}
+      <FinishDialog
+        open={open === "finalizar"}
+        close={() => setOpen(null)}
+        orderNumber={orderNumber}
         items={items}
       />
-      <DialogoDeCancelar
-        abierto={abierto === "cancelar"}
-        cerrar={() => setAbierto(null)}
-        numero={numero}
+      <CancelDialog
+        open={open === "cancelar"}
+        close={() => setOpen(null)}
+        orderNumber={orderNumber}
         items={items}
-        loLeeElComprador={loLeeElComprador}
+        customerReadsIt={customerReadsIt}
       />
     </div>
   );
 }
 
-export type RenglonParaResolver = {
+export type RowToResolve = {
   id: string;
-  nombre: string;
+  name: string;
   color: string | null;
-  cantidad: number;
+  quantity: number;
   /** Total − reservado. Lo que sube al cancelar. `null` si la variante no está. */
-  disponible: number | null;
+  available: number | null;
   /** El stock real. Lo que baja al finalizar. `null` si la variante no está. */
   stock: number | null;
 };
 
-function nombrar(item: RenglonParaResolver): string {
-  return item.color
-    ? `${item.nombre} (${item.color.toLowerCase()})`
-    : item.nombre;
+function describe(item: RowToResolve): string {
+  return item.color ? `${item.name} (${item.color.toLowerCase()})` : item.name;
 }
 
 /**
  * Una variante borrada (§5.6) llega con el contador en `null`: se dice, no
  * se muestra un cero.
  */
-function Impacto({
+function Impact({
   items,
-  contador,
-  despues,
+  counter,
+  after,
 }: {
-  items: RenglonParaResolver[];
-  contador: (item: RenglonParaResolver) => number | null;
-  despues: (actual: number, item: RenglonParaResolver) => number;
+  items: RowToResolve[];
+  counter: (item: RowToResolve) => number | null;
+  after: (current: number, item: RowToResolve) => number;
 }) {
   return (
     <ul className="flex flex-col gap-1">
       {items.map((item) => {
-        const actual = contador(item);
+        const current = counter(item);
 
         return (
           <li key={item.id} className="text-body-sm text-ink-secondary">
-            {nombrar(item)}:{" "}
-            {actual === null ? (
+            {describe(item)}:{" "}
+            {current === null ? (
               "ya no está en el catálogo, no hay stock que mover."
             ) : (
               <>
-                de <strong className="font-medium text-ink">{actual}</strong> a{" "}
+                de <strong className="font-medium text-ink">{current}</strong> a{" "}
                 <strong className="font-medium text-ink">
-                  {despues(actual, item)}
+                  {after(current, item)}
                 </strong>
                 .
               </>
@@ -132,38 +130,38 @@ function Impacto({
   );
 }
 
-function DialogoDeFinalizar({
-  abierto,
-  cerrar,
-  numero,
+function FinishDialog({
+  open,
+  close,
+  orderNumber,
   items,
 }: {
-  abierto: boolean;
-  cerrar: () => void;
-  numero: number;
-  items: RenglonParaResolver[];
+  open: boolean;
+  close: () => void;
+  orderNumber: number;
+  items: RowToResolve[];
 }) {
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function finalizar() {
+  function finish() {
     setError(null);
-    iniciar(async () => {
-      const r = await finalizeOrderFromAdmin({ orderNumber: numero });
+    startTransition(async () => {
+      const r = await finalizeOrderFromAdmin({ orderNumber });
       if (!r.ok) {
         setError(r.message);
         return;
       }
-      avisar(`La orden #${numero} quedó finalizada.`);
-      cerrar();
+      avisar(`La orden #${orderNumber} quedó finalizada.`);
+      close();
     });
   }
 
   return (
-    <Dialog open={abierto} onOpenChange={(v) => (v ? null : cerrar())}>
+    <Dialog open={open} onOpenChange={(v) => (v ? null : close())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Finalizar la orden #{numero}</DialogTitle>
+          <DialogTitle>Finalizar la orden #{orderNumber}</DialogTitle>
           <DialogDescription>
             Es la orden entregada y cobrada. Queda cerrada: una finalizada no
             vuelve a activa ni se cancela después, y editarla tampoco se puede.
@@ -172,10 +170,10 @@ function DialogoDeFinalizar({
 
         <div className="flex flex-col gap-2">
           <p className="text-body-sm text-ink">Se descuenta del stock:</p>
-          <Impacto
+          <Impact
             items={items}
-            contador={(item) => item.stock}
-            despues={(actual, item) => actual - item.cantidad}
+            counter={(item) => item.stock}
+            after={(current, item) => current - item.quantity}
           />
           {/* Sin esto, el catálogo parece no haberse enterado (§8.1). */}
           <p className="text-caption text-ink-secondary">
@@ -191,14 +189,14 @@ function DialogoDeFinalizar({
         )}
 
         <DialogFooter>
-          <Button variant="secondary" disabled={enCurso} onClick={cerrar}>
+          <Button variant="secondary" disabled={isPending} onClick={close}>
             Todavía no
           </Button>
           <Button
             variant="brand"
-            loading={enCurso}
+            loading={isPending}
             loadingLabel="Finalizando"
-            onClick={finalizar}
+            onClick={finish}
           >
             Finalizar la orden
           </Button>
@@ -208,47 +206,47 @@ function DialogoDeFinalizar({
   );
 }
 
-function DialogoDeCancelar({
-  abierto,
-  cerrar,
-  numero,
+function CancelDialog({
+  open,
+  close,
+  orderNumber,
   items,
-  loLeeElComprador,
+  customerReadsIt,
 }: {
-  abierto: boolean;
-  cerrar: () => void;
-  numero: number;
-  items: RenglonParaResolver[];
-  loLeeElComprador: boolean;
+  open: boolean;
+  close: () => void;
+  orderNumber: number;
+  items: RowToResolve[];
+  customerReadsIt: boolean;
 }) {
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [motivo, setMotivo] = useState("");
-  const campo = useId();
+  const [reason, setReason] = useState("");
+  const field = useId();
 
-  function cancelar() {
+  function cancel() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await cancelOrderFromAdmin({
-        orderNumber: numero,
-        reason: motivo,
+        orderNumber,
+        reason,
       });
       if (!r.ok) {
         setError(r.message);
         return;
       }
       avisar(
-        `Cancelaste la orden #${numero} y se liberó lo que tenía reservado.`,
+        `Cancelaste la orden #${orderNumber} y se liberó lo que tenía reservado.`,
       );
-      cerrar();
+      close();
     });
   }
 
   return (
-    <Dialog open={abierto} onOpenChange={(v) => (v ? null : cerrar())}>
+    <Dialog open={open} onOpenChange={(v) => (v ? null : close())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Cancelar la orden #{numero}</DialogTitle>
+          <DialogTitle>Cancelar la orden #{orderNumber}</DialogTitle>
           <DialogDescription>
             El pedido no se entrega y se libera todo lo que tenía reservado. No
             hay vuelta atrás: si después se retoma, hay que cargarlo de nuevo.
@@ -257,28 +255,28 @@ function DialogoDeCancelar({
 
         <div className="flex flex-col gap-2">
           <p className="text-body-sm text-ink">Vuelve al disponible:</p>
-          <Impacto
+          <Impact
             items={items}
-            contador={(item) => item.disponible}
-            despues={(actual, item) => actual + item.cantidad}
+            counter={(item) => item.available}
+            after={(current, item) => current + item.quantity}
           />
         </div>
 
         {/* Opcional (RF-23). */}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={campo}>Motivo (opcional)</Label>
+          <Label htmlFor={field}>Motivo (opcional)</Label>
           <Textarea
-            id={campo}
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
+            id={field}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
             maxLength={MAX_REASON_LENGTH}
             // Es una frase, no un párrafo; `field-sizing-content` lo estira.
             className="min-h-16"
             rows={2}
-            aria-describedby={`${campo}-ayuda`}
+            aria-describedby={`${field}-ayuda`}
           />
-          <p id={`${campo}-ayuda`} className="text-caption text-ink-secondary">
-            {loLeeElComprador
+          <p id={`${field}-ayuda`} className="text-caption text-ink-secondary">
+            {customerReadsIt
               ? "Por ejemplo: «sin stock del rojo». El comprador lo puede ver."
               : "Por ejemplo: «no contestó». Queda en el historial."}
           </p>
@@ -291,14 +289,14 @@ function DialogoDeCancelar({
         )}
 
         <DialogFooter>
-          <Button variant="secondary" disabled={enCurso} onClick={cerrar}>
+          <Button variant="secondary" disabled={isPending} onClick={close}>
             No, dejarla activa
           </Button>
           <Button
             variant="destructive-solid"
-            loading={enCurso}
+            loading={isPending}
             loadingLabel="Cancelando"
-            onClick={cancelar}
+            onClick={cancel}
           >
             Cancelar la orden
           </Button>

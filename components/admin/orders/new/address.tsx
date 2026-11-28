@@ -17,7 +17,7 @@ import {
  * un `<form>` con su propio envío; esto es parte de otro formulario.
  */
 
-export type ValoresDeDireccion = {
+export type AddressValues = {
   recipientName: string;
   phone: string;
   street: string;
@@ -29,37 +29,37 @@ export type ValoresDeDireccion = {
   notes: string;
 };
 
-export function CamposDeDireccion({
-  valores,
-  alCambiar,
-  errores,
-  idBase,
+export function AddressFields({
+  values,
+  onChange,
+  errors,
+  baseId,
 }: {
-  valores: ValoresDeDireccion;
-  alCambiar: (cambios: Partial<ValoresDeDireccion>) => void;
-  errores: Partial<Record<string, string>>;
+  values: AddressValues;
+  onChange: (changes: Partial<AddressValues>) => void;
+  errors: Partial<Record<string, string>>;
   /** Prefijo de los `id`, para que el formulario sepa a quién enfocar. */
-  idBase?: string;
+  baseId?: string;
 }) {
-  const propio = useId();
-  const base = idBase ?? propio;
-  const esOtra = valores.locality === OTHER_LOCALITY;
+  const own = useId();
+  const base = baseId ?? own;
+  const isOther = values.locality === OTHER_LOCALITY;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field
           label="Recibe"
-          value={valores.recipientName}
-          onValueChange={(v) => alCambiar({ recipientName: v })}
-          error={errores.recipientName}
+          value={values.recipientName}
+          onValueChange={(v) => onChange({ recipientName: v })}
+          error={errors.recipientName}
           id={`${base}-recipientName`}
         />
         <Field
           label="Teléfono de quien recibe"
-          value={valores.phone}
-          onValueChange={(v) => alCambiar({ phone: v })}
-          error={errores.phone}
+          value={values.phone}
+          onValueChange={(v) => onChange({ phone: v })}
+          error={errors.phone}
           id={`${base}-phone`}
           type="tel"
         />
@@ -68,33 +68,33 @@ export function CamposDeDireccion({
       <div className="grid gap-3 sm:grid-cols-[1fr_8rem_8rem]">
         <Field
           label="Calle"
-          value={valores.street}
-          onValueChange={(v) => alCambiar({ street: v })}
-          error={errores.street}
+          value={values.street}
+          onValueChange={(v) => onChange({ street: v })}
+          error={errors.street}
           id={`${base}-street`}
         />
         <Field
           label="Altura"
-          value={valores.number}
-          onValueChange={(v) => alCambiar({ number: v })}
-          error={errores.number}
+          value={values.number}
+          onValueChange={(v) => onChange({ number: v })}
+          error={errors.number}
           id={`${base}-number`}
         />
         <Field
           label="Piso / depto."
-          value={valores.apartment}
-          onValueChange={(v) => alCambiar({ apartment: v })}
-          error={errores.apartment}
+          value={values.apartment}
+          onValueChange={(v) => onChange({ apartment: v })}
+          error={errors.apartment}
           id={`${base}-apartment`}
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Elegir
-          etiqueta="Localidad"
-          valor={valores.locality}
-          alCambiar={(v) => alCambiar({ locality: v })}
-          error={errores.locality}
+        <Choose
+          label="Localidad"
+          value={values.locality}
+          onChange={(v) => onChange({ locality: v })}
+          error={errors.locality}
           id={`${base}-locality`}
         >
           {LOCALITIES.map((l) => (
@@ -103,22 +103,22 @@ export function CamposDeDireccion({
             </option>
           ))}
           <option value={OTHER_LOCALITY}>Otra localidad cercana</option>
-        </Elegir>
+        </Choose>
 
-        {esOtra ? (
+        {isOther ? (
           <>
             <Field
               label="¿Cuál?"
-              value={valores.otherLocality}
-              onValueChange={(v) => alCambiar({ otherLocality: v })}
-              error={errores.otherLocality}
+              value={values.otherLocality}
+              onValueChange={(v) => onChange({ otherLocality: v })}
+              error={errors.otherLocality}
               id={`${base}-otherLocality`}
             />
-            <Elegir
-              etiqueta="Provincia"
-              valor={valores.otherProvince}
-              alCambiar={(v) => alCambiar({ otherProvince: v })}
-              error={errores.otherProvince}
+            <Choose
+              label="Provincia"
+              value={values.otherProvince}
+              onChange={(v) => onChange({ otherProvince: v })}
+              error={errors.otherProvince}
               id={`${base}-otherProvince`}
             >
               <option value="">Elegí una</option>
@@ -127,59 +127,59 @@ export function CamposDeDireccion({
                   {p}
                 </option>
               ))}
-            </Elegir>
+            </Choose>
           </>
         ) : null}
       </div>
 
       <Field
         label="Referencias (opcional)"
-        value={valores.notes}
-        onValueChange={(v) => alCambiar({ notes: v })}
-        error={errores.notes}
+        value={values.notes}
+        onValueChange={(v) => onChange({ notes: v })}
+        error={errors.notes}
         id={`${base}-notes`}
       />
     </div>
   );
 }
 
-function Elegir({
-  etiqueta,
-  valor,
-  alCambiar,
+function Choose({
+  label,
+  value,
+  onChange,
   error,
   children,
   id,
 }: {
-  etiqueta: string;
-  valor: string;
-  alCambiar: (v: string) => void;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
   error?: string;
   children: React.ReactNode;
   id?: string;
 }) {
-  const propio = useId();
-  const idCampo = id ?? propio;
+  const own = useId();
+  const fieldId = id ?? own;
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={idCampo}>{etiqueta}</Label>
+      <Label htmlFor={fieldId}>{label}</Label>
       <Select
-        id={idCampo}
-        value={valor}
-        onChange={(e) => alCambiar(e.target.value)}
+        id={fieldId}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${idCampo}-error` : undefined}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
       >
         {children}
       </Select>
-      <FieldError id={`${idCampo}-error`}>{error}</FieldError>
+      <FieldError id={`${fieldId}-error`}>{error}</FieldError>
     </div>
   );
 }
 
 /** En el orden en que se leen: el formulario enfoca el primero que falló. */
-export const CAMPOS_DE_DIRECCION = [
+export const ADDRESS_FIELDS = [
   "recipientName",
   "phone",
   "street",

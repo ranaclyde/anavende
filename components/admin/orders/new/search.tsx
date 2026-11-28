@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 
 /** Menos que esto no busca: con una letra coincide medio catálogo. */
-const MINIMO = 2;
+const MINIMUM = 2;
 
 /**
  * Una petición por pausa al escribir. El contador descarta las respuestas
@@ -15,42 +15,42 @@ const MINIMO = 2;
  * `buscar` tiene que ser estable (una acción importada): es dependencia del
  * efecto.
  */
-export function useBusqueda<T>(
-  termino: string,
-  buscar: (q: string) => Promise<T[]>,
+export function useSearch<T>(
+  term: string,
+  search: (q: string) => Promise<T[]>,
 ) {
-  const q = termino.trim();
-  const corto = q.length < MINIMO;
+  const q = term.trim();
+  const short = q.length < MINIMUM;
 
   // «Buscando» se deduce de que el término de la respuesta no sea el de ahora.
-  const [respuesta, setRespuesta] = useState<{ q: string; resultados: T[] }>({
+  const [response, setResponse] = useState<{ q: string; results: T[] }>({
     q: "",
-    resultados: [],
+    results: [],
   });
-  const ultima = useRef(0);
+  const last = useRef(0);
 
   // En el render y no en el efecto, que pintaría primero la lista vieja.
-  if (corto && (respuesta.q !== "" || respuesta.resultados.length > 0)) {
-    setRespuesta({ q: "", resultados: [] });
+  if (short && (response.q !== "" || response.results.length > 0)) {
+    setResponse({ q: "", results: [] });
   }
 
   useEffect(() => {
     // Lo que estuviera en vuelo ya no corresponde a lo que dice el campo.
-    const mia = ++ultima.current;
-    if (corto) return;
+    const requestId = ++last.current;
+    if (short) return;
 
-    const temporizador = setTimeout(async () => {
-      const r = await buscar(q);
-      if (mia !== ultima.current) return;
-      setRespuesta({ q, resultados: r });
+    const timer = setTimeout(async () => {
+      const r = await search(q);
+      if (requestId !== last.current) return;
+      setResponse({ q, results: r });
     }, 300);
 
-    return () => clearTimeout(temporizador);
-  }, [q, corto, buscar]);
+    return () => clearTimeout(timer);
+  }, [q, short, search]);
 
   return {
-    resultados: respuesta.resultados,
-    buscando: !corto && respuesta.q !== q,
+    results: response.results,
+    searching: !short && response.q !== q,
   };
 }
 
@@ -58,37 +58,37 @@ export function useBusqueda<T>(
  * El diálogo que lo contiene tiene que tener alto fijo (`ALTO_DEL_DIALOGO`):
  * si no, la zona de resultados crece y se achica con cada tecla.
  */
-export function CuerpoDeBusqueda({
-  campo,
-  etiqueta,
+export function SearchBody({
+  field,
+  label,
   placeholder,
-  termino,
-  alCambiar,
-  buscando,
-  cantidad,
-  inicial,
-  vacio,
+  term,
+  onChange,
+  searching,
+  quantity,
+  initial,
+  empty,
   children,
 }: {
-  campo: string;
-  etiqueta: string;
+  field: string;
+  label: string;
   placeholder: string;
-  termino: string;
-  alCambiar: (termino: string) => void;
-  buscando: boolean;
-  cantidad: number;
+  term: string;
+  onChange: (term: string) => void;
+  searching: boolean;
+  quantity: number;
   /** Lo que se dice antes de escribir. */
-  inicial: ReactNode;
-  vacio: ReactNode;
+  initial: ReactNode;
+  empty: ReactNode;
   children: ReactNode;
 }) {
-  const q = termino.trim();
+  const q = term.trim();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-col gap-2">
-        <label htmlFor={campo} className="sr-only">
-          {etiqueta}
+        <label htmlFor={field} className="sr-only">
+          {label}
         </label>
         <div className="relative">
           <Search
@@ -96,9 +96,9 @@ export function CuerpoDeBusqueda({
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-tertiary"
           />
           <Input
-            id={campo}
-            value={termino}
-            onChange={(e) => alCambiar(e.target.value)}
+            id={field}
+            value={term}
+            onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
             // Enter no envía el formulario: se está esperando la lista.
             onKeyDown={(ev) => {
@@ -114,17 +114,21 @@ export function CuerpoDeBusqueda({
 
       {/* Se anuncia a lectores de pantalla (§9). */}
       <div aria-live="polite" className="sr-only">
-        {buscando ? "Buscando" : cantidad === 0 ? "" : `${cantidad} resultados`}
+        {searching
+          ? "Buscando"
+          : quantity === 0
+            ? ""
+            : `${quantity} resultados`}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel-card border border-border">
-        {cantidad > 0 ? (
+        {quantity > 0 ? (
           <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {children}
           </ul>
         ) : (
           <p className="m-auto max-w-xs px-4 text-center text-body-sm text-ink-secondary">
-            {q.length < MINIMO ? inicial : buscando ? "Buscando…" : vacio}
+            {q.length < MINIMUM ? initial : searching ? "Buscando…" : empty}
           </p>
         )}
       </div>
@@ -133,7 +137,7 @@ export function CuerpoDeBusqueda({
 }
 
 /** Fijo, y nunca más que el tope de DR §6.14. */
-export const ALTO_DEL_DIALOGO = "h-[min(40rem,85svh)] sm:max-w-xl";
+export const DIALOG_HEIGHT = "h-[min(40rem,85svh)] sm:max-w-xl";
 
-export const RENGLON_DE_RESULTADO =
+export const RESULT_ROW =
   "flex w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-150 hover:bg-surface-sunken focus-visible:bg-surface-sunken";
