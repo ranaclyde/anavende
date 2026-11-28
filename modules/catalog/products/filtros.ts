@@ -12,32 +12,32 @@ export type { SearchParamsRecord };
 
 export const ORDENES = [
   // El que queda cuando no hay nada en la URL.
-  { valor: "destacados", etiqueta: "Destacados primero" },
-  { valor: "nombre", etiqueta: "Nombre" },
-  { valor: "precio", etiqueta: "Precio" },
-  { valor: "stock", etiqueta: "Stock disponible" },
-  { valor: "fecha", etiqueta: "Fecha de carga" },
+  { value: "destacados", label: "Destacados primero" },
+  { value: "nombre", label: "Nombre" },
+  { value: "precio", label: "Precio" },
+  { value: "stock", label: "Stock disponible" },
+  { value: "fecha", label: "Fecha de carga" },
 ] as const;
 
-export type OrdenDeProductos = (typeof ORDENES)[number]["valor"];
+export type OrdenDeProductos = (typeof ORDENES)[number]["value"];
 
 /** Las solapas. El tablero enlaza a `?estado=…`: no renombrar el parámetro. */
 export const ESTADOS = [
-  { valor: "todos", etiqueta: "Todos" },
-  { valor: "activos", etiqueta: "Activos" },
-  { valor: "inactivos", etiqueta: "Inactivos" },
+  { value: "todos", label: "Todos" },
+  { value: "activos", label: "Activos" },
+  { value: "inactivos", label: "Inactivos" },
 ] as const;
 
-export type EstadoDeProductos = (typeof ESTADOS)[number]["valor"];
+export type EstadoDeProductos = (typeof ESTADOS)[number]["value"];
 
 export const FILTROS_DE_STOCK = [
-  { valor: "todos", etiqueta: "Cualquier stock" },
-  { valor: "sin", etiqueta: "Sin stock" },
+  { value: "todos", label: "Cualquier stock" },
+  { value: "sin", label: "Sin stock" },
   // Sin stock más lo que está por debajo del umbral. El tablero enlaza acá.
-  { valor: "reponer", etiqueta: "Para reponer" },
+  { value: "reponer", label: "Para reponer" },
 ] as const;
 
-export type FiltroDeStock = (typeof FILTROS_DE_STOCK)[number]["valor"];
+export type FiltroDeStock = (typeof FILTROS_DE_STOCK)[number]["value"];
 
 export type Direccion = "asc" | "desc";
 

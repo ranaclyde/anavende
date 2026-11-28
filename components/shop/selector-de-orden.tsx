@@ -39,8 +39,8 @@ export function SelectorDeOrden({ filtros }: { filtros: FiltrosDeTienda }) {
         className="h-12 w-[186px] text-body-sm max-md:text-body"
       >
         {ORDENES_DE_TIENDA.map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.etiqueta}
+          <option key={o.value} value={o.value}>
+            {o.label}
           </option>
         ))}
       </Select>

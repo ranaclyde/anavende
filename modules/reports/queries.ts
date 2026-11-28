@@ -5,33 +5,33 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { TIME_ZONE } from "@/lib/dates";
 import type { Money } from "@/lib/money";
-import type { Rango, Ranking } from "@/modules/reports/periodo";
+import type { DateRange, Ranking } from "@/modules/reports/period";
 
 // Qué es una venta y cuándo resta una devolución: TECHNICAL-SPEC §15. Lo de la
 // orden suma `orders.total`, como el tablero del inicio; lo del producto suma
 // los renglones. Coinciden porque todo camino de escritura deja
 // `total = SUM(subtotal)`.
 
-function limites({ desde, hasta }: Rango): { inicio: SQL; fin: SQL } {
+function bounds({ from, to }: DateRange): { start: SQL; end: SQL } {
   return {
-    inicio: sql`((${desde}::date)::timestamp AT TIME ZONE ${TIME_ZONE})`,
-    fin: sql`((${hasta}::date + 1)::timestamp AT TIME ZONE ${TIME_ZONE})`,
+    start: sql`((${from}::date)::timestamp AT TIME ZONE ${TIME_ZONE})`,
+    end: sql`((${to}::date + 1)::timestamp AT TIME ZONE ${TIME_ZONE})`,
   };
 }
 
-function vendidas(rango: Rango): SQL {
-  const { inicio, fin } = limites(rango);
+function soldOrders(range: DateRange): SQL {
+  const { start, end } = bounds(range);
   return sql`
     SELECT o.id, o.origin, o.total, o.finalized_at
       FROM orders o
      WHERE o.status = 'finalizada'
-       AND o.finalized_at >= ${inicio}
-       AND o.finalized_at <  ${fin}`;
+       AND o.finalized_at >= ${start}
+       AND o.finalized_at <  ${end}`;
 }
 
 /** Los renglones devueltos en el rango, con lo que valían al venderse. */
-function devueltos(rango: Rango): SQL {
-  const { inicio, fin } = limites(rango);
+function returnedLines(range: DateRange): SQL {
+  const { start, end } = bounds(range);
   return sql`
     SELECT ri.quantity AS unidades,
            ri.quantity * oi.unit_price AS monto,
@@ -42,17 +42,17 @@ function devueltos(rango: Rango): SQL {
       JOIN order_items  oi ON oi.id = ri.order_item_id
       JOIN orders       o  ON o.id = oi.order_id
      WHERE r.status = 'registrada'
-       AND r.created_at >= ${inicio}
-       AND r.created_at <  ${fin}`;
+       AND r.created_at >= ${start}
+       AND r.created_at <  ${end}`;
 }
 
-export type Totales = {
+export type Totals = {
   /** Neto de devoluciones. Puede dar negativo. */
-  vendido: Money;
-  devuelto: Money;
-  ordenes: number;
+  sold: Money;
+  returned: Money;
+  orders: number;
   /** Menos las devueltas. */
-  unidades: number;
+  units: number;
   /**
    * Antes de las devoluciones: una devolución de hoy suele ser de una orden de
    * otro mes, y bajaría el ticket de órdenes que no la tuvieron.
@@ -60,9 +60,9 @@ export type Totales = {
   ticket: Money;
 };
 
-export async function totalesDelPeriodo(rango: Rango): Promise<Totales> {
-  const [fila] = await db.execute<Totales>(sql`
-    WITH vendidas AS (${vendidas(rango)}),
+export async function periodTotals(range: DateRange): Promise<Totals> {
+  const [row] = await db.execute<Totals>(sql`
+    WITH vendidas AS (${soldOrders(range)}),
          v AS (SELECT COALESCE(sum(total), 0) AS bruto,
                       count(*)::int           AS ordenes
                  FROM vendidas),
@@ -71,53 +71,53 @@ export async function totalesDelPeriodo(rango: Rango): Promise<Totales> {
                  JOIN vendidas ON vendidas.id = oi.order_id),
          d AS (SELECT COALESCE(sum(monto), 0)         AS monto,
                       COALESCE(sum(unidades), 0)::int AS unidades
-                 FROM (${devueltos(rango)}) AS dev)
-    SELECT (v.bruto - d.monto)::text                               AS vendido,
-           d.monto::text                                           AS devuelto,
-           v.ordenes,
-           u.unidades - d.unidades                                 AS unidades,
+                 FROM (${returnedLines(range)}) AS dev)
+    SELECT (v.bruto - d.monto)::text                               AS sold,
+           d.monto::text                                           AS returned,
+           v.ordenes                                               AS orders,
+           u.unidades - d.unidades                                 AS units,
            COALESCE(round(v.bruto / NULLIF(v.ordenes, 0), 2), 0)::text AS ticket
       FROM v, u, d`);
 
-  return fila;
+  return row;
 }
 
-export type PuntoDeVentas = {
+export type SalesPoint = {
   /** `AAAA-MM-DD`: el día, o el 1° del mes si se agrupa por mes. */
-  fecha: string;
-  vendido: Money;
-  ordenes: number;
+  date: string;
+  sold: Money;
+  orders: number;
 };
 
 /** Con los días sin ventas en cero, para que el gráfico no salte del 3 al 5. */
-export async function ventasEnElTiempo(
-  rango: Rango,
-  agrupado: "dia" | "mes",
-): Promise<PuntoDeVentas[]> {
-  const unidad = agrupado === "dia" ? "day" : "month";
-  const paso = `1 ${unidad}`;
+export async function salesOverTime(
+  range: DateRange,
+  grouping: "dia" | "mes",
+): Promise<SalesPoint[]> {
+  const unit = grouping === "dia" ? "day" : "month";
+  const step = `1 ${unit}`;
 
   return [
-    ...(await db.execute<PuntoDeVentas>(sql`
+    ...(await db.execute<SalesPoint>(sql`
       WITH pasos AS (
              SELECT p::date AS dia
-               FROM generate_series(date_trunc(${unidad}, ${rango.desde}::timestamp),
-                                    ${rango.hasta}::timestamp,
-                                    ${paso}::interval) AS p),
+               FROM generate_series(date_trunc(${unit}, ${range.from}::timestamp),
+                                    ${range.to}::timestamp,
+                                    ${step}::interval) AS p),
            v AS (
-             SELECT date_trunc(${unidad}, finalized_at AT TIME ZONE ${TIME_ZONE})::date AS dia,
+             SELECT date_trunc(${unit}, finalized_at AT TIME ZONE ${TIME_ZONE})::date AS dia,
                     sum(total)       AS monto,
                     count(*)::int    AS ordenes
-               FROM (${vendidas(rango)}) AS vendidas
+               FROM (${soldOrders(range)}) AS vendidas
               GROUP BY 1),
            d AS (
-             SELECT date_trunc(${unidad}, created_at AT TIME ZONE ${TIME_ZONE})::date AS dia,
+             SELECT date_trunc(${unit}, created_at AT TIME ZONE ${TIME_ZONE})::date AS dia,
                     sum(monto) AS monto
-               FROM (${devueltos(rango)}) AS dev
+               FROM (${returnedLines(range)}) AS dev
               GROUP BY 1)
-      SELECT to_char(pasos.dia, 'YYYY-MM-DD')                        AS fecha,
-             (COALESCE(v.monto, 0) - COALESCE(d.monto, 0))::text     AS vendido,
-             COALESCE(v.ordenes, 0)                                  AS ordenes
+      SELECT to_char(pasos.dia, 'YYYY-MM-DD')                        AS "date",
+             (COALESCE(v.monto, 0) - COALESCE(d.monto, 0))::text     AS sold,
+             COALESCE(v.ordenes, 0)                                  AS orders
         FROM pasos
         LEFT JOIN v USING (dia)
         LEFT JOIN d USING (dia)
@@ -130,9 +130,9 @@ export async function ventasEnElTiempo(
  * renglón de respaldo: la categoría hay que buscarla en el producto, y si no
  * fueran todos al día un producto renombrado saldría en dos filas.
  */
-function lineas(rango: Rango): SQL {
+function saleLines(range: DateRange): SQL {
   return sql`
-    WITH vendidas AS (${vendidas(rango)}),
+    WITH vendidas AS (${soldOrders(range)}),
          l AS (
            SELECT oi.variant_id, oi.product_name, oi.brand_name, oi.color_name,
                   oi.quantity AS unidades, oi.subtotal AS monto
@@ -141,7 +141,7 @@ function lineas(rango: Rango): SQL {
            UNION ALL
            SELECT variant_id, product_name, brand_name, color_name,
                   -unidades, -monto
-             FROM (${devueltos(rango)}) AS dev)
+             FROM (${returnedLines(range)}) AS dev)
     SELECT COALESCE(p.id::text, 'pedido:' || l.product_name) AS producto_id,
            COALESCE(p.name, l.product_name)                 AS producto,
            COALESCE(b.id::text, 'pedido:' || l.brand_name)   AS marca_id,
@@ -157,100 +157,100 @@ function lineas(rango: Rango): SQL {
       LEFT JOIN categories c ON c.id = p.category_id`;
 }
 
-export type FilaAgrupada = {
+export type GroupedRow = {
   id: string;
-  nombre: string;
-  unidades: number;
-  vendido: Money;
+  name: string;
+  units: number;
+  sold: Money;
 };
 
 /** Sin tope: son decenas. Lo que quedó en cero exacto no se lista. */
-export async function ventasAgrupadas(
-  rango: Rango,
-  por: "categoria" | "marca",
-): Promise<FilaAgrupada[]> {
-  const id = por === "categoria" ? sql`categoria_id` : sql`marca_id`;
-  const nombre = por === "categoria" ? sql`categoria` : sql`marca`;
+export async function groupedSales(
+  range: DateRange,
+  by: "categoria" | "marca",
+): Promise<GroupedRow[]> {
+  const id = by === "categoria" ? sql`categoria_id` : sql`marca_id`;
+  const name = by === "categoria" ? sql`categoria` : sql`marca`;
 
   return [
-    ...(await db.execute<FilaAgrupada>(sql`
+    ...(await db.execute<GroupedRow>(sql`
       SELECT ${id} AS id,
-             ${nombre} AS nombre,
-             sum(unidades)::int AS unidades,
-             sum(monto)::text   AS vendido
-        FROM (${lineas(rango)}) AS lineas
-       GROUP BY ${id}, ${nombre}
+             ${name} AS name,
+             sum(unidades)::int AS units,
+             sum(monto)::text   AS sold
+        FROM (${saleLines(range)}) AS lineas
+       GROUP BY ${id}, ${name}
       HAVING sum(unidades) <> 0 OR sum(monto) <> 0
-       ORDER BY sum(monto) DESC, sum(unidades) DESC, ${nombre}`)),
+       ORDER BY sum(monto) DESC, sum(unidades) DESC, ${name}`)),
   ];
 }
 
-export type ProductoVendido = FilaAgrupada & {
-  marca: string;
+export type SoldProduct = GroupedRow & {
+  brand: string;
   /** De mayor a menor. */
-  colores: { color: string | null; unidades: number; vendido: Money }[];
+  colors: { color: string | null; units: number; sold: Money }[];
 };
 
-export const TOPE_DEL_RANKING = 10;
+export const RANKING_LIMIT = 10;
 
 /** Un producto que en el período solo tuvo devoluciones no entra. */
-export async function masVendidos(
-  rango: Rango,
+export async function bestSellers(
+  range: DateRange,
   ranking: Ranking,
   /** `null` es `LIMIT NULL` en Postgres: sin tope. */
-  tope: number | null = TOPE_DEL_RANKING,
-): Promise<ProductoVendido[]> {
-  const orden =
+  max: number | null = RANKING_LIMIT,
+): Promise<SoldProduct[]> {
+  const orderBy =
     ranking === "unidades"
       ? sql`sum(unidades) DESC, sum(monto) DESC`
       : sql`sum(monto) DESC, sum(unidades) DESC`;
 
   return [
-    ...(await db.execute<ProductoVendido>(sql`
+    ...(await db.execute<SoldProduct>(sql`
       WITH por_color AS (
              SELECT producto_id, producto, marca, color,
                     sum(unidades) AS unidades, sum(monto) AS monto
-               FROM (${lineas(rango)}) AS lineas
+               FROM (${saleLines(range)}) AS lineas
               GROUP BY producto_id, producto, marca, color)
       SELECT producto_id         AS id,
-             producto            AS nombre,
-             marca,
-             sum(unidades)::int  AS unidades,
-             sum(monto)::text    AS vendido,
+             producto            AS name,
+             marca               AS brand,
+             sum(unidades)::int  AS units,
+             sum(monto)::text    AS sold,
              json_agg(json_build_object(
                         'color', color,
-                        'unidades', unidades::int,
-                        'vendido', monto::text)
-                      ORDER BY monto DESC, unidades DESC) AS colores
+                        'units', unidades::int,
+                        'sold', monto::text)
+                      ORDER BY monto DESC, unidades DESC) AS colors
         FROM por_color
        GROUP BY producto_id, producto, marca
       HAVING sum(unidades) > 0
-       ORDER BY ${orden}, producto
-       LIMIT ${tope}`)),
+       ORDER BY ${orderBy}, producto
+       LIMIT ${max}`)),
   ];
 }
 
-export type PorOrigen = {
-  origen: "web" | "manual";
-  vendido: Money;
-  ordenes: number;
+export type ByOrigin = {
+  origin: "web" | "manual";
+  sold: Money;
+  orders: number;
 };
 
 /** Las dos filas salen siempre, aunque una esté en cero. */
-export async function webContraManual(rango: Rango): Promise<PorOrigen[]> {
+export async function webVersusManual(range: DateRange): Promise<ByOrigin[]> {
   return [
-    ...(await db.execute<PorOrigen>(sql`
+    ...(await db.execute<ByOrigin>(sql`
       WITH v AS (
              SELECT origin::text AS origen, sum(total) AS monto, count(*)::int AS ordenes
-               FROM (${vendidas(rango)}) AS vendidas
+               FROM (${soldOrders(range)}) AS vendidas
               GROUP BY 1),
            d AS (
              SELECT origin::text AS origen, sum(monto) AS monto
-               FROM (${devueltos(rango)}) AS dev
+               FROM (${returnedLines(range)}) AS dev
               GROUP BY 1)
-      SELECT x.origen,
-             (COALESCE(v.monto, 0) - COALESCE(d.monto, 0))::text AS vendido,
-             COALESCE(v.ordenes, 0)                             AS ordenes
+      SELECT x.origen                                          AS origin,
+             (COALESCE(v.monto, 0) - COALESCE(d.monto, 0))::text AS sold,
+             COALESCE(v.ordenes, 0)                             AS orders
         FROM (VALUES ('web', 1), ('manual', 2)) AS x(origen, orden)
         LEFT JOIN v ON v.origen = x.origen
         LEFT JOIN d ON d.origen = x.origen

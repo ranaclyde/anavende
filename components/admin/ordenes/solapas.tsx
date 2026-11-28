@@ -21,10 +21,10 @@ export function SolapasDeEstado({
       etiqueta="Filtrar por estado"
       variante="segmentado"
       nombraElConteo={(n) => (n === 1 ? "1 orden" : `${n} órdenes`)}
-      solapas={SOLAPAS.map(({ valor, etiqueta, estado }) => ({
-        href: urlDeFiltros({ ...filtros, solapa: valor, pagina: 1 }),
-        etiqueta,
-        activa: filtros.solapa === valor,
+      solapas={SOLAPAS.map(({ value, label, estado }) => ({
+        href: urlDeFiltros({ ...filtros, solapa: value, pagina: 1 }),
+        etiqueta: label,
+        activa: filtros.solapa === value,
         cuantos: estado === null ? total : conteo[estado],
       }))}
     />

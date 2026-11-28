@@ -14,21 +14,21 @@ export type { SearchParamsRecord };
  * tiene que poder encontrarla.
  */
 export const ESTADOS = [
-  { valor: "todas", etiqueta: "Todas" },
-  { valor: "registradas", etiqueta: "Registradas" },
-  { valor: "anuladas", etiqueta: "Anuladas" },
+  { value: "todas", label: "Todas" },
+  { value: "registradas", label: "Registradas" },
+  { value: "anuladas", label: "Anuladas" },
 ] as const;
 
-export type FiltroDeEstado = (typeof ESTADOS)[number]["valor"];
+export type FiltroDeEstado = (typeof ESTADOS)[number]["value"];
 
 /** «Con reposición» es la que repone algo, aunque no sea todo. */
 export const REPOSICIONES = [
-  { valor: "todas", etiqueta: "Repongan o no" },
-  { valor: "con", etiqueta: "Con reposición" },
-  { valor: "sin", etiqueta: "Sin reposición" },
+  { value: "todas", label: "Repongan o no" },
+  { value: "con", label: "Con reposición" },
+  { value: "sin", label: "Sin reposición" },
 ] as const;
 
-export type FiltroDeReposicion = (typeof REPOSICIONES)[number]["valor"];
+export type FiltroDeReposicion = (typeof REPOSICIONES)[number]["value"];
 
 export type FiltrosDeDevoluciones = {
   estado: FiltroDeEstado;

@@ -120,8 +120,8 @@ export function BarraDeFiltros({
               className="md:w-40"
             >
               {FILTROS_DE_STOCK.map((o) => (
-                <option key={o.valor} value={o.valor}>
-                  {o.etiqueta}
+                <option key={o.value} value={o.value}>
+                  {o.label}
                 </option>
               ))}
             </Select>
@@ -166,8 +166,8 @@ export function BarraDeFiltros({
             className="w-48"
           >
             {ORDENES.map((o) => (
-              <option key={o.valor} value={o.valor}>
-                {o.etiqueta}
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </Select>

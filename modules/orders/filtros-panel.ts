@@ -12,29 +12,29 @@ import type { EstadoOrden } from "@/modules/orders/estados";
 export type { SearchParamsRecord };
 
 export const SOLAPAS = [
-  { valor: "activas", etiqueta: "Activas", estado: "activa" },
-  { valor: "finalizadas", etiqueta: "Finalizadas", estado: "finalizada" },
-  { valor: "canceladas", etiqueta: "Canceladas", estado: "cancelada" },
-  { valor: "todas", etiqueta: "Todas", estado: null },
+  { value: "activas", label: "Activas", estado: "activa" },
+  { value: "finalizadas", label: "Finalizadas", estado: "finalizada" },
+  { value: "canceladas", label: "Canceladas", estado: "cancelada" },
+  { value: "todas", label: "Todas", estado: null },
 ] as const satisfies readonly {
-  valor: string;
-  etiqueta: string;
+  value: string;
+  label: string;
   estado: EstadoOrden | null;
 }[];
 
-export type Solapa = (typeof SOLAPAS)[number]["valor"];
+export type Solapa = (typeof SOLAPAS)[number]["value"];
 
 export function estadoDeLaSolapa(solapa: Solapa): EstadoOrden | null {
-  return SOLAPAS.find((s) => s.valor === solapa)!.estado;
+  return SOLAPAS.find((s) => s.value === solapa)!.estado;
 }
 
 export const ORIGENES = [
-  { valor: "todos", etiqueta: "Web y manuales" },
-  { valor: "web", etiqueta: "Solo web" },
-  { valor: "manual", etiqueta: "Solo manuales" },
+  { value: "todos", label: "Web y manuales" },
+  { value: "web", label: "Solo web" },
+  { value: "manual", label: "Solo manuales" },
 ] as const;
 
-export type FiltroDeOrigen = (typeof ORIGENES)[number]["valor"];
+export type FiltroDeOrigen = (typeof ORIGENES)[number]["value"];
 
 export type FiltrosDeOrdenes = {
   solapa: Solapa;

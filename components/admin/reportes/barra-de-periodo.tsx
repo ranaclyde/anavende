@@ -5,13 +5,17 @@ import { useTransition } from "react";
 
 import { RangoDeFechas } from "@/components/admin/filtros";
 import { SolapasDelPanel } from "@/components/admin/solapas";
-import { ATAJOS, urlDePeriodo, type Periodo } from "@/modules/reports/periodo";
+import {
+  PRESETS,
+  periodUrl,
+  type ReportPeriod,
+} from "@/modules/reports/period";
 
 /**
  * «Personalizado» (RF-28) no es un atajo más: es tocar las fechas, que están
  * siempre a la vista y dicen el rango de cualquier atajo.
  */
-export function BarraDePeriodo({ periodo }: { periodo: Periodo }) {
+export function BarraDePeriodo({ periodo }: { periodo: ReportPeriod }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
 
@@ -23,25 +27,25 @@ export function BarraDePeriodo({ periodo }: { periodo: Periodo }) {
       <SolapasDelPanel
         etiqueta="Período"
         variante="segmentado"
-        solapas={ATAJOS.map((a) => ({
-          href: urlDePeriodo({ atajo: a.valor, ranking: periodo.ranking }),
-          etiqueta: a.etiqueta,
-          activa: periodo.atajo === a.valor,
+        solapas={PRESETS.map((a) => ({
+          href: periodUrl({ preset: a.value, ranking: periodo.ranking }),
+          etiqueta: a.label,
+          activa: periodo.preset === a.value,
         }))}
       />
 
       <RangoDeFechas
-        desde={periodo.desde}
-        hasta={periodo.hasta}
+        desde={periodo.from}
+        hasta={periodo.to}
         alCambiar={(cambio) => {
           // Un campo vaciado no cambia el período: volver a «este mes» sin
           // pedirlo sería peor que no hacer nada.
-          const desde = "desde" in cambio ? cambio.desde : periodo.desde;
-          const hasta = "hasta" in cambio ? cambio.hasta : periodo.hasta;
+          const desde = "desde" in cambio ? cambio.desde : periodo.from;
+          const hasta = "hasta" in cambio ? cambio.hasta : periodo.to;
           if (!desde || !hasta) return;
           iniciar(() =>
             router.push(
-              urlDePeriodo({ desde, hasta, ranking: periodo.ranking }),
+              periodUrl({ from: desde, to: hasta, ranking: periodo.ranking }),
             ),
           );
         }}

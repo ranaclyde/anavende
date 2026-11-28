@@ -12,11 +12,8 @@ import { currentMonth } from "@/lib/dates";
 import { formatMoney, isZero } from "@/lib/money";
 import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
 import { readMonthSummary, readTodoCounts } from "@/modules/dashboard/queries";
-import { elMesEntero, hoyEnLaZona } from "@/modules/reports/periodo";
-import {
-  ventasEnElTiempo,
-  type PuntoDeVentas,
-} from "@/modules/reports/queries";
+import { wholeMonth, todayInZone } from "@/modules/reports/period";
+import { salesOverTime, type SalesPoint } from "@/modules/reports/queries";
 import {
   elModoMantenimiento,
   umbralDeStockBajo,
@@ -37,13 +34,13 @@ export default async function PanelInicio() {
   // detrás de otro `await` queda sin manejar si ese otro falla primero (pasa
   // en el build, que pinta esta página sin base). El modo mantenimiento se lee
   // de la base, no de la memoria del proxy, para mostrar lo recién guardado.
-  const hoy = hoyEnLaZona();
+  const hoy = todayInZone();
   const [paraHacer, mes, mantenimiento, porDia, marcaDeAgua] =
     await Promise.all([
       umbralDeStockBajo().then(readTodoCounts),
       readMonthSummary(),
       elModoMantenimiento(),
-      ventasEnElTiempo(elMesEntero(hoy), "dia"),
+      salesOverTime(wholeMonth(hoy), "dia"),
       laMarcaDeAguaEstaActiva(),
     ]);
 
@@ -176,10 +173,10 @@ function EsteMes({
   hoy,
 }: {
   datos: Awaited<ReturnType<typeof readMonthSummary>>;
-  porDia: PuntoDeVentas[];
+  porDia: SalesPoint[];
   hoy: string;
 }) {
-  const huboVentas = porDia.some((p) => !isZero(p.vendido));
+  const huboVentas = porDia.some((p) => !isZero(p.sold));
 
   return (
     <TarjetaDeSeccion

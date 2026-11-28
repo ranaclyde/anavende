@@ -33,23 +33,23 @@ import {
 import { cn } from "@/lib/utils";
 import {
   RANKINGS,
-  leerPeriodo,
-  urlConRanking,
-  urlDeExportacion,
+  readPeriod,
+  urlWithRanking,
+  exportUrl,
   type SearchParamsRecord,
-  type Periodo,
-  type Rango,
-} from "@/modules/reports/periodo";
+  type ReportPeriod,
+  type DateRange,
+} from "@/modules/reports/period";
 import {
-  masVendidos,
-  totalesDelPeriodo,
-  ventasAgrupadas,
-  ventasEnElTiempo,
-  webContraManual,
-  type FilaAgrupada,
-  type PorOrigen,
-  type ProductoVendido,
-  type Totales,
+  bestSellers,
+  periodTotals,
+  groupedSales,
+  salesOverTime,
+  webVersusManual,
+  type GroupedRow,
+  type ByOrigin,
+  type SoldProduct,
+  type Totals,
 } from "@/modules/reports/queries";
 import { requireAdmin } from "@/lib/session";
 
@@ -67,20 +67,20 @@ export default async function Reportes({
 }) {
   await requireAdmin();
 
-  const periodo = leerPeriodo(await searchParams);
+  const periodo = readPeriod(await searchParams);
 
   const [totales, anteriores, serie, productos, categorias, marcas, origenes] =
     await Promise.all([
-      totalesDelPeriodo(periodo),
-      totalesDelPeriodo(periodo.anterior),
-      ventasEnElTiempo(periodo, periodo.agrupado),
-      masVendidos(periodo, periodo.ranking),
-      ventasAgrupadas(periodo, "categoria"),
-      ventasAgrupadas(periodo, "marca"),
-      webContraManual(periodo),
+      periodTotals(periodo),
+      periodTotals(periodo.previous),
+      salesOverTime(periodo, periodo.grouping),
+      bestSellers(periodo, periodo.ranking),
+      groupedSales(periodo, "categoria"),
+      groupedSales(periodo, "marca"),
+      webVersusManual(periodo),
     ]);
 
-  const huboAlgo = totales.ordenes > 0 || !isZero(totales.devuelto);
+  const huboAlgo = totales.orders > 0 || !isZero(totales.returned);
 
   return (
     // Dos anchos (DESIGN.md, «Layout»). Consulta de contenedor para que
@@ -94,7 +94,7 @@ export default async function Reportes({
             // Un `<a>` y no un `Link`: es un archivo, y el enrutador del
             // cliente intentaría pintarlo.
             <Button asChild variant="secondary">
-              <a href={urlDeExportacion(periodo)} download>
+              <a href={exportUrl(periodo)} download>
                 <Download aria-hidden />
                 Exportar a Excel
               </a>
@@ -117,14 +117,14 @@ export default async function Reportes({
             <TarjetaDeSeccion
               id="en-el-tiempo"
               titulo={
-                periodo.agrupado === "dia" ? "Ventas por día" : "Ventas por mes"
+                periodo.grouping === "dia" ? "Ventas por día" : "Ventas por mes"
               }
             >
               <GraficoDeVentas
                 puntos={serie}
-                agrupado={periodo.agrupado}
+                agrupado={periodo.grouping}
                 etiqueta={
-                  periodo.agrupado === "dia"
+                  periodo.grouping === "dia"
                     ? "Lo vendido cada día del período"
                     : "Lo vendido cada mes del período"
                 }
@@ -176,10 +176,10 @@ const DIAS = new Intl.DateTimeFormat("es-AR", {
 });
 
 /** «1–15 de octubre de 2026», o un solo día si empieza y termina igual. */
-function nombreDelRango({ desde, hasta }: Rango): string {
-  const a = new Date(`${desde}T00:00:00Z`);
-  const b = new Date(`${hasta}T00:00:00Z`);
-  return desde === hasta ? DIAS.format(a) : DIAS.formatRange(a, b);
+function nombreDelRango({ from, to }: DateRange): string {
+  const a = new Date(`${from}T00:00:00Z`);
+  const b = new Date(`${to}T00:00:00Z`);
+  return from === to ? DIAS.format(a) : DIAS.formatRange(a, b);
 }
 
 /** El color nunca dice solo para dónde fue: también la flecha y el signo. */
@@ -188,12 +188,12 @@ function TotalesDelPeriodo({
   totales,
   anteriores,
 }: {
-  periodo: Periodo;
-  totales: Totales;
-  anteriores: Totales;
+  periodo: ReportPeriod;
+  totales: Totals;
+  anteriores: Totals;
 }) {
   // Sin nada antes se dice eso, en vez de «+∞ %» o «0 % contra $ 0».
-  const huboAntes = anteriores.ordenes > 0 || !isZero(anteriores.devuelto);
+  const huboAntes = anteriores.orders > 0 || !isZero(anteriores.returned);
   const antes = (valor: string) => (huboAntes ? valor : null);
 
   return (
@@ -203,44 +203,44 @@ function TotalesDelPeriodo({
       ayuda={
         <>
           Del {nombreDelRango(periodo)}, comparado con el{" "}
-          {nombreDelRango(periodo.anterior)}.
+          {nombreDelRango(periodo.previous)}.
         </>
       }
     >
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Total
           titulo="Vendido"
-          valor={formatMoney(totales.vendido)}
-          cambio={percentChange(totales.vendido, anteriores.vendido)}
-          antes={antes(formatMoney(anteriores.vendido))}
+          valor={formatMoney(totales.sold)}
+          cambio={percentChange(totales.sold, anteriores.sold)}
+          antes={antes(formatMoney(anteriores.sold))}
           nota={
-            isZero(totales.devuelto)
+            isZero(totales.returned)
               ? undefined
-              : `Ya restados ${formatMoney(totales.devuelto)} de devoluciones`
+              : `Ya restados ${formatMoney(totales.returned)} de devoluciones`
           }
         />
         <Total
           titulo="Órdenes finalizadas"
-          valor={String(totales.ordenes)}
-          cambio={cambioEntero(totales.ordenes, anteriores.ordenes)}
-          antes={antes(String(anteriores.ordenes))}
+          valor={String(totales.orders)}
+          cambio={cambioEntero(totales.orders, anteriores.orders)}
+          antes={antes(String(anteriores.orders))}
         />
         <Total
           titulo="Unidades vendidas"
-          valor={String(totales.unidades)}
-          cambio={cambioEntero(totales.unidades, anteriores.unidades)}
-          antes={antes(String(anteriores.unidades))}
+          valor={String(totales.units)}
+          cambio={cambioEntero(totales.units, anteriores.units)}
+          antes={antes(String(anteriores.units))}
         />
         <Total
           titulo="Ticket promedio"
-          valor={totales.ordenes ? formatMoney(totales.ticket) : "—"}
+          valor={totales.orders ? formatMoney(totales.ticket) : "—"}
           cambio={
-            totales.ordenes && anteriores.ordenes
+            totales.orders && anteriores.orders
               ? percentChange(totales.ticket, anteriores.ticket)
               : null
           }
           antes={
-            anteriores.ordenes ? antes(formatMoney(anteriores.ticket)) : null
+            anteriores.orders ? antes(formatMoney(anteriores.ticket)) : null
           }
           nota="Lo que deja una orden, antes de devoluciones"
         />
@@ -309,11 +309,11 @@ function Total({
 }
 
 /** «Negro 3 · Blanco 1», si el producto tiene colores que separar. */
-function desgloseDeColores(p: ProductoVendido): string | null {
-  const conColor = p.colores.filter((c) => c.color);
+function desgloseDeColores(p: SoldProduct): string | null {
+  const conColor = p.colors.filter((c) => c.color);
   if (conColor.length === 0) return null;
-  return p.colores
-    .map((c) => `${c.color ?? "Sin color"} ${c.unidades}`)
+  return p.colors
+    .map((c) => `${c.color ?? "Sin color"} ${c.units}`)
     .join(" · ");
 }
 
@@ -325,8 +325,8 @@ function MasVendidos({
   periodo,
   productos,
 }: {
-  periodo: Periodo;
-  productos: ProductoVendido[];
+  periodo: ReportPeriod;
+  productos: SoldProduct[];
 }) {
   const porUnidades = periodo.ranking === "unidades";
 
@@ -340,9 +340,9 @@ function MasVendidos({
           etiqueta="Ordenar el ranking"
           variante="segmentado"
           solapas={RANKINGS.map((r) => ({
-            href: urlConRanking(periodo, r.valor),
-            etiqueta: r.etiqueta,
-            activa: periodo.ranking === r.valor,
+            href: urlWithRanking(periodo, r.value),
+            etiqueta: r.label,
+            activa: periodo.ranking === r.value,
           }))}
         />
       }
@@ -357,11 +357,9 @@ function MasVendidos({
             medida={porUnidades ? "unidades" : "monto"}
             barras={productos.map((p) => ({
               id: p.id,
-              nombre: p.nombre,
-              valor: porUnidades ? p.unidades : p.vendido,
-              etiqueta: porUnidades
-                ? unidades(p.unidades)
-                : formatMoney(p.vendido),
+              nombre: p.name,
+              valor: porUnidades ? p.units : p.sold,
+              etiqueta: porUnidades ? unidades(p.units) : formatMoney(p.sold),
             }))}
           />
 
@@ -398,16 +396,16 @@ function MasVendidos({
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col py-1">
-                          <span className="text-ink">{p.nombre}</span>
+                          <span className="text-ink">{p.name}</span>
                           <span className="text-caption text-ink-secondary">
-                            {p.marca}
+                            {p.brand}
                             {colores ? ` · ${colores}` : null}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell data-align="right">{p.unidades}</TableCell>
+                      <TableCell data-align="right">{p.units}</TableCell>
                       <TableCell data-align="right" className="font-medium">
-                        {formatMoney(p.vendido)}
+                        {formatMoney(p.sold)}
                       </TableCell>
                     </TableRow>
                   );
@@ -433,7 +431,7 @@ function Agrupadas({
   id: string;
   titulo: string;
   columna: string;
-  filas: FilaAgrupada[];
+  filas: GroupedRow[];
 }) {
   const recortado = filas.length > BARRAS_AGRUPADAS;
 
@@ -451,9 +449,9 @@ function Agrupadas({
         medida="monto"
         barras={filas.slice(0, BARRAS_AGRUPADAS).map((f) => ({
           id: f.id,
-          nombre: f.nombre,
-          valor: f.vendido,
-          etiqueta: formatMoney(f.vendido),
+          nombre: f.name,
+          valor: f.sold,
+          etiqueta: formatMoney(f.sold),
         }))}
       />
 
@@ -477,10 +475,10 @@ function Agrupadas({
           <TableBody>
             {filas.map((f) => (
               <TableRow key={f.id}>
-                <TableCell className="text-ink">{f.nombre}</TableCell>
-                <TableCell data-align="right">{f.unidades}</TableCell>
+                <TableCell className="text-ink">{f.name}</TableCell>
+                <TableCell data-align="right">{f.units}</TableCell>
                 <TableCell data-align="right" className="font-medium">
-                  {formatMoney(f.vendido)}
+                  {formatMoney(f.sold)}
                 </TableCell>
               </TableRow>
             ))}
@@ -496,14 +494,14 @@ const NOMBRE_DEL_ORIGEN = {
   manual: "Carga manual",
 } as const;
 
-function WebYManual({ origenes }: { origenes: PorOrigen[] }) {
-  const web = origenes.find((o) => o.origen === "web")!;
-  const manual = origenes.find((o) => o.origen === "manual")!;
-  const total: Money = add(web.vendido, manual.vendido);
+function WebYManual({ origenes }: { origenes: ByOrigin[] }) {
+  const web = origenes.find((o) => o.origin === "web")!;
+  const manual = origenes.find((o) => o.origin === "manual")!;
+  const total: Money = add(web.sold, manual.sold);
   const dibujable =
     !isZero(total) &&
-    percentOf(web.vendido, total) !== null &&
-    percentOf(manual.vendido, total) !== null;
+    percentOf(web.sold, total) !== null &&
+    percentOf(manual.sold, total) !== null;
 
   return (
     <TarjetaDeSeccion
@@ -512,34 +510,34 @@ function WebYManual({ origenes }: { origenes: PorOrigen[] }) {
       ayuda="Lo que entró por la tienda, contra lo vendido por WhatsApp o en persona y cargado a mano."
     >
       {dibujable ? (
-        <BarraWebYManual web={web.vendido} manual={manual.vendido} />
+        <BarraWebYManual web={web.sold} manual={manual.sold} />
       ) : null}
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[web, manual].map((o) => {
-          const parte = percentOf(o.vendido, total);
+          const parte = percentOf(o.sold, total);
           return (
             <li
-              key={o.origen}
+              key={o.origin}
               className="flex items-start gap-2 rounded-panel-card border border-border p-3"
             >
               <span
                 aria-hidden
                 className="mt-1.5 size-2.5 shrink-0 rounded-[2px]"
-                style={{ backgroundColor: COLOR_DE_ORIGEN[o.origen] }}
+                style={{ backgroundColor: COLOR_DE_ORIGEN[o.origin] }}
               />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-caption text-ink-secondary">
-                  {NOMBRE_DEL_ORIGEN[o.origen]}
+                  {NOMBRE_DEL_ORIGEN[o.origin]}
                   {dibujable && parte !== null ? ` · ${parte} %` : null}
                 </span>
                 <span className="text-body-lg font-medium text-ink tabular-nums">
-                  {formatMoney(o.vendido)}
+                  {formatMoney(o.sold)}
                 </span>
                 <span className="text-caption text-ink-secondary">
-                  {o.ordenes === 1
+                  {o.orders === 1
                     ? "1 orden finalizada"
-                    : `${o.ordenes} órdenes finalizadas`}
+                    : `${o.orders} órdenes finalizadas`}
                 </span>
               </div>
             </li>

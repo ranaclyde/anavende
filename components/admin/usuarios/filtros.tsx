@@ -64,8 +64,8 @@ export function BarraDeFiltros({
           className="md:w-48"
         >
           {ROLES.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.etiqueta}
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </Select>

@@ -2,14 +2,14 @@
 // filtros multiselección van repetidos (`?marca=a&marca=b`), no con comas.
 
 export const ORDENES_DE_TIENDA = [
-  { valor: "relevancia", etiqueta: "Destacados" },
-  { valor: "precio-asc", etiqueta: "Menor precio" },
-  { valor: "precio-desc", etiqueta: "Mayor precio" },
-  { valor: "nombre", etiqueta: "Nombre (A-Z)" },
-  { valor: "novedades", etiqueta: "Más nuevos" },
+  { value: "relevancia", label: "Destacados" },
+  { value: "precio-asc", label: "Menor precio" },
+  { value: "precio-desc", label: "Mayor precio" },
+  { value: "nombre", label: "Nombre (A-Z)" },
+  { value: "novedades", label: "Más nuevos" },
 ] as const;
 
-export type OrdenDeTienda = (typeof ORDENES_DE_TIENDA)[number]["valor"];
+export type OrdenDeTienda = (typeof ORDENES_DE_TIENDA)[number]["value"];
 
 export type FiltrosDeTienda = {
   /**
@@ -135,7 +135,7 @@ export function leerFiltrosDeTienda(
     precioMin,
     precioMax,
     oferta: texto(params.oferta) === "1",
-    orden: ORDENES_DE_TIENDA.some((o) => o.valor === orden)
+    orden: ORDENES_DE_TIENDA.some((o) => o.value === orden)
       ? (orden as OrdenDeTienda)
       : FILTROS_DE_TIENDA_VACIOS.orden,
     pagina: Number.isFinite(pagina) && pagina > 1 ? pagina : 1,

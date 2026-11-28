@@ -23,11 +23,11 @@ export function SolapasDeEstadoDeCuenta({
       etiqueta="Filtrar por estado de la cuenta"
       variante="segmentado"
       nombraElConteo={(n) => (n === 1 ? "1 cuenta" : `${n} cuentas`)}
-      solapas={ESTADOS.map(({ valor, etiqueta }) => ({
-        href: urlDeFiltros({ ...filtros, estado: valor, pagina: 1 }),
-        etiqueta,
-        activa: filtros.estado === valor,
-        cuantos: conteo[valor],
+      solapas={ESTADOS.map(({ value, label }) => ({
+        href: urlDeFiltros({ ...filtros, estado: value, pagina: 1 }),
+        etiqueta: label,
+        activa: filtros.estado === value,
+        cuantos: conteo[value],
       }))}
     />
   );

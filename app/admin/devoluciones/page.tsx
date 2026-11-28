@@ -106,11 +106,11 @@ export default async function DevolucionesDelPanel({
             nombraElConteo={(n) =>
               n === 1 ? "1 devolución" : `${n} devoluciones`
             }
-            solapas={ESTADOS.map(({ valor, etiqueta }) => ({
-              href: urlDeFiltros({ ...filtros, estado: valor, pagina: 1 }),
-              etiqueta,
-              activa: filtros.estado === valor,
-              cuantos: cuantasDe[valor],
+            solapas={ESTADOS.map(({ value, label }) => ({
+              href: urlDeFiltros({ ...filtros, estado: value, pagina: 1 }),
+              etiqueta: label,
+              activa: filtros.estado === value,
+              cuantos: cuantasDe[value],
             }))}
           />
           <BarraDeFiltros

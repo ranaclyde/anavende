@@ -10,26 +10,26 @@ import {
 export type { SearchParamsRecord };
 
 export const ROLES = [
-  { valor: "todos", etiqueta: "Todos los roles" },
-  { valor: "admin", etiqueta: "Administradoras" },
-  { valor: "customer", etiqueta: "Compradores" },
+  { value: "todos", label: "Todos los roles" },
+  { value: "admin", label: "Administradoras" },
+  { value: "customer", label: "Compradores" },
 ] as const;
 
-export type FiltroDeRol = (typeof ROLES)[number]["valor"];
+export type FiltroDeRol = (typeof ROLES)[number]["value"];
 
 /**
  * «Baja pedida» no es un estado de la cuenta (sigue activa, en solo lectura)
  * sino trabajo por hacer: es a donde lleva el aviso de pendientes del panel.
  */
 export const ESTADOS = [
-  { valor: "todos", etiqueta: "Todas" },
-  { valor: "activos", etiqueta: "Activas" },
-  { valor: "bloqueados", etiqueta: "Bloqueadas" },
-  { valor: "baja-pedida", etiqueta: "Baja pedida" },
-  { valor: "dados-de-baja", etiqueta: "Dadas de baja" },
+  { value: "todos", label: "Todas" },
+  { value: "activos", label: "Activas" },
+  { value: "bloqueados", label: "Bloqueadas" },
+  { value: "baja-pedida", label: "Baja pedida" },
+  { value: "dados-de-baja", label: "Dadas de baja" },
 ] as const;
 
-export type FiltroDeEstado = (typeof ESTADOS)[number]["valor"];
+export type FiltroDeEstado = (typeof ESTADOS)[number]["value"];
 
 export type FiltrosDeUsuarios = {
   q: string;
