@@ -154,7 +154,7 @@ guía se ve una vez más.
 ## Devoluciones
 
 Se registran contra una orden **finalizada**: lo que no se entregó se edita o
-se cancela (`modules/returns/registrar.ts`).
+se cancela (`modules/returns/record.ts`).
 
 - Cada renglón dice si **repone** (el producto vuelve al stock) o **no
   repone** (estaba fallado: se registra y no toca el stock).

@@ -11,16 +11,13 @@ import { PaginacionDelPanel } from "@/components/admin/paginacion";
 import { SolapasDelPanel } from "@/components/admin/solapas";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
 import {
-  ESTADOS,
-  POR_PAGINA,
-  leerFiltros,
-  urlDeFiltros,
+  STATUSES,
+  PAGE_SIZE,
+  readFilters,
+  filtersUrl,
   type SearchParamsRecord,
-} from "@/modules/returns/filtros";
-import {
-  contarDevolucionesPorEstado,
-  listarDevoluciones,
-} from "@/modules/returns/queries";
+} from "@/modules/returns/filters";
+import { countReturnsByStatus, listReturns } from "@/modules/returns/queries";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Devoluciones" };
@@ -59,23 +56,23 @@ export default async function DevolucionesDelPanel({
 }) {
   await requireAdmin();
 
-  const filtros = leerFiltros(await searchParams);
+  const filtros = readFilters(await searchParams);
 
-  const [{ devoluciones, total }, conteo] = await Promise.all([
-    listarDevoluciones(filtros),
-    contarDevolucionesPorEstado(),
+  const [{ returns, total }, conteo] = await Promise.all([
+    listReturns(filtros),
+    countReturnsByStatus(),
   ]);
-  const hayAlguna = conteo.registradas + conteo.anuladas > 0;
+  const hayAlguna = conteo.recorded + conteo.voided > 0;
   const cuantasDe = {
-    todas: conteo.registradas + conteo.anuladas,
-    registradas: conteo.registradas,
-    anuladas: conteo.anuladas,
+    todas: conteo.recorded + conteo.voided,
+    registradas: conteo.recorded,
+    anuladas: conteo.voided,
   };
 
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Una página que ya no existe lleva a la última que sí.
-  if (filtros.pagina > paginas) {
-    redirect(urlDeFiltros({ ...filtros, pagina: paginas }));
+  if (filtros.page > paginas) {
+    redirect(filtersUrl({ ...filtros, page: paginas }));
   }
 
   return (
@@ -99,30 +96,30 @@ export default async function DevolucionesDelPanel({
         <SinDevoluciones />
       ) : (
         <>
-          {/* «Todas» es la de fábrica (`filtros.ts`). */}
+          {/* «Todas» es la de fábrica (`filters.ts`). */}
           <SolapasDelPanel
             etiqueta="Filtrar por estado"
             variante="segmentado"
             nombraElConteo={(n) =>
               n === 1 ? "1 devolución" : `${n} devoluciones`
             }
-            solapas={ESTADOS.map(({ value, label }) => ({
-              href: urlDeFiltros({ ...filtros, estado: value, pagina: 1 }),
+            solapas={STATUSES.map(({ value, label }) => ({
+              href: filtersUrl({ ...filtros, status: value, page: 1 }),
               etiqueta: label,
-              activa: filtros.estado === value,
+              activa: filtros.status === value,
               cuantos: cuantasDe[value],
             }))}
           />
           <BarraDeFiltros
             filtros={filtros}
             total={total}
-            porPagina={POR_PAGINA}
+            porPagina={PAGE_SIZE}
           />
-          <ListadoDeDevoluciones devoluciones={devoluciones} />
+          <ListadoDeDevoluciones devoluciones={returns} />
           <PaginacionDelPanel
-            pagina={filtros.pagina}
+            pagina={filtros.page}
             paginas={paginas}
-            href={(n) => urlDeFiltros({ ...filtros, pagina: n })}
+            href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>
       )}

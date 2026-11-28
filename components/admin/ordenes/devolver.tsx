@@ -19,8 +19,8 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { readErrors } from "@/lib/form";
-import { registrarUnaDevolucion } from "@/modules/returns/actions";
-import { MAXIMO_DEL_MOTIVO } from "@/modules/returns/schemas";
+import { recordReturn } from "@/modules/returns/actions";
+import { MAX_REASON_LENGTH } from "@/modules/returns/schemas";
 
 /** Sólo si la orden está finalizada y queda algo por devolver (RF-25). */
 export type RenglonParaDevolver = {
@@ -139,23 +139,23 @@ function DialogoDeDevolver({
     setErrorDelMotivo(null);
 
     iniciar(async () => {
-      const r = await registrarUnaDevolucion({
-        numero,
-        motivo,
+      const r = await recordReturn({
+        orderNumber: numero,
+        reason: motivo,
         items: elegidos.map((item) => ({
           itemId: item.id,
-          cantidad: elecciones[item.id].cantidad,
-          repone: elecciones[item.id].repone,
-          motivo: elecciones[item.id].motivo,
+          quantity: elecciones[item.id].cantidad,
+          restocks: elecciones[item.id].repone,
+          reason: elecciones[item.id].motivo,
         })),
       });
 
       if (!r.ok) {
         // `RETURN_EXCEEDS_SOLD` si entre medio se registró otra devolución del
         // mismo renglón.
-        const errores = readErrors<"motivo" | "items">(r);
+        const errores = readErrors<"reason" | "items">(r);
         setErrorDeItems(errores.fields.items ?? null);
-        setErrorDelMotivo(errores.fields.motivo ?? null);
+        setErrorDelMotivo(errores.fields.reason ?? null);
         setError(errores.general);
         return;
       }
@@ -220,7 +220,7 @@ function DialogoDeDevolver({
             id={campo}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            maxLength={MAXIMO_DEL_MOTIVO}
+            maxLength={MAX_REASON_LENGTH}
             className="min-h-16"
             rows={2}
           />
@@ -349,7 +349,7 @@ function RenglonDevuelto({
             <Input
               value={eleccion.motivo}
               onChange={(e) => alCambiar({ motivo: e.target.value })}
-              maxLength={MAXIMO_DEL_MOTIVO}
+              maxLength={MAX_REASON_LENGTH}
               placeholder="Qué le pasó: llegó con la pantalla rota…"
               aria-label={`Por qué no vuelve al stock ${nombrar(item)}`}
             />

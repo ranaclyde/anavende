@@ -18,10 +18,7 @@ import {
   renglonesDeLaOrden,
   unaOrdenActiva,
 } from "@/tests/apoyo/ordenes";
-import {
-  anularDevolucion,
-  registrarDevolucion,
-} from "@/modules/returns/registrar";
+import { markReturnVoided, insertReturn } from "@/modules/returns/record";
 
 /**
  * Compuerta F4: dos reservas simultáneas sobre la última unidad dan una orden
@@ -183,7 +180,7 @@ test("el libro cuadra después de una vida entera de la variante", async () => {
   const [renglon] = await renglonesDeLaOrden(orderId);
 
   const { returnId } = await enTransaccion((tx) =>
-    registrarDevolucion(tx, {
+    insertReturn(tx, {
       orderId,
       reason: "No era lo que esperaba",
       items: [{ orderItemId: renglon.id, quantity: 3, restocks: true }],
@@ -195,7 +192,7 @@ test("el libro cuadra después de una vida entera de la variante", async () => {
   );
 
   await enTransaccion((tx) =>
-    anularDevolucion(tx, { returnId, voidReason: "Estaba mal cargada" }),
+    markReturnVoided(tx, { returnId, voidReason: "Estaba mal cargada" }),
   );
 
   await enTransaccion((tx) => reserve(tx, { variantId, quantity: 4 }));

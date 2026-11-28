@@ -15,7 +15,7 @@ import {
  * suma de lo ya devuelto y entre ambas superarían lo vendido.
  */
 
-export type ItemADevolver = {
+export type ReturnItemInput = {
   orderItemId: string;
   quantity: number;
   /** `false` = defectuoso: se registra y no vuelve al stock. */
@@ -23,34 +23,34 @@ export type ItemADevolver = {
   reason?: string | null;
 };
 
-export type DatosDeDevolucion = {
+export type ReturnData = {
   orderId: string;
   /** Obligatorio: `returns.reason` es NOT NULL (§5.7). */
   reason: string;
   createdBy?: string | null;
-  items: readonly ItemADevolver[];
+  items: readonly ReturnItemInput[];
 };
 
-type RenglonVendido = {
+type SoldLine = {
   orderItemId: string;
   variantId: string | null;
-  vendidas: number;
+  sold: number;
   productName: string;
-  yaDevueltas: number;
+  alreadyReturned: number;
 };
 
-async function exigirOrdenFinalizada(
+async function requireFinalizedOrder(
   tx: Transaction,
   orderId: string,
 ): Promise<void> {
-  const [orden] = await tx.execute<{ status: string }>(sql`
+  const [order] = await tx.execute<{ status: string }>(sql`
     SELECT status FROM orders WHERE id = ${orderId} FOR UPDATE`);
 
-  if (!orden) throw domainError("NOT_FOUND");
+  if (!order) throw domainError("NOT_FOUND");
 
-  if (orden.status !== "finalizada") {
+  if (order.status !== "finalizada") {
     throw domainError("INVALID_ORDER_STATE", {
-      estadoActual: orden.status,
+      currentStatus: order.status,
       message:
         "Solo se registran devoluciones sobre órdenes finalizadas. Una orden " +
         "que todavía no se entregó se edita o se cancela.",
@@ -59,15 +59,15 @@ async function exigirOrdenFinalizada(
 }
 
 /** `r.status = 'registrada'`: lo anulado deja de contar contra el tope. */
-async function renglones(
+async function soldLines(
   tx: Transaction,
   orderId: string,
   ids: readonly string[],
-): Promise<Map<string, RenglonVendido>> {
-  const filas = await tx.execute<RenglonVendido>(sql`
+): Promise<Map<string, SoldLine>> {
+  const rows = await tx.execute<SoldLine>(sql`
     SELECT oi.id           AS "orderItemId",
            oi.variant_id   AS "variantId",
-           oi.quantity     AS "vendidas",
+           oi.quantity     AS "sold",
            oi.product_name AS "productName",
            COALESCE((
              SELECT SUM(ri.quantity)::int
@@ -75,7 +75,7 @@ async function renglones(
                JOIN returns r ON r.id = ri.return_id
               WHERE ri.order_item_id = oi.id
                 AND r.status = 'registrada'
-           ), 0) AS "yaDevueltas"
+           ), 0) AS "alreadyReturned"
       FROM order_items oi
      WHERE oi.order_id = ${orderId}
        AND oi.id IN ${sql`(${sql.join(
@@ -83,20 +83,20 @@ async function renglones(
          sql`, `,
        )})`}`);
 
-  return new Map(filas.map((f) => [f.orderItemId, f]));
+  return new Map(rows.map((f) => [f.orderItemId, f]));
 }
 
-export async function registrarDevolucion(
+export async function insertReturn(
   tx: Transaction,
-  datos: DatosDeDevolucion,
+  data: ReturnData,
 ): Promise<{ returnId: string }> {
-  if (datos.items.length === 0) {
+  if (data.items.length === 0) {
     throw domainError("VALIDATION", {
       message: "Elegí al menos un producto para devolver.",
     });
   }
 
-  const ids = datos.items.map((i) => i.orderItemId);
+  const ids = data.items.map((i) => i.orderItemId);
   if (new Set(ids).size !== ids.length) {
     // Dos renglones del mismo ítem se validarían por separado contra el mismo
     // tope y pasarían los dos.
@@ -105,7 +105,7 @@ export async function registrarDevolucion(
     });
   }
 
-  for (const item of datos.items) {
+  for (const item of data.items) {
     if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
       throw domainError("VALIDATION", {
         message: "La cantidad a devolver tiene que ser de uno para arriba.",
@@ -113,75 +113,75 @@ export async function registrarDevolucion(
     }
   }
 
-  await exigirOrdenFinalizada(tx, datos.orderId);
+  await requireFinalizedOrder(tx, data.orderId);
 
-  const vendidos = await renglones(tx, datos.orderId, ids);
+  const soldByItem = await soldLines(tx, data.orderId, ids);
 
-  for (const item of datos.items) {
-    const renglon = vendidos.get(item.orderItemId);
+  for (const item of data.items) {
+    const line = soldByItem.get(item.orderItemId);
     // El `order_id` en la consulta impide devolver contra una orden ajena.
-    if (!renglon) throw domainError("NOT_FOUND");
+    if (!line) throw domainError("NOT_FOUND");
 
-    const disponibleParaDevolver = renglon.vendidas - renglon.yaDevueltas;
+    const returnable = line.sold - line.alreadyReturned;
 
-    if (item.quantity > disponibleParaDevolver) {
+    if (item.quantity > returnable) {
       throw domainError("RETURN_EXCEEDS_SOLD", {
         orderItemId: item.orderItemId,
-        vendidas: renglon.vendidas,
-        yaDevueltas: renglon.yaDevueltas,
+        sold: line.sold,
+        alreadyReturned: line.alreadyReturned,
         message:
-          renglon.yaDevueltas > 0
-            ? `De «${renglon.productName}» se vendieron ${renglon.vendidas} y ya se devolvieron ${renglon.yaDevueltas}: quedan ${disponibleParaDevolver} por devolver.`
-            : `De «${renglon.productName}» se vendieron ${renglon.vendidas}: no se puede devolver más que eso.`,
+          line.alreadyReturned > 0
+            ? `De «${line.productName}» se vendieron ${line.sold} y ya se devolvieron ${line.alreadyReturned}: quedan ${returnable} por devolver.`
+            : `De «${line.productName}» se vendieron ${line.sold}: no se puede devolver más que eso.`,
       });
     }
   }
 
-  const [devolucion] = await tx.execute<{ id: string }>(sql`
+  const [returnRow] = await tx.execute<{ id: string }>(sql`
     INSERT INTO returns (order_id, reason, created_by)
-    VALUES (${datos.orderId}, ${datos.reason}, ${datos.createdBy ?? null})
+    VALUES (${data.orderId}, ${data.reason}, ${data.createdBy ?? null})
     RETURNING id`);
 
   // Ordenado por variante (§8.3 regla 2): dos devoluciones que tocan las
   // mismas variantes en distinto orden se trabarían mutuamente.
-  const enOrden = [...datos.items].sort((a, b) =>
-    (vendidos.get(a.orderItemId)?.variantId ?? "").localeCompare(
-      vendidos.get(b.orderItemId)?.variantId ?? "",
+  const sorted = [...data.items].sort((a, b) =>
+    (soldByItem.get(a.orderItemId)?.variantId ?? "").localeCompare(
+      soldByItem.get(b.orderItemId)?.variantId ?? "",
     ),
   );
 
-  for (const item of enOrden) {
-    const renglon = vendidos.get(item.orderItemId)!;
+  for (const item of sorted) {
+    const line = soldByItem.get(item.orderItemId)!;
 
     await tx.execute(sql`
       INSERT INTO return_items
         (return_id, order_item_id, quantity, restocks, reason)
       VALUES
-        (${devolucion.id}, ${item.orderItemId}, ${item.quantity},
+        (${returnRow.id}, ${item.orderItemId}, ${item.quantity},
          ${item.restocks}, ${item.reason ?? null})`);
 
-    if (item.restocks && renglon.variantId) {
+    if (item.restocks && line.variantId) {
       await restock(tx, {
-        variantId: renglon.variantId,
+        variantId: line.variantId,
         quantity: item.quantity,
-        returnId: devolucion.id,
-        actorUserId: datos.createdBy,
+        returnId: returnRow.id,
+        actorUserId: data.createdBy,
         note: "Devolución con reposición",
       });
     }
   }
 
-  return { returnId: devolucion.id };
+  return { returnId: returnRow.id };
 }
 
 /** Solo se revierte lo que había repuesto; lo defectuoso nunca entró al stock. */
-export async function anularDevolucion(
+export async function markReturnVoided(
   tx: Transaction,
   args: { returnId: string; voidReason: string; actorUserId?: string | null },
 ): Promise<void> {
   // Condicional: de dos anulaciones simultáneas, la perdedora no revierte el
   // stock por segunda vez.
-  const filas = await tx.execute<{ id: string }>(sql`
+  const rows = await tx.execute<{ id: string }>(sql`
     UPDATE returns
        SET status = 'anulada',
            void_reason = ${args.voidReason},
@@ -190,19 +190,19 @@ export async function anularDevolucion(
        AND status = 'registrada'
     RETURNING id`);
 
-  if (filas.length === 0) {
-    const [actual] = await tx.execute<{ status: string }>(sql`
+  if (rows.length === 0) {
+    const [current] = await tx.execute<{ status: string }>(sql`
       SELECT status FROM returns WHERE id = ${args.returnId}`);
 
-    if (!actual) throw domainError("NOT_FOUND");
+    if (!current) throw domainError("NOT_FOUND");
 
     throw domainError("INVALID_ORDER_STATE", {
-      estadoActual: actual.status,
+      currentStatus: current.status,
       message: "Esa devolución ya está anulada. Actualizá la página.",
     });
   }
 
-  const repuestos = await tx.execute<{
+  const restocked = await tx.execute<{
     variantId: string | null;
     quantity: number;
   }>(sql`
@@ -213,7 +213,7 @@ export async function anularDevolucion(
        AND ri.restocks
      ORDER BY oi.variant_id`);
 
-  for (const item of repuestos) {
+  for (const item of restocked) {
     if (!item.variantId) continue;
 
     await revertRestock(tx, {

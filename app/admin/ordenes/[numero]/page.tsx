@@ -33,9 +33,9 @@ import {
   type OrdenDelPanel,
 } from "@/modules/orders/queries-panel";
 import {
-  devolucionesDeLaOrden,
-  devueltasPorRenglon,
-  type Devolucion,
+  orderReturns,
+  returnedByItem,
+  type OrderReturn,
 } from "@/modules/returns/queries";
 import { requireAdmin } from "@/lib/session";
 
@@ -96,12 +96,12 @@ export default async function DetalleDeLaOrden({ params }: Props) {
   // orden para filtrarlas sería una cascada.
   const [orden, devoluciones] = await Promise.all([
     leerOrdenDelPanel(numero),
-    devolucionesDeLaOrden(numero),
+    orderReturns(numero),
   ]);
   if (!orden) notFound();
 
   // Solo cuentan las devoluciones vigentes: anular libera el cupo (RF-25).
-  const devueltas = devueltasPorRenglon(devoluciones);
+  const devueltas = returnedByItem(devoluciones);
   const paraDevolver = orden.items
     .map((item) => ({
       id: item.id,
@@ -424,7 +424,7 @@ function Renglones({ orden }: { orden: OrdenDelPanel }) {
   );
 }
 
-function Devoluciones({ devoluciones }: { devoluciones: Devolucion[] }) {
+function Devoluciones({ devoluciones }: { devoluciones: OrderReturn[] }) {
   if (devoluciones.length === 0) return null;
 
   return (

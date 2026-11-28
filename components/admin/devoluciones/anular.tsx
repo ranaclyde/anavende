@@ -17,8 +17,8 @@ import { FieldError } from "@/components/ui/field-error";
 import { Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { readErrors } from "@/lib/form";
-import { anularUnaDevolucion } from "@/modules/returns/actions";
-import { MAXIMO_DEL_MOTIVO } from "@/modules/returns/schemas";
+import { voidReturn } from "@/modules/returns/actions";
+import { MAX_REASON_LENGTH } from "@/modules/returns/schemas";
 
 export function AnularLaDevolucion({
   returnId,
@@ -79,11 +79,11 @@ function Dialogo({
     setErrorDelMotivo(null);
 
     iniciar(async () => {
-      const r = await anularUnaDevolucion({ returnId, motivo });
+      const r = await voidReturn({ returnId, reason: motivo });
       if (!r.ok) {
         // `INVALID_ORDER_STATE`: ya la anuló otra pestaña.
-        const errores = readErrors<"motivo">(r);
-        setErrorDelMotivo(errores.fields.motivo ?? null);
+        const errores = readErrors<"reason">(r);
+        setErrorDelMotivo(errores.fields.reason ?? null);
         setError(errores.general);
         return;
       }
@@ -135,7 +135,7 @@ function Dialogo({
             id={campo}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            maxLength={MAXIMO_DEL_MOTIVO}
+            maxLength={MAX_REASON_LENGTH}
             className="min-h-16"
             rows={2}
             aria-describedby={`${campo}-ayuda`}

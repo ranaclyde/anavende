@@ -316,7 +316,7 @@ describe("el listado", () => {
       ...filtros({ q: apodo }),
       pagina: 1,
     });
-    // `POR_PAGINA` es 40 y acá hay 3: para probar el corte sin crear cuarenta
+    // `PAGE_SIZE` es 40 y acá hay 3: para probar el corte sin crear cuarenta
     // órdenes se mira que el total sea el de TODAS y no el de la página.
     expect(p1.total).toBe(3);
     expect(p1.ordenes).toHaveLength(3);
