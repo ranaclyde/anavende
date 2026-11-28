@@ -18,7 +18,7 @@ import {
  * una base y el servidor leyera otra, cada pantalla daría 404 por el motivo
  * equivocado y el test pasaría.
  *
- * Y la guarda es la misma que la de `tests/setup/entorno.ts`, importada y no
+ * Y la guarda es la misma que la de `tests/setup/environment.ts`, importada y no
  * copiada: estos tests crean cuentas en GoTrue, órdenes y direcciones, y
  * contra producción eso aparece en el panel de Ana.
  */

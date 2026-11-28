@@ -1,0 +1,34 @@
+import { describe, expect, test } from "vitest";
+import { z } from "zod";
+
+import "@/lib/zod-spanish";
+import { changePasswordSchema } from "@/modules/users/schemas";
+
+/** DESIGN-REFERENCE §10. */
+describe("los mensajes de respaldo de Zod", () => {
+  test("la contraseña actual demasiado larga ya no dice «Too big»", () => {
+    const r = changePasswordSchema.safeParse({
+      current: "x".repeat(73),
+      newPassword: "una-contraseña-nueva",
+      repeated: "una-contraseña-nueva",
+    });
+    expect(r.success).toBe(false);
+    const messages = r.error!.issues.map((i) => i.message);
+    expect(messages).toContain("Puede tener hasta 72 caracteres.");
+    expect(messages.join(" ")).not.toMatch(/[Tt]oo big|expected|Invalid/);
+  });
+
+  test("lo que no tiene mensaje propio no sale en inglés", () => {
+    const schema = z.object({ id: z.uuid(), n: z.string().min(1) });
+    const r = schema.safeParse({ id: "x", n: "" });
+    expect(r.error!.issues.map((i) => i.message)).toEqual([
+      "Este dato no parece válido.",
+      "Completá este dato.",
+    ]);
+  });
+
+  test("un mensaje propio del esquema le gana al de respaldo", () => {
+    const r = z.string().min(1, "Contanos tu nombre.").safeParse("");
+    expect(r.error!.issues[0].message).toBe("Contanos tu nombre.");
+  });
+});
