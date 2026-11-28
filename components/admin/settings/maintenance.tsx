@@ -27,13 +27,13 @@ import { setMaintenanceMode } from "@/modules/settings/actions";
  * Modo mantenimiento. El estado sale de la página y no de un `useState`: la
  * acción revalida todo el sitio. Cerrar pide confirmación y reabrir no.
  */
-export function ModoMantenimiento({
-  activo,
+export function MaintenanceMode({
+  isActive,
 }: {
   /** `null` = la configuración nunca se guardó y no hay fila donde anotarlo. */
-  activo: boolean | null;
+  isActive: boolean | null;
 }) {
-  const cerrada = activo === true;
+  const closed = isActive === true;
 
   return (
     <SectionCard
@@ -42,7 +42,7 @@ export function ModoMantenimiento({
       badges={
         /* Con texto, no solo color (§9). Se omite sin fila: la frase de abajo
            lo explica. */
-        activo === null ? null : cerrada ? (
+        isActive === null ? null : closed ? (
           <Badge tone="warning">
             <Lock aria-hidden />
             Cerrada al público
@@ -55,12 +55,12 @@ export function ModoMantenimiento({
         )
       }
       hint={
-        cerrada
+        closed
           ? "Abrila cuando termines los cambios."
           : "Cerrala mientras hacés cambios."
       }
     >
-      <InterruptorDeLaTienda activo={activo} />
+      <ShopSwitch isActive={isActive} />
     </SectionCard>
   );
 }
@@ -69,9 +69,9 @@ export function ModoMantenimiento({
  * La tienda en el inicio del panel: el mismo interruptor que en
  * Configuración, en un renglón. El ícono cambia de forma, no solo de color.
  */
-export function TiendaEnElInicio({ activo }: { activo: boolean | null }) {
-  const cerrada = activo === true;
-  const Icono = cerrada ? DoorClosedLocked : Store;
+export function ShopOnDashboard({ isActive }: { isActive: boolean | null }) {
+  const closed = isActive === true;
+  const Icon = closed ? DoorClosedLocked : Store;
 
   return (
     <section
@@ -82,21 +82,21 @@ export function TiendaEnElInicio({ activo }: { activo: boolean | null }) {
         <span
           aria-hidden
           className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${
-            cerrada
+            closed
               ? "bg-warning-tint text-warning"
               : "bg-success-tint text-success"
           }`}
         >
-          <Icono className="size-5" />
+          <Icon className="size-5" />
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 id="tienda-estado" className="text-body font-medium text-ink">
-            {cerrada
+            {closed
               ? "La tienda está cerrada al público"
               : "La tienda está abierta"}
           </h2>
           <p className="text-body-sm text-ink-secondary">
-            {cerrada
+            {closed
               ? "Los compradores ven «Volvemos en un rato». Vos la seguís viendo normal."
               : "Los compradores la pueden ver y comprar."}
           </p>
@@ -104,7 +104,7 @@ export function TiendaEnElInicio({ activo }: { activo: boolean | null }) {
       </div>
 
       {/* Sin fila de configuración, se manda a donde se resuelve. */}
-      {activo === null ? (
+      {isActive === null ? (
         <Button
           asChild
           variant="tertiary"
@@ -117,28 +117,28 @@ export function TiendaEnElInicio({ activo }: { activo: boolean | null }) {
           </Link>
         </Button>
       ) : (
-        <InterruptorDeLaTienda activo={activo} />
+        <ShopSwitch isActive={isActive} />
       )}
     </section>
   );
 }
 
 /** El botón, su confirmación y su error, compartidos por Configuración y el inicio. */
-function InterruptorDeLaTienda({ activo }: { activo: boolean | null }) {
-  const [enCurso, iniciar] = useTransition();
-  const [confirmando, setConfirmando] = useState(false);
+function ShopSwitch({ isActive }: { isActive: boolean | null }) {
+  const [isPending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const cambiar = (siguiente: boolean) => {
-    setConfirmando(false);
+  const change = (next: boolean) => {
+    setConfirming(false);
     setError(null);
-    iniciar(async () => {
-      const r = await setMaintenanceMode({ enabled: siguiente });
+    startTransition(async () => {
+      const r = await setMaintenanceMode({ enabled: next });
       if (!r.ok) setError(r.message);
     });
   };
 
-  const cerrada = activo === true;
+  const closed = isActive === true;
 
   return (
     <div className="flex flex-col items-start gap-2">
@@ -148,12 +148,12 @@ function InterruptorDeLaTienda({ activo }: { activo: boolean | null }) {
         </p>
       )}
 
-      {cerrada ? (
+      {closed ? (
         <Button
           variant="secondary"
-          loading={enCurso}
+          loading={isPending}
           loadingLabel="Abriendo la tienda"
-          onClick={() => cambiar(false)}
+          onClick={() => change(false)}
         >
           <LockOpen aria-hidden />
           Volver a abrir la tienda
@@ -161,13 +161,13 @@ function InterruptorDeLaTienda({ activo }: { activo: boolean | null }) {
       ) : (
         <Button
           variant="secondary"
-          loading={enCurso}
+          loading={isPending}
           loadingLabel="Cerrando la tienda"
-          disabled={activo === null}
+          disabled={isActive === null}
           aria-describedby={
-            activo === null ? "mantenimiento-sin-configurar" : undefined
+            isActive === null ? "mantenimiento-sin-configurar" : undefined
           }
-          onClick={() => setConfirmando(true)}
+          onClick={() => setConfirming(true)}
         >
           <Lock aria-hidden />
           Cerrar la tienda al público
@@ -175,7 +175,7 @@ function InterruptorDeLaTienda({ activo }: { activo: boolean | null }) {
       )}
 
       {/* §8: lo deshabilitado dice por qué, escrito y no en un `title`. */}
-      {activo === null ? (
+      {isActive === null ? (
         <p
           id="mantenimiento-sin-configurar"
           className="text-caption text-ink-secondary"
@@ -185,7 +185,7 @@ function InterruptorDeLaTienda({ activo }: { activo: boolean | null }) {
         </p>
       ) : null}
 
-      <Dialog open={confirmando} onOpenChange={setConfirmando}>
+      <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>¿Cerrar la tienda al público?</DialogTitle>
@@ -196,11 +196,11 @@ function InterruptorDeLaTienda({ activo }: { activo: boolean | null }) {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setConfirmando(false)}>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
               Cancelar
             </Button>
             {/* `destructive-solid`, como todo lo que saca algo de circulación (§6.3). */}
-            <Button variant="destructive-solid" onClick={() => cambiar(true)}>
+            <Button variant="destructive-solid" onClick={() => change(true)}>
               Cerrar la tienda
             </Button>
           </DialogFooter>

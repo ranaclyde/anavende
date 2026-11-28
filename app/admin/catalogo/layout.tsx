@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminHeader } from "@/components/admin/header";
-import { SolapasDeCatalogo } from "@/components/admin/catalogo/tabs";
+import { CatalogTabs } from "@/components/admin/catalog/tabs";
 
 export const metadata: Metadata = { title: "Catálogo" };
 
@@ -18,7 +18,7 @@ export default function CatalogoLayout({
         subtitle="Marcas, categorías, colores y medios de pago."
       />
 
-      <SolapasDeCatalogo />
+      <CatalogTabs />
 
       {children}
     </div>

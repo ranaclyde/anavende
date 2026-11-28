@@ -19,7 +19,7 @@ import {
 } from "@/components/admin/products/editor";
 import { useLeaveWarning } from "@/components/admin/leave-warning";
 import { useDraft } from "@/components/admin/draft";
-import { EdicionDeItem } from "@/components/admin/catalogo/edicion";
+import { ItemEdit } from "@/components/admin/catalog/edit";
 import { SaveStatus } from "@/components/admin/save-status";
 import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
 import { avisar, avisarVersionNueva } from "@/components/ui/aviso";
@@ -565,12 +565,12 @@ export function ProductForm({
       {/* Afuera del `<form>` aunque vaya por portal: en React los eventos
         suben por el árbol de componentes, y «Crear» enviaría el producto. */}
       {creating ? (
-        <EdicionDeItem
-          tipo={creating.kind}
+        <ItemEdit
+          kind={creating.kind}
           item={null}
-          abierto
-          nombreInicial={creating.name}
-          alCerrar={() => {
+          open
+          initialName={creating.name}
+          onClose={() => {
             const kind = creating.kind;
             setCreating(null);
             // El foco vuelve al selector del que salió.
@@ -582,7 +582,7 @@ export function ProductForm({
                 ?.focus(),
             );
           }}
-          alCrear={({ id, name }) => {
+          onCreate={({ id, name }) => {
             const kind = creating.kind;
             setCreated((before) => ({
               ...before,

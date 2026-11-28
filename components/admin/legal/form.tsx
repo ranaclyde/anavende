@@ -20,61 +20,61 @@ import { saveLegalText } from "@/modules/content/actions";
 import { LEGAL_TEXT_LIMIT } from "@/modules/content/limits";
 import type { LegalSlug } from "@/modules/content/legal-pages";
 
-type Campo = "content";
+type Field = "content";
 
-export function FormularioDeTextoLegal({
+export function LegalTextForm({
   slug,
-  titulo,
-  contenido,
-  actualizada,
+  title,
+  content,
+  updatedAt,
 }: {
   slug: LegalSlug;
-  titulo: string;
-  contenido: string;
+  title: string;
+  content: string;
   /** Ya formateada en el servidor, en la zona del negocio. */
-  actualizada: string;
+  updatedAt: string;
 }) {
   const router = useRouter();
   const editor = useRef<LexicalEditor | null>(null);
-  const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
-  const [enviando, iniciar] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const [submitting, startTransition] = useTransition();
   // Guardar sin cambios movería la fecha de «Última modificación».
-  const [tocado, setTocado] = useState(false);
-  const tocar = useCallback(() => setTocado(true), []);
-  const [seGuardoRecien, setSeGuardoRecien] = useState(false);
-  useLeaveWarning(tocado && !enviando);
+  const [touched, setTouched] = useState(false);
+  const touch = useCallback(() => setTouched(true), []);
+  const [justSaved, setJustSaved] = useState(false);
+  useLeaveWarning(touched && !submitting);
 
-  const idDelCampo = `legal-${slug}`;
-  const idDelError = `${idDelCampo}-error`;
-  const error = errores.fields.content ?? errores.general;
+  const fieldId = `legal-${slug}`;
+  const errorId = `${fieldId}-error`;
+  const error = errors.fields.content ?? errors.general;
 
-  function enviar(evento: React.FormEvent) {
-    evento.preventDefault();
-    setErrores(NO_ERRORS);
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setErrors(NO_ERRORS);
 
-    const datos = { slug, content: readMarkdown(editor.current) };
+    const data = { slug, content: readMarkdown(editor.current) };
 
-    iniciar(async () => {
-      const resultado = await saveLegalText(datos);
+    startTransition(async () => {
+      const result = await saveLegalText(data);
 
-      if (!resultado.ok) {
-        setErrores(readErrors<Campo>(resultado));
+      if (!result.ok) {
+        setErrors(readErrors<Field>(result));
         return;
       }
 
-      avisar(`Guardaste «${titulo}». Ya se ve así en la tienda.`);
-      setTocado(false);
-      setSeGuardoRecien(true);
+      avisar(`Guardaste «${title}». Ya se ve así en la tienda.`);
+      setTouched(false);
+      setJustSaved(true);
       router.refresh();
     });
   }
 
   return (
-    <form onSubmit={enviar} noValidate className="min-w-0">
+    <form onSubmit={submit} noValidate className="min-w-0">
       <SectionCard
-        id={`${idDelCampo}-titulo`}
-        title={titulo}
-        hint={`Última modificación: ${actualizada}.`}
+        id={`${fieldId}-titulo`}
+        title={title}
+        hint={`Última modificación: ${updatedAt}.`}
         actions={
           <Button asChild variant="tertiary" size="sm">
             <a
@@ -92,35 +92,31 @@ export function FormularioDeTextoLegal({
           // Una página por montaje: el editor carga su texto inicial una sola
           // vez, así que al cambiar de solapa tiene que ser otro editor.
           key={slug}
-          id={idDelCampo}
-          initialValue={contenido}
+          id={fieldId}
+          initialValue={content}
           editorRef={editor}
-          onChange={tocar}
+          onChange={touch}
           invalid={Boolean(error)}
-          describedBy={error ? idDelError : undefined}
-          label={`Texto de «${titulo}»`}
+          describedBy={error ? errorId : undefined}
+          label={`Texto de «${title}»`}
           placeholder="Qué tiene que saber quien compra."
           limit={LEGAL_TEXT_LIMIT}
           length
         />
-        <FieldError id={idDelError}>{error}</FieldError>
+        <FieldError id={errorId}>{error}</FieldError>
 
         <SaveFooter>
           <SaveStatus
             status={
-              tocado
-                ? "sin-guardar"
-                : seGuardoRecien
-                  ? "actualizado"
-                  : "guardado"
+              touched ? "sin-guardar" : justSaved ? "actualizado" : "guardado"
             }
           />
           <Button
             type="submit"
             variant="brand"
-            loading={enviando}
+            loading={submitting}
             loadingLabel="Guardando"
-            disabled={!tocado}
+            disabled={!touched}
           >
             Guardar cambios
           </Button>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ImageOff, Upload } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-import { LOGO } from "@/components/admin/catalogo/copy";
+import { LOGO } from "@/components/admin/catalog/copy";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { FieldHint, Label } from "@/components/ui/label";
@@ -86,7 +86,7 @@ export function LogoSelector({
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>
         {words.label}{" "}
-        <span className="font-normal text-ink-secondary">{LOGO.opcional}</span>
+        <span className="font-normal text-ink-secondary">{LOGO.optional}</span>
       </Label>
 
       <div className="flex items-center gap-3">
@@ -118,7 +118,7 @@ export function LogoSelector({
               disabled={disabled}
             >
               <Upload aria-hidden />
-              {visible ? LOGO.cambiar : LOGO.elegir}
+              {visible ? LOGO.change : LOGO.choose}
             </Button>
 
             {visible ? (
@@ -133,7 +133,7 @@ export function LogoSelector({
                 }}
                 disabled={disabled}
               >
-                {LOGO.quitar}
+                {LOGO.remove}
               </Button>
             ) : null}
           </div>
@@ -142,8 +142,8 @@ export function LogoSelector({
             {logo.kind === "reemplazar"
               ? logo.file.name
               : visible
-                ? LOGO.ayuda
-                : `${words.noLogo}. ${LOGO.ayuda}`}
+                ? LOGO.hint
+                : `${words.noLogo}. ${LOGO.hint}`}
           </FieldHint>
         </div>
       </div>

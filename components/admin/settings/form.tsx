@@ -17,7 +17,7 @@ import { THRESHOLD_HINT, INTEGER_PATTERN } from "@/modules/settings/limits";
 import type { SiteSettings } from "@/modules/settings/queries";
 
 /** En el orden en que se ven: al fallar el envío el foco va al primero con error. */
-const CAMPOS = [
+const FIELDS = [
   "whatsappNumber",
   "instagramUrl",
   "facebookUrl",
@@ -25,96 +25,94 @@ const CAMPOS = [
   "lowStockThreshold",
 ] as const;
 
-type Campo = (typeof CAMPOS)[number];
+type Field = (typeof FIELDS)[number];
 
 /**
  * Las escenas por fecha (RF-38), en el orden del año. El período escrito lo
  * trae la página, del mismo lugar que decide cuándo se encienden.
  */
-const FECHAS = [
-  { escena: "pascua", nombre: "Pascua", columna: "easterScene" },
-  { escena: "halloween", nombre: "Halloween", columna: "halloweenScene" },
-  { escena: "navidad", nombre: "Navidad", columna: "christmasScene" },
+const DATES = [
+  { scene: "pascua", name: "Pascua", column: "easterScene" },
+  { scene: "halloween", name: "Halloween", column: "halloweenScene" },
+  { scene: "navidad", name: "Navidad", column: "christmasScene" },
 ] as const satisfies readonly {
-  escena: Scene;
-  nombre: string;
-  columna: keyof SiteSettings;
+  scene: Scene;
+  name: string;
+  column: keyof SiteSettings;
 }[];
 
-type Columna = (typeof FECHAS)[number]["columna"];
+type Column = (typeof DATES)[number]["column"];
 
 /**
  * Configuración del sitio — RF-20. La fila puede no existir todavía: la
  * escribe este formulario la primera vez que se guarda.
  */
-export function FormularioDeConfiguracion({
-  configuracion,
-  umbralPorDefecto,
-  periodos,
+export function SettingsForm({
+  settings,
+  defaultThreshold,
+  periods,
 }: {
   /** `null` = todavía no se guardó nunca. */
-  configuracion: SiteSettings | null;
+  settings: SiteSettings | null;
   /** El que usa el sistema mientras la fila no existe. */
-  umbralPorDefecto: number;
+  defaultThreshold: number;
   /** Cada período escrito, «Del 1 de diciembre al 7 de enero.». */
-  periodos: Record<Scene, string>;
+  periods: Record<Scene, string>;
 }) {
-  const idBase = useId();
-  const [enviando, iniciar] = useTransition();
-  const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
+  const baseId = useId();
+  const [submitting, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
 
   /**
    * Lo último que se sabe guardado: lo que devuelve la acción, no lo enviado
    * (el número vuelve normalizado a `+549…`).
    */
-  const [guardado, setGuardado] = useState(configuracion);
-  const [seGuardoRecien, setSeGuardoRecien] = useState(false);
+  const [saved, setSaved] = useState(settings);
+  const [justSaved, setJustSaved] = useState(false);
 
   // Sin el `+549`: el campo ya muestra el +54 (`Input`, `type="tel"`).
   const [whatsapp, setWhatsapp] = useState(
-    localPhone(configuracion?.whatsappNumber ?? ""),
+    localPhone(settings?.whatsappNumber ?? ""),
   );
-  const [instagram, setInstagram] = useState(configuracion?.instagramUrl ?? "");
-  const [facebook, setFacebook] = useState(configuracion?.facebookUrl ?? "");
-  const [email, setEmail] = useState(
-    configuracion?.adminNotificationEmail ?? "",
-  );
+  const [instagram, setInstagram] = useState(settings?.instagramUrl ?? "");
+  const [facebook, setFacebook] = useState(settings?.facebookUrl ?? "");
+  const [email, setEmail] = useState(settings?.adminNotificationEmail ?? "");
   // Se muestra el umbral que el sistema ya usa: otro número haría que guardar
   // sin tocar nada cambiara el listado.
-  const [umbral, setUmbral] = useState(
-    String(configuracion?.lowStockThreshold ?? umbralPorDefecto),
+  const [threshold, setThreshold] = useState(
+    String(settings?.lowStockThreshold ?? defaultThreshold),
   );
   // Sin fila, prendidas: es lo que la tienda está haciendo (`ALL_ALLOWED`).
-  const [escenas, setEscenas] = useState<Record<Columna, boolean>>({
-    easterScene: configuracion?.easterScene ?? true,
-    halloweenScene: configuracion?.halloweenScene ?? true,
-    christmasScene: configuracion?.christmasScene ?? true,
+  const [scenes, setScenes] = useState<Record<Column, boolean>>({
+    easterScene: settings?.easterScene ?? true,
+    halloweenScene: settings?.halloweenScene ?? true,
+    christmasScene: settings?.christmasScene ?? true,
   });
 
-  const errorGeneral = useRef<HTMLDivElement | null>(null);
+  const generalError = useRef<HTMLDivElement | null>(null);
 
   /**
    * Se calcula durante el render: tocar un campo apaga la confirmación y
    * volver atrás la enciende.
    */
-  const sinCambios =
-    guardado !== null &&
-    whatsapp === localPhone(guardado.whatsappNumber) &&
-    instagram === (guardado.instagramUrl ?? "") &&
-    facebook === (guardado.facebookUrl ?? "") &&
-    email === guardado.adminNotificationEmail &&
-    umbral === String(guardado.lowStockThreshold) &&
-    FECHAS.every(({ columna }) => escenas[columna] === guardado[columna]);
+  const unchanged =
+    saved !== null &&
+    whatsapp === localPhone(saved.whatsappNumber) &&
+    instagram === (saved.instagramUrl ?? "") &&
+    facebook === (saved.facebookUrl ?? "") &&
+    email === saved.adminNotificationEmail &&
+    threshold === String(saved.lowStockThreshold) &&
+    DATES.every(({ column }) => scenes[column] === saved[column]);
 
   // `conAyuda: false` para los campos sin ayuda, o `aria-describedby` apunta
   // a un id que no existe.
-  const campo = (nombre: Campo, conAyuda = true) => ({
-    id: `${idBase}-${nombre}`,
-    "aria-invalid": Boolean(errores.fields[nombre]) || undefined,
-    "aria-describedby": errores.fields[nombre]
-      ? `${idBase}-${nombre}-error`
-      : conAyuda
-        ? `${idBase}-${nombre}-ayuda`
+  const field = (name: Field, withHint = true) => ({
+    id: `${baseId}-${name}`,
+    "aria-invalid": Boolean(errors.fields[name]) || undefined,
+    "aria-describedby": errors.fields[name]
+      ? `${baseId}-${name}-error`
+      : withHint
+        ? `${baseId}-${name}-ayuda`
         : undefined,
   });
 
@@ -123,80 +121,80 @@ export function FormularioDeConfiguracion({
    * hasta igualar lo guardado apaga «Guardar» y deja un error que no se puede
    * sacar de la pantalla.
    */
-  const escribir =
-    (nombre: Campo, poner: (v: string) => void) =>
-    (evento: React.ChangeEvent<HTMLInputElement>) => {
-      poner(evento.target.value);
+  const write =
+    (name: Field, setValue: (v: string) => void) =>
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      setValue(event.target.value);
 
-      if (errores.fields[nombre] || errores.general) {
-        setErrores((previos) => ({
-          ...previos,
+      if (errors.fields[name] || errors.general) {
+        setErrors((previous) => ({
+          ...previous,
           general: null,
-          fields: { ...previos.fields, [nombre]: undefined },
+          fields: { ...previous.fields, [name]: undefined },
         }));
       }
     };
 
-  function enviar(evento: React.FormEvent) {
-    evento.preventDefault();
-    setErrores(NO_ERRORS);
-    setSeGuardoRecien(false);
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setErrors(NO_ERRORS);
+    setJustSaved(false);
 
     // Sin dígitos no hay número que mandar y `NaN` no sobrevive al viaje. El
     // mensaje es el mismo que daría el servidor.
-    if (!INTEGER_PATTERN.test(umbral.trim())) {
-      setErrores({
+    if (!INTEGER_PATTERN.test(threshold.trim())) {
+      setErrors({
         ...NO_ERRORS,
         fields: { lowStockThreshold: THRESHOLD_HINT },
       });
-      document.getElementById(`${idBase}-lowStockThreshold`)?.focus();
+      document.getElementById(`${baseId}-lowStockThreshold`)?.focus();
       return;
     }
 
-    iniciar(async () => {
-      const resultado = await saveSiteSettings({
+    startTransition(async () => {
+      const result = await saveSiteSettings({
         whatsappNumber: whatsapp,
         instagramUrl: instagram,
         facebookUrl: facebook,
         adminNotificationEmail: email,
         // `Number.parseInt` explícito, como pide la regla de lint (TS §7.1):
         // es un conteo, no un monto.
-        lowStockThreshold: Number.parseInt(umbral.trim(), 10),
-        ...escenas,
+        lowStockThreshold: Number.parseInt(threshold.trim(), 10),
+        ...scenes,
       });
 
-      if (!resultado.ok) {
-        const nuevos = readErrors<Campo>(resultado);
-        setErrores(nuevos);
+      if (!result.ok) {
+        const nextErrors = readErrors<Field>(result);
+        setErrors(nextErrors);
 
-        const primero = CAMPOS.find((c) => nuevos.fields[c]);
-        if (primero) document.getElementById(`${idBase}-${primero}`)?.focus();
-        else errorGeneral.current?.focus();
+        const first = FIELDS.find((c) => nextErrors.fields[c]);
+        if (first) document.getElementById(`${baseId}-${first}`)?.focus();
+        else generalError.current?.focus();
         return;
       }
 
       // Se pisan los campos con lo guardado: el número normalizado confirma
       // que se entendió.
-      setGuardado(resultado.data);
-      setWhatsapp(localPhone(resultado.data.whatsappNumber));
-      setInstagram(resultado.data.instagramUrl ?? "");
-      setFacebook(resultado.data.facebookUrl ?? "");
-      setEmail(resultado.data.adminNotificationEmail);
-      setUmbral(String(resultado.data.lowStockThreshold));
-      setEscenas({
-        easterScene: resultado.data.easterScene,
-        halloweenScene: resultado.data.halloweenScene,
-        christmasScene: resultado.data.christmasScene,
+      setSaved(result.data);
+      setWhatsapp(localPhone(result.data.whatsappNumber));
+      setInstagram(result.data.instagramUrl ?? "");
+      setFacebook(result.data.facebookUrl ?? "");
+      setEmail(result.data.adminNotificationEmail);
+      setThreshold(String(result.data.lowStockThreshold));
+      setScenes({
+        easterScene: result.data.easterScene,
+        halloweenScene: result.data.halloweenScene,
+        christmasScene: result.data.christmasScene,
       });
-      setSeGuardoRecien(true);
+      setJustSaved(true);
     });
   }
 
   return (
     // Una tarjeta con «Guardar» adentro y al pie (DESIGN.md, «Guardar»).
-    <form onSubmit={enviar} noValidate className="min-w-0">
+    <form onSubmit={submit} noValidate className="min-w-0">
       <SectionCard id="datos-de-la-tienda" title="Datos de la tienda">
-        {guardado === null ? <SinConfigurar umbral={umbralPorDefecto} /> : null}
+        {saved === null ? <NotConfigured threshold={defaultThreshold} /> : null}
 
         {/* Lo que ve el comprador */}
         <CardSection
@@ -206,20 +204,20 @@ export function FormularioDeConfiguracion({
           hint="Por dónde te contactan los compradores."
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={campo("whatsappNumber").id}>
+            <Label htmlFor={field("whatsappNumber").id}>
               Número de WhatsApp
             </Label>
             <Input
-              {...campo("whatsappNumber", false)}
+              {...field("whatsappNumber", false)}
               type="tel"
               inputMode="tel"
               autoComplete="off"
               value={whatsapp}
-              onChange={escribir("whatsappNumber", setWhatsapp)}
+              onChange={write("whatsappNumber", setWhatsapp)}
               className="sm:max-w-64"
             />
-            <FieldError id={`${idBase}-whatsappNumber-error`}>
-              {errores.fields.whatsappNumber}
+            <FieldError id={`${baseId}-whatsappNumber-error`}>
+              {errors.fields.whatsappNumber}
             </FieldError>
           </div>
 
@@ -229,28 +227,28 @@ export function FormularioDeConfiguracion({
               ["instagramUrl", "Instagram", instagram, setInstagram],
               ["facebookUrl", "Facebook", facebook, setFacebook],
             ] as const
-          ).map(([nombre, red, valor, poner]) => (
-            <div key={nombre} className="flex flex-col gap-1.5">
-              <Label htmlFor={campo(nombre).id}>
-                {red}
+          ).map(([name, network, value, setValue]) => (
+            <div key={name} className="flex flex-col gap-1.5">
+              <Label htmlFor={field(name).id}>
+                {network}
                 <span className="font-normal text-ink-secondary">
                   (opcional)
                 </span>
               </Label>
               <Input
-                {...campo(nombre, false)}
+                {...field(name, false)}
                 type="text"
                 inputMode="url"
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                value={valor}
-                onChange={escribir(nombre, poner)}
-                placeholder={`${red.toLowerCase()}.com/anavende`}
+                value={value}
+                onChange={write(name, setValue)}
+                placeholder={`${network.toLowerCase()}.com/anavende`}
                 className="sm:max-w-96"
               />
-              <FieldError id={`${idBase}-${nombre}-error`}>
-                {errores.fields[nombre]}
+              <FieldError id={`${baseId}-${name}-error`}>
+                {errors.fields[name]}
               </FieldError>
             </div>
           ))}
@@ -263,29 +261,29 @@ export function FormularioDeConfiguracion({
           hint="En estas fechas la tienda se decora sola."
         >
           <ul className="flex flex-col gap-1">
-            {FECHAS.map(({ escena, nombre, columna }) => (
-              <li key={escena} className="flex min-h-11 items-start gap-3 py-1">
+            {DATES.map(({ scene, name, column }) => (
+              <li key={scene} className="flex min-h-11 items-start gap-3 py-1">
                 <Checkbox
-                  id={`${idBase}-${columna}`}
-                  checked={escenas[columna]}
+                  id={`${baseId}-${column}`}
+                  checked={scenes[column]}
                   onCheckedChange={(v) =>
-                    setEscenas((previas) => ({
-                      ...previas,
-                      [columna]: v === true,
+                    setScenes((previews) => ({
+                      ...previews,
+                      [column]: v === true,
                     }))
                   }
-                  aria-describedby={`${idBase}-${columna}-ayuda`}
+                  aria-describedby={`${baseId}-${column}-ayuda`}
                   className="mt-0.5"
                 />
                 <div className="flex flex-col gap-0.5">
                   <label
-                    htmlFor={`${idBase}-${columna}`}
+                    htmlFor={`${baseId}-${column}`}
                     className="text-body-sm font-medium text-ink"
                   >
-                    {nombre}
+                    {name}
                   </label>
-                  <FieldHint id={`${idBase}-${columna}-ayuda`}>
-                    {periodos[escena]}
+                  <FieldHint id={`${baseId}-${column}-ayuda`}>
+                    {periods[scene]}
                   </FieldHint>
                 </div>
               </li>
@@ -300,75 +298,75 @@ export function FormularioDeConfiguracion({
           hint="Los avisos que te manda la tienda."
         >
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={campo("adminNotificationEmail").id}>
+            <Label htmlFor={field("adminNotificationEmail").id}>
               Email para los avisos
             </Label>
             <Input
-              {...campo("adminNotificationEmail")}
+              {...field("adminNotificationEmail")}
               type="email"
               autoComplete="off"
               value={email}
-              onChange={escribir("adminNotificationEmail", setEmail)}
+              onChange={write("adminNotificationEmail", setEmail)}
               className="sm:max-w-80"
             />
-            {errores.fields.adminNotificationEmail ? (
-              <FieldError id={`${idBase}-adminNotificationEmail-error`}>
-                {errores.fields.adminNotificationEmail}
+            {errors.fields.adminNotificationEmail ? (
+              <FieldError id={`${baseId}-adminNotificationEmail-error`}>
+                {errors.fields.adminNotificationEmail}
               </FieldError>
             ) : (
-              <FieldHint id={`${idBase}-adminNotificationEmail-ayuda`}>
+              <FieldHint id={`${baseId}-adminNotificationEmail-ayuda`}>
                 Acá te llegan las órdenes nuevas.
               </FieldHint>
             )}
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={campo("lowStockThreshold").id}>
+            <Label htmlFor={field("lowStockThreshold").id}>
               Avisar «stock bajo» a partir de
             </Label>
             <div className="flex items-center gap-2">
               <Input
-                {...campo("lowStockThreshold")}
+                {...field("lowStockThreshold")}
                 // La unidad está al lado del campo y no en la etiqueta: sin
                 // esto el lector de pantalla no dice de qué es el número.
                 aria-describedby={
-                  errores.fields.lowStockThreshold
-                    ? `${idBase}-lowStockThreshold-error ${idBase}-unidades`
-                    : `${idBase}-unidades`
+                  errors.fields.lowStockThreshold
+                    ? `${baseId}-lowStockThreshold-error ${baseId}-unidades`
+                    : `${baseId}-unidades`
                 }
                 // `inputMode` y no `type="number"`: la rueda del mouse cambiaría
                 // el umbral de todo el catálogo al bajar la página.
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={3}
-                value={umbral}
-                onChange={escribir("lowStockThreshold", setUmbral)}
+                value={threshold}
+                onChange={write("lowStockThreshold", setThreshold)}
                 className="w-20 tabular-nums"
               />
               <span
-                id={`${idBase}-unidades`}
+                id={`${baseId}-unidades`}
                 className="text-body-sm text-ink-secondary"
               >
                 unidades
               </span>
             </div>
-            <FieldError id={`${idBase}-lowStockThreshold-error`}>
-              {errores.fields.lowStockThreshold}
+            <FieldError id={`${baseId}-lowStockThreshold-error`}>
+              {errors.fields.lowStockThreshold}
             </FieldError>
           </div>
         </CardSection>
 
-        <div ref={errorGeneral} tabIndex={-1} className="outline-none">
-          <FieldError>{errores.general}</FieldError>
+        <div ref={generalError} tabIndex={-1} className="outline-none">
+          <FieldError>{errors.general}</FieldError>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
           {/* Por qué «Guardar» está apagado, escrito y no en un `title` (§8). */}
           <SaveStatus
             status={
-              !sinCambios
+              !unchanged
                 ? "sin-guardar"
-                : seGuardoRecien
+                : justSaved
                   ? "actualizado"
                   : "guardado"
             }
@@ -377,9 +375,9 @@ export function FormularioDeConfiguracion({
           <Button
             type="submit"
             variant="brand"
-            loading={enviando}
+            loading={submitting}
             loadingLabel="Guardando"
-            disabled={sinCambios}
+            disabled={unchanged}
           >
             Guardar cambios
           </Button>
@@ -393,12 +391,12 @@ export function FormularioDeConfiguracion({
  * El estado vacío (§8): la configuración nunca se guardó. Dice qué usa el
  * sistema mientras tanto, o los campos parecerían guardados.
  */
-function SinConfigurar({ umbral }: { umbral: number }) {
+function NotConfigured({ threshold }: { threshold: number }) {
   return (
     <p className="rounded-panel-card border border-dashed border-border bg-surface-sunken px-4 py-3 text-body-sm text-ink-secondary">
       Todavía no guardaste la configuración. Hasta que lo hagas no hay número de
       WhatsApp para mostrar en la tienda, y el aviso de stock bajo se enciende
-      con {umbral} unidades.
+      con {threshold} unidades.
     </p>
   );
 }

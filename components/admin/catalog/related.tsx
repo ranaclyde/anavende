@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
 import { FormSection } from "@/components/admin/form";
-import { RELACIONADAS } from "@/components/admin/catalogo/copy";
+import { RELATED } from "@/components/admin/catalog/copy";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -26,74 +26,70 @@ import type {
  * que le pasa a la otra categoría se avisa al lado de lo que lo provoca.
  */
 
-export function ListaDeRelacionadas({
+export function RelatedList({
   id,
-  nombre,
-  lista,
-  originales,
-  hayParaElegir,
-  alCambiar,
-  alElegir,
-  deshabilitado,
-  refDelBoton,
+  name,
+  list,
+  original,
+  hasChoices,
+  onChange,
+  onSelect,
+  disabled,
+  buttonRef,
 }: {
   id: string;
   /** El nombre como está escrito ahora, para los avisos. */
-  nombre: string;
-  lista: RelatedCategory[];
+  name: string;
+  list: RelatedCategory[];
   /** Cómo estaba guardada: de acá salen los avisos sobre el otro lado. */
-  originales: RelatedCategory[];
-  hayParaElegir: boolean;
-  alCambiar: (lista: RelatedCategory[]) => void;
-  alElegir: () => void;
-  deshabilitado: boolean;
+  original: RelatedCategory[];
+  hasChoices: boolean;
+  onChange: (list: RelatedCategory[]) => void;
+  onSelect: () => void;
+  disabled: boolean;
   /** Para devolverle el foco a «Elegir» al volver del paso de elegir. */
-  refDelBoton: React.Ref<HTMLButtonElement>;
+  buttonRef: React.Ref<HTMLButtonElement>;
 }) {
-  const esta = nombre.trim() || "esta categoría";
-  const elegidas = new Set(lista.map((r) => r.id));
-  const eraReciproca = new Map(originales.map((r) => [r.id, r.reciprocal]));
+  const thisOne = name.trim() || "esta categoría";
+  const selected = new Set(list.map((r) => r.id));
+  const wasReciprocal = new Map(original.map((r) => [r.id, r.reciprocal]));
   // Las recíprocas que se sacaron de la lista: al guardar se van también del
   // otro lado, y ese renglón ya no está para avisarlo.
-  const quitadas = originales.filter(
-    (r) => r.reciprocal && !elegidas.has(r.id),
-  );
+  const removed = original.filter((r) => r.reciprocal && !selected.has(r.id));
 
-  const mover = (desde: number, hacia: number) => {
-    const nueva = [...lista];
-    const [r] = nueva.splice(desde, 1);
-    nueva.splice(hacia, 0, r);
-    alCambiar(nueva);
+  const move = (from: number, toward: number) => {
+    const next = [...list];
+    const [r] = next.splice(from, 1);
+    next.splice(toward, 0, r);
+    onChange(next);
   };
 
   return (
     <FormSection
-      title={RELACIONADAS.etiqueta}
-      description={RELACIONADAS.ayuda}
+      title={RELATED.label}
+      description={RELATED.hint}
       action={
-        hayParaElegir ? (
+        hasChoices ? (
           <Button
-            ref={refDelBoton}
+            ref={buttonRef}
             type="button"
             variant="secondary"
             size="sm"
-            onClick={alElegir}
-            disabled={deshabilitado}
+            onClick={onSelect}
+            disabled={disabled}
           >
-            {RELACIONADAS.elegir}
+            {RELATED.choose}
           </Button>
         ) : null
       }
     >
-      {!hayParaElegir && lista.length === 0 ? (
-        <p className="text-body-sm text-ink-secondary">
-          {RELACIONADAS.noHayOtras}
-        </p>
+      {!hasChoices && list.length === 0 ? (
+        <p className="text-body-sm text-ink-secondary">{RELATED.noOthers}</p>
       ) : null}
 
-      {lista.length > 0 ? (
+      {list.length > 0 ? (
         <ol className="flex flex-col divide-y divide-border rounded-panel-control border border-border px-3">
-          {lista.map((r, i) => (
+          {list.map((r, i) => (
             <li key={r.id} className="flex flex-col gap-1 py-2">
               <div className="flex items-center gap-3">
                 {/* En el teléfono «Recíproca» baja debajo del nombre, o el
@@ -105,7 +101,7 @@ export function ListaDeRelacionadas({
                         {r.name}
                       </span>
                       {!r.isActive ? (
-                        <Badge tone="neutral">{RELACIONADAS.inactiva}</Badge>
+                        <Badge tone="neutral">{RELATED.inactive}</Badge>
                       ) : null}
                     </span>
                     <span
@@ -115,7 +111,7 @@ export function ListaDeRelacionadas({
                           : "text-caption text-ink-secondary"
                       }
                     >
-                      {RELACIONADAS.aporta(r.activeCount)}
+                      {RELATED.adds(r.activeCount)}
                     </span>
                   </div>
 
@@ -124,24 +120,24 @@ export function ListaDeRelacionadas({
                       id={`${id}-${r.id}`}
                       checked={r.reciprocal}
                       onCheckedChange={(v) =>
-                        alCambiar(
-                          lista.map((x) =>
+                        onChange(
+                          list.map((x) =>
                             x.id === r.id
                               ? { ...x, reciprocal: v === true }
                               : x,
                           ),
                         )
                       }
-                      disabled={deshabilitado}
+                      disabled={disabled}
                       // La etiqueta visible es corta; lo que hace, con los
                       // dos nombres, va en el nombre accesible.
-                      aria-label={RELACIONADAS.reciproca(r.name, esta)}
+                      aria-label={RELATED.reciprocal(r.name, thisOne)}
                     />
                     <Label
                       htmlFor={`${id}-${r.id}`}
                       className="text-body-sm font-normal text-ink-secondary"
                     >
-                      {RELACIONADAS.reciprocaCorta}
+                      {RELATED.reciprocalShort}
                     </Label>
                   </div>
                 </div>
@@ -151,8 +147,8 @@ export function ListaDeRelacionadas({
                     type="button"
                     variant="tertiary"
                     size="icon"
-                    onClick={() => mover(i, i - 1)}
-                    disabled={deshabilitado || i === 0}
+                    onClick={() => move(i, i - 1)}
+                    disabled={disabled || i === 0}
                     title={`Subir ${r.name}`}
                   >
                     <ArrowUp aria-hidden />
@@ -162,8 +158,8 @@ export function ListaDeRelacionadas({
                     type="button"
                     variant="tertiary"
                     size="icon"
-                    onClick={() => mover(i, i + 1)}
-                    disabled={deshabilitado || i === lista.length - 1}
+                    onClick={() => move(i, i + 1)}
+                    disabled={disabled || i === list.length - 1}
                     title={`Bajar ${r.name}`}
                   >
                     <ArrowDown aria-hidden />
@@ -173,10 +169,8 @@ export function ListaDeRelacionadas({
                     type="button"
                     variant="destructive-ghost"
                     size="icon"
-                    onClick={() =>
-                      alCambiar(lista.filter((x) => x.id !== r.id))
-                    }
-                    disabled={deshabilitado}
+                    onClick={() => onChange(list.filter((x) => x.id !== r.id))}
+                    disabled={disabled}
                     title={`Quitar ${r.name}`}
                   >
                     <X aria-hidden />
@@ -185,9 +179,9 @@ export function ListaDeRelacionadas({
                 </div>
               </div>
 
-              {eraReciproca.get(r.id) === true && !r.reciprocal ? (
+              {wasReciprocal.get(r.id) === true && !r.reciprocal ? (
                 <p className="text-caption text-warning">
-                  {RELACIONADAS.dejaDeRecomendar(r.name, esta)}
+                  {RELATED.stopsRecommending(r.name, thisOne)}
                 </p>
               ) : null}
             </li>
@@ -195,11 +189,11 @@ export function ListaDeRelacionadas({
         </ol>
       ) : null}
 
-      {quitadas.length > 0 ? (
+      {removed.length > 0 ? (
         <p className="text-caption text-warning">
-          {RELACIONADAS.seQuitaDelOtroLado(
-            quitadas.map((r) => r.name),
-            esta,
+          {RELATED.removedOnOtherSide(
+            removed.map((r) => r.name),
+            thisOne,
           )}
         </p>
       ) : null}
@@ -207,43 +201,43 @@ export function ListaDeRelacionadas({
   );
 }
 
-export function EleccionDeRelacionadas({
+export function RelatedSelection({
   id,
-  disponibles,
-  elegidas,
-  alListo,
-  alVolver,
+  available,
+  selected,
+  onDone,
+  onBack,
 }: {
   id: string;
   /** Las activas, sin la propia. */
-  disponibles: RelatableCategory[];
+  available: RelatableCategory[];
   /** Las que ya están en la lista, para arrancar con su casilla marcada. */
-  elegidas: string[];
+  selected: string[];
   /** Los ids marcados, en el orden en que se marcaron. */
-  alListo: (marcadas: string[]) => void;
-  alVolver: () => void;
+  onDone: (checkedIds: string[]) => void;
+  onBack: () => void;
 }) {
-  const [termino, setTermino] = useState("");
-  const [marcadas, setMarcadas] = useState(() => {
-    const posibles = new Set(disponibles.map((c) => c.id));
-    return elegidas.filter((e) => posibles.has(e));
+  const [term, setTerm] = useState("");
+  const [checkedIds, setCheckedIds] = useState(() => {
+    const possible = new Set(available.map((c) => c.id));
+    return selected.filter((e) => possible.has(e));
   });
   // El diferido deja que el campo responda primero con muchos renglones.
-  const busqueda = normalizeText(useDeferredValue(termino));
-  const visibles = busqueda
-    ? disponibles.filter((c) => normalizeText(c.name).includes(busqueda))
-    : disponibles;
-  const marcada = new Set(marcadas);
+  const search = normalizeText(useDeferredValue(term));
+  const visible = search
+    ? available.filter((c) => normalizeText(c.name).includes(search))
+    : available;
+  const checked = new Set(checkedIds);
 
-  const alternar = (idCategoria: string, v: boolean) =>
-    setMarcadas((m) =>
-      v ? [...m, idCategoria] : m.filter((x) => x !== idCategoria),
+  const toggle = (categoryId: string, v: boolean) =>
+    setCheckedIds((m) =>
+      v ? [...m, categoryId] : m.filter((x) => x !== categoryId),
     );
 
   return (
     <>
       <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-6 py-4">
-        <Label htmlFor={`${id}-buscar`}>{RELACIONADAS.buscar}</Label>
+        <Label htmlFor={`${id}-buscar`}>{RELATED.search}</Label>
         <div className="relative">
           <Search
             aria-hidden
@@ -252,8 +246,8 @@ export function EleccionDeRelacionadas({
           <Input
             id={`${id}-buscar`}
             type="search"
-            value={termino}
-            onChange={(e) => setTermino(e.target.value)}
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
             autoFocus
             autoComplete="off"
             // `admin:pl-9` y no `pl-9`: el `admin:px-3` del campo le gana (DR §6.2.1).
@@ -263,9 +257,9 @@ export function EleccionDeRelacionadas({
       </div>
 
       <SheetBody className="px-3 py-2">
-        {visibles.length > 0 ? (
-          <ul aria-label={RELACIONADAS.etiqueta} className="flex flex-col">
-            {visibles.map((c) => (
+        {visible.length > 0 ? (
+          <ul aria-label={RELATED.label} className="flex flex-col">
+            {visible.map((c) => (
               <li key={c.id}>
                 <label
                   htmlFor={`${id}-${c.id}`}
@@ -273,8 +267,8 @@ export function EleccionDeRelacionadas({
                 >
                   <Checkbox
                     id={`${id}-${c.id}`}
-                    checked={marcada.has(c.id)}
-                    onCheckedChange={(v) => alternar(c.id, v === true)}
+                    checked={checked.has(c.id)}
+                    onCheckedChange={(v) => toggle(c.id, v === true)}
                   />
                   <span className="min-w-0 flex-1 truncate text-body-sm text-ink">
                     {c.name}
@@ -286,7 +280,7 @@ export function EleccionDeRelacionadas({
                         : "shrink-0 text-caption text-ink-secondary tabular-nums"
                     }
                   >
-                    {RELACIONADAS.productos(c.activeCount)}
+                    {RELATED.products(c.activeCount)}
                   </span>
                 </label>
               </li>
@@ -294,17 +288,21 @@ export function EleccionDeRelacionadas({
           </ul>
         ) : (
           <p className="px-3 py-4 text-body-sm text-ink-secondary">
-            {RELACIONADAS.sinCoincidencias(termino.trim())}
+            {RELATED.noMatches(term.trim())}
           </p>
         )}
       </SheetBody>
 
       <SheetFooter>
-        <Button type="button" variant="secondary" onClick={alVolver}>
+        <Button type="button" variant="secondary" onClick={onBack}>
           Volver
         </Button>
-        <Button type="button" variant="brand" onClick={() => alListo(marcadas)}>
-          {RELACIONADAS.listo(marcadas.length)}
+        <Button
+          type="button"
+          variant="brand"
+          onClick={() => onDone(checkedIds)}
+        >
+          {RELATED.done(checkedIds.length)}
         </Button>
       </SheetFooter>
     </>

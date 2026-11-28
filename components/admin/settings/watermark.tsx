@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
  * La marca de agua en Configuración — RF-39: el estado y el camino a su
  * pantalla, donde se arma y se activa.
  */
-export function MarcaDeAguaEnConfiguracion({ activa }: { activa: boolean }) {
+export function WatermarkInSettings({ isActive }: { isActive: boolean }) {
   return (
     <SectionCard
       id="marca-de-agua-titulo"
       title="Marca de agua"
       badges={
-        activa ? (
+        isActive ? (
           <Badge tone="success">
             <Droplets aria-hidden />
             Activada
@@ -28,14 +28,14 @@ export function MarcaDeAguaEnConfiguracion({ activa }: { activa: boolean }) {
         )
       }
       hint={
-        activa
+        isActive
           ? "Las fotos nuevas llevan tu marca; las que ya estaban, no."
           : "Tu logo sobre las fotos nuevas, para que no las copien."
       }
     >
       <Button asChild variant="secondary" className="self-start">
         <Link href="/admin/configuracion/marca-de-agua">
-          {activa ? "Cambiar la marca de agua" : "Armar la marca de agua"}
+          {isActive ? "Cambiar la marca de agua" : "Armar la marca de agua"}
           <ArrowRight aria-hidden />
         </Link>
       </Button>
@@ -48,8 +48,8 @@ export function MarcaDeAguaEnConfiguracion({ activa }: { activa: boolean }) {
  * abierta o cerrada. Lleva a su pantalla: activarla se decide mirando la
  * vista previa.
  */
-export function MarcaDeAguaEnElInicio({ activa }: { activa: boolean }) {
-  const Icono = activa ? Droplets : DropletOff;
+export function WatermarkOnDashboard({ isActive }: { isActive: boolean }) {
+  const Icon = isActive ? Droplets : DropletOff;
 
   return (
     <section
@@ -60,24 +60,24 @@ export function MarcaDeAguaEnElInicio({ activa }: { activa: boolean }) {
         <span
           aria-hidden
           className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${
-            activa
+            isActive
               ? "bg-success-tint text-success"
               : "bg-danger-tint text-danger"
           }`}
         >
-          <Icono className="size-5" />
+          <Icon className="size-5" />
         </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2
             id="marca-de-agua-estado"
             className="text-body font-medium text-ink"
           >
-            {activa
+            {isActive
               ? "La marca de agua está activada"
               : "La marca de agua está desactivada"}
           </h2>
           <p className="text-body-sm text-ink-secondary">
-            {activa
+            {isActive
               ? "Las fotos de productos que subas la llevan."
               : "Las fotos de productos que subas salen sin marca."}
           </p>
@@ -86,7 +86,7 @@ export function MarcaDeAguaEnElInicio({ activa }: { activa: boolean }) {
 
       <Button asChild variant="secondary" className="self-start sm:self-auto">
         <Link href="/admin/configuracion/marca-de-agua">
-          {activa ? "Cambiar la marca de agua" : "Ir a la marca de agua"}
+          {isActive ? "Cambiar la marca de agua" : "Ir a la marca de agua"}
           <ArrowRight aria-hidden />
         </Link>
       </Button>

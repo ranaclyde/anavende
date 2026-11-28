@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
-import { LOGO } from "@/components/admin/catalogo/copy";
+import { LOGO } from "@/components/admin/catalog/copy";
 import {
   LOGO_UNTOUCHED,
   LogoSelector,
@@ -106,7 +106,7 @@ export function EdicionDeMedioDePago({
             setErrorDelLogo(
               medio
                 ? fallo
-                : `${LOGO.falloTrasCrear("El medio de pago", "Editalo")} (${fallo})`,
+                : `${LOGO.failedAfterCreate("El medio de pago", "Editalo")} (${fallo})`,
             );
             return;
           }
@@ -221,7 +221,7 @@ export function EdicionDeMedioDePago({
               variant="brand"
               loading={enviando}
               loadingLabel={
-                logo.kind === "reemplazar" ? LOGO.subiendo : "Guardando"
+                logo.kind === "reemplazar" ? LOGO.uploading : "Guardando"
               }
             >
               {medio ? "Guardar" : "Crear"}

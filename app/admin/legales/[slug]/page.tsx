@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AdminHeader } from "@/components/admin/header";
-import { FormularioDeTextoLegal } from "@/components/admin/legales/formulario";
-import { SolapasDeLegales } from "@/components/admin/legales/solapas";
+import { LegalTextForm } from "@/components/admin/legal/form";
+import { LegalTabs } from "@/components/admin/legal/tabs";
 import { dateWithTime } from "@/lib/dates";
 import { readLegalText } from "@/modules/content/legal-text";
 import { legalPage } from "@/modules/content/legal-pages";
@@ -27,13 +27,13 @@ export default async function EditarTextoLegal({ params }: Props) {
     <div className="flex w-full max-w-admin-form flex-col gap-4">
       <AdminHeader title="Legales" subtitle="Páginas legales de la tienda." />
 
-      <SolapasDeLegales />
+      <LegalTabs />
 
-      <FormularioDeTextoLegal
+      <LegalTextForm
         slug={pagina.slug}
-        titulo={pagina.title}
-        contenido={texto?.content ?? ""}
-        actualizada={
+        title={pagina.title}
+        content={texto?.content ?? ""}
+        updatedAt={
           texto ? dateWithTime(texto.updatedAt.toISOString()) : "nunca"
         }
       />

@@ -8,7 +8,7 @@ import { AdminTabs } from "@/components/admin/tabs";
  * Navegación entre marcas, categorías, colores y medios de pago: solapas
  * subrayadas y sin número (DR §6.9). Son rutas, no pestañas de cliente.
  */
-const SOLAPAS = [
+const TABS = [
   { href: "/admin/catalogo/marcas", label: "Marcas" },
   { href: "/admin/catalogo/categorias", label: "Categorías" },
   { href: "/admin/catalogo/colores", label: "Colores" },
@@ -17,14 +17,14 @@ const SOLAPAS = [
   { href: "/admin/catalogo/medios-de-pago", label: "Medios de pago" },
 ];
 
-export function SolapasDeCatalogo() {
+export function CatalogTabs() {
   const pathname = usePathname();
 
   return (
     <AdminTabs
       label="Secciones del catálogo"
       variant="subrayado"
-      tabs={SOLAPAS.map((s) => ({ ...s, isActive: pathname === s.href }))}
+      tabs={TABS.map((s) => ({ ...s, isActive: pathname === s.href }))}
     />
   );
 }

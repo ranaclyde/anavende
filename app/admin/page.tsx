@@ -2,8 +2,8 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { TiendaEnElInicio } from "@/components/admin/configuracion/mantenimiento";
-import { MarcaDeAguaEnElInicio } from "@/components/admin/configuracion/marca-de-agua";
+import { ShopOnDashboard } from "@/components/admin/settings/maintenance";
+import { WatermarkOnDashboard } from "@/components/admin/settings/watermark";
 import { GraficoDeVentas } from "@/components/admin/reportes/graficos";
 import { SectionCard } from "@/components/admin/card";
 import { AdminHeader } from "@/components/admin/header";
@@ -51,8 +51,8 @@ export default async function PanelInicio() {
         subtitle="Lo que hay para hacer, y cómo viene el mes."
       />
 
-      <TiendaEnElInicio activo={mantenimiento} />
-      <MarcaDeAguaEnElInicio activa={marcaDeAgua} />
+      <ShopOnDashboard isActive={mantenimiento} />
+      <WatermarkOnDashboard isActive={marcaDeAgua} />
       <ParaHacer datos={paraHacer} />
       <EsteMes datos={mes} porDia={porDia} hoy={hoy} />
     </div>

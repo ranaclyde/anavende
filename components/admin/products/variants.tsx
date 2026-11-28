@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { EdicionDeItem } from "@/components/admin/catalogo/edicion";
+import { ItemEdit } from "@/components/admin/catalog/edit";
 import { FormSection, FormSections } from "@/components/admin/form";
 import { SectionCard } from "@/components/admin/card";
 import { AdminEmpty } from "@/components/admin/empty";
@@ -804,14 +804,14 @@ function VariantEdit({
         }}
       >
         {creating ? (
-          <EdicionDeItem
-            tipo="color"
+          <ItemEdit
+            kind="color"
             item={null}
-            abierto
-            incrustado
-            nombreInicial={creating.name}
-            alCerrar={backFromCreate}
-            alCrear={({ id, name, hexCode }) => {
+            open
+            embedded
+            initialName={creating.name}
+            onClose={backFromCreate}
+            onCreate={({ id, name, hexCode }) => {
               setCreated((before) => [
                 { id, name, hexCode, isActive: true },
                 ...before,

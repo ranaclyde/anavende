@@ -6,7 +6,7 @@ import { AdminTabs } from "@/components/admin/tabs";
 import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 
 /** Subrayado y sin número (DR §6.9): cada solapa es otra página. */
-export function SolapasDeLegales() {
+export function LegalTabs() {
   const pathname = usePathname();
 
   return (
