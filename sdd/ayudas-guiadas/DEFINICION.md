@@ -158,12 +158,12 @@ La tienda no tiene modo oscuro, así que el globo tampoco.
 
 ## 6. Pruebas
 
-- **`tests/e2e/ayudas.spec.ts`:**
+- **`tests/e2e/hints.spec.ts`:**
   - Que aparece la primera vez y no la segunda.
   - Que se recorre con teclado, que Esc la cierra y el foco vuelve a «Ayuda», y que ese botón la reabre.
   - Que entra a 320px.
   - Que tiene axe sin hallazgos con el globo abierto, medido después del fundido: a mitad, el globo es semitransparente y axe mide contra lo que se ve a través.
-- **El resto de los E2E arrancan con las guías vistas** (`tests/e2e/apoyo/test.ts`). Si no, cada recorrido que pasa por esas pantallas tendría que cerrar un globo primero. La opción es del worker y no del test, porque la fixture `context` de Playwright también nace de `browser.newContext`.
+- **El resto de los E2E arrancan con las guías vistas** (`tests/e2e/support/test.ts`). Si no, cada recorrido que pasa por esas pantallas tendría que cerrar un globo primero. La opción es del worker y no del test, porque la fixture `context` de Playwright también nace de `browser.newContext`.
 
 ## 7. El panel (F6.7)
 
@@ -294,7 +294,7 @@ que no quede ninguna vigente en la página.
 
 ### 7.5 Pruebas
 
-- **`tests/e2e/ayudas.spec.ts`** suma el panel:
+- **`tests/e2e/hints.spec.ts`** suma el panel:
   - Que aparece la primera vez y no la segunda.
   - Que la de la orden se recorre con el teclado y el foco vuelve a «Ver la
     guía» al cerrarla.
@@ -305,7 +305,7 @@ que no quede ninguna vigente en la página.
 - **Con la flecha a la derecha, un paso puede no avanzar** si la tecla llega
   mientras el anterior se está armando. Por eso el test espera el foco en
   «Siguiente» y avanza con Enter, como el de la ficha.
-- **`tests/e2e/apoyo/test.ts`** suma los ids nuevos a las guías vistas, para
+- **`tests/e2e/support/test.ts`** suma los ids nuevos a las guías vistas, para
   que los E2E del panel no tengan que cerrar el globo.
 - **Revisado con Playwright a 390 y a 1280** en las cuatro pantallas y en
   los dos temas.

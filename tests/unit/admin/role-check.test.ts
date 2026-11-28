@@ -7,7 +7,7 @@ import { describe, expect, test } from "vitest";
  * El layout de `/admin` no alcanza: Next renderiza la página en paralelo y
  * sus datos viajan aunque el layout dé 404 (TS §13.3). Este test impide que
  * una página nueva se agregue sin el control; mira el texto del archivo, y el
- * ataque de verdad lo prueba `tests/e2e/panel-cerrado.spec.ts`.
+ * ataque de verdad lo prueba `tests/e2e/admin-access.spec.ts`.
  */
 
 const ROOT = join(process.cwd(), "app", "admin");

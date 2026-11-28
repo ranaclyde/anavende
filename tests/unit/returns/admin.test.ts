@@ -77,7 +77,7 @@ type TestOrder = {
 /**
  * Una orden **finalizada** con uno o más renglones: es la única sobre la que
  * se devuelve. Cada renglón nace con `total` en stock y `quantity` vendidas,
- * así que después de la venta quedan `total − cantidad`.
+ * así que después de la venta quedan `total − quantity`.
  */
 async function createSoldOrder(
   lines: readonly { total: number; quantity: number }[] = [

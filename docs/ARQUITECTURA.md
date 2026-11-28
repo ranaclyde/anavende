@@ -70,7 +70,7 @@ Supabase (TS §2.3, §13.8). Desde internet, nginx deja pasar solo
 La consecuencia es la regla más importante del proyecto: **la autorización
 vive en el servidor de Next, no en la base.** Un comprador no ve los datos de
 otro porque cada consulta suya filtra por el id de la sesión, y un test de
-extremo a extremo lo comprueba (`tests/e2e/aislamiento.spec.ts`).
+extremo a extremo lo comprueba (`tests/e2e/isolation.spec.ts`).
 
 ## Cómo está organizado el código
 

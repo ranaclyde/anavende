@@ -9,7 +9,7 @@ import { exists, jpeg } from "@/tests/support/images";
 /**
  * La foto de perfil, contra Storage de verdad: un doble no mostraría la foto
  * vieja que queda en el bucket. La ruta (necesita sesión) se prueba en
- * `tests/e2e/foto-de-perfil.spec.ts`.
+ * `tests/e2e/avatar.spec.ts`.
  */
 
 const session = vi.hoisted(() => ({ current: null as unknown }));
