@@ -6,10 +6,10 @@ import { afterAll } from "vitest";
 import { closeConnection } from "@/db";
 // Con extensión porque es `.mts` (`allowImportingTsExtensions` en el tsconfig).
 import {
-  dondeApunta,
-  esApiDelStackLocal,
-  esStackLocal,
-} from "@/scripts/solo-local.mts";
+  whereItPoints,
+  isLocalStackApi,
+  isLocalStack,
+} from "@/scripts/local-only.mts";
 
 // El entorno sale de `.env.test`, no de `.env.local`. No con
 // `process.loadEnvFile`: respeta lo que ya está en el entorno, y un
@@ -40,9 +40,9 @@ if (!url) {
   );
 }
 
-if (!esStackLocal(url)) {
+if (!isLocalStack(url)) {
   throw new Error(
-    `Los tests escriben en la base, y DATABASE_URL apunta a ${dondeApunta(url)}.\n` +
+    `Los tests escriben en la base, y DATABASE_URL apunta a ${whereItPoints(url)}.\n` +
       "Tienen que correr contra el stack local (loopback, puerto 54322):\n" +
       "  npm run dev:stack\n" +
       "Estos tests reservan, venden y devuelven stock. Contra producción eso\n" +
@@ -54,10 +54,10 @@ if (!esStackLocal(url)) {
 // los tests podrían subir archivos al bucket de producción, todo en verde.
 const api = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-if (!api || !esApiDelStackLocal(api)) {
+if (!api || !isLocalStackApi(api)) {
   throw new Error(
     `Los tests suben archivos a Storage, y la API de Supabase apunta a ${
-      api ? dondeApunta(api, "") : "ningún lado"
+      api ? whereItPoints(api, "") : "ningún lado"
     }.\n` +
       "Tiene que ser la del stack local (loopback, puerto 54321):\n" +
       "  npm run dev:stack\n" +

@@ -4,23 +4,23 @@
  * email, el problema está en el SMTP de GoTrue. La clave de Resend es la
  * misma en local y en producción: el envío sale de verdad.
  *
- *   npx tsx scripts/sondear-resend.mts tu-casilla@gmail.com
+ *   npx tsx scripts/probe-resend.mts tu-casilla@gmail.com
  */
 try {
   process.loadEnvFile(".env.local");
 } catch {}
 
-const clave = process.env.RESEND_API_KEY;
-const remitente = process.env.RESEND_FROM;
-const destino = process.argv[2];
+const apiKey = process.env.RESEND_API_KEY;
+const sender = process.env.RESEND_FROM;
+const recipient = process.argv[2];
 
-let fallos = 0;
+let failures = 0;
 const ok = (b: boolean, msg: string) => {
-  if (!b) fallos++;
+  if (!b) failures++;
   console.log(`${b ? "✅" : "❌"} ${msg}`);
 };
 
-if (!clave) {
+if (!apiKey) {
   console.error(
     "✋ Falta RESEND_API_KEY en .env.local.\n" +
       "   Se crea en Resend → API Keys → Create API Key.",
@@ -28,11 +28,11 @@ if (!clave) {
   process.exit(1);
 }
 
-const api = (ruta: string, init?: RequestInit) =>
-  fetch(`https://api.resend.com${ruta}`, {
+const api = (path: string, init?: RequestInit) =>
+  fetch(`https://api.resend.com${path}`, {
     ...init,
     headers: {
-      Authorization: `Bearer ${clave}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
       ...init?.headers,
     },
@@ -48,13 +48,13 @@ if (!r.ok) {
   process.exit(1);
 }
 
-type Dominio = { name: string; status: string; region?: string };
-const cuerpo = (await r.json()) as { data?: Dominio[] };
-const dominios = cuerpo.data ?? [];
+type Domain = { name: string; status: string; region?: string };
+const body = (await r.json()) as { data?: Domain[] };
+const domains = body.data ?? [];
 
-ok(dominios.length > 0, `Hay ${dominios.length} dominio(s) en la cuenta`);
+ok(domains.length > 0, `Hay ${domains.length} dominio(s) en la cuenta`);
 
-for (const d of dominios) {
+for (const d of domains) {
   ok(
     d.status === "verified",
     `${d.name}: ${d.status}${d.region ? ` (${d.region})` : ""}`,
@@ -63,29 +63,29 @@ for (const d of dominios) {
 
 // El remitente tiene que ser de un dominio verificado: `onboarding@resend.dev`
 // solo le escribe a la casilla de la propia cuenta, y eso no es producción.
-if (remitente) {
-  const suDominio = remitente.split("@").pop()?.replace(">", "").trim();
+if (sender) {
+  const senderDomain = sender.split("@").pop()?.replace(">", "").trim();
   ok(
-    dominios.some((d) => d.name === suDominio && d.status === "verified"),
-    `RESEND_FROM usa un dominio verificado (${suDominio})`,
+    domains.some((d) => d.name === senderDomain && d.status === "verified"),
+    `RESEND_FROM usa un dominio verificado (${senderDomain})`,
   );
 } else {
   ok(false, "Falta RESEND_FROM en .env.local");
 }
 
-if (!destino) {
+if (!recipient) {
   console.log(
     "\nℹ️  Sin destinatario no se manda nada. Para probar el envío:\n" +
-      "   npx tsx scripts/sondear-resend.mts tu-casilla@gmail.com",
+      "   npx tsx scripts/probe-resend.mts tu-casilla@gmail.com",
   );
-} else if (fallos === 0) {
-  console.log(`\n── El envío, a ${destino} ──`);
+} else if (failures === 0) {
+  console.log(`\n── El envío, a ${recipient} ──`);
 
-  const envio = await api("/emails", {
+  const sendResponse = await api("/emails", {
     method: "POST",
     body: JSON.stringify({
-      from: remitente,
-      to: [destino],
+      from: sender,
+      to: [recipient],
       subject: "AnaVende — prueba de F0.11",
       text:
         "Si estás leyendo esto, Resend acepta enviar desde el dominio de " +
@@ -95,10 +95,10 @@ if (!destino) {
     }),
   });
 
-  const respuesta = await envio.json();
-  ok(envio.ok, `Resend aceptó el envío (HTTP ${envio.status})`);
-  if (!envio.ok) console.error(respuesta);
-  else console.log(`   id: ${(respuesta as { id?: string }).id}`);
+  const response = await sendResponse.json();
+  ok(sendResponse.ok, `Resend aceptó el envío (HTTP ${sendResponse.status})`);
+  if (!sendResponse.ok) console.error(response);
+  else console.log(`   id: ${(response as { id?: string }).id}`);
 
   console.log(
     "\n⚠️  Que Resend lo acepte NO es que haya llegado. Mirá la casilla, y\n" +
@@ -106,5 +106,5 @@ if (!destino) {
   );
 }
 
-console.log(fallos ? `\n${fallos} fallo(s)` : "\nTodo en orden.");
-process.exit(fallos ? 1 : 0);
+console.log(failures ? `\n${failures} fallo(s)` : "\nTodo en orden.");
+process.exit(failures ? 1 : 0);

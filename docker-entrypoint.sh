@@ -7,5 +7,5 @@
 # peticiones en curso se cortan a la mitad.
 set -e
 
-node scripts/migrar.mjs
+node scripts/migrate.mjs
 exec node server.js

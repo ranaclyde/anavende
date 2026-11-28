@@ -3,7 +3,7 @@ import postgres from "postgres";
 import { afterAll, afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { limpiarCuentasSinVerificar } from "@/scripts/limpiar-cuentas.mjs";
+import { cleanUnverifiedAccounts } from "@/scripts/clean-accounts.mjs";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
 /**
@@ -47,7 +47,7 @@ async function existe(
   return fila;
 }
 
-describe("limpiarCuentasSinVerificar", () => {
+describe("cleanUnverifiedAccounts", () => {
   test("borra la vieja sin verificar, con su perfil, y nada más", async () => {
     const vieja = await unaCuenta({ diasAtras: 500 });
     const nueva = await unaCuenta({ diasAtras: 300 });
@@ -61,8 +61,8 @@ describe("limpiarCuentasSinVerificar", () => {
       VALUES (${conOrden}, 'web', 'cancelada', 'Compradora', '+5491155550000',
               '0.00')`);
 
-    const borradas = await limpiarCuentasSinVerificar(conexion, {
-      horas: HORAS,
+    const borradas = await cleanUnverifiedAccounts(conexion, {
+      hours: HORAS,
     });
 
     expect(borradas).toBe(1);
@@ -75,11 +75,7 @@ describe("limpiarCuentasSinVerificar", () => {
   test("corrida dos veces seguidas, la segunda no borra nada", async () => {
     await unaCuenta({ diasAtras: 500 });
 
-    expect(await limpiarCuentasSinVerificar(conexion, { horas: HORAS })).toBe(
-      1,
-    );
-    expect(await limpiarCuentasSinVerificar(conexion, { horas: HORAS })).toBe(
-      0,
-    );
+    expect(await cleanUnverifiedAccounts(conexion, { hours: HORAS })).toBe(1);
+    expect(await cleanUnverifiedAccounts(conexion, { hours: HORAS })).toBe(0);
   });
 });

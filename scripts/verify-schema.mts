@@ -1,7 +1,7 @@
 /**
  * Comprueba que la base tenga lo que TECHNICAL-SPEC §5 declara. Solo lee:
  * sirve también contra producción por el túnel SSH.
- *   DATABASE_URL=... npm run db:verificar
+ *   DATABASE_URL=... npm run db:verify
  */
 import postgres from "postgres";
 
@@ -11,7 +11,7 @@ try {
   // En CI y en el servidor las variables ya vienen del entorno.
 }
 
-const TABLAS_ESPERADAS = [
+const EXPECTED_TABLES = [
   "addresses",
   "brands",
   "cart_items",
@@ -41,23 +41,23 @@ const TABLAS_ESPERADAS = [
 ];
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
-let fallos = 0;
+let failures = 0;
 const ok = (b: boolean, msg: string) => {
-  if (!b) fallos++;
+  if (!b) failures++;
   console.log(`${b ? "✅" : "❌"} ${msg}`);
 };
 
-const tablas = (
+const tables = (
   await sql<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
     WHERE schemaname = 'public' AND tablename <> '__drizzle_migrations'
     ORDER BY 1`
 ).map((t) => t.tablename);
 
-const faltan = TABLAS_ESPERADAS.filter((t) => !tablas.includes(t));
+const missing = EXPECTED_TABLES.filter((t) => !tables.includes(t));
 ok(
-  faltan.length === 0,
-  `Tablas de §5: ${tablas.length} presentes${faltan.length ? ` — FALTAN: ${faltan.join(", ")}` : ""}`,
+  missing.length === 0,
+  `Tablas de §5: ${tables.length} presentes${missing.length ? ` — FALTAN: ${missing.join(", ")}` : ""}`,
 );
 
 const enums = await sql<{ typname: string; n: number }[]>`
@@ -85,15 +85,15 @@ ok(
 
 // Similitud real sobre texto con acentos (§5.10).
 const [sim] = await sql<
-  { con_acento: number; sin_acento: number; typo: number }[]
+  { with_accent: number; without_accent: number; typo: number }[]
 >`
   SELECT
-    similarity(immutable_unaccent(lower('Teclado Mecánico')), immutable_unaccent(lower('mecanico')))::float AS con_acento,
-    similarity(immutable_unaccent(lower('Teclado Mecanico')), immutable_unaccent(lower('mecanico')))::float AS sin_acento,
+    similarity(immutable_unaccent(lower('Teclado Mecánico')), immutable_unaccent(lower('mecanico')))::float AS with_accent,
+    similarity(immutable_unaccent(lower('Teclado Mecanico')), immutable_unaccent(lower('mecanico')))::float AS without_accent,
     similarity(immutable_unaccent(lower('Logitech')), immutable_unaccent(lower('lojitech')))::float AS typo`;
 ok(
-  sim.con_acento === sim.sin_acento && sim.con_acento > 0.4,
-  `«mecanico» encuentra «Mecánico» — con acento ${sim.con_acento.toFixed(3)}, sin acento ${sim.sin_acento.toFixed(3)} (iguales: el acento no cambia el resultado)`,
+  sim.with_accent === sim.without_accent && sim.with_accent > 0.4,
+  `«mecanico» encuentra «Mecánico» — con acento ${sim.with_accent.toFixed(3)}, sin acento ${sim.without_accent.toFixed(3)} (iguales: el acento no cambia el resultado)`,
 );
 ok(
   sim.typo > 0.4,
@@ -124,22 +124,22 @@ const gen = (
 ).map((g) => `${g.table_name}.${g.column_name}`);
 
 // Por nombre y no por cantidad: así dice cuál falta.
-for (const columna of [
+for (const column of [
   "order_items.subtotal",
   "products.description_text",
   "products.final_price",
   "user_profiles.full_name",
 ]) {
-  ok(gen.includes(columna), `Columna generada ${columna}`);
+  ok(gen.includes(column), `Columna generada ${column}`);
 }
 ok(gen.length === 4, `No hay columnas generadas de más: ${gen.join(", ")}`);
 
-const [authFk] = await sql<{ destino: string }[]>`
-  SELECT confrelid::regclass::text AS destino FROM pg_constraint
+const [authFk] = await sql<{ target: string }[]>`
+  SELECT confrelid::regclass::text AS target FROM pg_constraint
   WHERE conname = 'user_profiles_id_auth_users_fk'`;
 ok(
-  authFk?.destino === "auth.users",
-  `user_profiles.id referencia ${authFk?.destino ?? "nada"}`,
+  authFk?.target === "auth.users",
+  `user_profiles.id referencia ${authFk?.target ?? "nada"}`,
 );
 
 const gin = await sql<{ indexname: string }[]>`
@@ -147,13 +147,13 @@ const gin = await sql<{ indexname: string }[]>`
   WHERE schemaname = 'public' AND indexdef LIKE '%gin%' ORDER BY 1`;
 ok(gin.length === 3, `Índices GIN de búsqueda: ${gin.length}`);
 
-const parciales = (
+const partialIndexes = (
   await sql<{ indexname: string }[]>`
     SELECT indexname FROM pg_indexes
     WHERE schemaname = 'public' AND indexdef LIKE '%WHERE%' ORDER BY 1`
 ).map((i) => i.indexname);
 
-for (const indice of [
+for (const index of [
   "one_default_address_per_user",
   "orders_idempotency_key_idx",
   "products_active_brand_idx",
@@ -162,15 +162,15 @@ for (const indice of [
   "products_final_price_idx",
   "variant_secondary_color_idx",
 ]) {
-  ok(parciales.includes(indice), `Índice parcial ${indice}`);
+  ok(partialIndexes.includes(index), `Índice parcial ${index}`);
 }
 ok(
-  parciales.length === 7,
-  `No hay índices parciales de más: ${parciales.join(", ")}`,
+  partialIndexes.length === 7,
+  `No hay índices parciales de más: ${partialIndexes.join(", ")}`,
 );
 
 await sql.end();
 console.log(
-  fallos ? `\n${fallos} comprobación(es) fallaron.` : "\nTodo en orden.",
+  failures ? `\n${failures} comprobación(es) fallaron.` : "\nTodo en orden.",
 );
-process.exit(fallos ? 1 : 0);
+process.exit(failures ? 1 : 0);

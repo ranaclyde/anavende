@@ -8,7 +8,7 @@ import {
 } from "@/tests/apoyo/transaccion";
 
 /**
- * Que un CHECK exista no prueba que rechace, y `db:verificar` solo comprueba
+ * Que un CHECK exista no prueba que rechace, y `db:verify` solo comprueba
  * que esté declarado. Los casos aceptados leen la fila de vuelta: una
  * sentencia que no falla y tampoco escribe se ve igual desde afuera.
  */

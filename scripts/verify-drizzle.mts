@@ -6,14 +6,14 @@ const { db } = await import("../db/index.ts");
 const { sql } = await import("drizzle-orm");
 const { userProfiles, products } = await import("../db/schema/index.ts");
 
-const tablas = await db.execute(
+const tables = await db.execute(
   sql`SELECT count(*)::int AS n FROM pg_tables WHERE schemaname = 'public'`,
 );
-console.log(`✅ Drizzle conectado — ${tablas[0].n} tablas en public`);
+console.log(`✅ Drizzle conectado — ${tables[0].n} tablas en public`);
 
-const perfiles = await db.select().from(userProfiles).limit(1);
-const prods = await db.select().from(products).limit(1);
+const profiles = await db.select().from(userProfiles).limit(1);
+const productRows = await db.select().from(products).limit(1);
 console.log(
-  `✅ Consulta tipada: user_profiles(${perfiles.length}) products(${prods.length})`,
+  `✅ Consulta tipada: user_profiles(${profiles.length}) products(${productRows.length})`,
 );
 process.exit(0);

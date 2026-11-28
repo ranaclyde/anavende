@@ -1,5 +1,5 @@
 // El logo en trazos: fuente de verdad para los componentes y para
-// `scripts/derivar-logo.mts`. Cómo se construyó está en `docs/MARCA.md`. Cada
+// `scripts/derive-logo.mts`. Cómo se construyó está en `docs/MARCA.md`. Cada
 // pieza va en su trazo para animarla sola; todas con `fill-rule="evenodd"`.
 
 export const MARK_SIZE = 1100;

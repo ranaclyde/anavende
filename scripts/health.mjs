@@ -6,15 +6,15 @@
  * Pide a `127.0.0.1` y no a `localhost`: el servidor escucha en IPv4 y
  * `localhost` puede resolver a `::1`, y el contenedor quedaría «enfermo».
  */
-const puerto = process.env.PORT ?? "3000";
-const url = `http://127.0.0.1:${puerto}/api/salud`;
+const port = process.env.PORT ?? "3000";
+const url = `http://127.0.0.1:${port}/api/salud`;
 
 // Por debajo de los 5 s del HEALTHCHECK y de Coolify: así corta este y lo dice.
 try {
-  const respuesta = await fetch(url, { signal: AbortSignal.timeout(4000) });
+  const response = await fetch(url, { signal: AbortSignal.timeout(4000) });
 
-  if (!respuesta.ok) {
-    console.error(`[salud] ${url} respondió ${respuesta.status}.`);
+  if (!response.ok) {
+    console.error(`[salud] ${url} respondió ${response.status}.`);
     process.exit(1);
   }
 

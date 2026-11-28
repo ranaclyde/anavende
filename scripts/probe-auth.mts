@@ -26,14 +26,18 @@ const email = `sonda-${Date.now()}@anavende.test`;
 const password = "una-clave-larga-8";
 
 console.log("── 1. Alta con la Admin API, sin confirmar el email ──");
-const { data: alta, error: errAlta } = await admin.auth.admin.createUser({
-  email,
-  password,
-  email_confirm: false,
-});
-console.log(errAlta ? `❌ ${errAlta.message}` : `✅ creado ${alta.user!.id}`);
+const { data: created, error: createError } = await admin.auth.admin.createUser(
+  {
+    email,
+    password,
+    email_confirm: false,
+  },
+);
 console.log(
-  `   email_confirmed_at = ${alta.user?.email_confirmed_at ?? "null"}`,
+  createError ? `❌ ${createError.message}` : `✅ creado ${created.user!.id}`,
+);
+console.log(
+  `   email_confirmed_at = ${created.user?.email_confirmed_at ?? "null"}`,
 );
 
 console.log("\n── 2. ¿Puede iniciar sesión SIN confirmar? (RF-05) ──");
@@ -48,10 +52,15 @@ if (r1.error) {
 }
 
 console.log("\n── 3. Bloqueo (RF-27, §13.5) ──");
-const { error: errBan } = await admin.auth.admin.updateUserById(alta.user!.id, {
-  ban_duration: "876000h",
-});
-console.log(errBan ? `❌ ${errBan.message}` : "✅ bloqueado con ban_duration");
+const { error: banError } = await admin.auth.admin.updateUserById(
+  created.user!.id,
+  {
+    ban_duration: "876000h",
+  },
+);
+console.log(
+  banError ? `❌ ${banError.message}` : "✅ bloqueado con ban_duration",
+);
 
 const r2 = await anon.auth.signInWithPassword({ email, password });
 if (r2.error) {
@@ -76,42 +85,45 @@ console.log(
 );
 
 console.log("\n── 5. Desbloqueo ──");
-const { error: errUnban } = await admin.auth.admin.updateUserById(
-  alta.user!.id,
+const { error: unbanError } = await admin.auth.admin.updateUserById(
+  created.user!.id,
   {
     ban_duration: "none",
   },
 );
-console.log(errUnban ? `❌ ${errUnban.message}` : "✅ desbloqueado");
+console.log(unbanError ? `❌ ${unbanError.message}` : "✅ desbloqueado");
 
 console.log("\n── 6. ¿generateLink manda el email o solo lo devuelve? ──");
-const { data: link, error: errLink } = await admin.auth.admin.generateLink({
+const { data: link, error: linkError } = await admin.auth.admin.generateLink({
   type: "signup",
   email: `sonda2-${Date.now()}@anavende.test`,
   password,
 });
 console.log(
-  errLink
-    ? `❌ ${errLink.message}`
+  linkError
+    ? `❌ ${linkError.message}`
     : `✅ enlace generado: ${link.properties?.action_link?.slice(0, 70)}...`,
 );
 
 console.log(
   "\n── 7. resend({type:'signup'}) sobre una cuenta sin confirmar ──",
 );
-const { error: errResend } = await anon.auth.resend({ type: "signup", email });
-console.log(errResend ? `❌ ${errResend.message}` : "✅ aceptado");
+const { error: resendError } = await anon.auth.resend({
+  type: "signup",
+  email,
+});
+console.log(resendError ? `❌ ${resendError.message}` : "✅ aceptado");
 
 console.log("\n── 8. Buzón de Mailpit ──");
-const buzon = await fetch(
+const mailbox = await fetch(
   "http://127.0.0.1:54324/api/v1/messages?limit=10",
 ).then((r) => r.json());
-console.log(`   ${buzon.messages_count ?? buzon.total ?? 0} mensajes`);
-for (const m of (buzon.messages ?? []).slice(0, 6)) {
+console.log(`   ${mailbox.messages_count ?? mailbox.total ?? 0} mensajes`);
+for (const m of (mailbox.messages ?? []).slice(0, 6)) {
   console.log(
     `   · "${m.Subject}" → ${m.To?.map((t: { Address: string }) => t.Address).join(", ")}`,
   );
 }
 
-await admin.auth.admin.deleteUser(alta.user!.id);
+await admin.auth.admin.deleteUser(created.user!.id);
 console.log("\nSonda borrada.");

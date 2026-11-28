@@ -5,7 +5,7 @@
  * campo por campo, y las pantallas que declaran el suyo perdían la imagen.
  * Se nombra una vez en `OPEN_GRAPH_BASE`.
  *
- *   npx tsx scripts/derivar-og.mts
+ *   npx tsx scripts/derive-og.mts
  */
 import { stat } from "node:fs/promises";
 
@@ -13,28 +13,28 @@ import sharp from "sharp";
 
 import { markSvg } from "../lib/logo";
 
-const ANCHO = 1200;
-const ALTO = 630;
+const WIDTH = 1200;
+const HEIGHT = 630;
 
 /** `--brand` de DESIGN-REFERENCE §3.1. */
-const BURDEOS = { r: 0x83, g: 0x28, b: 0x33, alpha: 1 };
+const BURGUNDY = { r: 0x83, g: 0x28, b: 0x33, alpha: 1 };
 
-const ALTO_DEL_LOGO = 280;
+const LOGO_HEIGHT = 280;
 
-const DESTINO = "public/marca/og.png";
+const TARGET = "public/marca/og.png";
 
 const logo = await sharp(Buffer.from(markSvg("#ffffff")), {
   density: 300,
 })
-  .resize({ height: ALTO_DEL_LOGO })
+  .resize({ height: LOGO_HEIGHT })
   .toBuffer();
 
 await sharp({
-  create: { width: ANCHO, height: ALTO, channels: 4, background: BURDEOS },
+  create: { width: WIDTH, height: HEIGHT, channels: 4, background: BURGUNDY },
 })
   .composite([{ input: logo, gravity: "center" }])
   .png({ compressionLevel: 9 })
-  .toFile(DESTINO);
+  .toFile(TARGET);
 
-const { size } = await stat(DESTINO);
-console.log(`${DESTINO} — ${ANCHO}x${ALTO}, ${Math.round(size / 1024)} KB`);
+const { size } = await stat(TARGET);
+console.log(`${TARGET} — ${WIDTH}x${HEIGHT}, ${Math.round(size / 1024)} KB`);

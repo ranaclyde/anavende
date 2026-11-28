@@ -9,48 +9,48 @@
  */
 
 /** El de `supabase/config.toml`, `[db] port`. Si cambia allá, cambia acá. */
-const PUERTO_DEL_STACK_LOCAL = "54322";
+const LOCAL_STACK_PORT = "54322";
 
 /** El de `supabase/config.toml`, `[api] port`: Storage, Auth y el resto. */
-const PUERTO_API_DEL_STACK_LOCAL = "54321";
+const LOCAL_STACK_API_PORT = "54321";
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
-export function esStackLocal(crudo: string): boolean {
-  return esLoopbackEnPuerto(crudo, PUERTO_DEL_STACK_LOCAL);
+export function isLocalStack(raw: string): boolean {
+  return isLoopbackOnPort(raw, LOCAL_STACK_PORT);
 }
 
 /**
  * La API (Storage, Auth) aparte de la base: apuntar bien una no dice nada de
  * la otra.
  */
-export function esApiDelStackLocal(crudo: string): boolean {
-  return esLoopbackEnPuerto(crudo, PUERTO_API_DEL_STACK_LOCAL);
+export function isLocalStackApi(raw: string): boolean {
+  return isLoopbackOnPort(raw, LOCAL_STACK_API_PORT);
 }
 
-function esLoopbackEnPuerto(crudo: string, puerto: string): boolean {
+function isLoopbackOnPort(raw: string, port: string): boolean {
   let url: URL;
   try {
-    url = new URL(crudo);
+    url = new URL(raw);
   } catch {
     return false;
   }
-  return LOOPBACK.has(url.hostname) && url.port === puerto;
+  return LOOPBACK.has(url.hostname) && url.port === port;
 }
 
 /**
  * Para los mensajes de error: «127.0.0.1:5433». Con `porOmision = ""` no
  * inventa un «:5432» en una URL `https://` que no es de Postgres.
  */
-export function dondeApunta(crudo: string, porOmision = "5432"): string {
+export function whereItPoints(raw: string, defaultPort = "5432"): string {
   try {
-    const url = new URL(crudo);
+    const url = new URL(raw);
     return url.port
       ? `${url.hostname}:${url.port}`
-      : porOmision
-        ? `${url.hostname}:${porOmision}`
+      : defaultPort
+        ? `${url.hostname}:${defaultPort}`
         : url.hostname;
   } catch {
-    return crudo;
+    return raw;
   }
 }
