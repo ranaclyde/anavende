@@ -14,7 +14,7 @@ import "./globals.css";
  * global y carga Inter. El error va a Sentry a mano porque `onRequestError`
  * solo ve los del servidor.
  */
-export default function ErrorGlobal({
+export default function GlobalError({
   error,
   retry,
 }: {

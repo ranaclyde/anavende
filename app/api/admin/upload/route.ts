@@ -19,13 +19,13 @@ import { MAX_FILE_SIZE } from "@/modules/media/sizes";
  */
 export const runtime = "nodejs";
 
-const SUBIDAS = { max: 30, windowMs: 60_000 };
+const UPLOADS = { max: 30, windowMs: 60_000 };
 
 /**
  * Una sola ruta para toda imagen: una copia de los controles que se olvidara
  * de uno no fallaría, se abriría.
  */
-const entrada = z.discriminatedUnion("destino", [
+const uploadInput = z.discriminatedUnion("destino", [
   z.object({
     destino: z.literal("variante"),
     productId: z.uuid(),
@@ -65,16 +65,16 @@ export async function POST(request: NextRequest) {
   }
 
   // Antes de leer el cuerpo: una subida rechazada no llega a memoria.
-  const limite = consume(`subida:${session.profile.id}`, SUBIDAS);
-  if (!limite.allowed) {
+  const limit = consume(`subida:${session.profile.id}`, UPLOADS);
+  if (!limit.allowed) {
     return NextResponse.json(
       {
         ok: false,
-        message: `Subiste muchas imágenes seguidas. Esperá ${limite.retryAfterSeconds} segundos y probá de nuevo.`,
+        message: `Subiste muchas imágenes seguidas. Esperá ${limit.retryAfterSeconds} segundos y probá de nuevo.`,
       },
       {
         status: 429,
-        headers: { "Retry-After": String(limite.retryAfterSeconds) },
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
       },
     );
   }
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const campos = entrada.safeParse({
+  const parsed = uploadInput.safeParse({
     destino: form.get("destino"),
     productId: form.get("productId") ?? undefined,
     variantId: form.get("variantId") ?? undefined,
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
     altText: form.get("altText") ?? undefined,
   });
 
-  if (!campos.success) {
+  if (!parsed.success) {
     return NextResponse.json(
       {
         ok: false,
@@ -110,8 +110,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const archivo = form.get("archivo");
-  if (!(archivo instanceof File)) {
+  const file = form.get("archivo");
+  if (!(file instanceof File)) {
     return NextResponse.json(
       {
         ok: false,
@@ -122,8 +122,8 @@ export async function POST(request: NextRequest) {
   }
 
   // Por tamaño ANTES de `arrayBuffer()`, que carga el archivo entero.
-  if (archivo.size > MAX_FILE_SIZE) {
-    const mb = (archivo.size / 1024 / 1024).toFixed(1);
+  if (file.size > MAX_FILE_SIZE) {
+    const mb = (file.size / 1024 / 1024).toFixed(1);
     return NextResponse.json(
       {
         ok: false,
@@ -134,42 +134,42 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const bytes = Buffer.from(await archivo.arrayBuffer());
+    const bytes = Buffer.from(await file.arrayBuffer());
 
     const data =
-      campos.data.destino === "marca-de-agua"
-        ? await uploadWatermarkImage(bytes, archivo.name)
-        : campos.data.destino === "marca"
+      parsed.data.destino === "marca-de-agua"
+        ? await uploadWatermarkImage(bytes, file.name)
+        : parsed.data.destino === "marca"
           ? await publishLogo({
               target: "marca",
-              id: campos.data.brandId,
+              id: parsed.data.brandId,
               file: bytes,
             })
-          : campos.data.destino === "medio-de-pago"
+          : parsed.data.destino === "medio-de-pago"
             ? await publishLogo({
                 target: "medio-de-pago",
-                id: campos.data.paymentMethodId,
+                id: parsed.data.paymentMethodId,
                 file: bytes,
               })
-            : campos.data.destino === "categoria"
+            : parsed.data.destino === "categoria"
               ? await publishLogo({
                   target: "categoria",
-                  id: campos.data.categoryId,
+                  id: parsed.data.categoryId,
                   file: bytes,
                 })
               : await publishVariantImage({
-                  productId: campos.data.productId,
-                  variantId: campos.data.variantId,
+                  productId: parsed.data.productId,
+                  variantId: parsed.data.variantId,
                   file: bytes,
-                  altText: campos.data.altText,
+                  altText: parsed.data.altText,
                 });
 
     // Un `fetch` a un Route Handler no refresca al cliente como una Server
     // Action: la otra mitad es el `router.refresh()` de quien llama.
     revalidatePath(
-      campos.data.destino === "variante"
+      parsed.data.destino === "variante"
         ? "/admin/productos"
-        : campos.data.destino === "marca-de-agua"
+        : parsed.data.destino === "marca-de-agua"
           ? "/admin/configuracion"
           : "/admin/catalogo",
       "layout",

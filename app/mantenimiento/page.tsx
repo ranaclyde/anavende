@@ -28,8 +28,8 @@ export const metadata: Metadata = {
 // no la hay (§18.2). En `next dev` no se ve.
 export const dynamic = "force-dynamic";
 
-export default async function Mantenimiento() {
-  const [cerrada, numero] = await Promise.all([
+export default async function MaintenancePage() {
+  const [closed, whatsappNumber] = await Promise.all([
     isInMaintenance(),
     // Es la página de cuando algo no anda: no puede caerse con un 500 porque
     // la base tardó. Sin número, sale sin el botón.
@@ -42,7 +42,7 @@ export default async function Mantenimiento() {
     }),
   ]);
 
-  if (!cerrada) redirect("/");
+  if (!closed) redirect("/");
 
   return (
     <main className="mx-auto flex min-h-svh max-w-shop flex-col items-center justify-center gap-8 px-4 py-16 text-center">
@@ -59,11 +59,14 @@ export default async function Mantenimiento() {
       </div>
 
       {/* Un `wa.me` sin número abre WhatsApp en la nada. */}
-      {numero ? (
+      {whatsappNumber ? (
         <div className="flex flex-col items-center gap-2">
           <Button asChild variant="whatsapp" size="lg">
             <a
-              href={whatsappLink(numero, "Hola, quería hacer una consulta.")}
+              href={whatsappLink(
+                whatsappNumber,
+                "Hola, quería hacer una consulta.",
+              )}
               target="_blank"
               rel="noopener noreferrer"
             >
