@@ -8,9 +8,9 @@ import { changePasswordSchema } from "@/modules/users/schemas";
 describe("los mensajes de respaldo de Zod", () => {
   test("la contraseña actual demasiado larga ya no dice «Too big»", () => {
     const r = changePasswordSchema.safeParse({
-      actual: "x".repeat(73),
-      nueva: "una-contraseña-nueva",
-      repetida: "una-contraseña-nueva",
+      current: "x".repeat(73),
+      newPassword: "una-contraseña-nueva",
+      repeated: "una-contraseña-nueva",
     });
     expect(r.success).toBe(false);
     const mensajes = r.error!.issues.map((i) => i.message);
