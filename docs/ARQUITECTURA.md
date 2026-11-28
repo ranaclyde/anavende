@@ -186,7 +186,7 @@ Las fotos se convierten **al subirlas**, no al mostrarlas (TS §9).
 sobre cada versión ya redimensionada y antes de codificarla
 (`modules/media/marca-de-agua.ts`). Solo la piden las fotos de producto, y
 solo en `card` y `detail`. La configuración se lee en cada subida
-(`modules/marca-de-agua/service.ts`), sin caché que invalidar. Las imágenes
+(`modules/watermark/service.ts`), sin caché que invalidar. Las imágenes
 de la biblioteca se guardan una vez en `marcas-de-agua/`, en WEBP sin
 pérdida, y se leen de Storage con `get`, con una memoria chica en el
 proceso: la clave no cambia nunca. La vista previa del panel

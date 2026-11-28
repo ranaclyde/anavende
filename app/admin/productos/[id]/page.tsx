@@ -17,7 +17,7 @@ import {
   opcionesDeColor,
   variantesDelProducto,
 } from "@/modules/catalog/variants/queries";
-import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
+import { isWatermarkEnabled } from "@/modules/watermark/queries";
 import { absoluteUrl } from "@/lib/seo";
 import { requireAdmin } from "@/lib/session";
 
@@ -71,7 +71,7 @@ export default async function EditarProducto({ params, searchParams }: Props) {
       variantesDelProducto(id),
       opcionesDeColor(),
       categoriaQueSeVendePorColor(id),
-      laMarcaDeAguaEstaActiva(),
+      isWatermarkEnabled(),
     ]);
 
   if (!producto) notFound();

@@ -4,7 +4,7 @@ import { EncabezadoDePanel } from "@/components/admin/encabezado";
 import { FormularioDeConfiguracion } from "@/components/admin/configuracion/formulario";
 import { ModoMantenimiento } from "@/components/admin/configuracion/mantenimiento";
 import { MarcaDeAguaEnConfiguracion } from "@/components/admin/configuracion/marca-de-agua";
-import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
+import { isWatermarkEnabled } from "@/modules/watermark/queries";
 import {
   readMaintenanceMode,
   readSiteSettings,
@@ -24,7 +24,7 @@ export default async function ConfiguracionDelSitio() {
   const [configuracion, mantenimiento, marcaDeAgua] = await Promise.all([
     readSiteSettings(),
     readMaintenanceMode(),
-    laMarcaDeAguaEstaActiva(),
+    isWatermarkEnabled(),
   ]);
 
   return (

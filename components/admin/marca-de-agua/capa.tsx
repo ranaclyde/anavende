@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import type { ImagenDeLaBiblioteca } from "@/modules/marca-de-agua/queries";
+import type { LibraryImage } from "@/modules/watermark/queries";
 import { ANCLAS, type Ancla, type Modo } from "@/modules/media/capas-de-marca";
 
 /**
@@ -87,7 +87,7 @@ export function EditorDeCapa({
   capa: CapaEnPantalla;
   numero: number;
   total: number;
-  biblioteca: ImagenDeLaBiblioteca[];
+  biblioteca: LibraryImage[];
   /** Con dos capas o más, cada una se pliega y se abre de a una. */
   plegable: boolean;
   alCambiar: (cambios: Partial<CapaEnPantalla>) => void;
@@ -164,13 +164,13 @@ function Identidad({
   capa: CapaEnPantalla;
   numero: number;
   total: number;
-  imagen: ImagenDeLaBiblioteca | undefined;
+  imagen: LibraryImage | undefined;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden
-        title={imagen?.nombre}
+        title={imagen?.name}
         className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-panel-control border border-border p-0.5"
         style={CUADRICULA}
       >
@@ -178,8 +178,8 @@ function Identidad({
           <Image
             src={imagen.url}
             alt=""
-            width={imagen.ancho}
-            height={imagen.alto}
+            width={imagen.width}
+            height={imagen.height}
             sizes="40px"
             className="max-h-full w-auto object-contain"
           />

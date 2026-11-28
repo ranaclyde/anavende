@@ -13,7 +13,7 @@ import { paymentMethods } from "@/db/schema/settings";
 import { userProfiles } from "@/db/schema/users";
 import { domainError } from "@/lib/errors";
 import { getStorage } from "@/lib/storage";
-import { marcaParaSubir } from "@/modules/marca-de-agua/service";
+import { layersForUpload } from "@/modules/watermark/service";
 import { procesarImagen } from "@/modules/media/procesar";
 import {
   claveBase,
@@ -127,7 +127,7 @@ export async function publicarImagenDeVariante({
     });
   }
 
-  const marca = await marcaParaSubir();
+  const marca = await layersForUpload();
   const procesada = await procesarImagen(archivo, undefined, marca);
 
   // El id se genera acá porque la clave de Storage lo necesita antes de la fila.

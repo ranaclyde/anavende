@@ -19,57 +19,57 @@ import { validarArchivo } from "@/modules/media/validar";
 // La composición vive en `modules/media/marca-de-agua.ts`; esto guarda, lee y
 // entrega las capas (TECHNICAL-SPEC §9.6).
 
-export const SUFIJO_DE_MARCA = "marca";
+export const WATERMARK_SUFFIX = "marca";
 
-const ANCHO_MAXIMO = 2000;
+const MAX_WIDTH = 2000;
 
-export function claveDeMarcaDeAgua(imageId: string): string {
+export function watermarkKey(imageId: string): string {
   return `marcas-de-agua/${imageId}`;
 }
 
-export function archivoDeMarca(base: string): string {
-  return clave(base, SUFIJO_DE_MARCA);
+export function watermarkFile(base: string): string {
+  return clave(base, WATERMARK_SUFFIX);
 }
 
 /**
  * Se puede recordar sin invalidar: la clave lleva un UUID por imagen y una
  * imagen de la biblioteca no se reemplaza nunca.
  */
-const recordadas = new Map<string, Buffer>();
-const TOPE_RECORDADAS = 8;
+const cachedBytes = new Map<string, Buffer>();
+const MAX_CACHED = 8;
 
-async function bytesDe(storageKey: string): Promise<Buffer> {
-  const ya = recordadas.get(storageKey);
-  if (ya) return ya;
+async function bytesOf(storageKey: string): Promise<Buffer> {
+  const cached = cachedBytes.get(storageKey);
+  if (cached) return cached;
 
-  const bytes = await getStorage().get(archivoDeMarca(storageKey));
-  if (recordadas.size >= TOPE_RECORDADAS) {
-    recordadas.delete(recordadas.keys().next().value!);
+  const bytes = await getStorage().get(watermarkFile(storageKey));
+  if (cachedBytes.size >= MAX_CACHED) {
+    cachedBytes.delete(cachedBytes.keys().next().value!);
   }
-  recordadas.set(storageKey, bytes);
+  cachedBytes.set(storageKey, bytes);
   return bytes;
 }
 
 /** Sin fila, la marca está apagada (§5.9). */
-export async function estaActiva(): Promise<boolean> {
-  const [fila] = await db
+export async function isEnabled(): Promise<boolean> {
+  const [row] = await db
     .select({ enabled: watermarkSettings.enabled })
     .from(watermarkSettings)
     .where(eq(watermarkSettings.id, 1));
-  return fila?.enabled ?? false;
+  return row?.enabled ?? false;
 }
 
-async function escribirActiva(activa: boolean): Promise<void> {
+async function writeEnabled(enabled: boolean): Promise<void> {
   await db.execute(sql`
     INSERT INTO watermark_settings (id, enabled, updated_at)
-    VALUES (1, ${activa}, now())
+    VALUES (1, ${enabled}, now())
     ON CONFLICT (id) DO UPDATE
       SET enabled = EXCLUDED.enabled, updated_at = now()`);
 }
 
 /** Prender sin capas no se puede: diría «activada» y las fotos saldrían limpias. */
-export async function activarMarca(activa: boolean): Promise<boolean> {
-  if (activa) {
+export async function switchWatermark(enabled: boolean): Promise<boolean> {
+  if (enabled) {
     const [{ n }] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(watermarkLayers);
@@ -79,11 +79,11 @@ export async function activarMarca(activa: boolean): Promise<boolean> {
       });
     }
   }
-  await escribirActiva(activa);
-  return activa;
+  await writeEnabled(enabled);
+  return enabled;
 }
 
-export type ImagenDeMarca = {
+export type WatermarkImage = {
   id: string;
   storageKey: string;
   name: string;
@@ -92,22 +92,22 @@ export type ImagenDeMarca = {
 };
 
 /** Solo PNG o WEBP: un JPG no tiene transparencia y taparía la foto. */
-export async function subirImagenDeMarca(
-  archivo: Buffer,
-  nombre: string,
-): Promise<ImagenDeMarca> {
-  const tipo = validarArchivo(archivo);
-  if (tipo === "image/jpeg") {
+export async function uploadWatermarkImage(
+  file: Buffer,
+  name: string,
+): Promise<WatermarkImage> {
+  const mimeType = validarArchivo(file);
+  if (mimeType === "image/jpeg") {
     throw domainError("VALIDATION", {
       message:
         "La marca de agua necesita fondo transparente, y un JPG no lo tiene. Subila en PNG.",
     });
   }
 
-  let resultado;
+  let result;
   try {
-    resultado = await sharp(archivo)
-      .resize({ width: ANCHO_MAXIMO, withoutEnlargement: true })
+    result = await sharp(file)
+      .resize({ width: MAX_WIDTH, withoutEnlargement: true })
       .webp({ lossless: true })
       .toBuffer({ resolveWithObject: true });
   } catch {
@@ -117,28 +117,28 @@ export async function subirImagenDeMarca(
   }
 
   const id = crypto.randomUUID();
-  const base = claveDeMarcaDeAgua(id);
+  const base = watermarkKey(id);
   const store = getStorage();
-  await store.put(archivoDeMarca(base), resultado.data, "image/webp");
+  await store.put(watermarkFile(base), result.data, "image/webp");
 
   try {
-    const [fila] = await db
+    const [row] = await db
       .insert(watermarkImages)
       .values({
         id,
         storageKey: base,
         name:
-          nombre
+          name
             .replace(/\.[a-z0-9]+$/i, "")
             .trim()
             .slice(0, 80) || "Marca de agua",
-        width: resultado.info.width,
-        height: resultado.info.height,
+        width: result.info.width,
+        height: result.info.height,
       })
       .returning();
-    return fila;
+    return row;
   } catch (e) {
-    await store.delete(archivoDeMarca(base)).catch(() => {});
+    await store.delete(watermarkFile(base)).catch(() => {});
     throw e;
   }
 }
@@ -147,54 +147,54 @@ export async function subirImagenDeMarca(
  * Se lleva sus capas (`ON DELETE CASCADE`); si no queda ninguna, la marca se
  * apaga. Devuelve si se apagó.
  */
-export async function borrarImagenDeMarca(
+export async function deleteWatermarkImage(
   id: string,
-): Promise<{ seApago: boolean }> {
-  const resultado = await db.transaction(async (tx) => {
-    const [fila] = await tx
+): Promise<{ turnedOff: boolean }> {
+  const result = await db.transaction(async (tx) => {
+    const [row] = await tx
       .delete(watermarkImages)
       .where(eq(watermarkImages.id, id))
       .returning({ storageKey: watermarkImages.storageKey });
-    if (!fila) throw domainError("NOT_FOUND");
+    if (!row) throw domainError("NOT_FOUND");
 
     const [{ n }] = await tx
       .select({ n: sql<number>`count(*)::int` })
       .from(watermarkLayers);
-    let seApago = false;
+    let turnedOff = false;
     if (n === 0) {
-      const apagadas = await tx.execute(sql`
+      const switchedOff = await tx.execute(sql`
         UPDATE watermark_settings SET enabled = false, updated_at = now()
          WHERE id = 1 AND enabled`);
-      seApago = (apagadas as unknown as { count: number }).count > 0;
+      turnedOff = (switchedOff as unknown as { count: number }).count > 0;
     }
-    return { storageKey: fila.storageKey, seApago };
+    return { storageKey: row.storageKey, turnedOff };
   });
 
   // Después de la fila (§9.1): un archivo de más es basura; una fila sin
   // archivo es una capa rota.
   await getStorage()
-    .delete(archivoDeMarca(resultado.storageKey))
+    .delete(watermarkFile(result.storageKey))
     .catch(() => {});
-  recordadas.delete(resultado.storageKey);
+  cachedBytes.delete(result.storageKey);
 
-  return { seApago: resultado.seApago };
+  return { turnedOff: result.turnedOff };
 }
 
-export type CapaGuardada = Capa & { imageId: string };
+export type SavedLayer = Capa & { imageId: string };
 
 /** Llega la lista completa y reemplaza todas las capas. Sin capas, la marca se apaga. */
-export async function guardarCapas(
-  capas: readonly CapaGuardada[],
-): Promise<{ seApago: boolean }> {
-  if (capas.length > MAXIMO_DE_CAPAS) {
+export async function saveLayers(
+  layers: readonly SavedLayer[],
+): Promise<{ turnedOff: boolean }> {
+  if (layers.length > MAXIMO_DE_CAPAS) {
     throw domainError("VALIDATION", {
       message: `Entran hasta ${MAXIMO_DE_CAPAS} capas.`,
     });
   }
 
   return db.transaction(async (tx) => {
-    if (capas.length > 0) {
-      const ids = [...new Set(capas.map((c) => c.imageId))];
+    if (layers.length > 0) {
+      const ids = [...new Set(layers.map((c) => c.imageId))];
       const [{ n }] = await tx
         .select({ n: sql<number>`count(*)::int` })
         .from(watermarkImages)
@@ -208,9 +208,9 @@ export async function guardarCapas(
     }
 
     await tx.delete(watermarkLayers);
-    if (capas.length > 0) {
+    if (layers.length > 0) {
       await tx.insert(watermarkLayers).values(
-        capas.map((c, i) => ({
+        layers.map((c, i) => ({
           imageId: c.imageId,
           mode: c.mode,
           anchor: c.anchor,
@@ -220,51 +220,53 @@ export async function guardarCapas(
           sortOrder: i,
         })),
       );
-      return { seApago: false };
+      return { turnedOff: false };
     }
 
-    const apagadas = await tx.execute(sql`
+    const switchedOff = await tx.execute(sql`
       UPDATE watermark_settings SET enabled = false, updated_at = now()
        WHERE id = 1 AND enabled`);
-    return { seApago: (apagadas as unknown as { count: number }).count > 0 };
+    return {
+      turnedOff: (switchedOff as unknown as { count: number }).count > 0,
+    };
   });
 }
 
 /** Recibe la lista y no la lee porque la vista previa manda capas sin guardar. */
-export async function prepararCapas(
-  capas: readonly CapaGuardada[],
+export async function prepareLayers(
+  layers: readonly SavedLayer[],
 ): Promise<CapaLista[]> {
-  if (capas.length === 0) return [];
+  if (layers.length === 0) return [];
 
-  const ids = [...new Set(capas.map((c) => c.imageId))];
-  const imagenes = await db
+  const ids = [...new Set(layers.map((c) => c.imageId))];
+  const images = await db
     .select({ id: watermarkImages.id, storageKey: watermarkImages.storageKey })
     .from(watermarkImages)
     .where(inArray(watermarkImages.id, ids));
-  const claves = new Map(imagenes.map((i) => [i.id, i.storageKey]));
+  const keys = new Map(images.map((i) => [i.id, i.storageKey]));
 
-  const listas: CapaLista[] = [];
-  for (const c of capas) {
-    const storageKey = claves.get(c.imageId);
+  const ready: CapaLista[] = [];
+  for (const c of layers) {
+    const storageKey = keys.get(c.imageId);
     if (!storageKey) {
       throw domainError("VALIDATION", {
         message:
           "Una de las imágenes ya no está en la biblioteca. Actualizá la página y probá de nuevo.",
       });
     }
-    listas.push({
+    ready.push({
       mode: c.mode,
       anchor: c.anchor,
       sizePct: c.sizePct,
       marginPct: c.marginPct,
       opacityPct: c.opacityPct,
-      imagen: await bytesDe(storageKey),
+      image: await bytesOf(storageKey),
     });
   }
-  return listas;
+  return ready;
 }
 
-export async function leerCapas(): Promise<CapaGuardada[]> {
+export async function readLayers(): Promise<SavedLayer[]> {
   return db
     .select({
       imageId: watermarkLayers.imageId,
@@ -279,7 +281,7 @@ export async function leerCapas(): Promise<CapaGuardada[]> {
 }
 
 /** Se lee en cada subida: un cambio surte efecto en la siguiente sin invalidar nada. */
-export async function marcaParaSubir(): Promise<CapaLista[]> {
-  if (!(await estaActiva())) return [];
-  return prepararCapas(await leerCapas());
+export async function layersForUpload(): Promise<CapaLista[]> {
+  if (!(await isEnabled())) return [];
+  return prepareLayers(await readLayers());
 }

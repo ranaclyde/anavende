@@ -4,16 +4,16 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import {
-  activarMarca,
-  archivoDeMarca,
-  borrarImagenDeMarca,
-  estaActiva,
-  guardarCapas,
-  leerCapas,
-  marcaParaSubir,
-  subirImagenDeMarca,
-  type CapaGuardada,
-} from "@/modules/marca-de-agua/service";
+  switchWatermark,
+  watermarkFile,
+  deleteWatermarkImage,
+  isEnabled,
+  saveLayers,
+  readLayers,
+  layersForUpload,
+  uploadWatermarkImage,
+  type SavedLayer,
+} from "@/modules/watermark/service";
 import {
   borrarImagenDeVariante,
   publicarImagenDeVariante,
@@ -29,16 +29,16 @@ import { rechazaLlamada } from "@/tests/apoyo/errores";
  * puede haber una armada a mano.
  */
 
-let antes: { activa: boolean; capas: CapaGuardada[] };
+let antes: { activa: boolean; capas: SavedLayer[] };
 
 beforeAll(async () => {
-  antes = { activa: await estaActiva(), capas: await leerCapas() };
-  await guardarCapas([]);
+  antes = { activa: await isEnabled(), capas: await readLayers() };
+  await saveLayers([]);
 });
 
 afterAll(async () => {
-  await guardarCapas(antes.capas);
-  if (antes.activa) await activarMarca(true);
+  await saveLayers(antes.capas);
+  if (antes.activa) await switchWatermark(true);
   await limpiar();
 });
 
@@ -56,7 +56,7 @@ async function pngRojo(): Promise<Buffer> {
     .toBuffer();
 }
 
-const cubreTodo = (imageId: string): CapaGuardada => ({
+const cubreTodo = (imageId: string): SavedLayer => ({
   imageId,
   mode: "estirar",
   anchor: "centro",
@@ -79,52 +79,52 @@ async function centro(key: string): Promise<{ r: number; g: number }> {
 
 describe("la biblioteca", () => {
   test("un PNG se guarda una vez, en WEBP, y se puede borrar", async () => {
-    const imagen = await subirImagenDeMarca(await pngRojo(), "logo-ana.png");
+    const imagen = await uploadWatermarkImage(await pngRojo(), "logo-ana.png");
     expect(imagen.name).toBe("logo-ana");
-    expect(await existe(archivoDeMarca(imagen.storageKey))).toBe(true);
+    expect(await existe(watermarkFile(imagen.storageKey))).toBe(true);
 
-    await borrarImagenDeMarca(imagen.id);
-    expect(await existe(archivoDeMarca(imagen.storageKey))).toBe(false);
+    await deleteWatermarkImage(imagen.id);
+    expect(await existe(watermarkFile(imagen.storageKey))).toBe(false);
   });
 
   test("un JPG se rechaza: no tiene transparencia", async () => {
     const foto = await jpeg(50, 50);
-    await rechazaLlamada(() => subirImagenDeMarca(foto, "foto.jpg"), /PNG/);
+    await rechazaLlamada(() => uploadWatermarkImage(foto, "foto.jpg"), /PNG/);
   });
 });
 
 describe("el interruptor", () => {
   test("no se puede activar sin capas", async () => {
-    const motivo = await activarMarca(true).then(
+    const motivo = await switchWatermark(true).then(
       () => "",
       (e: Error) => e.message,
     );
     expect(motivo).toMatch(/al menos una capa/);
-    expect(await estaActiva()).toBe(false);
+    expect(await isEnabled()).toBe(false);
   });
 
   test("borrar la imagen de la única capa apaga la marca y se lleva la capa", async () => {
-    const imagen = await subirImagenDeMarca(await pngRojo(), "a.png");
-    await guardarCapas([cubreTodo(imagen.id)]);
-    await activarMarca(true);
+    const imagen = await uploadWatermarkImage(await pngRojo(), "a.png");
+    await saveLayers([cubreTodo(imagen.id)]);
+    await switchWatermark(true);
 
-    const { seApago } = await borrarImagenDeMarca(imagen.id);
+    const { turnedOff } = await deleteWatermarkImage(imagen.id);
 
-    expect(seApago).toBe(true);
-    expect(await estaActiva()).toBe(false);
-    expect(await leerCapas()).toEqual([]);
+    expect(turnedOff).toBe(true);
+    expect(await isEnabled()).toBe(false);
+    expect(await readLayers()).toEqual([]);
   });
 
   test("desactivar no borra las capas ni las imágenes", async () => {
-    const imagen = await subirImagenDeMarca(await pngRojo(), "b.png");
-    await guardarCapas([cubreTodo(imagen.id)]);
-    await activarMarca(true);
-    await activarMarca(false);
+    const imagen = await uploadWatermarkImage(await pngRojo(), "b.png");
+    await saveLayers([cubreTodo(imagen.id)]);
+    await switchWatermark(true);
+    await switchWatermark(false);
 
-    expect(await leerCapas()).toHaveLength(1);
-    expect(await existe(archivoDeMarca(imagen.storageKey))).toBe(true);
+    expect(await readLayers()).toHaveLength(1);
+    expect(await existe(watermarkFile(imagen.storageKey))).toBe(true);
 
-    await borrarImagenDeMarca(imagen.id);
+    await deleteWatermarkImage(imagen.id);
   });
 });
 
@@ -132,16 +132,16 @@ describe("la subida de una foto de producto", () => {
   let imageId = "";
 
   beforeAll(async () => {
-    imageId = (await subirImagenDeMarca(await pngRojo(), "c.png")).id;
-    await guardarCapas([cubreTodo(imageId)]);
+    imageId = (await uploadWatermarkImage(await pngRojo(), "c.png")).id;
+    await saveLayers([cubreTodo(imageId)]);
   });
 
   afterAll(async () => {
-    await borrarImagenDeMarca(imageId);
+    await deleteWatermarkImage(imageId);
   });
 
   test("activa: la tarjeta y el detalle llevan la marca y la fila lo dice", async () => {
-    await activarMarca(true);
+    await switchWatermark(true);
     const { productId, variantId } = await unaVariante();
 
     const subida = await publicarImagenDeVariante({
@@ -166,8 +166,8 @@ describe("la subida de una foto de producto", () => {
   });
 
   test("desactivada: la foto sale sin marca, con las capas guardadas", async () => {
-    await activarMarca(false);
-    expect(await marcaParaSubir()).toEqual([]);
+    await switchWatermark(false);
+    expect(await layersForUpload()).toEqual([]);
 
     const { productId, variantId } = await unaVariante();
     const subida = await publicarImagenDeVariante({
@@ -180,7 +180,7 @@ describe("la subida de una foto de producto", () => {
       const [fila] = await db.execute<{ marca: boolean }>(sql`
         SELECT has_watermark AS marca FROM variant_images WHERE id = ${subida.id}`);
       expect(fila.marca).toBe(false);
-      expect(await leerCapas()).toHaveLength(1);
+      expect(await readLayers()).toHaveLength(1);
     } finally {
       await borrarImagenDeVariante(subida.id);
     }

@@ -8,8 +8,8 @@ import { isDomainError } from "@/lib/errors";
 import { consume } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
-import { prepararCapas } from "@/modules/marca-de-agua/service";
-import { capas as esquemaDeCapas } from "@/modules/marca-de-agua/schemas";
+import { prepareLayers } from "@/modules/watermark/service";
+import { layers as esquemaDeCapas } from "@/modules/watermark/schemas";
 import { procesarImagen } from "@/modules/media/procesar";
 import { clave, TAMANO_MAXIMO, TAMANOS } from "@/modules/media/tamanos";
 
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
     if (!original) {
       return error("Esa foto ya no está. Elegí otra para probar.", 400);
     }
-    const listas = await prepararCapas(capas.data);
+    const listas = await prepareLayers(capas.data);
     const { versiones } = await procesarImagen(original, DETALLE, listas);
     const [detalle] = versiones;
 

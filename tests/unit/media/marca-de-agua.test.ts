@@ -41,7 +41,7 @@ async function cuadradoRojo(lado = 100): Promise<Buffer> {
     .toBuffer();
 }
 
-const capa = (cambios: Partial<CapaLista> & { imagen: Buffer }): CapaLista => ({
+const capa = (cambios: Partial<CapaLista> & { image: Buffer }): CapaLista => ({
   mode: "posicion",
   anchor: "abajo-derecha",
   sizePct: 20,
@@ -105,7 +105,7 @@ describe("la composición", () => {
     const salida = await (
       await ponerMarca(version, [
         capa({
-          imagen: await cuadradoRojo(),
+          image: await cuadradoRojo(),
           sizePct: 10,
           anchor: "arriba-izquierda",
         }),
@@ -126,7 +126,7 @@ describe("la composición", () => {
       .toBuffer({ resolveWithObject: true });
     const salida = await (
       await ponerMarca(version, [
-        capa({ imagen: await cuadradoRojo(), mode: "estirar", opacityPct: 50 }),
+        capa({ image: await cuadradoRojo(), mode: "estirar", opacityPct: 50 }),
       ])
     )
       .png()
@@ -156,7 +156,7 @@ describe("la composición", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const salida = await (
-      await ponerMarca(version, [capa({ imagen: conHueco, mode: "estirar" })])
+      await ponerMarca(version, [capa({ image: conHueco, mode: "estirar" })])
     )
       .png()
       .toBuffer();
@@ -171,7 +171,7 @@ describe("la composición", () => {
       .toBuffer({ resolveWithObject: true });
     const salida = await (
       await ponerMarca(version, [
-        capa({ imagen: await cuadradoRojo(), mode: "mosaico", sizePct: 10 }),
+        capa({ image: await cuadradoRojo(), mode: "mosaico", sizePct: 10 }),
       ])
     )
       .png()
@@ -190,7 +190,7 @@ describe("la composición", () => {
       .toBuffer({ resolveWithObject: true });
     const salida = await (
       await ponerMarca(version, [
-        capa({ imagen: await cuadradoRojo(), mode: "cubrir" }),
+        capa({ image: await cuadradoRojo(), mode: "cubrir" }),
       ])
     )
       .png()
@@ -216,8 +216,8 @@ describe("la composición", () => {
       .toBuffer({ resolveWithObject: true });
     const salida = await (
       await ponerMarca(version, [
-        capa({ imagen: await cuadradoRojo(), mode: "estirar" }),
-        capa({ imagen: azul, mode: "estirar" }),
+        capa({ image: await cuadradoRojo(), mode: "estirar" }),
+        capa({ image: azul, mode: "estirar" }),
       ])
     )
       .png()
@@ -232,7 +232,7 @@ describe("la composición", () => {
 describe("en qué versiones de una foto de producto", () => {
   test("tarjeta y detalle llevan la marca; miniatura y vista previa no", async () => {
     const p = await procesarImagen(await fotoGris(1600, 1200), undefined, [
-      capa({ imagen: await cuadradoRojo(), mode: "estirar" }),
+      capa({ image: await cuadradoRojo(), mode: "estirar" }),
     ]);
     const por = new Map(p.versiones.map((v) => [v.sufijo, v.cuerpo]));
 
@@ -253,7 +253,7 @@ describe("en qué versiones de una foto de producto", () => {
   test("las medidas guardadas no cambian por la marca", async () => {
     const sin = await procesarImagen(await fotoGris(1600, 1200));
     const con = await procesarImagen(await fotoGris(1600, 1200), undefined, [
-      capa({ imagen: await cuadradoRojo(), mode: "mosaico" }),
+      capa({ image: await cuadradoRojo(), mode: "mosaico" }),
     ]);
     expect({ ancho: con.ancho, alto: con.alto }).toEqual({
       ancho: sin.ancho,

@@ -10,7 +10,7 @@ import { EncabezadoDePanel } from "@/components/admin/encabezado";
 import { Button } from "@/components/ui/button";
 import { currentMonth } from "@/lib/dates";
 import { formatMoney, isZero } from "@/lib/money";
-import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
+import { isWatermarkEnabled } from "@/modules/watermark/queries";
 import { readMonthSummary, readTodoCounts } from "@/modules/dashboard/queries";
 import { wholeMonth, todayInZone } from "@/modules/reports/period";
 import { salesOverTime, type SalesPoint } from "@/modules/reports/queries";
@@ -41,7 +41,7 @@ export default async function PanelInicio() {
       readMonthSummary(),
       readMaintenanceMode(),
       salesOverTime(wholeMonth(hoy), "dia"),
-      laMarcaDeAguaEstaActiva(),
+      isWatermarkEnabled(),
     ]);
 
   return (

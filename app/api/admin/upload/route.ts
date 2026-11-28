@@ -6,7 +6,7 @@ import { z } from "zod";
 import { isDomainError } from "@/lib/errors";
 import { consume } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
-import { subirImagenDeMarca } from "@/modules/marca-de-agua/service";
+import { uploadWatermarkImage } from "@/modules/watermark/service";
 import { publicarImagenDeVariante, publicarLogo } from "@/modules/media/subir";
 import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
 
@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
 
     const data =
       campos.data.destino === "marca-de-agua"
-        ? await subirImagenDeMarca(bytes, archivo.name)
+        ? await uploadWatermarkImage(bytes, archivo.name)
         : campos.data.destino === "marca"
           ? await publicarLogo({
               destino: "marca",

@@ -15,7 +15,7 @@ export {
 } from "@/modules/media/capas-de-marca";
 import type { Ancla, Capa } from "@/modules/media/capas-de-marca";
 
-export type CapaLista = Capa & { imagen: Buffer };
+export type CapaLista = Capa & { image: Buffer };
 
 type Lienzo = { ancho: number; alto: number };
 
@@ -61,7 +61,7 @@ async function prepararCapa(
     Math.round((lienzo.ancho * capa.sizePct) / 100),
   );
 
-  const base = sharp(capa.imagen).ensureAlpha();
+  const base = sharp(capa.image).ensureAlpha();
   const redimensionada =
     capa.mode === "cubrir"
       ? base.resize(lienzo.ancho, lienzo.alto, { fit: "cover" })

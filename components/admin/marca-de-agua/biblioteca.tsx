@@ -17,8 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { borrarDeLaBiblioteca } from "@/modules/marca-de-agua/actions";
-import type { ImagenDeLaBiblioteca } from "@/modules/marca-de-agua/queries";
+import { deleteFromLibrary } from "@/modules/watermark/actions";
+import type { LibraryImage } from "@/modules/watermark/queries";
 import { subirImagen } from "@/modules/media/cliente";
 import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
 
@@ -48,7 +48,7 @@ export function BibliotecaDeMarcas({
   alAgregarCapa,
   entranMasCapas = true,
 }: {
-  biblioteca: ImagenDeLaBiblioteca[];
+  biblioteca: LibraryImage[];
   /** Qué capas GUARDADAS usa cada imagen, por id: «1, 3». */
   usadaEn: Map<string, number[]>;
   /** Arma una capa con esa imagen; para cambiarla, se quita y se arma otra. */
@@ -59,7 +59,7 @@ export function BibliotecaDeMarcas({
   const campo = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [porBorrar, setPorBorrar] = useState<ImagenDeLaBiblioteca | null>(null);
+  const [porBorrar, setPorBorrar] = useState<LibraryImage | null>(null);
   const [borrando, iniciar] = useTransition();
 
   async function subir(archivos: File[]) {
@@ -86,20 +86,20 @@ export function BibliotecaDeMarcas({
   const vacia = biblioteca.length === 0;
   const capasDe = porBorrar ? (usadaEn.get(porBorrar.id) ?? []) : [];
 
-  function borrar(imagen: ImagenDeLaBiblioteca) {
+  function borrar(imagen: LibraryImage) {
     setPorBorrar(null);
     iniciar(async () => {
-      const r = await borrarDeLaBiblioteca({ id: imagen.id });
+      const r = await deleteFromLibrary({ id: imagen.id });
       if (!r.ok) {
         setError(r.message);
         return;
       }
-      if (r.data.seApago) {
+      if (r.data.turnedOff) {
         avisarConPero(
-          `Borramos «${imagen.nombre}». Era la única capa, así que la marca de agua quedó desactivada.`,
+          `Borramos «${imagen.name}». Era la única capa, así que la marca de agua quedó desactivada.`,
         );
       } else {
-        avisar(`Borramos «${imagen.nombre}».`);
+        avisar(`Borramos «${imagen.name}».`);
       }
     });
   }
@@ -187,8 +187,8 @@ export function BibliotecaDeMarcas({
                 <Image
                   src={imagen.url}
                   alt=""
-                  width={imagen.ancho}
-                  height={imagen.alto}
+                  width={imagen.width}
+                  height={imagen.height}
                   sizes="96px"
                   className="max-h-full w-auto object-contain"
                 />
@@ -197,9 +197,9 @@ export function BibliotecaDeMarcas({
                 <p className="flex min-w-0 flex-1 flex-col">
                   <span
                     className="truncate text-caption text-ink"
-                    title={imagen.nombre}
+                    title={imagen.name}
                   >
-                    {imagen.nombre}
+                    {imagen.name}
                   </span>
                   <span className="text-caption text-ink-secondary">
                     {usada ? `Capa ${usada.join(" y ")}` : "Sin usar"}
@@ -214,7 +214,7 @@ export function BibliotecaDeMarcas({
                   className="-mr-2 -mt-1 shrink-0"
                 >
                   <Trash2 aria-hidden />
-                  <span className="sr-only">Borrar «{imagen.nombre}»</span>
+                  <span className="sr-only">Borrar «{imagen.name}»</span>
                 </Button>
               </div>
               {alAgregarCapa ? (
@@ -229,7 +229,7 @@ export function BibliotecaDeMarcas({
                   <span>
                     <span className="sr-only">Agregar una </span>
                     Capa
-                    <span className="sr-only"> con «{imagen.nombre}»</span>
+                    <span className="sr-only"> con «{imagen.name}»</span>
                   </span>
                 </Button>
               ) : null}
@@ -244,7 +244,7 @@ export function BibliotecaDeMarcas({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Borrar «{porBorrar?.nombre}»</DialogTitle>
+            <DialogTitle>Borrar «{porBorrar?.name}»</DialogTitle>
             <DialogDescription>
               {capasDe.length === 0
                 ? "Se borra de la biblioteca. Las fotos que ya la llevan no cambian."
