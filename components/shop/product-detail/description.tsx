@@ -1,4 +1,4 @@
-import { DescripcionPlegable } from "@/components/shop/ficha/descripcion-plegable";
+import { CollapsibleDescription } from "@/components/shop/product-detail/collapsible-description";
 import { TextBlocks } from "@/components/shop/formatted-text";
 import { markdownNodes } from "@/modules/content/markdown";
 
@@ -7,10 +7,10 @@ import { markdownNodes } from "@/modules/content/markdown";
  * pintar aunque lo guardado ya esté limpio: es la segunda pasada de
  * TECHNICAL-SPEC §16.
  */
-export function Descripcion({ markdown }: { markdown: string }) {
-  const nodos = markdownNodes(markdown);
+export function ProductDescription({ markdown }: { markdown: string }) {
+  const nodes = markdownNodes(markdown);
 
-  if (nodos.length === 0) return null;
+  if (nodes.length === 0) return null;
 
   return (
     // `scroll-mt-24`: al plegarla se vuelve acá, y el encabezado fijo
@@ -23,10 +23,10 @@ export function Descripcion({ markdown }: { markdown: string }) {
       {/* `max-w-prose`: el componente sirve para cualquier ancho. */}
       {/* Larga, se pliega con «Mostrar más». */}
       <div className="mt-3 flex flex-col">
-        <DescripcionPlegable>
+        <CollapsibleDescription>
           <div className="flex max-w-prose flex-col gap-4 text-body-sm text-ink-secondary">
             <TextBlocks
-              nodes={nodos}
+              nodes={nodes}
               // El nombre del producto es el `h1` y «Sobre el producto» el `h2`.
               headingStyle={{
                 level: "h3",
@@ -34,7 +34,7 @@ export function Descripcion({ markdown }: { markdown: string }) {
               }}
             />
           </div>
-        </DescripcionPlegable>
+        </CollapsibleDescription>
       </div>
     </section>
   );

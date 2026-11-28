@@ -1,7 +1,7 @@
 import {
-  OtrasOpcionesDeCuotas,
-  type OpcionDeCuotas,
-} from "@/components/shop/ficha/cuotas-opciones";
+  OtherInstallmentOptions,
+  type InstallmentOption,
+} from "@/components/shop/product-detail/installment-options";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
@@ -13,12 +13,12 @@ import {
  * Una sola promoción a la vista, la que eligió `promotionsForPrice`; el
  * modal con todas aparece solo si hay dos o más (RF-40).
  */
-export function CuotasDeLaFicha({
-  promociones,
+export function ProductInstallments({
+  promotions,
 }: {
-  promociones: ProductPromotions;
+  promotions: ProductPromotions;
 }) {
-  const { featured: p, all } = promociones;
+  const { featured: p, all } = promotions;
   if (!p) return null;
 
   return (
@@ -39,14 +39,14 @@ export function CuotasDeLaFicha({
       </p>
 
       {all.length < 2 ? null : (
-        <OtrasOpcionesDeCuotas
-          opciones={all.map((o): OpcionDeCuotas => ({
+        <OtherInstallmentOptions
+          options={all.map((o): InstallmentOption => ({
             id: o.id,
-            quien: promotionSource(o),
+            source: promotionSource(o),
             logoUrl: o.logoUrl,
-            cuotas: o.installments,
-            cuota: formatMoney(o.installment),
-            sinRecargo: o.interestFree,
+            installments: o.installments,
+            installment: formatMoney(o.installment),
+            interestFree: o.interestFree,
           }))}
         />
       )}

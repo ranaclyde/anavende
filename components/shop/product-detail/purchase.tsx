@@ -13,7 +13,10 @@ import { Ban, Check, Share2, ShoppingCart } from "lucide-react";
 import { QuantityPicker } from "@/components/shop/quantity-picker";
 import { pauseProps, usePausedAccount } from "@/components/shop/paused-account";
 import { FavoriteButton } from "@/components/shop/favorite";
-import { Galeria, comoDesplazar } from "@/components/shop/ficha/galeria";
+import {
+  Gallery,
+  scrollBehavior,
+} from "@/components/shop/product-detail/gallery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ColorSwatch } from "@/components/ui/color-swatch";
@@ -39,110 +42,110 @@ import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 // de Markdown. `import type` porque `modules/catalog/products/product-detail` es
 // `server-only`.
 
-export type ProductoEnFicha = {
-  nombre: string;
-  marca: string;
+export type DetailProduct = {
+  name: string;
+  brand: string;
   /** Absoluta y sin consulta: el `?color=` lo agrega el enlace de WhatsApp. */
   url: string;
   /** Relativa y sin consulta: a dónde volver después de ingresar. */
-  ruta: string;
+  path: string;
   /** Ya formateado por el servidor, para no traer `decimal.js`. */
-  precioFinalFormateado: string;
+  formattedFinalPrice: string;
 };
 
 type Props = {
-  producto: ProductoEnFicha;
-  variantes: DetailVariant[];
+  product: DetailProduct;
+  variants: DetailVariant[];
   /** Índice de la variante que pide el `?color=` de la dirección. */
-  inicial: number;
+  initialIndex: number;
   /**
    * Sin número no se dibuja ningún botón de WhatsApp: `wa.me/` sin destino
    * abre la aplicación en la nada y parece que falló el sitio.
    */
   whatsapp: string | null;
   /** Sin sesión no hay carrito, y el botón invita a ingresar. */
-  conSesion: boolean;
+  signedIn: boolean;
   /**
    * Hay una compra anotada de antes de iniciar sesión. Cuál, vive en la
    * cookie del lado del servidor: la ficha solo sabe si hay que preguntar.
    */
-  pendiente: boolean;
+  hasPendingPurchase: boolean;
   /** El favorito es del producto, no del color elegido. */
-  favorito: { productId: string; marcado: boolean };
-  encabezado: ReactNode;
-  informacion: ReactNode;
+  favorite: { productId: string; marked: boolean };
+  header: ReactNode;
+  details: ReactNode;
 };
 
-export function Compra({
-  producto,
-  variantes,
-  inicial,
+export function PurchasePanel({
+  product,
+  variants,
+  initialIndex,
   whatsapp,
-  conSesion,
-  pendiente,
-  favorito,
-  encabezado,
-  informacion,
+  signedIn,
+  hasPendingPurchase,
+  favorite,
+  header,
+  details,
 }: Props) {
   // Con la baja pedida no se retoma: la acción la rechazaría.
-  const enPausa = usePausedAccount();
-  const retomada = useRetomarPendiente(pendiente && !enPausa);
-  const [iVariante, setVariante] = useState(inicial);
-  const [iImagen, setImagen] = useState(0);
-  const [cantidad, setCantidad] = useState(1);
-  const pista = useRef<HTMLUListElement>(null);
+  const paused = usePausedAccount();
+  const resumed = useResumePending(hasPendingPurchase && !paused);
+  const [variantIndex, setVariantIndex] = useState(initialIndex);
+  const [imageIndex, setImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const trackRef = useRef<HTMLUListElement>(null);
 
-  const variante = variantes[iVariante];
-  const slug = producto.ruta.split("/")[2];
-  const imagenes = variante?.images ?? [];
+  const variant = variants[variantIndex];
+  const slug = product.path.split("/")[2];
+  const images = variant?.images ?? [];
 
   // El stock puede ser negativo (RF-24): el comprador no lo tiene que ver.
-  const disponible = Math.max(0, variante?.available ?? 0);
-  const sinStock = disponible === 0;
+  const available = Math.max(0, variant?.available ?? 0);
+  const outOfStock = available === 0;
 
-  const tope = Math.min(disponible, MAX_PER_ITEM);
+  const max = Math.min(available, MAX_PER_ITEM);
 
   // Se corrige al leerla y no con un efecto, que pintaría un cuadro con una
   // cantidad mayor al stock del color nuevo.
-  const cantidadValida = Math.min(Math.max(1, cantidad), Math.max(1, tope));
+  const validQuantity = Math.min(Math.max(1, quantity), Math.max(1, max));
 
-  const mensaje = {
-    name: producto.nombre,
-    brand: producto.marca,
-    color: variante?.colorName ?? null,
-    url: variante?.colorSlug
-      ? `${producto.url}?color=${variante.colorSlug}`
-      : producto.url,
+  const message = {
+    name: product.name,
+    brand: product.brand,
+    color: variant?.colorName ?? null,
+    url: variant?.colorSlug
+      ? `${product.url}?color=${variant.colorSlug}`
+      : product.url,
   };
 
-  const volver = variante?.colorSlug
-    ? `${producto.ruta}?color=${variante.colorSlug}`
-    : producto.ruta;
+  const returnTo = variant?.colorSlug
+    ? `${product.path}?color=${variant.colorSlug}`
+    : product.path;
 
   /**
    * `history.replaceState` y no una navegación: aun blanda vuelve al servidor
    * y corta la transición de la galería. Y no `pushState`, para que atrás
    * vuelva al catálogo y no recorra colores.
    */
-  function elegirColor(i: number) {
-    setVariante(i);
-    setImagen(0);
-    pista.current?.scrollTo({ left: 0, behavior: "instant" });
+  function chooseColor(i: number) {
+    setVariantIndex(i);
+    setImageIndex(0);
+    trackRef.current?.scrollTo({ left: 0, behavior: "instant" });
 
     const url = new URL(window.location.href);
-    const slug = variantes[i]?.colorSlug;
+    const slug = variants[i]?.colorSlug;
     if (slug) url.searchParams.set("color", slug);
     else url.searchParams.delete("color");
     window.history.replaceState(null, "", url);
   }
 
-  function irALaImagen(i: number) {
-    setImagen(i);
-    const track = pista.current;
+  function goToImage(i: number) {
+    setImageIndex(i);
+    const track = trackRef.current;
     if (track) {
       track.scrollTo({
         left: i * track.clientWidth,
-        behavior: comoDesplazar(),
+        behavior: scrollBehavior(),
       });
     }
   }
@@ -154,82 +157,81 @@ export function Compra({
         contra qué pegarse. El `top` es el encabezado fijo más aire.
       */}
       <div className="self-start lg:sticky lg:top-18">
-        <Galeria
-          imagenes={imagenes}
-          indice={iImagen}
-          alt={`${producto.nombre} ${producto.marca}`}
-          color={variante?.colorName ?? null}
-          pista={pista}
-          onScroll={setImagen}
-          onElegir={irALaImagen}
-          transicion={slug}
+        <Gallery
+          images={images}
+          index={imageIndex}
+          alt={`${product.name} ${product.brand}`}
+          color={variant?.colorName ?? null}
+          trackRef={trackRef}
+          onScroll={setImageIndex}
+          onSelect={goToImage}
+          transitionSlug={slug}
         />
       </div>
 
       <div className="flex min-w-0 flex-col">
-        {encabezado}
+        {header}
 
-        {variantes.length > 0 ? (
-          <SelectorDeColor
-            variantes={variantes}
-            elegida={iVariante}
-            onElegir={elegirColor}
+        {variants.length > 0 ? (
+          <ColorPicker
+            variants={variants}
+            selected={variantIndex}
+            onSelect={chooseColor}
           />
         ) : null}
 
         <div className="pt-6">
-          {variantes.length === 0 ? (
+          {variants.length === 0 ? (
             // No es «sin stock»: es un producto activo sin ningún color cargado.
-            <TodaviaNo whatsapp={whatsapp} mensaje={mensaje} />
-          ) : sinStock ? (
-            <SinStock
-              color={variante?.colorName ?? null}
+            <NotYetForSale whatsapp={whatsapp} message={message} />
+          ) : outOfStock ? (
+            <OutOfStock
+              color={variant?.colorName ?? null}
               whatsapp={whatsapp}
-              mensaje={mensaje}
+              message={message}
               // Por si se quedó sin stock mientras el comprador se registraba.
-              aviso={<AvisoDelCarrito resultado={retomada.resultado} />}
+              notice={<CartResultNotice result={resumed.result} />}
             />
           ) : (
-            <ConStock
+            <InStock
               // Por color, para que el «Listo» no quede puesto al cambiar.
-              key={variante.id}
-              variantId={variante.id}
-              conSesion={conSesion}
-              retomada={retomada}
-              volver={volver}
-              disponible={disponible}
-              tope={tope}
-              cantidad={cantidadValida}
-              onCantidad={setCantidad}
+              key={variant.id}
+              variantId={variant.id}
+              signedIn={signedIn}
+              resumed={resumed}
+              returnTo={returnTo}
+              available={available}
+              max={max}
+              quantity={validQuantity}
+              onQuantityChange={setQuantity}
               whatsapp={whatsapp}
-              mensaje={mensaje}
-              precioUnitario={producto.precioFinalFormateado}
+              message={message}
+              unitPrice={product.formattedFinalPrice}
             />
           )}
         </div>
 
-        <AccionesSecundarias
-          nombre={producto.nombre}
-          marca={producto.marca}
-          url={mensaje.url}
-          favorito={favorito}
-          conSesion={conSesion}
-          volver={volver}
+        <SecondaryActions
+          name={product.name}
+          brand={product.brand}
+          url={message.url}
+          favorite={favorite}
+          signedIn={signedIn}
+          returnTo={returnTo}
         />
 
-        {informacion}
+        {details}
       </div>
     </div>
   );
 }
 
-type ResultadoDelCarrito =
-  { ok: true; enElCarrito: number } | { ok: false; mensaje: string };
+type CartResult = { ok: true; inCart: number } | { ok: false; message: string };
 
-type Retomada = {
-  enCurso: boolean;
-  resultado: ResultadoDelCarrito | null;
-  descartar: () => void;
+type ResumedPurchase = {
+  isPending: boolean;
+  result: CartResult | null;
+  discard: () => void;
 };
 
 /**
@@ -239,59 +241,55 @@ type Retomada = {
  * Vive en `Compra` y no en el botón porque el botón puede no estar (sin
  * stock), y el intento igual tiene que ocurrir y contarse.
  */
-function useRetomarPendiente(pendiente: boolean): Retomada {
-  const [enCurso, iniciar] = useTransition();
-  const [resultado, setResultado] = useState<ResultadoDelCarrito | null>(null);
-  const yaSePidio = useRef(false);
+function useResumePending(hasPendingPurchase: boolean): ResumedPurchase {
+  const [isPending, startTransition] = useTransition();
+  const [result, setResult] = useState<CartResult | null>(null);
+  const requested = useRef(false);
 
   useEffect(() => {
-    if (!pendiente || yaSePidio.current) return;
+    if (!hasPendingPurchase || requested.current) return;
 
     // Un `ref`: React monta dos veces en desarrollo, y dos llamadas leerían la
     // misma cookie antes de que la primera la borre, agregando el doble.
-    yaSePidio.current = true;
+    requested.current = true;
 
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await resumePendingPurchase({});
 
       if (!r.ok) {
         // Quien vuelve de ingresar no sabe que había algo esperando: primero
         // qué pasó, después por qué.
-        setResultado({
+        setResult({
           ok: false,
-          mensaje: `Lo que habías elegido no se pudo agregar. ${r.message}`,
+          message: `Lo que habías elegido no se pudo agregar. ${r.message}`,
         });
         return;
       }
 
       // `resumed: false`: otra pestaña se lo llevó antes. No es una falla.
       if (r.data.resumed) {
-        setResultado({ ok: true, enElCarrito: r.data.quantity });
+        setResult({ ok: true, inCart: r.data.quantity });
       }
     });
-  }, [pendiente]);
+  }, [hasPendingPurchase]);
 
-  return { enCurso, resultado, descartar: () => setResultado(null) };
+  return { isPending, result, discard: () => setResult(null) };
 }
 
 /**
  * La región viva existe siempre, vacía hasta que haya algo que decir: un
  * lector de pantalla no anuncia una región que aparece con el texto adentro.
  */
-function AvisoDelCarrito({
-  resultado,
-}: {
-  resultado: ResultadoDelCarrito | null;
-}) {
+function CartResultNotice({ result }: { result: CartResult | null }) {
   return (
     <>
       <div aria-live="polite">
-        {resultado?.ok ? (
+        {result?.ok ? (
           <p className="flex flex-wrap items-center gap-x-1.5 text-body-sm text-ink-secondary">
             <Check aria-hidden className="size-4" />
-            {resultado.enElCarrito === 1
+            {result.inCart === 1
               ? "Listo, está en tu carrito."
-              : `Listo, tenés ${resultado.enElCarrito} en tu carrito.`}
+              : `Listo, tenés ${result.inCart} en tu carrito.`}
             <Link
               href="/carrito"
               className="rounded-pill font-medium text-ink underline underline-offset-4"
@@ -302,9 +300,9 @@ function AvisoDelCarrito({
         ) : null}
       </div>
 
-      {resultado && !resultado.ok ? (
+      {result && !result.ok ? (
         <p role="alert" className="text-body-sm text-danger">
-          {resultado.mensaje}
+          {result.message}
         </p>
       ) : null}
     </>
@@ -316,20 +314,20 @@ function AvisoDelCarrito({
  * WhatsApp para preguntar si va a haber. Son radios de verdad, escondidos:
  * las flechas y el anuncio de «2 de 4» salen del navegador.
  */
-function SelectorDeColor({
-  variantes,
-  elegida,
-  onElegir,
+function ColorPicker({
+  variants,
+  selected,
+  onSelect,
 }: {
-  variantes: DetailVariant[];
-  elegida: number;
-  onElegir: (i: number) => void;
+  variants: DetailVariant[];
+  selected: number;
+  onSelect: (i: number) => void;
 }) {
-  const actual = variantes[elegida];
+  const current = variants[selected];
 
   // Sin nada que elegir, el dato se dice igual: si no, no se sabe si hay
   // otros colores o si la ficha se olvidó de contarlo.
-  if (variantes.length === 1 && !actual?.colorName) {
+  if (variants.length === 1 && !current?.colorName) {
     return (
       <p className="mt-8 text-body-sm text-ink-secondary">
         Color: <span className="font-medium text-ink">Único</span>
@@ -343,12 +341,12 @@ function SelectorDeColor({
     <fieldset
       className="mt-8"
       // Con un solo color no hay nada que elegir, y la guía no lo señala.
-      data-ayuda={variantes.length > 1 ? "elegir-color" : undefined}
+      data-ayuda={variants.length > 1 ? "elegir-color" : undefined}
     >
       <legend className="text-body-sm text-ink-secondary">
         Color:{" "}
         <span className="font-medium text-ink">
-          {actual?.colorName ?? "Único"}
+          {current?.colorName ?? "Único"}
         </span>
       </legend>
 
@@ -357,22 +355,22 @@ function SelectorDeColor({
         44; el `-ml-1.5` la devuelve al margen del «Color:».
       */}
       <div className="-ml-1.5 flex flex-wrap gap-1 pt-2">
-        {variantes.map((v, i) => {
-          const agotado = v.available <= 0;
+        {variants.map((v, i) => {
+          const soldOut = v.available <= 0;
           return (
             <label
               key={v.colorSlug ?? i}
               className="relative cursor-pointer p-1.5"
               title={
-                agotado ? `${v.colorName ?? "Único"} — sin stock` : undefined
+                soldOut ? `${v.colorName ?? "Único"} — sin stock` : undefined
               }
             >
               <input
                 type="radio"
                 name="color"
                 className="peer sr-only"
-                checked={i === elegida}
-                onChange={() => onElegir(i)}
+                checked={i === selected}
+                onChange={() => onSelect(i)}
               />
               {/*
                 Dos capas: la opacidad va solo en la de adentro, para que no
@@ -389,14 +387,14 @@ function SelectorDeColor({
                   <ColorSwatch
                     hex={v.colorHex}
                     hex2={v.colorHex2}
-                    className={cn("size-8", agotado ? "opacity-40" : "")}
+                    className={cn("size-8", soldOut ? "opacity-40" : "")}
                   />
                 ) : (
                   <span className="block size-8 rounded-full border border-border" />
                 )}
               </span>
               {/* La barra va sobre la muestra: el color se sigue viendo. */}
-              {agotado ? (
+              {soldOut ? (
                 <span
                   aria-hidden
                   className="pointer-events-none absolute top-1/2 left-1/2 h-px w-9 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-ink-secondary"
@@ -404,7 +402,7 @@ function SelectorDeColor({
               ) : null}
               <span className="sr-only">
                 {v.colorName ?? "Color único"}
-                {agotado ? ", sin stock" : ""}
+                {soldOut ? ", sin stock" : ""}
               </span>
             </label>
           );
@@ -414,14 +412,14 @@ function SelectorDeColor({
   );
 }
 
-function BotonDeWhatsApp({
+function WhatsAppButton({
   href,
-  ayuda,
+  guide,
   children,
 }: {
   href: string;
   /** El paso de la ayuda guiada que lo señala. */
-  ayuda?: string;
+  guide?: string;
   children: ReactNode;
 }) {
   return (
@@ -430,7 +428,7 @@ function BotonDeWhatsApp({
       size="lg"
       variant="whatsapp"
       className="w-full"
-      data-ayuda={ayuda}
+      data-ayuda={guide}
     >
       <a href={href} target="_blank" rel="noopener noreferrer">
         <WhatsAppIcon className="size-4" />
@@ -440,68 +438,72 @@ function BotonDeWhatsApp({
   );
 }
 
-function ConStock({
+function InStock({
   variantId,
-  conSesion,
-  retomada,
-  volver,
-  disponible,
-  tope,
-  cantidad,
-  onCantidad,
+  signedIn,
+  resumed,
+  returnTo,
+  available,
+  max,
+  quantity,
+  onQuantityChange,
   whatsapp,
-  mensaje,
-  precioUnitario,
+  message,
+  unitPrice,
 }: {
   variantId: string;
-  conSesion: boolean;
-  retomada: Retomada;
-  volver: string;
-  disponible: number;
-  tope: number;
-  cantidad: number;
-  onCantidad: (n: number) => void;
+  signedIn: boolean;
+  resumed: ResumedPurchase;
+  returnTo: string;
+  available: number;
+  max: number;
+  quantity: number;
+  onQuantityChange: (n: number) => void;
   whatsapp: string | null;
-  mensaje: ProductForMessage;
-  precioUnitario: string;
+  message: ProductForMessage;
+  unitPrice: string;
 }) {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-4">
-        <QuantityPicker value={cantidad} max={tope} onChange={onCantidad} />
+        <QuantityPicker
+          value={quantity}
+          max={max}
+          onChange={onQuantityChange}
+        />
         {/* Sin color a propósito: es un dato, no una etiqueta de estado. */}
         <p className="flex items-center gap-1.5 text-body-sm text-ink-secondary">
           <Check aria-hidden className="size-4" />
-          {disponible === 1 ? "Queda 1" : `${disponible} disponibles`}
+          {available === 1 ? "Queda 1" : `${available} disponibles`}
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        {conSesion ? (
-          <AgregarAlCarrito
+        {signedIn ? (
+          <AddToCartButton
             variantId={variantId}
-            cantidad={cantidad}
-            retomada={retomada}
+            quantity={quantity}
+            resumed={resumed}
           />
         ) : (
-          <IniciarSesionParaComprar
+          <SignInToBuy
             variantId={variantId}
-            cantidad={cantidad}
-            volver={volver}
+            quantity={quantity}
+            returnTo={returnTo}
           />
         )}
 
         {/* Relleno: es la otra forma de comprar, no una acción de apoyo. */}
         {whatsapp ? (
-          <BotonDeWhatsApp
-            ayuda="comprar-whatsapp"
+          <WhatsAppButton
+            guide="comprar-whatsapp"
             href={whatsappLink(
               whatsapp,
-              purchaseMessage(mensaje, cantidad, precioUnitario),
+              purchaseMessage(message, quantity, unitPrice),
             )}
           >
             Comprá ya por WhatsApp
-          </BotonDeWhatsApp>
+          </WhatsAppButton>
         ) : null}
       </div>
     </div>
@@ -513,14 +515,14 @@ function ConStock({
  * de costado. La llamada no se espera a propósito: la navegación es blanda y
  * el pedido sigue viajando; si falla, se pierde la nota y no el ingreso.
  */
-function IniciarSesionParaComprar({
+function SignInToBuy({
   variantId,
-  cantidad,
-  volver,
+  quantity,
+  returnTo,
 }: {
   variantId: string;
-  cantidad: number;
-  volver: string;
+  quantity: number;
+  returnTo: string;
 }) {
   return (
     <Button
@@ -531,9 +533,9 @@ function IniciarSesionParaComprar({
       data-ayuda="comprar-carrito"
     >
       <Link
-        href={`/ingresar?volver=${encodeURIComponent(volver)}`}
+        href={`/ingresar?volver=${encodeURIComponent(returnTo)}`}
         onClick={() => {
-          void rememberPendingPurchase({ variantId, cantidad });
+          void rememberPendingPurchase({ variantId, cantidad: quantity });
         }}
       >
         <ShoppingCart aria-hidden />
@@ -548,29 +550,29 @@ function IniciarSesionParaComprar({
  * agregado a mano ocupan el mismo lugar. Dos «Listo» apilados se leerían como
  * que se agregó dos veces.
  */
-function AgregarAlCarrito({
+function AddToCartButton({
   variantId,
-  cantidad,
-  retomada,
+  quantity,
+  resumed,
 }: {
   variantId: string;
-  cantidad: number;
-  retomada: Retomada;
+  quantity: number;
+  resumed: ResumedPurchase;
 }) {
-  const [enCurso, iniciar] = useTransition();
-  const [propio, setPropio] = useState<ResultadoDelCarrito | null>(null);
-  const pausa = pauseProps(usePausedAccount());
+  const [isPending, startTransition] = useTransition();
+  const [ownResult, setOwnResult] = useState<CartResult | null>(null);
+  const pause = pauseProps(usePausedAccount());
 
-  function agregar() {
-    setPropio(null);
-    retomada.descartar();
+  function add() {
+    setOwnResult(null);
+    resumed.discard();
 
-    iniciar(async () => {
-      const r = await addToCart({ variantId, cantidad });
-      setPropio(
+    startTransition(async () => {
+      const r = await addToCart({ variantId, cantidad: quantity });
+      setOwnResult(
         r.ok
-          ? { ok: true, enElCarrito: r.data.quantity }
-          : { ok: false, mensaje: r.message },
+          ? { ok: true, inCart: r.data.quantity }
+          : { ok: false, message: r.message },
       );
     });
   }
@@ -582,32 +584,32 @@ function AgregarAlCarrito({
         variant="brand"
         className="w-full"
         data-ayuda="comprar-carrito"
-        loading={enCurso || retomada.enCurso}
+        loading={isPending || resumed.isPending}
         loadingLabel={
-          retomada.enCurso ? "Retomando tu compra" : "Agregando al carrito"
+          resumed.isPending ? "Retomando tu compra" : "Agregando al carrito"
         }
-        onClick={agregar}
-        {...pausa}
+        onClick={add}
+        {...pause}
       >
         <ShoppingCart aria-hidden />
         Agregá al carrito
       </Button>
 
-      <AvisoDelCarrito resultado={propio ?? retomada.resultado} />
+      <CartResultNotice result={ownResult ?? resumed.result} />
     </>
   );
 }
 
-function SinStock({
+function OutOfStock({
   color,
   whatsapp,
-  mensaje,
-  aviso,
+  message,
+  notice,
 }: {
   color: string | null;
   whatsapp: string | null;
-  mensaje: ProductForMessage;
-  aviso: ReactNode;
+  message: ProductForMessage;
+  notice: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -619,14 +621,14 @@ function SinStock({
         </Badge>
       </div>
 
-      {aviso}
+      {notice}
 
       {whatsapp ? (
-        <BotonDeWhatsApp
-          href={whatsappLink(whatsapp, availabilityMessage(mensaje))}
+        <WhatsAppButton
+          href={whatsappLink(whatsapp, availabilityMessage(message))}
         >
           Consultar disponibilidad
-        </BotonDeWhatsApp>
+        </WhatsAppButton>
       ) : (
         <p className="text-body-sm text-ink-secondary">
           Probá con otro color, o volvé más adelante.
@@ -637,12 +639,12 @@ function SinStock({
 }
 
 /** Un producto activo sin ninguna variante activa (RN-05). */
-function TodaviaNo({
+function NotYetForSale({
   whatsapp,
-  mensaje,
+  message,
 }: {
   whatsapp: string | null;
-  mensaje: ProductForMessage;
+  message: ProductForMessage;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -654,43 +656,43 @@ function TodaviaNo({
         entra.
       </p>
       {whatsapp ? (
-        <BotonDeWhatsApp
-          href={whatsappLink(whatsapp, availabilityMessage(mensaje))}
+        <WhatsAppButton
+          href={whatsappLink(whatsapp, availabilityMessage(message))}
         >
           Consultá por WhatsApp
-        </BotonDeWhatsApp>
+        </WhatsAppButton>
       ) : null}
     </div>
   );
 }
 
-function AccionesSecundarias({
-  nombre,
-  marca,
+function SecondaryActions({
+  name,
+  brand,
   url,
-  favorito,
-  conSesion,
-  volver,
+  favorite,
+  signedIn,
+  returnTo,
 }: {
-  nombre: string;
-  marca: string;
+  name: string;
+  brand: string;
   url: string;
-  favorito: { productId: string; marcado: boolean };
-  conSesion: boolean;
-  volver: string;
+  favorite: { productId: string; marked: boolean };
+  signedIn: boolean;
+  returnTo: string;
 }) {
-  const [estado, setEstado] = useState<"listo" | "copiado" | "sin-copiar">(
+  const [status, setStatus] = useState<"listo" | "copiado" | "sin-copiar">(
     "listo",
   );
 
-  async function compartir() {
-    const datos = { title: `${nombre} — ${marca}`, url };
+  async function share() {
+    const shareData = { title: `${name} — ${brand}`, url };
 
     // `AbortError` es que la persona cerró la hoja: no cae al portapapeles,
     // que sería copiar algo que decidió no compartir.
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share(datos);
+        await navigator.share(shareData);
         return;
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
@@ -699,42 +701,42 @@ function AccionesSecundarias({
 
     try {
       await navigator.clipboard.writeText(url);
-      setEstado("copiado");
-      window.setTimeout(() => setEstado("listo"), 2000);
+      setStatus("copiado");
+      window.setTimeout(() => setStatus("listo"), 2000);
     } catch {
       // Pasa de verdad: sin contexto seguro (la tienda por IP de la LAN) no
       // existe `navigator.clipboard`.
-      setEstado("sin-copiar");
-      window.setTimeout(() => setEstado("listo"), 4000);
+      setStatus("sin-copiar");
+      window.setTimeout(() => setStatus("listo"), 4000);
     }
   }
 
-  const copiado = estado === "copiado";
+  const copied = status === "copiado";
 
   return (
     <div className="pt-4">
       <div className="flex gap-2">
         <FavoriteButton
           shape="guardar"
-          productId={favorito.productId}
-          name={nombre}
-          marked={favorito.marcado}
-          signedIn={conSesion}
-          returnTo={volver}
+          productId={favorite.productId}
+          name={name}
+          marked={favorite.marked}
+          signedIn={signedIn}
+          returnTo={returnTo}
         />
 
         <Button
           variant="secondary"
           size="md"
-          onClick={compartir}
+          onClick={share}
           className="flex-1"
         >
-          {copiado ? <Check aria-hidden /> : <Share2 aria-hidden />}
-          {copiado ? "¡Copiado!" : "Compartir"}
+          {copied ? <Check aria-hidden /> : <Share2 aria-hidden />}
+          {copied ? "¡Copiado!" : "Compartir"}
         </Button>
       </div>
 
-      {estado === "sin-copiar" ? (
+      {status === "sin-copiar" ? (
         <p className="pt-2 text-caption text-ink-secondary">
           No pudimos copiarlo. El enlace está en la barra de direcciones.
         </p>
@@ -745,7 +747,7 @@ function AccionesSecundarias({
         foco suena como si hubiera aparecido otro.
       */}
       <p aria-live="polite" className="sr-only">
-        {copiado ? "Enlace copiado al portapapeles" : ""}
+        {copied ? "Enlace copiado al portapapeles" : ""}
       </p>
     </div>
   );

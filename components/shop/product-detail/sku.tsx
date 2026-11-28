@@ -11,31 +11,31 @@ import { SQUARE_TOUCH_AREA, cn } from "@/lib/utils";
  * pegarlo. Sin contexto seguro (IP de la LAN) no hay portapapeles, y se dice.
  */
 export function Sku({ sku }: { sku: string }) {
-  const [estado, setEstado] = useState<"listo" | "copiado" | "sin-copiar">(
+  const [status, setStatus] = useState<"listo" | "copiado" | "sin-copiar">(
     "listo",
   );
   // Sin esto, el temporizador del primer toque corta el «Copiado» del segundo.
-  const temporizador = useRef<number | undefined>(undefined);
+  const timer = useRef<number | undefined>(undefined);
   // La `key` del tilde, para que se dibuje de nuevo en cada toque.
-  const [veces, setVeces] = useState(0);
+  const [copyCount, setCopyCount] = useState(0);
 
-  function mostrar(nuevo: "copiado" | "sin-copiar", ms: number) {
-    window.clearTimeout(temporizador.current);
-    setEstado(nuevo);
-    temporizador.current = window.setTimeout(() => setEstado("listo"), ms);
+  function show(next: "copiado" | "sin-copiar", ms: number) {
+    window.clearTimeout(timer.current);
+    setStatus(next);
+    timer.current = window.setTimeout(() => setStatus("listo"), ms);
   }
 
-  async function copiar() {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(sku);
-      setVeces((n) => n + 1);
-      mostrar("copiado", 4000);
+      setCopyCount((n) => n + 1);
+      show("copiado", 4000);
     } catch {
-      mostrar("sin-copiar", 6000);
+      show("sin-copiar", 6000);
     }
   }
 
-  const copiado = estado === "copiado";
+  const copied = status === "copiado";
 
   return (
     <div className="flex flex-col gap-1">
@@ -46,37 +46,37 @@ export function Sku({ sku }: { sku: string }) {
         <Button
           variant="tertiary"
           size="sm"
-          onClick={copiar}
+          onClick={copy}
           // Fijo: lo anuncia la región viva. Cambiarlo haría que el lector
           // relea el botón como si fuera otro.
           aria-label="Copiar SKU"
           className={cn(
             "relative px-2",
             SQUARE_TOUCH_AREA,
-            copiado && "text-success hover:text-success",
+            copied && "text-success hover:text-success",
           )}
         >
-          {copiado ? (
+          {copied ? (
             <Check
-              key={veces}
+              key={copyCount}
               aria-hidden
               className="[&_path]:animate-tilde-copiado [&_path]:[stroke-dasharray:24]"
             />
           ) : (
             <Copy aria-hidden />
           )}
-          {copiado ? <span aria-hidden>Copiado</span> : null}
+          {copied ? <span aria-hidden>Copiado</span> : null}
         </Button>
       </div>
 
-      {estado === "sin-copiar" ? (
+      {status === "sin-copiar" ? (
         <p className="text-caption text-ink-secondary">
           No pudimos copiarlo. Seleccioná el código y copialo a mano.
         </p>
       ) : null}
 
       <p aria-live="polite" className="sr-only">
-        {copiado ? "SKU copiado al portapapeles" : ""}
+        {copied ? "SKU copiado al portapapeles" : ""}
       </p>
     </div>
   );

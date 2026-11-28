@@ -6,9 +6,9 @@ import { ChevronRight, RotateCcw } from "lucide-react";
 
 import { StructuredData } from "@/components/seo/structured-data";
 import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
-import { Compra } from "@/components/shop/ficha/compra";
-import { CuotasDeLaFicha } from "@/components/shop/ficha/cuotas";
-import { Descripcion } from "@/components/shop/ficha/descripcion";
+import { PurchasePanel } from "@/components/shop/product-detail/purchase";
+import { ProductInstallments } from "@/components/shop/product-detail/installments";
+import { ProductDescription } from "@/components/shop/product-detail/description";
 import {
   RecommendedSkeleton,
   RecommendedProducts,
@@ -16,7 +16,7 @@ import {
 import { RecentlyViewed } from "@/components/shop/recently-viewed";
 import { RecordView } from "@/components/shop/recently-viewed-client";
 import { Price } from "@/components/shop/price";
-import { Sku } from "@/components/shop/ficha/sku";
+import { Sku } from "@/components/shop/product-detail/sku";
 import { Button } from "@/components/ui/button";
 import {
   breadcrumbsJsonLd,
@@ -207,22 +207,22 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
         `encabezado` e `informacion` llevan `key` porque `Compra` los pone en
         la misma lista que sus hijos; sin ella React avisa en algunas fichas.
       */}
-      <Compra
-        producto={{
-          nombre: ficha.name,
-          marca: ficha.brand,
+      <PurchasePanel
+        product={{
+          name: ficha.name,
+          brand: ficha.brand,
           // Absoluta: viaja adentro de un mensaje de WhatsApp.
           url: absoluteUrl(`/productos/${ficha.slug}`),
-          ruta: `/productos/${ficha.slug}`,
-          precioFinalFormateado: formatMoney(ficha.finalPrice),
+          path: `/productos/${ficha.slug}`,
+          formattedFinalPrice: formatMoney(ficha.finalPrice),
         }}
-        variantes={ficha.variants}
-        inicial={Math.max(0, inicial)}
+        variants={ficha.variants}
+        initialIndex={Math.max(0, inicial)}
         whatsapp={whatsapp}
-        conSesion={identidad !== null}
-        pendiente={iPendiente !== -1}
-        favorito={{ productId: ficha.id, marcado: guardado }}
-        encabezado={
+        signedIn={identidad !== null}
+        hasPendingPurchase={iPendiente !== -1}
+        favorite={{ productId: ficha.id, marked: guardado }}
+        header={
           <header key="encabezado" className="flex flex-col gap-2">
             {/* Sin versalitas: en mayúsculas parecía más importante que el nombre. */}
             <p className="-mb-1 text-caption text-ink-secondary">
@@ -240,13 +240,13 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
               finalPrice={ficha.finalPrice}
             />
             {/* Debajo del precio, porque divide ese número. */}
-            <CuotasDeLaFicha
-              promociones={promotionsForPrice(vigentes, ficha.finalPrice)}
+            <ProductInstallments
+              promotions={promotionsForPrice(vigentes, ficha.finalPrice)}
             />
             <Datos />
           </header>
         }
-        informacion={
+        details={
           <Informacion key="informacion" descripcion={ficha.description} />
         }
       />
@@ -313,7 +313,7 @@ function Informacion({ descripcion }: { descripcion: string }) {
   // margen propio y los separa el `gap`.
   return (
     <div className="mt-8 flex flex-col gap-10 border-t border-border pt-8">
-      <Descripcion markdown={descripcion} />
+      <ProductDescription markdown={descripcion} />
       <ComoSigue />
     </div>
   );

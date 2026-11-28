@@ -14,34 +14,34 @@ import {
 import { TOUCH_AREA, cn } from "@/lib/utils";
 
 /** Una promoción, ya formateada en el servidor. */
-export type OpcionDeCuotas = {
+export type InstallmentOption = {
   id: string;
   /** «NaranjaX» o «Plan Z de NaranjaX». */
-  quien: string;
+  source: string;
   logoUrl: string | null;
-  cuotas: number;
+  installments: number;
   /** «$ 26.666,67». */
-  cuota: string;
-  sinRecargo: boolean;
+  installment: string;
+  interestFree: boolean;
 };
 
 /**
  * Los montos llegan formateados para que no viaje `decimal.js` al navegador.
  */
-export function OtrasOpcionesDeCuotas({
-  opciones,
+export function OtherInstallmentOptions({
+  options,
 }: {
-  opciones: OpcionDeCuotas[];
+  options: InstallmentOption[];
 }) {
-  const [abierto, setAbierto] = useState(false);
-  const sinRecargo = opciones.filter((o) => o.sinRecargo);
-  const conRecargo = opciones.filter((o) => !o.sinRecargo);
+  const [open, setOpen] = useState(false);
+  const interestFree = options.filter((o) => o.interestFree);
+  const withSurcharge = options.filter((o) => !o.interestFree);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setAbierto(true)}
+        onClick={() => setOpen(true)}
         className={cn(
           "relative w-fit cursor-pointer rounded-pill text-left font-medium text-brand",
           "underline underline-offset-4 hover:text-brand-hover",
@@ -51,7 +51,7 @@ export function OtrasOpcionesDeCuotas({
         Ver otras opciones
       </button>
 
-      <Dialog open={abierto} onOpenChange={setAbierto}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cuotas para este producto</DialogTitle>
@@ -62,11 +62,11 @@ export function OtrasOpcionesDeCuotas({
           </DialogHeader>
 
           <div className="flex flex-col gap-6">
-            {sinRecargo.length ? (
-              <Grupo titulo="Mismo precio" opciones={sinRecargo} />
+            {interestFree.length ? (
+              <InstallmentGroup title="Mismo precio" options={interestFree} />
             ) : null}
-            {conRecargo.length ? (
-              <Grupo titulo="Con recargo" opciones={conRecargo} />
+            {withSurcharge.length ? (
+              <InstallmentGroup title="Con recargo" options={withSurcharge} />
             ) : null}
           </div>
         </DialogContent>
@@ -75,18 +75,18 @@ export function OtrasOpcionesDeCuotas({
   );
 }
 
-function Grupo({
-  titulo,
-  opciones,
+function InstallmentGroup({
+  title,
+  options,
 }: {
-  titulo: string;
-  opciones: OpcionDeCuotas[];
+  title: string;
+  options: InstallmentOption[];
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-body-sm font-semibold text-ink">{titulo}</h3>
+      <h3 className="text-body-sm font-semibold text-ink">{title}</h3>
       <ul className="flex flex-col divide-y divide-border">
-        {opciones.map((o) => (
+        {options.map((o) => (
           <li key={o.id} className="flex items-center gap-3 py-2.5">
             {/* Chip claro: los logos vienen sobre transparente y no se repintan. */}
             <span className="relative grid h-8 w-14 shrink-0 place-items-center overflow-hidden rounded-[6px] border border-border bg-logo-chip">
@@ -106,13 +106,13 @@ function Grupo({
               <span
                 className={cn(
                   "text-body-sm font-semibold tabular-nums",
-                  o.sinRecargo ? "text-success" : "text-ink",
+                  o.interestFree ? "text-success" : "text-ink",
                 )}
               >
-                {o.cuotas} cuotas de {o.cuota}
+                {o.installments} cuotas de {o.installment}
               </span>
               <span className="text-caption text-ink-secondary">
-                con {o.quien}
+                con {o.source}
               </span>
             </span>
           </li>
