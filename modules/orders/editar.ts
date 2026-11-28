@@ -4,11 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { domainError, isDomainError } from "@/lib/errors";
 import { cancelarOrden } from "@/modules/orders/estados";
-import {
-  liberar,
-  reservar,
-  type Transaccion,
-} from "@/modules/stock/operaciones";
+import { release, reserve, type Transaction } from "@/modules/stock/operations";
 
 /**
  * Edición de una orden activa (RF-22). Quitar libera y no falla; sumar reserva
@@ -35,7 +31,7 @@ type ItemVivo = {
 };
 
 async function exigirOrdenActiva(
-  tx: Transaccion,
+  tx: Transaction,
   orderId: string,
 ): Promise<void> {
   const [orden] = await tx.execute<{ status: string }>(sql`
@@ -51,7 +47,7 @@ async function exigirOrdenActiva(
   }
 }
 
-async function elItem(tx: Transaccion, ctx: Contexto): Promise<ItemVivo> {
+async function elItem(tx: Transaction, ctx: Contexto): Promise<ItemVivo> {
   // El `order_id` no es redundante: sin él, un ítem de otra orden se editaría
   // con el bloqueo y los chequeos de esta.
   const [item] = await tx.execute<ItemVivo>(sql`
@@ -67,7 +63,7 @@ async function elItem(tx: Transaccion, ctx: Contexto): Promise<ItemVivo> {
 }
 
 async function cuantosItemsQuedan(
-  tx: Transaccion,
+  tx: Transaction,
   orderId: string,
 ): Promise<number> {
   const [fila] = await tx.execute<{ n: number }>(sql`
@@ -76,7 +72,7 @@ async function cuantosItemsQuedan(
 }
 
 async function recalcularTotal(
-  tx: Transaccion,
+  tx: Transaction,
   orderId: string,
 ): Promise<void> {
   await tx.execute(sql`
@@ -88,7 +84,7 @@ async function recalcularTotal(
 }
 
 async function anotarEnElHistorial(
-  tx: Transaccion,
+  tx: Transaction,
   args: { orderId: string; reason: string; actorUserId?: string | null },
 ): Promise<void> {
   await tx.execute(sql`
@@ -111,7 +107,7 @@ export type ResultadoDeQuitar = {
 };
 
 export async function quitarItem(
-  tx: Transaccion,
+  tx: Transaction,
   args: Contexto & {
     /** Sin `true`, quitar el último ítem se rechaza en vez de cancelar la orden. */
     permitirCancelar?: boolean;
@@ -136,7 +132,7 @@ export async function quitarItem(
 
   // Se libera después de borrar el renglón; ver la cancelación de abajo.
   if (item.variantId) {
-    await liberar(tx, {
+    await release(tx, {
       variantId: item.variantId,
       quantity: item.quantity,
       orderId: args.orderId,
@@ -170,7 +166,7 @@ export async function quitarItem(
 }
 
 export async function reducirCantidad(
-  tx: Transaccion,
+  tx: Transaction,
   args: Contexto & { nuevaCantidad: number; reason?: string | null },
 ): Promise<void> {
   if (!Number.isInteger(args.nuevaCantidad) || args.nuevaCantidad < 1) {
@@ -199,7 +195,7 @@ export async function reducirCantidad(
      WHERE id = ${args.orderItemId}`);
 
   if (item.variantId) {
-    await liberar(tx, {
+    await release(tx, {
       variantId: item.variantId,
       quantity: deMenos,
       orderId: args.orderId,
@@ -234,7 +230,7 @@ function exigirCantidad(cantidad: number, que: string): void {
 
 /** Si la reserva no alcanza, el `INSUFFICIENT_STOCK` dice cuál es y cuántas quedan. */
 async function reservarODecirCuantoHay(
-  tx: Transaccion,
+  tx: Transaction,
   args: {
     variantId: string;
     quantity: number;
@@ -245,7 +241,7 @@ async function reservarODecirCuantoHay(
   },
 ): Promise<void> {
   try {
-    await reservar(tx, {
+    await reserve(tx, {
       variantId: args.variantId,
       quantity: args.quantity,
       orderId: args.orderId,
@@ -272,7 +268,7 @@ async function reservarODecirCuantoHay(
 
 /** Reserva la diferencia; las unidades nuevas van al precio del renglón. */
 export async function aumentarCantidad(
-  tx: Transaccion,
+  tx: Transaction,
   args: Contexto & { nuevaCantidad: number },
 ): Promise<void> {
   exigirCantidad(args.nuevaCantidad, "La cantidad");
@@ -330,7 +326,7 @@ export type ResultadoDeAgregar = {
  * un renglón nuevo al precio vigente.
  */
 export async function agregarItem(
-  tx: Transaccion,
+  tx: Transaction,
   args: {
     orderId: string;
     variantId: string;

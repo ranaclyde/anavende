@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { domainError } from "@/lib/errors";
-import { liberar, vender, type Transaccion } from "@/modules/stock/operaciones";
+import { release, sell, type Transaction } from "@/modules/stock/operations";
 
 /**
  * Máquina de estados de la orden (RF-13, RF-23): `activa` pasa a `finalizada`
@@ -37,7 +37,7 @@ type ItemDeOrden = {
 
 /** Ordenados por `variant_id` para evitar *deadlocks* (TECHNICAL-SPEC §8.3). */
 async function itemsDeLaOrden(
-  tx: Transaccion,
+  tx: Transaction,
   orderId: string,
 ): Promise<ItemDeOrden[]> {
   return [
@@ -51,7 +51,7 @@ async function itemsDeLaOrden(
 
 /** Cambia el estado y escribe el historial; devuelve los ítems ya ordenados. */
 async function transicionar(
-  tx: Transaccion,
+  tx: Transaction,
   args: {
     orderId: string;
     hacia: Exclude<EstadoOrden, "activa">;
@@ -98,7 +98,7 @@ async function transicionar(
 
 /** Descuenta el stock real y suelta la reserva. Sólo la administradora. */
 export async function finalizarOrden(
-  tx: Transaccion,
+  tx: Transaction,
   args: {
     orderId: string;
     actorUserId?: string | null;
@@ -111,7 +111,7 @@ export async function finalizarOrden(
     // Variante borrada: el ítem queda con `variant_id` NULL y no hay contador.
     if (!item.variantId) continue;
 
-    await vender(tx, {
+    await sell(tx, {
       variantId: item.variantId,
       quantity: item.quantity,
       orderId: args.orderId,
@@ -126,7 +126,7 @@ export async function finalizarOrden(
  * comprador (RF-07); el permiso lo resuelve la capa de acciones.
  */
 export async function cancelarOrden(
-  tx: Transaccion,
+  tx: Transaction,
   args: {
     orderId: string;
     actorUserId?: string | null;
@@ -138,7 +138,7 @@ export async function cancelarOrden(
   for (const item of items) {
     if (!item.variantId) continue;
 
-    await liberar(tx, {
+    await release(tx, {
       variantId: item.variantId,
       quantity: item.quantity,
       orderId: args.orderId,

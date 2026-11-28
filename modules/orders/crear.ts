@@ -6,7 +6,7 @@ import { db } from "@/db";
 import type { ShippingAddressSnapshot } from "@/db/schema/orders";
 import { domainError, isDomainError } from "@/lib/errors";
 import { compare, type Money } from "@/lib/money";
-import { reservar } from "@/modules/stock/operaciones";
+import { reserve } from "@/modules/stock/operations";
 
 /**
  * Creación de orden desde el carrito: el procedimiento de TECHNICAL-SPEC §8.4.
@@ -161,7 +161,7 @@ export async function crearOrdenDesdeCarrito(
              ${item.quantity})`);
 
         // Si no alcanza, la excepción revierte la orden entera.
-        await reservar(tx, {
+        await reserve(tx, {
           variantId: item.variantId,
           quantity: item.quantity,
           orderId: orden.id,

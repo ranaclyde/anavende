@@ -4,10 +4,10 @@ import { sql } from "drizzle-orm";
 
 import { domainError } from "@/lib/errors";
 import {
-  reponer,
-  revertirReposicion,
-  type Transaccion,
-} from "@/modules/stock/operaciones";
+  restock,
+  revertRestock,
+  type Transaction,
+} from "@/modules/stock/operations";
 
 /**
  * Devoluciones (RF-25, TECHNICAL-SPEC §5.7). El `FOR UPDATE` sobre la orden
@@ -40,7 +40,7 @@ type RenglonVendido = {
 };
 
 async function exigirOrdenFinalizada(
-  tx: Transaccion,
+  tx: Transaction,
   orderId: string,
 ): Promise<void> {
   const [orden] = await tx.execute<{ status: string }>(sql`
@@ -60,7 +60,7 @@ async function exigirOrdenFinalizada(
 
 /** `r.status = 'registrada'`: lo anulado deja de contar contra el tope. */
 async function renglones(
-  tx: Transaccion,
+  tx: Transaction,
   orderId: string,
   ids: readonly string[],
 ): Promise<Map<string, RenglonVendido>> {
@@ -87,7 +87,7 @@ async function renglones(
 }
 
 export async function registrarDevolucion(
-  tx: Transaccion,
+  tx: Transaction,
   datos: DatosDeDevolucion,
 ): Promise<{ returnId: string }> {
   if (datos.items.length === 0) {
@@ -161,7 +161,7 @@ export async function registrarDevolucion(
          ${item.restocks}, ${item.reason ?? null})`);
 
     if (item.restocks && renglon.variantId) {
-      await reponer(tx, {
+      await restock(tx, {
         variantId: renglon.variantId,
         quantity: item.quantity,
         returnId: devolucion.id,
@@ -176,7 +176,7 @@ export async function registrarDevolucion(
 
 /** Solo se revierte lo que había repuesto; lo defectuoso nunca entró al stock. */
 export async function anularDevolucion(
-  tx: Transaccion,
+  tx: Transaction,
   args: { returnId: string; voidReason: string; actorUserId?: string | null },
 ): Promise<void> {
   // Condicional: de dos anulaciones simultáneas, la perdedora no revierte el
@@ -216,7 +216,7 @@ export async function anularDevolucion(
   for (const item of repuestos) {
     if (!item.variantId) continue;
 
-    await revertirReposicion(tx, {
+    await revertRestock(tx, {
       variantId: item.variantId,
       quantity: item.quantity,
       returnId: args.returnId,

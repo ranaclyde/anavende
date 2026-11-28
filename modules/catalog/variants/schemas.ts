@@ -72,7 +72,7 @@ export const soloVariante = z.object({ id: z.uuid() });
 export const soloProducto = z.object({ productId: z.uuid() });
 
 /**
- * Manda todas las variantes, no solo las que cambiaron: `ajustar()` no asienta
+ * Manda todas las variantes, no solo las que cambiaron: `adjust()` no asienta
  * movimiento cuando la diferencia es cero.
  */
 export const reposicion = z.object({

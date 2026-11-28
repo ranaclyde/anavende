@@ -153,7 +153,7 @@ Hay dos roles, `customer` y `admin`, en `user_profiles.role` (TS §13).
 ## Stock: el núcleo delicado
 
 Es la parte donde un error no se nota hasta que la misma unidad se vendió dos
-veces (TS §8). Todo pasa por `modules/stock/operaciones.ts`, y nada más
+veces (TS §8). Todo pasa por `modules/stock/operations.ts`, y nada más
 escribe los contadores.
 
 - Cada variante (producto y color) tiene **dos contadores**:

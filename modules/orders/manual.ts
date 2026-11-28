@@ -7,11 +7,7 @@ import type { ShippingAddressSnapshot } from "@/db/schema/orders";
 import { domainError, isDomainError } from "@/lib/errors";
 import { todayInArgentina, TIME_ZONE } from "@/lib/dates";
 import type { Money } from "@/lib/money";
-import {
-  reservar,
-  vender,
-  type Transaccion,
-} from "@/modules/stock/operaciones";
+import { reserve, sell, type Transaction } from "@/modules/stock/operations";
 
 /**
  * Alta de una orden manual (RF-24): sin carrito ni reconfirmación, con el
@@ -49,7 +45,7 @@ type VarianteParaLaOrden = {
 };
 
 async function snapshotDeLasVariantes(
-  tx: Transaccion,
+  tx: Transaction,
   ids: readonly string[],
 ): Promise<Map<string, VarianteParaLaOrden>> {
   const filas = await tx.execute<VarianteParaLaOrden>(sql`
@@ -174,7 +170,7 @@ export async function crearOrdenManual(
  * RF-24). Finalizada vende sin reserva y el total puede quedar negativo.
  */
 async function moverElStock(
-  tx: Transaccion,
+  tx: Transaction,
   args: {
     estado: "activa" | "finalizada";
     item: ItemManual;
@@ -192,11 +188,11 @@ async function moverElStock(
 
   try {
     if (args.estado === "activa") {
-      await reservar(tx, { ...comun, note: "Orden manual" });
+      await reserve(tx, { ...comun, note: "Orden manual" });
     } else {
-      await vender(tx, {
+      await sell(tx, {
         ...comun,
-        desdeReserva: false,
+        fromReservation: false,
         note: "Orden manual finalizada",
       });
     }

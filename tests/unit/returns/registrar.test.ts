@@ -38,7 +38,7 @@ function enTransaccion<T>(
  * Con `total: 10` y `cantidad: 4`, la venta deja el stock en 6.
  *
  * El libro mayor tiene UN solo asiento previo, el de la venta: el andamiaje
- * escribe la reserva directo, sin pasar por `reservar()`.
+ * escribe la reserva directo, sin pasar por `reserve()`.
  */
 async function ordenVendida(cantidad = 4) {
   const { orderId, variantId } = await unaOrdenDeUnItem({

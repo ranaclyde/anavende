@@ -13,7 +13,7 @@ import {
   clavesDeVariante,
   reordenarImagenesDeVariante,
 } from "@/modules/media/subir";
-import { ajustar } from "@/modules/stock/operaciones";
+import { adjust } from "@/modules/stock/operations";
 import { variantesParaReponer } from "@/modules/catalog/variants/queries";
 import {
   crearVariante,
@@ -26,7 +26,7 @@ import {
   soloVariante,
 } from "@/modules/catalog/variants/schemas";
 
-// El stock se cambia solo con `ajustar()` de `modules/stock`, que asienta el
+// El stock se cambia solo con `adjust()` de `modules/stock`, que asienta el
 // movimiento (TECHNICAL-SPEC §8.3): acá no se escribe `stock_total`.
 
 function refrescar() {
@@ -133,9 +133,9 @@ export const agregarUnaVariante = action
           })
           .returning({ id: productVariants.id });
 
-        await ajustar(tx, {
+        await adjust(tx, {
           variantId: fila.id,
-          nuevoTotal: input.stockTotal,
+          newTotal: input.stockTotal,
           actorUserId: ctx.session.profile.id,
           note: "Stock inicial al agregar el color",
         });
@@ -154,7 +154,7 @@ export const editarUnaVariante = action
   .input(editarVariante)
   .auth("admin")
   .handler(async ({ input, ctx }) => {
-    // El stock no se lee acá: lo decide `ajustar()` con la fila bloqueada.
+    // El stock no se lee acá: lo decide `adjust()` con la fila bloqueada.
     const [actual] = await db.execute<{ productId: string }>(sql`
       SELECT product_id AS "productId"
         FROM product_variants WHERE id = ${input.id}`);
@@ -182,9 +182,9 @@ export const editarUnaVariante = action
 
         // No leer el reservado afuera de la transacción: otra orden puede
         // reservar en el medio y el CHECK saltaría como INTERNAL.
-        await ajustar(tx, {
+        await adjust(tx, {
           variantId: input.id,
-          nuevoTotal: input.stockTotal,
+          newTotal: input.stockTotal,
           actorUserId: ctx.session.profile.id,
           note: "Ajuste manual desde el panel",
         });
@@ -221,9 +221,9 @@ export const reponerStock = action
 
     await db.transaction(async (tx) => {
       for (const ajuste of input.ajustes) {
-        await ajustar(tx, {
+        await adjust(tx, {
           variantId: ajuste.variantId,
-          nuevoTotal: ajuste.nuevoTotal,
+          newTotal: ajuste.nuevoTotal,
           actorUserId: ctx.session.profile.id,
           note: "Reposición desde el listado",
         });

@@ -4,13 +4,13 @@ import { afterEach, expect, test } from "vitest";
 import { db } from "@/db";
 import { finalizarOrden } from "@/modules/orders/estados";
 import {
-  ajustar,
-  liberar,
-  reponer,
-  reservar,
-  revertirReposicion,
-  vender,
-} from "@/modules/stock/operaciones";
+  adjust,
+  release,
+  restock,
+  reserve,
+  revertRestock,
+  sell,
+} from "@/modules/stock/operations";
 import { contadores, limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import { dosALaVez } from "@/tests/apoyo/concurrencia";
 import {
@@ -41,14 +41,14 @@ function enTransaccion<T>(
 }
 
 /**
- * El stock entra por `ajustar()` y no escrito directo, como en el alta del
+ * El stock entra por `adjust()` y no escrito directo, como en el alta del
  * panel: el libro solo cuadra si también registra la primera carga.
  */
 async function unaVarianteConLibro(total: number): Promise<string> {
   const { variantId } = await unaVariante({ total: 0 });
   if (total !== 0) {
     await enTransaccion((tx) =>
-      ajustar(tx, { variantId, nuevoTotal: total, note: "Carga inicial" }),
+      adjust(tx, { variantId, newTotal: total, note: "Carga inicial" }),
     );
   }
   return variantId;
@@ -61,8 +61,8 @@ test("COMPUERTA F4 — dos reservas sobre la última unidad: una gana, una falla
   // todavía no commiteó y se queda esperando el bloqueo de la fila. Cuando se
   // despierta, la fila ya cambió — ese es el instante que decide todo.
   const resultados = await dosALaVez(
-    (tx) => reservar(tx, { variantId, quantity: 1 }),
-    (tx) => reservar(tx, { variantId, quantity: 1 }),
+    (tx) => reserve(tx, { variantId, quantity: 1 }),
+    (tx) => reserve(tx, { variantId, quantity: 1 }),
   );
 
   expect(resultados[0].status).toBe("fulfilled");
@@ -84,8 +84,8 @@ test("y con más de una unidad, entra el que cabe y no el que sobra", async () =
   const variantId = await unaVarianteConLibro(3);
 
   const resultados = await dosALaVez(
-    (tx) => reservar(tx, { variantId, quantity: 2 }),
-    (tx) => reservar(tx, { variantId, quantity: 2 }),
+    (tx) => reserve(tx, { variantId, quantity: 2 }),
+    (tx) => reserve(tx, { variantId, quantity: 2 }),
   );
 
   expect(resultados[0].status).toBe("fulfilled");
@@ -104,8 +104,8 @@ test("dos que sí entran no se estorban", async () => {
   const variantId = await unaVarianteConLibro(5);
 
   const resultados = await dosALaVez(
-    (tx) => reservar(tx, { variantId, quantity: 2 }),
-    (tx) => reservar(tx, { variantId, quantity: 3 }),
+    (tx) => reserve(tx, { variantId, quantity: 2 }),
+    (tx) => reserve(tx, { variantId, quantity: 3 }),
   );
 
   expect(resultados.every((r) => r.status === "fulfilled")).toBe(true);
@@ -157,12 +157,12 @@ test("el libro cuadra después de las seis operaciones seguidas", async () => {
   const { variantId } = await unaVariante({ total: 0 });
 
   await enTransaccion(async (tx) => {
-    await ajustar(tx, { variantId, nuevoTotal: 20 });
-    await reservar(tx, { variantId, quantity: 8 });
-    await liberar(tx, { variantId, quantity: 3 });
-    await vender(tx, { variantId, quantity: 5 });
-    await reponer(tx, { variantId, quantity: 2 });
-    await revertirReposicion(tx, { variantId, quantity: 1 });
+    await adjust(tx, { variantId, newTotal: 20 });
+    await reserve(tx, { variantId, quantity: 8 });
+    await release(tx, { variantId, quantity: 3 });
+    await sell(tx, { variantId, quantity: 5 });
+    await restock(tx, { variantId, quantity: 2 });
+    await revertRestock(tx, { variantId, quantity: 1 });
   });
 
   // 20 − 5 + 2 − 1 = 16, sin reservas colgadas.
@@ -176,7 +176,7 @@ test("el libro cuadra después de las seis operaciones seguidas", async () => {
 test("el libro cuadra después de una vida entera de la variante", async () => {
   // Todo por el módulo, incluida la corrección a mano en el medio.
   const variantId = await unaVarianteConLibro(12);
-  await enTransaccion((tx) => reservar(tx, { variantId, quantity: 5 }));
+  await enTransaccion((tx) => reserve(tx, { variantId, quantity: 5 }));
   const { orderId } = await unaOrdenActiva([{ variantId, quantity: 5 }]);
 
   await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
@@ -191,14 +191,14 @@ test("el libro cuadra después de una vida entera de la variante", async () => {
   );
 
   await enTransaccion((tx) =>
-    ajustar(tx, { variantId, nuevoTotal: 30, note: "Llegó mercadería" }),
+    adjust(tx, { variantId, newTotal: 30, note: "Llegó mercadería" }),
   );
 
   await enTransaccion((tx) =>
     anularDevolucion(tx, { returnId, voidReason: "Estaba mal cargada" }),
   );
 
-  await enTransaccion((tx) => reservar(tx, { variantId, quantity: 4 }));
+  await enTransaccion((tx) => reserve(tx, { variantId, quantity: 4 }));
 
   expect(await contadores(variantId)).toEqual({
     stockTotal: 27, // 30 puesto a mano, menos las 3 que la anulación sacó
@@ -210,7 +210,7 @@ test("el libro cuadra después de una vida entera de la variante", async () => {
 test("un cambio hecho SIN asentar rompe el cuadre, que es lo que se le pide", async () => {
   // Un UPDATE suelto que se saltea `modules/stock` tiene que quedar delatado.
   const variantId = await unaVarianteConLibro(10);
-  await enTransaccion((tx) => reservar(tx, { variantId, quantity: 2 }));
+  await enTransaccion((tx) => reserve(tx, { variantId, quantity: 2 }));
   await expect(cuadraElLibro(variantId)).resolves.toBe(true);
 
   await db.execute(sql`
