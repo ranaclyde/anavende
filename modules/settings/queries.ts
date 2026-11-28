@@ -172,7 +172,7 @@ export async function listPaymentMethods(
  */
 export async function readWhatsappNumber(): Promise<string | null> {
   const [row] = await db.execute<{ whatsappNumber: string }>(sql`
-    SELECT whatsapp_number AS numero FROM site_settings WHERE id = 1
+    SELECT whatsapp_number AS "whatsappNumber" FROM site_settings WHERE id = 1
   `);
   return row?.whatsappNumber ?? null;
 }
