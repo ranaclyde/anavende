@@ -80,7 +80,7 @@ export function PaymentMethodPromotions({
           />
         ) : (
           // La `key` monta un formulario nuevo por promoción (ver
-          // `EdicionDeMedioDePago`).
+          // `PaymentMethodEdit`).
           <Form
             key={inForm === "nueva" ? "nueva" : inForm.id}
             method={method}

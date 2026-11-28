@@ -280,7 +280,7 @@ que no quede ninguna vigente en la página.
   botones tomaban las medidas de la tienda. El componente lee la escala con
   `useDataScale()`, como los diálogos, y se la pone al globo. Con ella, el
   globo toma el radio de los diálogos del panel (8px) y lo resaltado, 12px.
-- **«Ayuda»** va en las acciones de `EncabezadoDePanel`, como botón
+- **«Ayuda»** va en las acciones de `AdminHeader`, como botón
   terciario `sm` y al final, después de las acciones de la pantalla.
 - **Cada paso señala el primer elemento visible** con su `data-ayuda`. En el
   panel el atributo va en todas las copias —cada renglón, cada color, cada

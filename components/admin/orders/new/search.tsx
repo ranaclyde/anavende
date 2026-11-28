@@ -12,7 +12,7 @@ const MINIMUM = 2;
  * Una petición por pausa al escribir. El contador descarta las respuestas
  * tardías: si no, «tec» puede pisar a «teclado».
  *
- * `buscar` tiene que ser estable (una acción importada): es dependencia del
+ * `search` tiene que ser estable (una acción importada): es dependencia del
  * efecto.
  */
 export function useSearch<T>(
@@ -55,7 +55,7 @@ export function useSearch<T>(
 }
 
 /**
- * El diálogo que lo contiene tiene que tener alto fijo (`ALTO_DEL_DIALOGO`):
+ * El diálogo que lo contiene tiene que tener alto fijo (`DIALOG_HEIGHT`):
  * si no, la zona de resultados crece y se achica con cada tecla.
  */
 export function SearchBody({

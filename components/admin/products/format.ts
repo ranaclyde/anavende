@@ -30,7 +30,7 @@ export const TRANSFORMERS: Transformer[] = [
 
 /**
  * Al pegar se acepta también el guion bajo; no son formatos nuevos: al
- * guardar, `TRANSFORMADORES` los escribe con asteriscos.
+ * guardar, `TRANSFORMERS` los escribe con asteriscos.
  */
 const PASTE_TRANSFORMERS: Transformer[] = [
   ...TRANSFORMERS,
@@ -69,7 +69,7 @@ export function looksLikeMarkdown(text: string): boolean {
 
 /**
  * Va dentro de una actualización del editor. Une los renglones seguidos, como
- * Markdown, y lleva todo subtítulo a `SUBTITULO`: un `h1` el editor no sabe
+ * Markdown, y lleva todo subtítulo a `SUBTITLE`: un `h1` el editor no sabe
  * mostrarlo.
  */
 export function $nodesFromMarkdown(text: string): LexicalNode[] {

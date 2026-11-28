@@ -228,11 +228,11 @@ en la página, porque ahí se mueve al pasar el mouse
   viejos: «Guardar» falla con `UnrecognizedActionError` hasta recargar. El
   panel compara su versión con la de `/api/salud` cada dos minutos y al
   volver a la pestaña, y si cambió pide recargar con un aviso que no se va
-  (`components/admin/aviso-de-version.tsx`). Si alguien guarda antes, la
+  (`components/admin/version-notice.tsx`). Si alguien guarda antes, la
   pantalla de error lo reconoce y recarga en vez de reintentar
   (`components/ui/fallo-de-pantalla.tsx`). El formulario de producto ataja
   el error él mismo y guarda lo escrito al recargar, para reponerlo
-  (`components/admin/borrador.ts`).
+  (`components/admin/draft.ts`).
 - La compilación no tiene acceso a la base. Por eso la conexión de
   `db/index.ts` es perezosa, y por eso se prueba `DATABASE_URL= npx next build`
   antes de commitear.

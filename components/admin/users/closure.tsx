@@ -36,7 +36,7 @@ export function AccountClosure({
   const [open, setOpen] = useState(false);
   /**
    * Qué preguntaba el diálogo al abrirse: si no, se da vuelta mientras se
-   * desvanece (ver `BloqueoDeLaCuenta`).
+   * desvanece (ver `AccountBan`).
    */
   const [asking, setAsking] = useState<"ejecutar" | "revertir">("ejecutar");
   const [error, setError] = useState<string | null>(null);

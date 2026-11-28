@@ -112,8 +112,8 @@ const REMOVE = {
  * cierre ocurre dentro de una transición que todavía revalida, y reabrir ahí
  * mostraba los valores del ítem anterior.
  *
- * Desde el producto llega con `nombreInicial` y avisa con `alCrear`; ahí no
- * ofrece las relacionadas. Con `incrustado` se pinta adentro del drawer de
+ * Desde el producto llega con `initialName` y avisa con `onCreate`; ahí no
+ * ofrece las relacionadas. Con `embedded` se pinta adentro del drawer de
  * quien lo usa, como un paso, y el Escape lo maneja el de afuera.
  */
 export function ItemEdit({

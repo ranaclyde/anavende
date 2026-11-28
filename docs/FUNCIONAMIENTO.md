@@ -171,7 +171,7 @@ se cancela (`modules/returns/record.ts`).
    (`modules/catalog/products/actions.ts`). La descripción se escribe con
    los botones del editor; pegar texto con formato lo conserva, y pegar
    Markdown escrito como texto (`**negrita**`, `- ` para viñetas) lo
-   convierte (`components/admin/productos/formato.ts`). Si la marca o la
+   convierte (`components/admin/products/format.ts`). Si la marca o la
    categoría todavía no existen, se crean desde el mismo selector, sin salir
    del producto.
 2. **Variantes de color**, cada una con su stock

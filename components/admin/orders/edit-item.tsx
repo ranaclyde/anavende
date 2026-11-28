@@ -115,7 +115,7 @@ function describe(item: AdminOrderItem): string {
 }
 
 /**
- * Una variante borrada llega con `disponible` en `null` (§5.6): se dice, no
+ * Una variante borrada llega con `available` en `null` (§5.6): se dice, no
  * se inventa un número.
  */
 function StockImpact({ item, count }: { item: AdminOrderItem; count: number }) {

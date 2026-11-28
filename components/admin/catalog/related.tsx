@@ -19,8 +19,8 @@ import type {
 
 /**
  * Las categorías relacionadas de una categoría — RF-31. Dos piezas del mismo
- * drawer que nunca se ven a la vez (DR §6.14.2): `ListaDeRelacionadas` y
- * `EleccionDeRelacionadas`.
+ * drawer que nunca se ven a la vez (DR §6.14.2): `RelatedList` y
+ * `RelatedSelection`.
  *
  * Son controladas: nada se escribe hasta guardar el formulario, y por eso lo
  * que le pasa a la otra categoría se avisa al lado de lo que lo provoca.

@@ -13,7 +13,7 @@ const FORMAT = 1;
 /**
  * Lo escrito en un formulario sobrevive a una recarga, por ejemplo la que
  * pide un despliegue. Se guarda una vez en `pagehide`, no en cada tecla, en
- * `sessionStorage` (solo esta pestaña) y se consume al leerlo. `descartar` se
+ * `sessionStorage` (solo esta pestaña) y se consume al leerlo. `discard` se
  * llama al guardar bien.
  */
 export function useDraft<T>({

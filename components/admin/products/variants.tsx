@@ -166,7 +166,7 @@ export function ProductVariants({
       ?.focus({ preventScroll: true });
   }, [variants, open]);
 
-  // Sigue a `abrirAlta` y no solo lo lee al montar: si se navega a
+  // Sigue a `openCreate` y no solo lo lee al montar: si se navega a
   // `?agregar=color` desde la ficha misma, React reusa esta instancia.
   const [openCreateSeen, setOpenCreateSeen] = useState(openCreate);
   if (openCreateSeen !== openCreate) {
@@ -765,7 +765,7 @@ function VariantEdit({
         return;
       }
 
-      // Avisa el drawer y no `alCerrar`, que también es «Cancelar».
+      // Avisa el drawer y no `onClose`, que también es «Cancelar».
       const colorName = (id: string | null) =>
         colors.find((c) => c.id === id)?.name ?? "el color";
       const nameLabel =

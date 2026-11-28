@@ -14,7 +14,7 @@ import {
  * Pegar Markdown escrito como texto en el editor de la descripción — RF-15.
  *
  * El editor corre sin DOM: la conversión es la misma, y lo que se compara es
- * lo que se guardaría (`TRANSFORMADORES`) y qué bloques quedaron.
+ * lo que se guardaría (`TRANSFORMERS`) y qué bloques quedaron.
  */
 
 function pegar(texto: string) {

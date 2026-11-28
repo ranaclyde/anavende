@@ -45,7 +45,7 @@ export function AccountBan({
 }) {
   const [open, setOpen] = useState(false);
   /**
-   * Qué preguntaba el diálogo al abrirse, y no `bloqueado` a secas: el estado
+   * Qué preguntaba el diálogo al abrirse, y no `banned` a secas: el estado
    * cambia antes de que el diálogo termine de irse, y mientras se desvanece se
    * daba vuelta y mostraba la pregunta contraria.
    */

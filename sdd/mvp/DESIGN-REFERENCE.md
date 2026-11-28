@@ -497,7 +497,7 @@ trabajo:
 - **Un formulario corto es una sola sección sin título**: el de marca, color o
   medio de pago no se parte en grupos de un campo.
 
-Está hecho una vez, en `Secciones` y `Seccion` de `components/admin/formulario.tsx`.
+Está hecho una vez, en `FormSections` y `FormSection` de `components/admin/form.tsx`.
 Un formulario nuevo del panel los usa en vez de repetir los valores a mano.
 
 ### 3.5 Radios
@@ -632,7 +632,7 @@ En esa pantalla el `<form>` convive con «Colores y stock», que es su hermana y
 
 **1400px es una suma, no un número redondo**: 1024 del formulario, 16 de separación y 360 del stock, que es lo que necesita una fila de tres fotos. Por debajo van apiladas y **las dos topeadas en 1024**, que es exactamente como se veía la pantalla antes de partirla en dos.
 
-**~~Lo que esto deja sin resolver, y se anota para no perderlo.~~** Resuelto el 2026-11-18 acortando los textos, sin topear el párrafo (PROGRESO.md). Lo que sigue es cómo estaba antes: Los textos de ayuda del formulario siguen en **102 caracteres por renglón** en «Publicación», contra el techo de **68** que pone §7; los de la tarjeta de stock, alrededor de 97. Angostar el formulario los arreglaba —bajaban a 51— pero a cambio del salto que se acaba de sacar, así que no es por ahí: se arreglan cortando el texto o topeando el párrafo, que es trabajo aparte y toca `TarjetaDeSeccion`, que usan cinco pantallas.
+**~~Lo que esto deja sin resolver, y se anota para no perderlo.~~** Resuelto el 2026-11-18 acortando los textos, sin topear el párrafo (PROGRESO.md). Lo que sigue es cómo estaba antes: Los textos de ayuda del formulario siguen en **102 caracteres por renglón** en «Publicación», contra el techo de **68** que pone §7; los de la tarjeta de stock, alrededor de 97. Angostar el formulario los arreglaba —bajaban a 51— pero a cambio del salto que se acaba de sacar, así que no es por ahí: se arreglan cortando el texto o topeando el párrafo, que es trabajo aparte y toca `SectionCard`, que usan cinco pantallas.
 
 
 ---
@@ -757,13 +757,13 @@ El componente firmado del sistema, heredado directamente de la referencia.
 
 **No es el buscador de la tienda.** Aquél es la firma del sistema —píldora de 48px, botón burdeos con `--shadow-brand`— y vive solo sobre fondo de tienda. El del panel es un campo común de 40px con la lupa adentro, porque convive con tres o cuatro controles más en el mismo renglón y un botón de marca ahí sería el segundo de la pantalla (§6.3).
 
-Las tres piezas viven en `components/admin/filtros.tsx`, y desde el 2026-09-21 **una sola vez**: el buscador estaba copiado en las tres barras que lo tienen, el rango de fechas en las dos, y el contador en las cuatro.
+Las tres piezas viven en `components/admin/filters.tsx`, y desde el 2026-09-21 **una sola vez**: el buscador estaba copiado en las tres barras que lo tienen, el rango de fechas en las dos, y el contador en las cuatro.
 
 | Pieza | Dónde | Qué guarda |
 |---|---|---|
-| `BuscadorDelPanel` | Órdenes, usuarios, productos | El `role="search"` acotado, la lupa y la limpieza |
-| `RangoDeFechas` | Órdenes, devoluciones | «Desde» y «Hasta», apilados en el teléfono |
-| `ContadorDeResultados` | Las cuatro | «N resultados», anunciado |
+| `AdminSearch` | Órdenes, usuarios, productos | El `role="search"` acotado, la lupa y la limpieza |
+| `DateRange` | Órdenes, devoluciones | «Desde» y «Hasta», apilados en el teléfono |
+| `ResultCounter` | Las cuatro | «N resultados», anunciado |
 
 Tres cosas que cada copia tenía que acordarse de traer, y que ahora están escritas una vez:
 
@@ -938,7 +938,7 @@ Si la foto ya entra a 1:1 no hay segundo nivel y el cursor no lo promete — pas
 | Vacío | Ilustración mínima + explicación + acción sugerida. Nunca una tabla vacía a secas |
 | Carga | Filas fantasma del alto real, no un spinner centrado |
 
-**El vacío son dos situaciones y no una** (escrito el 2026-09-21, al sacarlo a `VacioDelPanel` en `components/admin/vacio.tsx`). Hasta ese día la fila de arriba decía una sola cosa, y de once vacíos **uno solo tenía ícono**: tres eran una línea de texto gris y un botón, sin ninguna explicación. No era descuido de una pantalla, era que no existía el componente.
+**El vacío son dos situaciones y no una** (escrito el 2026-09-21, al sacarlo a `AdminEmpty` en `components/admin/empty.tsx`). Hasta ese día la fila de arriba decía una sola cosa, y de once vacíos **uno solo tenía ícono**: tres eran una línea de texto gris y un botón, sin ninguna explicación. No era descuido de una pantalla, era que no existía el componente.
 
 | | Cuándo | Lleva |
 |---|---|---|
@@ -963,7 +963,7 @@ Ahora ese `div` lleva **`max-h-[calc(100svh-20rem)]`** y es el que scrollea. De 
 
 **Paginación: la misma de la tienda desde el 2026-11-05** (`components/ui/paginacion.tsx`, pedido tuyo): un número por página, «Anterior» y «Siguiente», y la actual con tinte. Con más de 7 páginas recorta —`1 … 4 5 6 … 73`, siempre siete lugares para que la barra no cambie de ancho—, que era lo que faltaba para usarla acá. **El tramo va en el contador de arriba del listado**, «Del 41 al 80 de 95 órdenes», y no se repite abajo; con una sola página el contador dice cuántos hay. *Lo que sigue es la regla anterior, reemplazada:* «Anterior / Página N de M / Siguiente», no un botón por página como la tienda (F7.1). Un listado del panel puede crecer sin techo —las órdenes se acumulan solas—, y una tira de cien números no sirve de nada: a una orden vieja se llega por la búsqueda o el rango de fechas, no acordándose de en qué página estaba. Los pasos que no existen —«anterior» en la primera— **no se dibujan apagados**: un enlace deshabilitado no se puede enfocar ni explica por qué no anda, y el «Página N de M» del medio ya dice dónde está el límite.
 
-**Solapas: son dos, y la diferencia significa algo** (decidido el 2026-09-21, al sacarlas a `SolapasDelPanel` en `components/admin/solapas.tsx`). Hasta ese día existían las dos sin que nadie lo hubiera escrito, así que divergían en todo lo demás —alto, color de la activa, elemento contenedor— y parecían dos gustos en vez de dos trabajos.
+**Solapas: son dos, y la diferencia significa algo** (decidido el 2026-09-21, al sacarlas a `AdminTabs` en `components/admin/tabs.tsx`). Hasta ese día existían las dos sin que nadie lo hubiera escrito, así que divergían en todo lo demás —alto, color de la activa, elemento contenedor— y parecían dos gustos en vez de dos trabajos.
 
 | | Cambia | Forma | Número |
 |---|---|---|---|
@@ -1025,7 +1025,7 @@ Dos piezas de la misma decisión (FS RF-15): dónde se escribe la descripción y
 
 ### 6.12 Encabezado de pantalla del panel
 
-**Toda pantalla del panel abre con el mismo encabezado**, y lo pone `EncabezadoDePanel` (`components/admin/encabezado.tsx`). Son cinco piezas, y la única obligatoria es el título:
+**Toda pantalla del panel abre con el mismo encabezado**, y lo pone `AdminHeader` (`components/admin/header.tsx`). Son cinco piezas, y la única obligatoria es el título:
 
 | Pieza | Cuándo va | Forma |
 |---|---|---|
@@ -1039,11 +1039,11 @@ Dos piezas de la misma decisión (FS RF-15): dónde se escribe la descripción y
 
 **Por qué es un componente y no una receta escrita acá.** Las trece pantallas lo armaban a mano y habían llegado a cinco formas de la misma cosa. La que más se notaba era el volver: cuatro pantallas usaban el botón terciario y la ficha de producto un `<Link>` pintado a mano en `body-sm`/`--ink-secondary` — 20px contra 32px, otro color y la mitad del área para el dedo, en la misma posición de la misma pantalla.
 
-**El fantasma vive en el mismo archivo** (`EsqueletoDeEncabezado`, §8). Es lo único que evita que se separen con el tiempo: el esqueleto de la ficha de producto dibujaba el volver de 20px porque estaba escrito en otro lado y nadie los había visto juntos.
+**El fantasma vive en el mismo archivo** (`HeaderSkeleton`, §8). Es lo único que evita que se separen con el tiempo: el esqueleto de la ficha de producto dibujaba el volver de 20px porque estaba escrito en otro lado y nadie los había visto juntos.
 
 ### 6.13 Tarjeta de sección del panel
 
-**Todo bloque con título dentro de una pantalla del panel es una `TarjetaDeSeccion`** (`components/admin/tarjeta.tsx`). Hasta el 2026-09-21 estaba escrita cinco veces —`Seccion`, `Tarjeta`, `Ficha`, una suelta en el historial y ocho a mano en los formularios— y había **quince tarjetas con tres paddings, tres separaciones y tres tamaños de título**.
+**Todo bloque con título dentro de una pantalla del panel es una `SectionCard`** (`components/admin/card.tsx`). Hasta el 2026-09-21 estaba escrita cinco veces —`Seccion`, `Tarjeta`, `Ficha`, una suelta en el historial y ocho a mano en los formularios— y había **quince tarjetas con tres paddings, tres separaciones y tres tamaños de título**.
 
 | | Valor | Por qué |
 |---|---|---|
@@ -1052,7 +1052,7 @@ Dos piezas de la misma decisión (FS RF-15): dónde se escribe la descripción y
 | Título | `body` 16px, peso 500 | Decisión tuya del 2026-09-21 |
 | Nombre accesible | `aria-labelledby` al `h2` | Decisión tuya del mismo día |
 
-**Por qué 16px y no los 20 del formulario ni los 14 de la ficha.** Eran el mismo nivel jerárquico dicho de tres maneras. A 14px el título de una sección medía lo mismo que el rótulo de un campo y dejaba de separar; a 20px, en una columna de 352px, pesaba tanto como el dato que anunciaba. Es además el tamaño del título de `VacioDelPanel`, así que el panel tiene **una sola voz para «esto es una sección»**. De yapa, el esqueleto quedó exacto: `text-body` da 24px de alto y `h-6` son 24px, mientras que contra los 20px de antes se quedaba un píxel corto.
+**Por qué 16px y no los 20 del formulario ni los 14 de la ficha.** Eran el mismo nivel jerárquico dicho de tres maneras. A 14px el título de una sección medía lo mismo que el rótulo de un campo y dejaba de separar; a 20px, en una columna de 352px, pesaba tanto como el dato que anunciaba. Es además el tamaño del título de `AdminEmpty`, así que el panel tiene **una sola voz para «esto es una sección»**. De yapa, el esqueleto quedó exacto: `text-body` da 24px de alto y `h-6` son 24px, mientras que contra los 20px de antes se quedaba un píxel corto.
 
 **Por qué se anuncia como región.** Antes lo hacían cuatro de quince. Un `<section>` sin nombre accesible **no es una región**: para un lector de pantalla es un contenedor más, así que once de esas tarjetas eran un `div` con pasos de más. Con nombre se salta entre «Comprador», «Envío» e «Historial» sin recorrer el contenido, que es exactamente lo que §6.9 quiere de una pantalla de trabajo. El `id` se pide por parámetro y no se genera: estas tarjetas se pintan en el servidor, donde `useId` no corre.
 
@@ -1086,7 +1086,7 @@ Hay un caso en que abrir un diálogo no lo decide quien mira la pantalla: **el a
 
 #### 6.14.2 Buscar se hace en un diálogo de alto fijo (2026-09-30)
 
-**Una búsqueda con lista de resultados no se pinta en la página.** Los buscadores de la orden —productos en la orden manual y en una orden activa, y la cuenta del comprador— dibujaban la lista debajo del campo, y cada búsqueda empujaba el resto del formulario o de la orden hacia abajo. Ahora un botón abre un diálogo con el campo arriba y los resultados abajo (`components/admin/ordenes/nueva/busqueda.tsx`).
+**Una búsqueda con lista de resultados no se pinta en la página.** Los buscadores de la orden —productos en la orden manual y en una orden activa, y la cuenta del comprador— dibujaban la lista debajo del campo, y cada búsqueda empujaba el resto del formulario o de la orden hacia abajo. Ahora un botón abre un diálogo con el campo arriba y los resultados abajo (`components/admin/orders/new/search.tsx`).
 
 - **Alto fijo**, `min(40rem, 85svh)`: el diálogo no crece ni se achica mientras se escribe. Lo único que scrollea es la lista, y cuando no hay lista, la misma caja dice qué escribir o que no hubo coincidencias.
 - **Si elegir lleva a un segundo paso, el paso va adentro del mismo diálogo**, con «Volver» que encuentra la búsqueda como estaba. Nunca un diálogo encima de otro.
@@ -1192,7 +1192,7 @@ Tres decisiones de integración, las tres con motivo:
 
 Los reportes (RF-28) y el inicio del panel (RF-14) dibujan con el componente
 `chart` de shadcn/ui, sobre Recharts (`components/ui/chart.tsx`,
-`components/admin/reportes/graficos.tsx`).
+`components/admin/reports/charts.tsx`).
 
 - **Acromáticos.** Una barra no es una acción ni la identidad, así que no va
   en burdeos (la regla de una sola voz, §3.1). Las barras van en

@@ -85,7 +85,7 @@ export function VariantImages({
 
   // También en un ref y no solo en el estado: `dragover` y `drop` pueden
   // llegar en la misma tanda, React agrupa los `setState` y `drop` leería el
-  // `orden` anterior, sin guardar nada.
+  // `order` anterior, sin guardar nada.
   const pendingOrder = useRef<string[] | null>(null);
   const previews = useRef(new Set<string>());
 
@@ -565,7 +565,7 @@ function Photo({ image, label }: { image: VariantImage; label: string }) {
       alt={image.altText ?? ""}
       width={96}
       height={96}
-      // Una `<img>` arrastrada adjunta su archivo: ver `traeArchivos`.
+      // Una `<img>` arrastrada adjunta su archivo: ver `hasFiles`.
       draggable={false}
       className="size-full object-contain p-1"
       title={label}
