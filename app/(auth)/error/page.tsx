@@ -10,37 +10,37 @@ import {
 } from "@/components/ui/card";
 
 /** Nunca el mensaje crudo del proveedor: el motivo llega como clave. */
-const MOTIVOS: Record<string, { titulo: string; detalle: string }> = {
+const REASONS: Record<string, { title: string; detail: string }> = {
   "enlace-vencido": {
-    titulo: "Ese enlace ya venció",
-    detalle:
+    title: "Ese enlace ya venció",
+    detail:
       "Los enlaces de confirmación duran poco tiempo por seguridad. Pedí uno nuevo y volvé a intentar.",
   },
   "enlace-invalido": {
-    titulo: "Ese enlace no es válido",
-    detalle:
+    title: "Ese enlace no es válido",
+    detail:
       "Puede que se haya cortado al copiarlo. Probá abrirlo de nuevo desde el email, sin modificarlo.",
   },
 };
 
-const POR_OMISION = {
-  titulo: "No pudimos completar el paso",
-  detalle: "Algo salió mal de nuestro lado. Probá de nuevo en un momento.",
+const DEFAULT_REASON = {
+  title: "No pudimos completar el paso",
+  detail: "Algo salió mal de nuestro lado. Probá de nuevo en un momento.",
 };
 
-export default async function ErrorDeIdentidad({
+export default async function AuthErrorPage({
   searchParams,
 }: {
   searchParams: Promise<{ motivo?: string }>;
 }) {
-  const { motivo } = await searchParams;
-  const { titulo, detalle } = (motivo && MOTIVOS[motivo]) || POR_OMISION;
+  const { motivo: reason } = await searchParams;
+  const { title, detail } = (reason && REASONS[reason]) || DEFAULT_REASON;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{titulo}</CardTitle>
-        <CardDescription>{detalle}</CardDescription>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{detail}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 sm:flex-row">
         <Button asChild variant="brand" size="lg">

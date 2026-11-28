@@ -8,26 +8,26 @@ import { googleName } from "@/modules/users/google-profile";
 export const metadata: Metadata = { title: "Completá tu perfil" };
 
 /** Ningún proveedor social entrega el teléfono (§13.4). */
-export default async function CompletarPerfil({
+export default async function CompleteProfilePage({
   searchParams,
 }: {
   searchParams: Promise<{ volver?: string }>;
 }) {
-  const identidad = await getIdentity();
-  if (!identidad) redirect("/ingresar");
+  const identity = await getIdentity();
+  if (!identity) redirect("/ingresar");
 
   if (await getSession()) redirect("/mi-cuenta");
 
-  const [{ volver }, deGoogle] = await Promise.all([
+  const [{ volver: returnTo }, googleNameParts] = await Promise.all([
     searchParams,
-    googleName(identidad.userId),
+    googleName(identity.userId),
   ]);
   return (
     <CompleteProfileForm
-      email={identidad.email}
-      suggestedName={identidad.suggestedName}
-      nameParts={deGoogle}
-      returnTo={volver}
+      email={identity.email}
+      suggestedName={identity.suggestedName}
+      nameParts={googleNameParts}
+      returnTo={returnTo}
     />
   );
 }

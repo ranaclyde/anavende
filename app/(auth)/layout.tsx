@@ -7,7 +7,7 @@ import { NO_INDEX } from "@/lib/seo";
 // Se hereda campo por campo: las páginas siguen poniendo su título.
 export const metadata: Metadata = { robots: NO_INDEX };
 
-/** `<LogoHorizontal>` y no `<Logo>`, que oculta la palabra debajo de `sm`. */
+/** `<HorizontalLogo>` y no `<Logo>`, que oculta la palabra debajo de `sm`. */
 export default function AuthLayout({
   children,
 }: {
