@@ -9,8 +9,8 @@ import {
 } from "@/modules/catalog/products/shop-filters";
 import { OPEN_GRAPH_BASE, DELIVERY_AREA } from "@/lib/seo";
 
-const TITULO = "Productos";
-const DESCRIPCION = `Teclados, mouses, auriculares y cables. ${DELIVERY_AREA}`;
+const TITLE = "Productos";
+const DESCRIPTION = `Teclados, mouses, auriculares y cables. ${DELIVERY_AREA}`;
 
 /**
  * El `canonical` es la dirección normalizada, no la que llegó: si no, cada
@@ -22,42 +22,42 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
-  const filtros = readShopFilters(await searchParams);
-  const ruta = shopUrl(filtros);
+  const filters = readShopFilters(await searchParams);
+  const path = shopUrl(filters);
 
   return {
-    title: TITULO,
-    description: DESCRIPCION,
-    alternates: { canonical: ruta },
-    ...(isCatalogIndexable(filtros)
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: path },
+    ...(isCatalogIndexable(filters)
       ? {}
       : { robots: { index: false, follow: true } }),
     openGraph: {
       ...OPEN_GRAPH_BASE,
-      url: ruta,
-      title: TITULO,
-      description: DESCRIPCION,
+      url: path,
+      title: TITLE,
+      description: DESCRIPTION,
     },
   };
 }
 
-export default async function Catalogo({
+export default async function ProductsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const filtros = readShopFilters(await searchParams);
-  const datos = await readCatalog(filtros);
+  const filters = readShopFilters(await searchParams);
+  const data = await readCatalog(filters);
 
   // Con dos o más categorías el título vuelve a ser genérico: nombrarlas
   // prometería un recorte que no es el que hay (los chips lo muestran entero).
-  const unicaCategoria =
-    filtros.category.length === 1
-      ? datos.options.categories.find((c) => c.slug === filtros.category[0])
+  const singleCategory =
+    filters.category.length === 1
+      ? data.options.categories.find((c) => c.slug === filters.category[0])
       : undefined;
-  const titulo = filtros.q
-    ? `Resultados para «${filtros.q}»`
-    : (unicaCategoria?.name ?? "Todos los productos");
+  const title = filters.q
+    ? `Resultados para «${filters.q}»`
+    : (singleCategory?.name ?? "Todos los productos");
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 lg:px-8">
@@ -65,7 +65,7 @@ export default async function Catalogo({
         <p className="text-caption font-medium tracking-wide text-ink-secondary uppercase">
           Productos
         </p>
-        <h1 className="text-title text-ink">{titulo}</h1>
+        <h1 className="text-title text-ink">{title}</h1>
         <p className="text-body text-ink-secondary">
           Periféricos y accesorios. Entrega en Viedma, Carmen de Patagones y
           alrededores.
@@ -73,8 +73,8 @@ export default async function Catalogo({
       </header>
 
       <CatalogView
-        filters={filtros}
-        data={datos}
+        filters={filters}
+        data={data}
         placeholder="Buscá por producto, marca o categoría"
         emptyState={{
           title: "Todavía no hay productos",

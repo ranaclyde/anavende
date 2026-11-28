@@ -20,22 +20,22 @@ export const metadata: Metadata = { title: "Nueva dirección" };
  * Con el tope de direcciones no hay formulario: vuelve a la lista, que dice
  * por qué.
  */
-export default async function NuevaDireccion() {
-  const sesion = await getSession();
+export default async function NewAddressPage() {
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/direcciones/nueva");
   }
 
-  const { profile } = sesion;
+  const { profile } = session;
 
   // Con la baja pedida la libreta se mira y no se cambia; guardar lo
   // rechazaría igual el envoltorio de acciones.
   if (profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
 
-  const direcciones = await listAddresses(profile.id);
-  if (direcciones.length >= MAX_ADDRESSES) {
+  const addresses = await listAddresses(profile.id);
+  if (addresses.length >= MAX_ADDRESSES) {
     redirect("/mi-cuenta/direcciones");
   }
 
@@ -44,7 +44,7 @@ export default async function NuevaDireccion() {
       <CardHeader>
         <CardTitle>Nueva dirección</CardTitle>
         <CardDescription>
-          {direcciones.length === 0
+          {addresses.length === 0
             ? "Va a ser tu dirección predeterminada"
             : "La vas a poder elegir al comprar, o hacerla predeterminada desde la lista"}
         </CardDescription>

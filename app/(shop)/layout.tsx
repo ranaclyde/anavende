@@ -25,11 +25,11 @@ export default async function ShopLayout({
 }) {
   // No es control de acceso (eso lo hace cada página y cada acción): es el
   // saludo del encabezado.
-  const sesion = await getSession();
+  const session = await getSession();
 
   // Con la baja pedida la cuenta es de solo lectura hasta que se ejecute o se
   // retire.
-  const enPausa = sesion?.profile.closureRequestedAt != null;
+  const paused = session?.profile.closureRequestedAt != null;
 
   // El interruptor de mantenimiento lee la misma memoria que el proxy: el
   // aviso y el bloqueo dicen siempre lo mismo.
@@ -39,16 +39,16 @@ export default async function ShopLayout({
   //
   // Si la base no contesta la configuración, el pie sale sin redes y la tienda
   // sin escena, en vez de tirarla entera.
-  const [unidadesEnElCarrito, cerradaParaElResto, favoritoPendiente, tienda] =
+  const [cartUnits, closedToOthers, pendingFavorite, shopSettings] =
     await Promise.all([
-      sesion ? countUnits(sesion.profile.id) : 0,
-      sesion?.role === "admin" ? isInMaintenance() : false,
+      session ? countUnits(session.profile.id) : 0,
+      session?.role === "admin" ? isInMaintenance() : false,
       // Con la cuenta en pausa no se retoma nada: la acción la rechazaría.
-      sesion && !enPausa ? hasPendingFavorite() : false,
+      session && !paused ? hasPendingFavorite() : false,
       readShopSettings().catch(() => undefined),
     ]);
 
-  const escena = tienda ? todaysScene(tienda.scenes) : null;
+  const scene = shopSettings ? todaysScene(shopSettings.scenes) : null;
 
   return (
     // Radix exige un proveedor arriba de cualquier tooltip. Va acá y no en la
@@ -56,28 +56,30 @@ export default async function ShopLayout({
     // tooltips; si el panel los suma, lleva su propio proveedor.
     <TooltipProvider>
       <div className="flex min-h-svh flex-col bg-canvas">
-        {cerradaParaElResto ? <AvisoDeTiendaCerrada /> : null}
-        {enPausa ? <AvisoDeBajaPedida /> : null}
-        {favoritoPendiente ? <ResumeFavorite /> : null}
+        {closedToOthers ? <ShopClosedNotice /> : null}
+        {paused ? <ClosureRequestedNotice /> : null}
+        {pendingFavorite ? <ResumeFavorite /> : null}
 
         {/* El buscador lee la URL, así que el encabezado necesita el límite
           de Suspense que Next exige alrededor de useSearchParams. */}
         <Suspense fallback={<div className="h-14 bg-surface" />}>
           <SiteHeader
-            userName={sesion?.profile.fullName ?? null}
-            userFace={sesion ? <AnimatedFace account={sesion.profile} /> : null}
-            cartCount={unidadesEnElCarrito}
-            scene={escena}
+            userName={session?.profile.fullName ?? null}
+            userFace={
+              session ? <AnimatedFace account={session.profile} /> : null
+            }
+            cartCount={cartUnits}
+            scene={scene}
           />
         </Suspense>
 
         <main className="flex-1">
-          <PausedAccountProvider paused={enPausa}>
+          <PausedAccountProvider paused={paused}>
             {children}
           </PausedAccountProvider>
         </main>
 
-        <SiteFooter socialLinks={tienda?.socialLinks} />
+        <SiteFooter socialLinks={shopSettings?.socialLinks} />
       </div>
     </TooltipProvider>
   );
@@ -87,7 +89,7 @@ export default async function ShopLayout({
  * En cada página: es a lo que señalan los botones apagados por la pausa. En
  * tinte de advertencia y no en tinta, que es el aviso de la administradora.
  */
-function AvisoDeBajaPedida() {
+function ClosureRequestedNotice() {
   return (
     <div
       role="status"
@@ -111,7 +113,7 @@ function AvisoDeBajaPedida() {
  * Sin esto es fácil olvidarse de reabrirla: desde su sesión la tienda se ve
  * perfecta. En tinta y no en burdeos, que §2.1 reserva para la acción.
  */
-function AvisoDeTiendaCerrada() {
+function ShopClosedNotice() {
   return (
     <div
       role="status"

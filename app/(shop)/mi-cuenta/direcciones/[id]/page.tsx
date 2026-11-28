@@ -15,15 +15,15 @@ export const metadata: Metadata = { title: "Editar dirección" };
  * Una dirección ajena, eliminada o inexistente da el mismo 404: decir «es de
  * otra persona» confirmaría que el id existe.
  */
-export default async function EditarDireccion({
+export default async function EditAddressPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
 
-  const sesion = await getSession();
-  if (!sesion) {
+  const session = await getSession();
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect(
       `/ingresar?volver=/mi-cuenta/direcciones/${encodeURIComponent(id)}`,
@@ -33,9 +33,9 @@ export default async function EditarDireccion({
   if (!idOnlySchema.safeParse({ id }).success) notFound();
 
   // Con la baja pedida la libreta se mira y no se cambia.
-  if (sesion.profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
+  if (session.profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
 
-  const d = await readAddress(sesion.profile.id, id);
+  const d = await readAddress(session.profile.id, id);
   if (!d) notFound();
 
   return (

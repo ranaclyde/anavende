@@ -6,12 +6,12 @@ import { readShopCategories } from "@/modules/catalog/products/shop-categories";
 import { HOME_CATEGORIES } from "@/modules/catalog/products/home";
 import { readWhatsappNumber } from "@/modules/settings/queries";
 
-const DESCRIPCION =
+const DESCRIPTION =
   "Todas las categorías de AnaVende, de la A a la Z: teclados, mouses, auriculares, cables y más. Si no encontrás lo que buscás, escribinos.";
 
 export const metadata: Metadata = {
   title: "Categorías",
-  description: DESCRIPCION,
+  description: DESCRIPTION,
   // El `?q=` del buscador no hace otra página: el canónico es siempre la
   // lista entera.
   alternates: { canonical: "/categorias" },
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     ...OPEN_GRAPH_BASE,
     url: "/categorias",
     title: "Categorías",
-    description: DESCRIPCION,
+    description: DESCRIPTION,
   },
 };
 
@@ -27,12 +27,12 @@ export const metadata: Metadata = {
  * La página trae todas y el buscador filtra en el navegador; el `?q=` se pasa
  * para que la primera pintura ya sea el resultado.
  */
-export default async function Categorias({
+export default async function CategoriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ [clave: string]: string | string[] | undefined }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const [categorias, whatsapp, { q }] = await Promise.all([
+  const [categories, whatsapp, { q }] = await Promise.all([
     readShopCategories(),
     readWhatsappNumber(),
     searchParams,
@@ -48,7 +48,7 @@ export default async function Categorias({
       </header>
 
       <CategoryList
-        categories={categorias}
+        categories={categories}
         featuredLimit={HOME_CATEGORIES}
         whatsapp={whatsapp}
         initialQuery={typeof q === "string" ? q : ""}

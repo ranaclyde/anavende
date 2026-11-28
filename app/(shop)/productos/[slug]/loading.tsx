@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Esqueleto con la forma real de la ficha (DESIGN-REFERENCE §8): ocupa lo
  * mismo que lo que llega, así la página no salta al aparecer la foto.
  */
-export default function CargandoFicha() {
+export default function ProductDetailLoading() {
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       <div className="flex items-center gap-2 pb-6">

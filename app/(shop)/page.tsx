@@ -23,13 +23,13 @@ import { categoryUrl, shopUrl } from "@/modules/catalog/products/shop-filters";
 import { readHome } from "@/modules/catalog/products/home";
 import { favoriteIds } from "@/modules/users/favorites/queries";
 
-const DESCRIPCION =
+const DESCRIPTION =
   "Insumos informáticos nuevos, en caja: teclados, mouses, auriculares, cables y accesorios. Entrega en Viedma, Carmen de Patagones y alrededores.";
 
 export const metadata: Metadata = {
   // Sin `title`: con uno propio el `template` del layout raíz haría
   // «AnaVende · AnaVende».
-  description: DESCRIPCION,
+  description: DESCRIPTION,
   // Los enlaces con parámetros de campaña llegan acá: el canónico junta
   // todas las «/?algo» en una.
   alternates: { canonical: "/" },
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     ...OPEN_GRAPH_BASE,
     url: "/",
     title: SITE_NAME,
-    description: DESCRIPCION,
+    description: DESCRIPTION,
   },
 };
 
@@ -48,37 +48,37 @@ export const metadata: Metadata = {
  * lo espera.
  */
 export default async function Home() {
-  const [datos, favoritos] = await Promise.all([
+  const [data, favorites] = await Promise.all([
     readHome(),
     getIdentity().then((i) => (i ? favoriteIds(i.userId) : null)),
   ]);
 
-  const guardados = new Set(favoritos ?? []);
+  const savedIds = new Set(favorites ?? []);
 
   // Su primera fila es la única que se carga sin diferir.
-  const primeraSeccion =
-    datos.featuredProducts.length > 0
+  const firstSection =
+    data.featuredProducts.length > 0
       ? "destacados"
-      : (datos.featured.find((c) => c.products.length > 0)?.id ?? "ofertas");
+      : (data.featured.find((c) => c.products.length > 0)?.id ?? "ofertas");
 
-  const tarjetas = (
-    productos: (typeof datos)["featuredProducts"],
-    seccion: string,
+  const cards = (
+    products: (typeof data)["featuredProducts"],
+    section: string,
   ) =>
-    productos.map((producto, i) => (
-      <li key={producto.slug}>
+    products.map((product, i) => (
+      <li key={product.slug}>
         <ProductCard
-          product={producto}
+          product={product}
           // La primera fila no puede ir diferida: en tableta y escritorio el
           // LCP es una de sus tarjetas. Cuatro es el ancho de la grilla.
-          eager={seccion === primeraSeccion && i < 4}
+          eager={section === firstSection && i < 4}
           favoriteAction={
             <FavoriteButton
               shape="corazon"
-              productId={producto.id}
-              name={producto.name}
-              marked={guardados.has(producto.id)}
-              signedIn={favoritos !== null}
+              productId={product.id}
+              name={product.name}
+              marked={savedIds.has(product.id)}
+              signedIn={favorites !== null}
               returnTo="/"
             />
           }
@@ -91,13 +91,13 @@ export default async function Home() {
       {/* A todo el ancho y fuera del contenedor. */}
       <HomeHero
         chips={
-          datos.featured.length > 0 ? (
+          data.featured.length > 0 ? (
             <nav aria-label="Categorías destacadas" className="w-full">
               <ul className="flex flex-wrap gap-2">
-                {datos.featured.map((categoria) => (
-                  <li key={categoria.id}>
+                {data.featured.map((category) => (
+                  <li key={category.id}>
                     <Link
-                      href={categoryUrl(categoria.slug)}
+                      href={categoryUrl(category.slug)}
                       className="flex h-11 items-center gap-2 rounded-pill border border-border bg-surface px-4 text-body-sm font-medium text-ink shadow-sm transition-colors duration-150 hover:border-brand hover:text-brand sm:pl-2 sm:pr-4"
                     >
                       {/*
@@ -110,9 +110,9 @@ export default async function Home() {
                         // dos renglones a cuatro.
                         className="hidden size-7 place-items-center rounded-full bg-canvas text-caption text-ink-secondary sm:grid"
                       >
-                        {categoria.name.slice(0, 1)}
+                        {category.name.slice(0, 1)}
                       </span>
-                      {categoria.name}
+                      {category.name}
                     </Link>
                   </li>
                 ))}
@@ -120,7 +120,7 @@ export default async function Home() {
             </nav>
           ) : null
         }
-        categories={datos.hero.map((c) => ({
+        categories={data.hero.map((c) => ({
           name: c.name,
           href: categoryUrl(c.slug),
           imageUrl: c.imageUrl,
@@ -162,36 +162,32 @@ export default async function Home() {
 
         <div className="flex flex-col gap-16 pb-4 sm:gap-20">
           {/* Destacados. */}
-          {datos.featuredProducts.length > 0 ? (
+          {data.featuredProducts.length > 0 ? (
             <HomeSection title="Destacados">
-              <HomeGrid>
-                {tarjetas(datos.featuredProducts, "destacados")}
-              </HomeGrid>
+              <HomeGrid>{cards(data.featuredProducts, "destacados")}</HomeGrid>
             </HomeSection>
           ) : null}
 
           {/* Cómo se paga es una duda de entrada: al fondo no llegaba casi nadie. */}
-          <PaymentsStrip methods={datos.paymentMethods} />
+          <PaymentsStrip methods={data.paymentMethods} />
 
           {/* Una sección por categoría destacada. */}
-          {datos.featured.map((categoria) =>
-            categoria.products.length === 0 ? null : (
+          {data.featured.map((category) =>
+            category.products.length === 0 ? null : (
               <HomeSection
-                key={categoria.id}
-                title={categoria.name}
+                key={category.id}
+                title={category.name}
                 link={{
-                  href: categoryUrl(categoria.slug),
-                  label: `Ver todo en ${categoria.name}`,
+                  href: categoryUrl(category.slug),
+                  label: `Ver todo en ${category.name}`,
                 }}
               >
-                <HomeGrid>
-                  {tarjetas(categoria.products, categoria.id)}
-                </HomeGrid>
+                <HomeGrid>{cards(category.products, category.id)}</HomeGrid>
               </HomeSection>
             ),
           )}
 
-          {datos.onSale.length > 0 ? (
+          {data.onSale.length > 0 ? (
             <HomeSection
               title="En oferta"
               link={{
@@ -199,7 +195,7 @@ export default async function Home() {
                 label: "Ver todo lo que está en oferta",
               }}
             >
-              <HomeGrid>{tarjetas(datos.onSale, "ofertas")}</HomeGrid>
+              <HomeGrid>{cards(data.onSale, "ofertas")}</HomeGrid>
             </HomeSection>
           ) : null}
 
@@ -209,7 +205,7 @@ export default async function Home() {
 
           {/* Más categorías. */}
           {/* Sin imagen, la inicial en el mismo recuadro: la fila no se desarma. */}
-          {datos.moreCategories.length > 0 ? (
+          {data.moreCategories.length > 0 ? (
             <HomeSection
               title="Más categorías"
               link={{
@@ -219,11 +215,11 @@ export default async function Home() {
               }}
             >
               <CategoryRow gridClasses="sm:grid-cols-4 lg:grid-cols-8">
-                {datos.moreCategories.map((categoria) => (
-                  <li key={categoria.id} className={CATEGORY_ROW_ITEM_WIDTH}>
+                {data.moreCategories.map((category) => (
+                  <li key={category.id} className={CATEGORY_ROW_ITEM_WIDTH}>
                     <SquareCategoryCard
-                      category={categoria}
-                      imageUrl={categoria.imageUrl}
+                      category={category}
+                      imageUrl={category.imageUrl}
                       sizes="(min-width: 1024px) 12vw, (min-width: 640px) 25vw, 40vw"
                     />
                   </li>

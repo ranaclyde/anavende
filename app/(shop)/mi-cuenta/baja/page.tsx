@@ -18,17 +18,17 @@ export const metadata: Metadata = { title: "Pedir la baja" };
  * Con órdenes activas no hay formulario: un botón que va a fallar es peor que
  * ningún botón. Con la baja ya pedida vuelve a «Mis datos», donde se retira.
  */
-export default async function PedirLaBaja() {
-  const sesion = await getSession();
+export default async function RequestClosurePage() {
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/baja");
   }
-  if (sesion.role !== "customer") redirect("/mi-cuenta");
-  if (sesion.profile.closureRequestedAt) redirect("/mi-cuenta#baja");
+  if (session.role !== "customer") redirect("/mi-cuenta");
+  if (session.profile.closureRequestedAt) redirect("/mi-cuenta#baja");
 
-  const activas = await activeOrders(sesion.profile.id);
+  const active = await activeOrders(session.profile.id);
 
   return (
     <section aria-labelledby="titulo" className="flex max-w-2xl flex-col gap-6">
@@ -81,7 +81,7 @@ export default async function PedirLaBaja() {
         </CardContent>
       </Card>
 
-      {activas.length > 0 ? (
+      {active.length > 0 ? (
         <div className="flex flex-col items-start gap-4 rounded-card bg-warning-tint p-5">
           <p className="flex items-start gap-2 text-body text-ink">
             <CircleAlert
@@ -90,7 +90,7 @@ export default async function PedirLaBaja() {
             />
             <span>
               <span className="font-medium">Todavía no podés pedirla.</span>{" "}
-              {activeOrdersMessage(activas)}
+              {activeOrdersMessage(active)}
             </span>
           </p>
           <Button asChild variant="secondary" size="md">

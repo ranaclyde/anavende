@@ -16,22 +16,22 @@ export const metadata: Metadata = { robots: NO_INDEX };
  * ingreso con su propio `volver` (el layout no sabe en qué ruta está). Tampoco
  * alcanzaría: un layout no se vuelve a ejecutar al navegar entre sus páginas.
  */
-export default async function LayoutDeLaCuenta({
+export default async function AccountLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const sesion = await getSession();
-  if (!sesion) return children;
+  const session = await getSession();
+  if (!session) return children;
 
   return (
     <div className="mx-auto flex max-w-shop flex-col gap-6 px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* En todas las secciones, no solo en «Mis datos». */}
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar src={faceFor(sesion.profile)} size={40} eager />
+          <Avatar src={faceFor(session.profile)} size={40} eager />
           <h1 className="text-title text-ink">
-            Hola, {sesion.profile.fullName}
+            Hola, {session.profile.fullName}
           </h1>
         </div>
         <div>

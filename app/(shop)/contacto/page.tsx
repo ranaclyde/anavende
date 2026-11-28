@@ -10,46 +10,46 @@ import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
 import { readSiteSettings } from "@/modules/settings/queries";
 
-const DESCRIPCION =
+const DESCRIPTION =
   "Escribinos por WhatsApp o por email, o seguinos en Instagram y Facebook. Del otro lado está Ana.";
 
 export const metadata: Metadata = {
   title: "Contacto",
-  description: DESCRIPCION,
+  description: DESCRIPTION,
   alternates: { canonical: "/contacto" },
   openGraph: {
     ...OPEN_GRAPH_BASE,
     url: "/contacto",
     title: "Contacto",
-    description: DESCRIPCION,
+    description: DESCRIPTION,
   },
 };
 
-type Canal = {
-  nombre: string;
+type Channel = {
+  name: string;
   /** Para qué conviene: así nadie pregunta por su pedido en Facebook. */
-  para: string;
+  purpose: string;
   href: string;
-  accion: string;
-  Icono: React.ComponentType<{ className?: string }>;
-  externo: boolean;
+  action: string;
+  Icon: React.ComponentType<{ className?: string }>;
+  external: boolean;
 };
 
-const AYUDA = [
+const HELP_LINKS = [
   {
     href: "/legales/como-comprar",
-    titulo: "Cómo comprar",
-    bajada: "Los dos caminos, y qué pasa después de pedir.",
+    title: "Cómo comprar",
+    subtitle: "Los dos caminos, y qué pasa después de pedir.",
   },
   {
     href: "/legales/garantias",
-    titulo: "Garantías y devoluciones",
-    bajada: "Qué cubre la garantía y cómo se devuelve.",
+    title: "Garantías y devoluciones",
+    subtitle: "Qué cubre la garantía y cómo se devuelve.",
   },
   {
     href: "/mi-cuenta/compras",
-    titulo: "Seguir o cancelar un pedido",
-    bajada: "Tus pedidos están en Mis compras.",
+    title: "Seguir o cancelar un pedido",
+    subtitle: "Tus pedidos están en Mis compras.",
   },
 ];
 
@@ -57,9 +57,9 @@ const AYUDA = [
  * Un canal sin cargar no aparece: un botón que no lleva a ningún lado es peor
  * que no tenerlo. WhatsApp es el único en verde porque es por donde se vende.
  */
-export default async function Contacto() {
-  const configuracion = await readSiteSettings();
-  const canales = canalesDe(configuracion);
+export default async function ContactPage() {
+  const settings = await readSiteSettings();
+  const channels = channelsFrom(settings);
 
   return (
     <div className="mx-auto flex w-full max-w-shop flex-col gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -72,13 +72,13 @@ export default async function Contacto() {
         </p>
       </header>
 
-      {canales.length > 0 ? (
+      {channels.length > 0 ? (
         <ul
           aria-labelledby="titulo"
           className="flex flex-col divide-y divide-border rounded-card bg-surface px-5 shadow-md sm:px-6"
         >
-          {canales.map((canal) => (
-            <RenglonDeCanal key={canal.nombre} {...canal} />
+          {channels.map((channel) => (
+            <ChannelRow key={channel.name} {...channel} />
           ))}
         </ul>
       ) : (
@@ -92,16 +92,16 @@ export default async function Contacto() {
           Quizás ya está respondido
         </h2>
         <ul className="flex flex-col">
-          {AYUDA.map((a) => (
+          {HELP_LINKS.map((a) => (
             <li key={a.href} className="border-b border-border last:border-b-0">
               <Link
                 href={a.href}
                 className="group flex min-h-14 items-center justify-between gap-3 py-3 text-ink"
               >
                 <span className="flex flex-col">
-                  <span className="text-body font-medium">{a.titulo}</span>
+                  <span className="text-body font-medium">{a.title}</span>
                   <span className="text-body-sm text-ink-secondary">
-                    {a.bajada}
+                    {a.subtitle}
                   </span>
                 </span>
                 <ChevronRight
@@ -117,80 +117,85 @@ export default async function Contacto() {
   );
 }
 
-function RenglonDeCanal({ nombre, para, href, accion, Icono, externo }: Canal) {
-  const esWhatsApp = nombre === "WhatsApp";
+function ChannelRow({ name, purpose, href, action, Icon, external }: Channel) {
+  const isWhatsApp = name === "WhatsApp";
 
   return (
     <li className="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:gap-5">
       <span className="flex flex-1 items-start gap-4">
         <span className="grid size-11 shrink-0 place-items-center rounded-pill bg-canvas">
           {/* El de WhatsApp trae su verde; los demás van en tinta. */}
-          <Icono className={cn("size-5", !esWhatsApp && "text-ink")} />
+          <Icon className={cn("size-5", !isWhatsApp && "text-ink")} />
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-body font-medium text-ink">{nombre}</span>
-          <span className="text-body-sm text-ink-secondary">{para}</span>
+          <span className="text-body font-medium text-ink">{name}</span>
+          <span className="text-body-sm text-ink-secondary">{purpose}</span>
         </span>
       </span>
       {/* En el teléfono, alineado con el texto: 44 del disco más 16. */}
       <Button
         asChild
-        variant={esWhatsApp ? "whatsapp" : "secondary"}
+        variant={isWhatsApp ? "whatsapp" : "secondary"}
         className="min-w-0 max-sm:ml-15 sm:shrink-0"
       >
         <a
           href={href}
-          {...(externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          {...(external
+            ? { target: "_blank", rel: "noopener noreferrer" }
+            : {})}
         >
-          <span className="truncate">{accion}</span>
-          {externo && !esWhatsApp ? <ArrowUpRight aria-hidden /> : null}
+          <span className="truncate">{action}</span>
+          {external && !isWhatsApp ? <ArrowUpRight aria-hidden /> : null}
         </a>
       </Button>
     </li>
   );
 }
 
-function canalesDe(c: Awaited<ReturnType<typeof readSiteSettings>>): Canal[] {
+function channelsFrom(
+  c: Awaited<ReturnType<typeof readSiteSettings>>,
+): Channel[] {
   if (!c) return [];
 
-  const canales: (Canal | null)[] = [
+  const channels: (Channel | null)[] = [
     {
-      nombre: "WhatsApp",
-      para: "Consultas, pedidos y entregas. Es lo más rápido.",
+      name: "WhatsApp",
+      purpose: "Consultas, pedidos y entregas. Es lo más rápido.",
       href: whatsappLink(c.whatsappNumber, "Hola, tengo una consulta."),
-      accion: "Escribir",
-      Icono: WhatsAppIcon,
-      externo: true,
+      action: "Escribir",
+      Icon: WhatsAppIcon,
+      external: true,
     },
     {
-      nombre: "Email",
-      para: "Para algo largo, o si tenés que mandar una foto o un comprobante.",
+      name: "Email",
+      purpose:
+        "Para algo largo, o si tenés que mandar una foto o un comprobante.",
       href: `mailto:${c.adminNotificationEmail}`,
-      accion: c.adminNotificationEmail,
-      Icono: Mail,
-      externo: false,
+      action: c.adminNotificationEmail,
+      Icon: Mail,
+      external: false,
     },
     c.instagramUrl
       ? {
-          nombre: "Instagram",
-          para: "Lo que va entrando, antes de que llegue a la tienda.",
+          name: "Instagram",
+          purpose: "Lo que va entrando, antes de que llegue a la tienda.",
           href: c.instagramUrl,
-          accion: "Seguir",
-          Icono: InstagramIcon,
-          externo: true,
+          action: "Seguir",
+          Icon: InstagramIcon,
+          external: true,
         }
       : null,
     c.facebookUrl
       ? {
-          nombre: "Facebook",
-          para: "Novedades y publicaciones.",
+          name: "Facebook",
+          purpose: "Novedades y publicaciones.",
           href: c.facebookUrl,
-          accion: "Ver página",
-          Icono: FacebookIcon,
-          externo: true,
+          action: "Ver página",
+          Icon: FacebookIcon,
+          external: true,
         }
       : null,
   ];
 
-  return canales.filter((canal) => canal !== null);
+  return channels.filter((channel) => channel !== null);
 }
