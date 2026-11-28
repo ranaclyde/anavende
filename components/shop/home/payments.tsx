@@ -13,12 +13,12 @@ import type { HomePaymentMethod } from "@/modules/catalog/products/home";
  * empalme sin hueco; la copia es `aria-hidden`. Solo llegan los medios con
  * logo: lo filtra la consulta.
  */
-export function HileraDePagos({ medios }: { medios: HomePaymentMethod[] }) {
-  const [detenido, setDetenido] = useState(false);
+export function PaymentsStrip({ methods }: { methods: HomePaymentMethod[] }) {
+  const [paused, setPaused] = useState(false);
 
-  if (medios.length === 0) return null;
+  if (methods.length === 0) return null;
 
-  const vuelta = [...medios, ...medios];
+  const looped = [...methods, ...methods];
 
   return (
     <section aria-labelledby="medios-de-pago" className="flex flex-col gap-4">
@@ -31,17 +31,17 @@ export function HileraDePagos({ medios }: { medios: HomePaymentMethod[] }) {
         </h2>
         <button
           type="button"
-          onClick={() => setDetenido((v) => !v)}
-          title={detenido ? "Reanudar el movimiento" : "Pausar el movimiento"}
+          onClick={() => setPaused((v) => !v)}
+          title={paused ? "Reanudar el movimiento" : "Pausar el movimiento"}
           className="-my-3 grid size-11 place-items-center rounded-pill text-ink-secondary transition-colors duration-150 hover:bg-surface hover:text-ink motion-reduce:hidden"
         >
-          {detenido ? (
+          {paused ? (
             <Play aria-hidden className="size-4" />
           ) : (
             <Pause aria-hidden className="size-4" />
           )}
           <span className="sr-only">
-            {detenido
+            {paused
               ? "Reanudar el movimiento de los medios de pago"
               : "Pausar el movimiento de los medios de pago"}
           </span>
@@ -53,21 +53,21 @@ export function HileraDePagos({ medios }: { medios: HomePaymentMethod[] }) {
         <ul
           className={cn(
             "flex w-max animate-hilera items-center gap-3 hover:[animation-play-state:paused]",
-            detenido && "[animation-play-state:paused]",
+            paused && "[animation-play-state:paused]",
           )}
         >
-          {vuelta.map((medio, i) => {
-            const repetido = i >= medios.length;
+          {looped.map((method, i) => {
+            const isCopy = i >= methods.length;
             return (
               <li
-                key={`${medio.id}-${i}`}
-                aria-hidden={repetido || undefined}
+                key={`${method.id}-${i}`}
+                aria-hidden={isCopy || undefined}
                 // No `--logo-chip`: es el mismo color del lienzo y no se vería.
                 className="grid h-16 w-32 shrink-0 place-items-center rounded-image border border-border bg-surface px-4"
               >
                 <Image
-                  src={medio.logoUrl}
-                  alt={repetido ? "" : medio.name}
+                  src={method.logoUrl}
+                  alt={isCopy ? "" : method.name}
                   width={96}
                   height={48}
                   className="h-10 w-full object-contain"

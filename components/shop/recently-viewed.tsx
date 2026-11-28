@@ -1,8 +1,5 @@
 import { Carousel } from "@/components/shop/carousel";
-import {
-  GrillaDeLaHome,
-  SeccionDeLaHome,
-} from "@/components/shop/home/seccion";
+import { HomeGrid, HomeSection } from "@/components/shop/home/section";
 import { ProductCards } from "@/components/shop/recommended";
 import { ClearRecentlyViewedButton } from "@/components/shop/recently-viewed-client";
 import { getIdentity } from "@/lib/session";
@@ -46,16 +43,16 @@ export async function RecentlyViewed({
 
   return (
     <div className={className}>
-      <SeccionDeLaHome
-        titulo="Vistos recientemente"
-        accion={<ClearRecentlyViewedButton />}
+      <HomeSection
+        title="Vistos recientemente"
+        action={<ClearRecentlyViewedButton />}
       >
         {inCarousel ? (
           <Carousel>{cards}</Carousel>
         ) : (
-          <GrillaDeLaHome>{cards}</GrillaDeLaHome>
+          <HomeGrid>{cards}</HomeGrid>
         )}
-      </SeccionDeLaHome>
+      </HomeSection>
     </div>
   );
 }

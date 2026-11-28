@@ -1,9 +1,6 @@
 import { CAROUSEL_ITEM_WIDTH, Carousel } from "@/components/shop/carousel";
 import { FavoriteButton } from "@/components/shop/favorite";
-import {
-  GrillaDeLaHome,
-  SeccionDeLaHome,
-} from "@/components/shop/home/seccion";
+import { HomeGrid, HomeSection } from "@/components/shop/home/section";
 import { ProductCard, type CardProduct } from "@/components/shop/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { categoryUrl, shopUrl } from "@/modules/catalog/products/shop-filters";
@@ -58,15 +55,15 @@ export async function RecommendedProducts({
       />
 
       {similar.length > 0 ? (
-        <SeccionDeLaHome
-          titulo="Productos similares"
-          enlace={{
+        <HomeSection
+          title="Productos similares"
+          link={{
             href: categoryUrl(category.slug),
-            etiqueta: `Ver todo en ${category.name}`,
+            label: `Ver todo en ${category.name}`,
           }}
         >
-          <GrillaDeLaHome>{cards(similar)}</GrillaDeLaHome>
-        </SeccionDeLaHome>
+          <HomeGrid>{cards(similar)}</HomeGrid>
+        </HomeSection>
       ) : null}
     </Blocks>
   );
@@ -135,26 +132,22 @@ function ComplementsBlock({
   );
 
   return (
-    <SeccionDeLaHome
-      titulo={title}
-      enlace={
+    <HomeSection
+      title={title}
+      link={
         categories.length > 0
           ? {
               href:
                 categories.length === 1
                   ? categoryUrl(categories[0].slug)
                   : shopUrl({ category: categories.map((c) => c.slug) }),
-              etiqueta: `Ver todo en ${listNames(categories.map((c) => c.name))}`,
+              label: `Ver todo en ${listNames(categories.map((c) => c.name))}`,
             }
           : undefined
       }
     >
-      {inCarousel ? (
-        <Carousel>{cards}</Carousel>
-      ) : (
-        <GrillaDeLaHome>{cards}</GrillaDeLaHome>
-      )}
-    </SeccionDeLaHome>
+      {inCarousel ? <Carousel>{cards}</Carousel> : <HomeGrid>{cards}</HomeGrid>}
+    </HomeSection>
   );
 }
 
