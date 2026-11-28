@@ -120,13 +120,13 @@ export const manualOrderSchema = fields.superRefine((v, ctx) => {
     if (!v.saleDate) {
       ctx.addIssue({
         code: "custom",
-        path: ["fechaDeVenta"],
+        path: ["saleDate"],
         message: "Elegí la fecha de la venta.",
       });
     } else if (v.saleDate > todayInArgentina()) {
       ctx.addIssue({
         code: "custom",
-        path: ["fechaDeVenta"],
+        path: ["saleDate"],
         message:
           "La fecha no puede ser futura. Si todavía no se entregó, cargala como activa.",
       });
@@ -138,7 +138,7 @@ export const manualOrderSchema = fields.superRefine((v, ctx) => {
   if (!v.address) {
     ctx.addIssue({
       code: "custom",
-      path: ["direccion"],
+      path: ["address"],
       message: "Con envío hace falta la dirección de entrega.",
     });
     return;
@@ -151,7 +151,7 @@ export const manualOrderSchema = fields.superRefine((v, ctx) => {
   })) {
     ctx.addIssue({
       code: "custom",
-      path: ["direccion", problem.campo],
+      path: ["address", problem.campo],
       message: problem.mensaje,
     });
   }

@@ -9,7 +9,7 @@ import { Paginacion } from "@/components/ui/paginacion";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { getIdentity, getSession } from "@/lib/session";
-import { POR_PAGINA } from "@/modules/catalog/products/filtros-tienda";
+import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
   readMyPurchases,
   type PurchaseSummary,
@@ -68,7 +68,7 @@ export default async function MisCompras({ searchParams }: Props) {
   const { purchases, total } = await readMyPurchases(sesion.profile.id, {
     page: pagina,
   });
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Una página que ya no existe (un enlace viejo) lleva a la última que sí.
   if (pagina > paginas) redirect(urlDePagina(paginas));

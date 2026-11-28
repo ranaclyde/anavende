@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { db } from "@/db";
 import { ALL_ALLOWED, type AllowedScenes } from "@/lib/scenes";
-import { POR_PAGINA } from "@/modules/catalog/filtros-panel";
+import { PAGE_SIZE } from "@/modules/catalog/pagination";
 import { logoUrlFor } from "@/modules/media/upload";
 import type { ActivePromotion } from "@/modules/settings/promotions";
 
@@ -147,7 +147,7 @@ export async function listPaymentMethods(
      -- El id desempata: dos medios con el mismo orden y el mismo nombre
      -- podrían cambiar de página entre dos cargas.
      ORDER BY sort_order, immutable_unaccent(lower(name)), id
-     LIMIT ${POR_PAGINA} OFFSET ${(page - 1) * POR_PAGINA}`,
+     LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
     ),
     db.execute<{ total: number }>(
       sql`SELECT count(*)::int AS total FROM payment_methods`,

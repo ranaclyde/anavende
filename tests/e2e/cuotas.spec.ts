@@ -3,7 +3,7 @@ import { expect, test } from "./apoyo/test";
 import { hallazgosDeAxe } from "./apoyo/accesibilidad";
 import { datosDePrueba, sufijo, type Cuenta } from "./apoyo/datos";
 import { ingresar } from "./apoyo/sesion";
-import { POR_PAGINA } from "@/modules/catalog/filtros-panel";
+import { PAGE_SIZE } from "@/modules/catalog/pagination";
 
 /** Promociones de cuotas por medio de pago (RF-40). */
 
@@ -61,7 +61,7 @@ test.afterAll(async () => {
 async function abrirPromociones(page: import("@playwright/test").Page) {
   const [{ n }] = await datos.sql<{ n: number }[]>`
     SELECT count(*)::int AS n FROM payment_methods`;
-  const ultima = Math.max(1, Math.ceil(n / POR_PAGINA));
+  const ultima = Math.max(1, Math.ceil(n / PAGE_SIZE));
   await page.goto(`/admin/catalogo/medios-de-pago?pagina=${ultima}`);
   await page
     .getByRole("button", { name: `Promociones de cuotas de ${goCuotas}` })

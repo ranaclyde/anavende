@@ -42,7 +42,7 @@ import {
   deletePaymentMethod,
   movePaymentMethod,
 } from "@/modules/settings/actions";
-import { POR_PAGINA, urlDePagina } from "@/modules/catalog/filtros-panel";
+import { PAGE_SIZE, pageUrl } from "@/modules/catalog/pagination";
 import type { AdminPaymentMethod } from "@/modules/settings/queries";
 
 /**
@@ -123,7 +123,7 @@ export function ListadoDeMediosDePago({
             ? "Sin medios de pago"
             : rangeLabel({
                 page: pagina,
-                perPage: POR_PAGINA,
+                perPage: PAGE_SIZE,
                 total,
                 noun: { singular: "medio de pago", plural: "medios de pago" },
               })}
@@ -222,7 +222,7 @@ export function ListadoDeMediosDePago({
           <PaginacionDelPanel
             pagina={pagina}
             paginas={paginas}
-            href={(n) => urlDePagina(base, n)}
+            href={(n) => pageUrl(base, n)}
           />
         </>
       )}

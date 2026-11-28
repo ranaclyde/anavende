@@ -15,10 +15,10 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
-  leerParaReponer,
-  reponerStock,
+  readForRestock,
+  saveRestock,
 } from "@/modules/catalog/variants/actions";
-import type { VarianteParaReponer } from "@/modules/catalog/variants/queries";
+import type { RestockVariant } from "@/modules/catalog/variants/queries";
 
 /** Ver «Reponer desde el listado» en `DESIGN.md`. */
 export function ReponerStock({
@@ -32,7 +32,7 @@ export function ReponerStock({
   variantes: number;
 }) {
   const [abierto, setAbierto] = useState(false);
-  const [filas, setFilas] = useState<VarianteParaReponer[] | null>(null);
+  const [filas, setFilas] = useState<RestockVariant[] | null>(null);
   const [valores, setValores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [enCurso, iniciar] = useTransition();
@@ -47,15 +47,15 @@ export function ReponerStock({
     // Se lee al abrir y no con el listado: se repone uno de cuarenta.
     setFilas(null);
     iniciar(async () => {
-      const r = await leerParaReponer({ productId });
+      const r = await readForRestock({ productId });
       if (!r.ok) {
         setError(r.message);
         return;
       }
-      setFilas(r.data.variantes);
+      setFilas(r.data.variants);
       setValores(
         Object.fromEntries(
-          r.data.variantes.map((v) => [v.id, String(v.stockTotal)]),
+          r.data.variants.map((v) => [v.id, String(v.stockTotal)]),
         ),
       );
     });
@@ -68,12 +68,12 @@ export function ReponerStock({
     if (!filas) return;
     setError(null);
     iniciar(async () => {
-      const r = await reponerStock({
+      const r = await saveRestock({
         productId,
         // `Number.parseInt`: la regla de lint prohíbe `Number` por los montos.
-        ajustes: filas.map((v) => ({
+        adjustments: filas.map((v) => ({
           variantId: v.id,
-          nuevoTotal: Number.parseInt(valores[v.id] || "0", 10),
+          newTotal: Number.parseInt(valores[v.id] || "0", 10),
         })),
       });
       if (!r.ok) {
@@ -166,12 +166,12 @@ export function ReponerStock({
                   <p
                     className={cn(
                       "pl-6 text-caption tabular-nums",
-                      v.disponible <= 0 ? "text-danger" : "text-ink-secondary",
+                      v.available <= 0 ? "text-danger" : "text-ink-secondary",
                     )}
                   >
                     {v.reservedStock === 0
-                      ? `${v.disponible} disponibles`
-                      : `${v.reservedStock} reservadas · ${v.disponible} disponibles`}
+                      ? `${v.available} disponibles`
+                      : `${v.reservedStock} reservadas · ${v.available} disponibles`}
                   </p>
                 </li>
               ))}

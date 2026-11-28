@@ -34,12 +34,12 @@ import {
   resumePendingPurchase,
 } from "@/modules/cart/actions";
 import { MAX_PER_ITEM } from "@/modules/cart/schemas";
-import type { VarianteDeFicha } from "@/modules/catalog/products/ficha";
+import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 
 // Una sola isla porque el color cambia imágenes, stock, tope y mensaje de
 // WhatsApp. Lo que no depende del color llega como nodo (`encabezado`,
 // `informacion`): adentro mandaría al navegador `decimal.js` y el parseador
-// de Markdown. `import type` porque `modules/catalog/products/ficha` es
+// de Markdown. `import type` porque `modules/catalog/products/product-detail` es
 // `server-only`.
 
 export type ProductoEnFicha = {
@@ -55,7 +55,7 @@ export type ProductoEnFicha = {
 
 type Props = {
   producto: ProductoEnFicha;
-  variantes: VarianteDeFicha[];
+  variantes: DetailVariant[];
   /** Índice de la variante que pide el `?color=` de la dirección. */
   inicial: number;
   /**
@@ -97,10 +97,10 @@ export function Compra({
 
   const variante = variantes[iVariante];
   const slug = producto.ruta.split("/")[2];
-  const imagenes = variante?.imagenes ?? [];
+  const imagenes = variante?.images ?? [];
 
   // El stock puede ser negativo (RF-24): el comprador no lo tiene que ver.
-  const disponible = Math.max(0, variante?.disponible ?? 0);
+  const disponible = Math.max(0, variante?.available ?? 0);
   const sinStock = disponible === 0;
 
   const tope = Math.min(disponible, MAX_PER_ITEM);
@@ -112,7 +112,7 @@ export function Compra({
   const mensaje = {
     name: producto.nombre,
     brand: producto.marca,
-    color: variante?.colorNombre ?? null,
+    color: variante?.colorName ?? null,
     url: variante?.colorSlug
       ? `${producto.url}?color=${variante.colorSlug}`
       : producto.url,
@@ -161,7 +161,7 @@ export function Compra({
           imagenes={imagenes}
           indice={iImagen}
           alt={`${producto.nombre} ${producto.marca}`}
-          color={variante?.colorNombre ?? null}
+          color={variante?.colorName ?? null}
           pista={pista}
           onScroll={setImagen}
           onElegir={irALaImagen}
@@ -186,7 +186,7 @@ export function Compra({
             <TodaviaNo whatsapp={whatsapp} mensaje={mensaje} />
           ) : sinStock ? (
             <SinStock
-              color={variante?.colorNombre ?? null}
+              color={variante?.colorName ?? null}
               whatsapp={whatsapp}
               mensaje={mensaje}
               // Por si se quedó sin stock mientras el comprador se registraba.
@@ -324,7 +324,7 @@ function SelectorDeColor({
   elegida,
   onElegir,
 }: {
-  variantes: VarianteDeFicha[];
+  variantes: DetailVariant[];
   elegida: number;
   onElegir: (i: number) => void;
 }) {
@@ -332,7 +332,7 @@ function SelectorDeColor({
 
   // Sin nada que elegir, el dato se dice igual: si no, no se sabe si hay
   // otros colores o si la ficha se olvidó de contarlo.
-  if (variantes.length === 1 && !actual?.colorNombre) {
+  if (variantes.length === 1 && !actual?.colorName) {
     return (
       <p className="mt-8 text-body-sm text-ink-secondary">
         Color: <span className="font-medium text-ink">Único</span>
@@ -351,7 +351,7 @@ function SelectorDeColor({
       <legend className="text-body-sm text-ink-secondary">
         Color:{" "}
         <span className="font-medium text-ink">
-          {actual?.colorNombre ?? "Único"}
+          {actual?.colorName ?? "Único"}
         </span>
       </legend>
 
@@ -361,13 +361,13 @@ function SelectorDeColor({
       */}
       <div className="-ml-1.5 flex flex-wrap gap-1 pt-2">
         {variantes.map((v, i) => {
-          const agotado = v.disponible <= 0;
+          const agotado = v.available <= 0;
           return (
             <label
               key={v.colorSlug ?? i}
               className="relative cursor-pointer p-1.5"
               title={
-                agotado ? `${v.colorNombre ?? "Único"} — sin stock` : undefined
+                agotado ? `${v.colorName ?? "Único"} — sin stock` : undefined
               }
             >
               <input
@@ -406,7 +406,7 @@ function SelectorDeColor({
                 />
               ) : null}
               <span className="sr-only">
-                {v.colorNombre ?? "Color único"}
+                {v.colorName ?? "Color único"}
                 {agotado ? ", sin stock" : ""}
               </span>
             </label>

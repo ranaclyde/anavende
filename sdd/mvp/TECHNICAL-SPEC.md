@@ -1342,7 +1342,7 @@ Hereda §10.2 —el estado en la URL— y §10.3 —búsqueda por subcadena sin 
 
 ### 10.5 El hero de la home (F10.7d, 2026-11-20)
 
-**Una consulta más en el mismo `Promise.all` de `leerHome()`**
+**Una consulta más en el mismo `Promise.all` de `readHome()`**
 (`modules/catalog/products/home.ts`), sin sumar un viaje: las categorías
 activas con al menos un producto activo, cada una con su `image_key` y la
 cuenta de sus productos activos.
@@ -1360,13 +1360,13 @@ Son decenas de filas —31 en producción el 2026-11-20—, así que **el sorteo
 se hace en el código y no en SQL**: ordenarlas por id y mezclarlas con un
 generador con semilla (LCG o similar, determinista) cuya semilla es **la
 fecha de Argentina** (`YYYYMMDD`, la misma cuenta de `lib/scenes.ts`), y
-quedarse con las primeras seis (`CATEGORIAS_DEL_HERO = 6`; el componente
+quedarse con las primeras seis (`HERO_CATEGORIES = 6`; el componente
 admite hasta diez). Ordenar antes de mezclar hace que el resultado no
 dependa del orden en que Postgres devuelva las filas. Mismo día, mismas
 seis, también entre el servidor y el cliente.
 
 **Lo que viaja al cliente** es lo mínimo: nombre, dirección de la categoría
-(`urlDeCategoria`), `imagenUrl` ya resuelta en `-card` (§9.2) o `null`, y la
+(`categoryUrl`), `imageUrl` ya resuelta en `-card` (§9.2) o `null`, y la
 cantidad. El texto del bloque («1 producto», «32 productos») lo arma el
 componente.
 
@@ -1420,7 +1420,7 @@ Los similares siguen la misma forma: misma categoría con `final_price BETWEEN $
 
 El orden es **determinístico** (nada de `RANDOM()`): así los resultados son cacheables y estables entre recargas, y los tests pueden afirmar sobre ellos.
 
-> **Cómo quedó implementada** (`modules/catalog/products/recomendados.ts`). Cada bloque es **una sola consulta**: la cascada es un orden por nivel, no una serie de consultas.
+> **Cómo quedó implementada** (`modules/catalog/products/recommended.ts`). Cada bloque es **una sola consulta**: la cascada es un orden por nivel, no una serie de consultas.
 >
 > - **El stock manda sobre el nivel.** RF-32 dice que los agotados solo se usan si no alcanza el cupo, así que el orden empieza por «tiene stock» y recién después mira el nivel. El SQL de arriba ordenaba el stock adentro de cada nivel, y así un agotado del nivel 1 le ganaba el lugar a un destacado con stock del 2; manda la especificación funcional.
 > - **Los complementos se reparten por vueltas** entre las relacionadas: el mejor de cada una en su orden, después el segundo de cada una. Ordenadas «todas las de la primera, después las de la segunda», con Mouses primera y seis mouses el bloque era cuatro mouses. El cupo crece con las relacionadas que aportan algo: cuatro como mínimo y una por relacionada hasta ocho.

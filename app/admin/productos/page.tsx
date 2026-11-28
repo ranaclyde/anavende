@@ -13,15 +13,15 @@ import {
 import { SolapasDeEstadoDeProducto } from "@/components/admin/productos/solapas";
 import { Button } from "@/components/ui/button";
 import {
-  leerFiltros,
-  POR_PAGINA,
-  urlDeFiltros,
+  readFilters,
+  PAGE_SIZE,
+  filtersUrl,
   type SearchParamsRecord,
-} from "@/modules/catalog/products/filtros";
+} from "@/modules/catalog/products/filters";
 import {
-  contarPorEstado,
-  listarProductos,
-  opcionesDeProducto,
+  countByStatus,
+  listProducts,
+  productOptions,
 } from "@/modules/catalog/products/queries";
 import { readLowStockThreshold } from "@/modules/settings/queries";
 import { requireAdmin } from "@/lib/session";
@@ -35,7 +35,7 @@ export default async function ProductosDelPanel({
 }) {
   await requireAdmin();
 
-  const filtros = leerFiltros(await searchParams);
+  const filtros = readFilters(await searchParams);
 
   // Antes que el listado: «para reponer» se filtra en la base con el umbral.
   const umbral = await readLowStockThreshold();
@@ -43,17 +43,17 @@ export default async function ProductosDelPanel({
   // `coincidencias` pasa solapa y filtros (decide las páginas); `conteo` es
   // por solapa sin filtros (separa «no cargaste ninguno» de «ninguno
   // coincide»).
-  const [{ productos, total: coincidencias }, conteo, { marcas, categorias }] =
+  const [{ products, total: coincidencias }, conteo, { brands, categories }] =
     await Promise.all([
-      listarProductos(filtros, umbral),
-      contarPorEstado(),
-      opcionesDeProducto(),
+      listProducts(filtros, umbral),
+      countByStatus(),
+      productOptions(),
     ]);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = Math.max(1, Math.ceil(coincidencias / POR_PAGINA));
-  if (filtros.pagina > paginas) {
-    redirect(urlDeFiltros({ ...filtros, pagina: paginas }));
+  const paginas = Math.max(1, Math.ceil(coincidencias / PAGE_SIZE));
+  if (filtros.page > paginas) {
+    redirect(filtersUrl({ ...filtros, page: paginas }));
   }
 
   return (
@@ -84,24 +84,24 @@ export default async function ProductosDelPanel({
 
           <BarraDeFiltros
             filtros={filtros}
-            marcas={marcas}
-            categorias={categorias}
+            marcas={brands}
+            categorias={categories}
             mostrados={coincidencias}
             // El total es el de la solapa, no el del catálogo entero.
-            total={conteo[filtros.estado]}
-            porPagina={POR_PAGINA}
+            total={conteo[filtros.status]}
+            porPagina={PAGE_SIZE}
           />
 
           <ListadoDeProductos
-            items={productos}
+            items={products}
             filtros={filtros}
             umbral={umbral}
           />
 
           <PaginacionDelPanel
-            pagina={filtros.pagina}
+            pagina={filtros.page}
             paginas={paginas}
-            href={(n) => urlDeFiltros({ ...filtros, pagina: n })}
+            href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>
       )}

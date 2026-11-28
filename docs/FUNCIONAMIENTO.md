@@ -21,7 +21,7 @@ categorías y la ficha de cada producto.
 
 - **El catálogo** (`/productos`) guarda todo su estado en la dirección:
   filtros, orden y página. El botón atrás funciona, y el enlace se puede
-  mandar por WhatsApp tal como se está viendo (`modules/catalog/products/tienda.ts`).
+  mandar por WhatsApp tal como se está viendo (`modules/catalog/products/shop.ts`).
   La búsqueda ignora acentos y tolera errores de tipeo y plurales:
   «adactador» encuentra los adaptadores y «lojitech», Logitech. Con el orden
   por omisión, lo que contiene la palabra tal cual va primero y después lo
@@ -33,7 +33,7 @@ categorías y la ficha de cada producto.
   con buscador cuando son más de 12 (`components/shop/grupo-de-filtro.tsx`).
   Las opciones se ajustan a lo elegido: cada grupo ofrece solo lo que tiene
   productos con los filtros de los otros grupos, y lo ya elegido sigue a la
-  vista para poder sacarlo (`leerOpcionesDeFiltro`). La casilla de ofertas
+  vista para poder sacarlo (`readFilterOptions`). La casilla de ofertas
   también: si no hay nada en oferta con lo elegido, no aparece.
 - **Cada categoría tiene su página** (`/categorias/[slug]`): es el mismo
   catálogo con la categoría fija (`components/shop/vista-del-catalogo.tsx`),
@@ -61,7 +61,7 @@ categorías y la ficha de cada producto.
   color y la cantidad que se están mirando (`lib/whatsapp.ts`). Es la forma
   de comprar sin cuenta.
 - **Los recomendados** de la ficha y del carrito los calcula el servidor
-  (`modules/catalog/products/recomendados.ts`) y llegan después que el resto
+  (`modules/catalog/products/recommended.ts`) y llegan después que el resto
   de la página, para no demorarla. «Vistos recientemente» lo anota el
   navegador en una cookie.
 
@@ -183,7 +183,7 @@ se cancela (`modules/returns/record.ts`).
    el primero. «Único» es la variante sin color, para lo que no se elige
    por color: no aparece al filtrar por color. Si en la categoría la mayoría
    de los productos tiene color, el panel avisa
-   (`categoriaQueSeVendePorColor`).
+   (`colorSoldCategory`).
 3. **Fotos de cada color.** Se suben por `/api/admin/upload`, se convierten
    en el momento y el original no se guarda (ver
    [Arquitectura](ARQUITECTURA.md#fotos)). Una variante puede reutilizar las

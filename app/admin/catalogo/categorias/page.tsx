@@ -3,15 +3,12 @@ import { redirect } from "next/navigation";
 
 import { PanelDeCatalogo } from "@/components/admin/catalogo/panel";
 import {
-  cuantasPaginas,
-  leerPaginaDeCatalogo,
-  urlDePagina,
+  pageCountFor,
+  readCatalogPage,
+  pageUrl,
   type SearchParamsRecord,
-} from "@/modules/catalog/filtros-panel";
-import {
-  listarCategorias,
-  listarRelacionables,
-} from "@/modules/catalog/queries";
+} from "@/modules/catalog/pagination";
+import { listCategories, listRelatable } from "@/modules/catalog/queries";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Categorías" };
@@ -25,15 +22,15 @@ export default async function CategoriasDelCatalogo({
 }) {
   await requireAdmin();
 
-  const pagina = leerPaginaDeCatalogo(await searchParams);
+  const pagina = readCatalogPage(await searchParams);
   const [{ items, total }, relacionables] = await Promise.all([
-    listarCategorias(pagina),
-    listarRelacionables(),
+    listCategories(pagina),
+    listRelatable(),
   ]);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = cuantasPaginas(total);
-  if (pagina > paginas) redirect(urlDePagina(BASE, paginas));
+  const paginas = pageCountFor(total);
+  if (pagina > paginas) redirect(pageUrl(BASE, paginas));
 
   return (
     <PanelDeCatalogo

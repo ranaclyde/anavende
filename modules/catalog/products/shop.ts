@@ -5,40 +5,40 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
 import {
-  comoFiltroDeCategoria,
-  FILTROS_DE_TIENDA_VACIOS,
-  POR_PAGINA,
-  type FiltrosDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
+  asCategoryFilter,
+  EMPTY_SHOP_FILTERS,
+  PAGE_SIZE,
+  type ShopFilters,
+} from "@/modules/catalog/products/shop-filters";
 
 // No filtra por `b.is_active` ni `c.is_active` a propósito: RN-11b garantiza
 // que un producto activo no tiene marca, categoría ni color inactivos.
 
 /** Buscar «50%» no puede traer todo. */
-function escaparComodines(termino: string): string {
-  return termino.replace(/[\\%_]/g, "\\$&");
+function escapeWildcards(term: string): string {
+  return term.replace(/[\\%_]/g, "\\$&");
 }
 
 /** Calibrado en TECHNICAL-SPEC §10.1. */
-const UMBRAL_DE_PARECIDO = 0.4;
+const SIMILARITY_THRESHOLD = 0.4;
 
-function terminoNormalizado(q: string): SQL {
+function normalizedTerm(q: string): SQL {
   return sql`immutable_unaccent(lower(${q}))`;
 }
 
-const MARCA_Y_NOMBRE = sql`immutable_unaccent(lower(b.name || ' ' || p.name))`;
+const BRAND_AND_NAME = sql`immutable_unaccent(lower(b.name || ' ' || p.name))`;
 
-function parecido(q: string): SQL {
-  return sql`strict_word_similarity(${terminoNormalizado(q)}, ${MARCA_Y_NOMBRE})`;
+function similarity(q: string): SQL {
+  return sql`strict_word_similarity(${normalizedTerm(q)}, ${BRAND_AND_NAME})`;
 }
 
-function contieneElTermino(q: string): SQL {
-  const termino = terminoNormalizado(escaparComodines(q));
+function containsTerm(q: string): SQL {
+  const term = normalizedTerm(escapeWildcards(q));
   return sql`(
-       immutable_unaccent(lower(p.name))             ILIKE '%' || ${termino} || '%'
-    OR immutable_unaccent(lower(p.sku))              ILIKE '%' || ${termino} || '%'
-    OR immutable_unaccent(lower(b.name))             ILIKE '%' || ${termino} || '%'
-    OR immutable_unaccent(lower(p.description_text)) ILIKE '%' || ${termino} || '%'
+       immutable_unaccent(lower(p.name))             ILIKE '%' || ${term} || '%'
+    OR immutable_unaccent(lower(p.sku))              ILIKE '%' || ${term} || '%'
+    OR immutable_unaccent(lower(b.name))             ILIKE '%' || ${term} || '%'
+    OR immutable_unaccent(lower(p.description_text)) ILIKE '%' || ${term} || '%'
   )`;
 }
 
@@ -46,60 +46,60 @@ function contieneElTermino(q: string): SQL {
  * El umbral va en la comparación y no en `pg_trgm.*_threshold`: esa variable
  * es por sesión, y con el pool habría que fijarla en cada consulta.
  */
-function condicionDeBusqueda(q: string): SQL {
-  return sql`(${contieneElTermino(q)} OR ${parecido(q)} >= ${UMBRAL_DE_PARECIDO})`;
+function searchCondition(q: string): SQL {
+  return sql`(${containsTerm(q)} OR ${similarity(q)} >= ${SIMILARITY_THRESHOLD})`;
 }
 
 /** Con los valores como parámetros: nunca `sql.raw`, aunque ya estén validados. */
-export function enLaLista(columna: SQL, ids: readonly string[]): SQL {
-  return sql`${columna} IN (${sql.join(
+export function inList(column: SQL, ids: readonly string[]): SQL {
+  return sql`${column} IN (${sql.join(
     ids.map((id) => sql`${id}::uuid`),
     sql`, `,
   )})`;
 }
 
-function losSlugs(columna: SQL, slugs: readonly string[]): SQL {
-  return sql`${columna} IN (${sql.join(
+function inSlugs(column: SQL, slugs: readonly string[]): SQL {
+  return sql`${column} IN (${sql.join(
     slugs.map((slug) => sql`${slug}`),
     sql`, `,
   )})`;
 }
 
-function condiciones(f: FiltrosDeTienda): SQL {
-  const partes: SQL[] = [sql`p.is_active`];
+function conditions(f: ShopFilters): SQL {
+  const parts: SQL[] = [sql`p.is_active`];
 
-  if (f.q) partes.push(condicionDeBusqueda(f.q));
+  if (f.q) parts.push(searchCondition(f.q));
 
   // Dentro de un grupo las opciones se suman (O); entre grupos se cruzan (Y).
-  const categorias = f.seccion ? [f.seccion] : f.categoria;
-  if (categorias.length) {
-    partes.push(sql`p.category_id IN (
-      SELECT id FROM categories WHERE ${losSlugs(sql`slug`, categorias)})`);
+  const categories = f.section ? [f.section] : f.category;
+  if (categories.length) {
+    parts.push(sql`p.category_id IN (
+      SELECT id FROM categories WHERE ${inSlugs(sql`slug`, categories)})`);
   }
-  if (f.marca.length) partes.push(losSlugs(sql`b.slug`, f.marca));
+  if (f.brand.length) parts.push(inSlugs(sql`b.slug`, f.brand));
 
   // EXISTS y no JOIN: con el JOIN, un producto saldría una vez por variante.
   if (f.color.length) {
-    partes.push(sql`EXISTS (
+    parts.push(sql`EXISTS (
       SELECT 1 FROM product_variants v
        WHERE v.product_id = p.id AND v.is_active
          AND EXISTS (
            SELECT 1 FROM colors co
             WHERE co.id IN (v.color_id, v.secondary_color_id)
-              AND ${losSlugs(sql`co.slug`, f.color)})
+              AND ${inSlugs(sql`co.slug`, f.color)})
     )`);
   }
 
   // Sobre el precio final, no sobre `price` (RF-02).
-  if (f.precioMin !== null) partes.push(sql`p.final_price >= ${f.precioMin}`);
-  if (f.precioMax !== null) partes.push(sql`p.final_price <= ${f.precioMax}`);
+  if (f.minPrice !== null) parts.push(sql`p.final_price >= ${f.minPrice}`);
+  if (f.maxPrice !== null) parts.push(sql`p.final_price <= ${f.maxPrice}`);
 
-  if (f.oferta) partes.push(sql`p.discount > 0`);
+  if (f.onSale) parts.push(sql`p.discount > 0`);
 
-  return sql.join(partes, sql` AND `);
+  return sql.join(parts, sql` AND `);
 }
 
-const ORDEN: Record<FiltrosDeTienda["orden"], SQL> = {
+const SORT_SQL: Record<ShopFilters["sort"], SQL> = {
   relevancia: sql`p.is_featured DESC, immutable_unaccent(lower(p.name))`,
   "precio-asc": sql`p.final_price ASC`,
   "precio-desc": sql`p.final_price DESC`,
@@ -108,30 +108,30 @@ const ORDEN: Record<FiltrosDeTienda["orden"], SQL> = {
 };
 
 /** Con búsqueda y orden por omisión, lo que contiene el término tal cual vale 1. */
-function orden(f: FiltrosDeTienda): SQL {
-  if (!f.q || f.orden !== "relevancia") return ORDEN[f.orden];
-  return sql`CASE WHEN ${contieneElTermino(f.q)} THEN 1
-                  ELSE ${parecido(f.q)} END DESC, ${ORDEN.relevancia}`;
+function orderSql(f: ShopFilters): SQL {
+  if (!f.q || f.sort !== "relevancia") return SORT_SQL[f.sort];
+  return sql`CASE WHEN ${containsTerm(f.q)} THEN 1
+                  ELSE ${similarity(f.q)} END DESC, ${SORT_SQL.relevancia}`;
 }
 
 /**
  * Para toda pantalla que dibuje la tarjeta, así no muestra otra portada u otro
  * stock. Los dos fragmentos esperan `p` (products) y `b` (brands) en el FROM.
  */
-export const COLUMNAS_DE_TARJETA = sql`
+export const CARD_COLUMNS = sql`
   p.id,
   p.slug,
-  p.name            AS nombre,
-  b.name            AS marca,
-  p.price           AS precio,
-  p.discount        AS descuento,
-  p.final_price     AS "precioFinal",
-  img.storage_key   AS "imagenKey",
+  p.name            AS name,
+  b.name            AS brand,
+  p.price           AS price,
+  p.discount        AS discount,
+  p.final_price     AS "finalPrice",
+  img.storage_key   AS "imageKey",
   img.color,
-  cols.lista        AS colores,
-  st.disponible`;
+  cols.lista        AS colors,
+  st.disponible     AS available`;
 
-export const UNIONES_DE_TARJETA = sql`
+export const CARD_JOINS = sql`
   -- El stock que se puede vender: total menos lo comprometido por
   -- órdenes activas (§8.1). Se suma sobre las variantes ACTIVAS, porque
   -- una desactivada no se ofrece aunque tenga unidades.
@@ -184,151 +184,150 @@ export const UNIONES_DE_TARJETA = sql`
       ) c
   ) cols ON true`;
 
-export type FilaDeTarjeta = {
+export type CardRow = {
   id: string;
   slug: string;
-  nombre: string;
-  marca: string;
-  precio: string;
-  descuento: string;
-  precioFinal: string;
-  imagenKey: string | null;
+  name: string;
+  brand: string;
+  price: string;
+  discount: string;
+  finalPrice: string;
+  imageKey: string | null;
   color: string | null;
-  colores: { nombre: string; hex: string; hex2: string | null }[] | null;
-  disponible: number;
+  colors: { nombre: string; hex: string; hex2: string | null }[] | null;
+  available: number;
 };
 
-export function aTarjeta(r: FilaDeTarjeta): ProductoEnTarjeta {
+export function toCard(r: CardRow): ProductoEnTarjeta {
   return {
     id: r.id,
     slug: r.slug,
-    nombre: r.nombre,
-    marca: r.marca,
-    precio: r.precio,
-    descuento: r.descuento,
-    precioFinal: r.precioFinal,
-    imagenKey: r.imagenKey,
+    nombre: r.name,
+    marca: r.brand,
+    precio: r.price,
+    descuento: r.discount,
+    precioFinal: r.finalPrice,
+    imagenKey: r.imageKey,
     color: r.color,
-    colores: r.colores ?? [],
-    disponible: r.disponible,
+    colores: r.colors ?? [],
+    disponible: r.available,
   };
 }
 
-export type PaginaDelCatalogo = {
-  productos: ProductoEnTarjeta[];
+export type CatalogPage = {
+  products: ProductoEnTarjeta[];
   total: number;
   /** En la tienda o en la categoría de la página. */
-  totalSinFiltros: number;
+  unfilteredTotal: number;
 };
 
-/** `totalSinFiltros` separa «todavía no hay productos» de «sin resultados». */
-export async function leerPaginaDelCatalogo(
-  f: FiltrosDeTienda,
-): Promise<PaginaDelCatalogo> {
-  const donde = condiciones(f);
-  const desde = (f.pagina - 1) * POR_PAGINA;
+/** `unfilteredTotal` separa «todavía no hay productos» de «sin resultados». */
+export async function readCatalogPageProducts(
+  f: ShopFilters,
+): Promise<CatalogPage> {
+  const where = conditions(f);
+  const from = (f.page - 1) * PAGE_SIZE;
 
-  const [filas, [conteo], [todos]] = await Promise.all([
-    db.execute<FilaDeTarjeta>(sql`
-      SELECT ${COLUMNAS_DE_TARJETA}
+  const [rows, [countRow], [allCount]] = await Promise.all([
+    db.execute<CardRow>(sql`
+      SELECT ${CARD_COLUMNS}
         FROM products p
         JOIN brands b ON b.id = p.brand_id
-        ${UNIONES_DE_TARJETA}
-       WHERE ${donde}
-       ORDER BY ${orden(f)}, p.id
-       LIMIT ${POR_PAGINA} OFFSET ${desde}`),
+        ${CARD_JOINS}
+       WHERE ${where}
+       ORDER BY ${orderSql(f)}, p.id
+       LIMIT ${PAGE_SIZE} OFFSET ${from}`),
 
     db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n
         FROM products p
         JOIN brands b ON b.id = p.brand_id
-       WHERE ${donde}`),
+       WHERE ${where}`),
 
     db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM products p
        WHERE p.is_active ${
-         f.seccion
-           ? sql`AND p.category_id IN (SELECT id FROM categories WHERE slug = ${f.seccion})`
+         f.section
+           ? sql`AND p.category_id IN (SELECT id FROM categories WHERE slug = ${f.section})`
            : sql``
        }`),
   ]);
 
   return {
-    productos: filas.map(aTarjeta),
-    total: conteo.n,
-    totalSinFiltros: todos.n,
+    products: rows.map(toCard),
+    total: countRow.n,
+    unfilteredTotal: allCount.n,
   };
 }
 
-export type OpcionDeFiltro = { slug: string; nombre: string; cuantos: number };
+export type FilterOption = { slug: string; name: string; count: number };
 
-export type OpcionDeColor = OpcionDeFiltro & { hex: string };
+export type ColorOption = FilterOption & { hex: string };
 
 /**
  * Cada grupo se calcula con los filtros de los otros grupos (DESIGN-REFERENCE
  * §7.2). Lo elegido sale siempre, aunque quede en cero, para poder sacarlo.
  * El orden es por productos activos en toda la tienda, para que no salte.
  */
-export async function leerOpcionesDeFiltro(
-  filtros: FiltrosDeTienda = FILTROS_DE_TIENDA_VACIOS,
+export async function readFilterOptions(
+  filters: ShopFilters = EMPTY_SHOP_FILTERS,
 ): Promise<{
-  categorias: OpcionDeFiltro[];
-  marcas: OpcionDeFiltro[];
-  colores: OpcionDeColor[];
-  precios: { min: number; max: number } | null;
+  categories: FilterOption[];
+  brands: FilterOption[];
+  colors: ColorOption[];
+  prices: { min: number; max: number } | null;
   /** Con los demás filtros. Con cero, la casilla llevaría a un vacío. */
-  enOferta: number;
+  onSaleCount: number;
 }> {
-  const f = comoFiltroDeCategoria(filtros);
+  const f = asCategoryFilter(filters);
 
-  const coincidentes = (sinElGrupo: Partial<FiltrosDeTienda>) => sql`
+  const matchingSql = (withoutGroup: Partial<ShopFilters>) => sql`
     SELECT p.id, p.category_id, p.brand_id, p.final_price
       FROM products p
       JOIN brands b ON b.id = p.brand_id
-     WHERE ${condiciones({ ...f, ...sinElGrupo })}`;
+     WHERE ${conditions({ ...f, ...withoutGroup })}`;
 
-  const elegido = (columna: SQL, slugs: readonly string[]) =>
-    slugs.length ? losSlugs(columna, slugs) : sql`false`;
+  const selectedSql = (column: SQL, slugs: readonly string[]) =>
+    slugs.length ? inSlugs(column, slugs) : sql`false`;
 
-  const [categorias, marcas, colores, [precios], [ofertas]] = await Promise.all(
-    [
-      db.execute<OpcionDeFiltro>(sql`
-      WITH x AS (${coincidentes({ categoria: [] })})
-      SELECT c.slug, c.name AS nombre, count(x.id)::int AS cuantos
+  const [categories, brands, colors, [prices], [onSale]] = await Promise.all([
+    db.execute<FilterOption>(sql`
+      WITH x AS (${matchingSql({ category: [] })})
+      SELECT c.slug, c.name AS name, count(x.id)::int AS count
         FROM categories c
         LEFT JOIN x ON x.category_id = c.id
        GROUP BY c.id
-      HAVING count(x.id) > 0 OR ${elegido(sql`c.slug`, f.categoria)}
+      HAVING count(x.id) > 0 OR ${selectedSql(sql`c.slug`, f.category)}
        ORDER BY c.is_featured DESC,
                 (SELECT count(*) FROM products t
                   WHERE t.category_id = c.id AND t.is_active) DESC,
                 immutable_unaccent(lower(c.name))`),
 
-      db.execute<OpcionDeFiltro>(sql`
-      WITH x AS (${coincidentes({ marca: [] })})
-      SELECT b.slug, b.name AS nombre, count(x.id)::int AS cuantos
+    db.execute<FilterOption>(sql`
+      WITH x AS (${matchingSql({ brand: [] })})
+      SELECT b.slug, b.name AS name, count(x.id)::int AS count
         FROM brands b
         LEFT JOIN x ON x.brand_id = b.id
        GROUP BY b.id
-      HAVING count(x.id) > 0 OR ${elegido(sql`b.slug`, f.marca)}
+      HAVING count(x.id) > 0 OR ${selectedSql(sql`b.slug`, f.brand)}
        ORDER BY (SELECT count(*) FROM products t
                   WHERE t.brand_id = b.id AND t.is_active) DESC,
                 immutable_unaccent(lower(b.name))`),
 
-      // DISTINCT: un producto con dos variantes negras se contaría dos veces.
-      // Una variante de dos colores suma en los dos.
-      db.execute<OpcionDeColor>(sql`
-      WITH x AS (${coincidentes({ color: [] })})
+    // DISTINCT: un producto con dos variantes negras se contaría dos veces.
+    // Una variante de dos colores suma en los dos.
+    db.execute<ColorOption>(sql`
+      WITH x AS (${matchingSql({ color: [] })})
       SELECT co.slug,
-             co.name     AS nombre,
+             co.name     AS name,
              co.hex_code AS hex,
-             count(DISTINCT x.id)::int AS cuantos
+             count(DISTINCT x.id)::int AS count
         FROM colors co
         LEFT JOIN product_variants v
           ON co.id IN (v.color_id, v.secondary_color_id) AND v.is_active
         LEFT JOIN x ON x.id = v.product_id
        GROUP BY co.id
-      HAVING count(x.id) > 0 OR ${elegido(sql`co.slug`, f.color)}
+      HAVING count(x.id) > 0 OR ${selectedSql(sql`co.slug`, f.color)}
        ORDER BY (SELECT count(DISTINCT t.id)
                    FROM products t
                    JOIN product_variants tv
@@ -337,32 +336,31 @@ export async function leerOpcionesDeFiltro(
                     AND co.id IN (tv.color_id, tv.secondary_color_id)) DESC,
                 immutable_unaccent(lower(co.name))`),
 
-      // Redondeado hacia afuera para que las puntas queden adentro.
-      db.execute<{ min: number | null; max: number | null }>(sql`
-      WITH x AS (${coincidentes({ precioMin: null, precioMax: null })})
+    // Redondeado hacia afuera para que las puntas queden adentro.
+    db.execute<{ min: number | null; max: number | null }>(sql`
+      WITH x AS (${matchingSql({ minPrice: null, maxPrice: null })})
       SELECT floor(min(final_price))::int AS min,
              ceil(max(final_price))::int  AS max
         FROM x`),
 
-      db.execute<{ n: number }>(sql`
+    db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n
         FROM products p
         JOIN brands b ON b.id = p.brand_id
-       WHERE ${condiciones({ ...f, oferta: true })}`),
-    ],
-  );
+       WHERE ${conditions({ ...f, onSale: true })}`),
+  ]);
 
   return {
-    categorias: [...categorias],
-    marcas: [...marcas],
-    colores: [...colores],
-    precios:
-      precios &&
-      precios.min !== null &&
-      precios.max !== null &&
-      precios.max > precios.min
-        ? { min: precios.min, max: precios.max }
+    categories: [...categories],
+    brands: [...brands],
+    colors: [...colors],
+    prices:
+      prices &&
+      prices.min !== null &&
+      prices.max !== null &&
+      prices.max > prices.min
+        ? { min: prices.min, max: prices.max }
         : null,
-    enOferta: ofertas.n,
+    onSaleCount: onSale.n,
   };
 }

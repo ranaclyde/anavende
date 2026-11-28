@@ -5,13 +5,13 @@ import { cache } from "react";
 
 import { db } from "@/db";
 import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
-import { POR_PAGINA } from "@/modules/catalog/products/filtros-tienda";
+import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
-  aTarjeta,
-  COLUMNAS_DE_TARJETA,
-  UNIONES_DE_TARJETA,
-  type FilaDeTarjeta,
-} from "@/modules/catalog/products/tienda";
+  toCard,
+  CARD_COLUMNS,
+  CARD_JOINS,
+  type CardRow,
+} from "@/modules/catalog/products/shop";
 
 // Todas filtran por `favorites.user_id` con el id de la sesión.
 
@@ -52,17 +52,17 @@ export async function leerFavoritos(
   userId: string,
   {
     pagina = 1,
-    porPagina = POR_PAGINA,
+    porPagina = PAGE_SIZE,
   }: { pagina?: number; porPagina?: number } = {},
 ): Promise<{ favoritos: Favorito[]; total: number }> {
   const [filas, [conteo]] = await Promise.all([
-    db.execute<FilaDeTarjeta & { activo: boolean }>(sql`
-      SELECT ${COLUMNAS_DE_TARJETA},
+    db.execute<CardRow & { activo: boolean }>(sql`
+      SELECT ${CARD_COLUMNS},
              p.is_active AS activo
         FROM favorites f
         JOIN products p ON p.id = f.product_id
         JOIN brands b   ON b.id = p.brand_id
-        ${UNIONES_DE_TARJETA}
+        ${CARD_JOINS}
        WHERE f.user_id = ${userId}
        ORDER BY f.created_at DESC, p.id
        LIMIT ${porPagina} OFFSET ${(pagina - 1) * porPagina}`),
@@ -72,7 +72,7 @@ export async function leerFavoritos(
   ]);
 
   return {
-    favoritos: filas.map((f) => ({ ...aTarjeta(f), activo: f.activo })),
+    favoritos: filas.map((f) => ({ ...toCard(f), activo: f.activo })),
     total: conteo.n,
   };
 }

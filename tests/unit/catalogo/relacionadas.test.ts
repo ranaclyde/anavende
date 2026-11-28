@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 
-import { guardarRelaciones } from "@/modules/catalog/relaciones";
+import { saveRelations } from "@/modules/catalog/related-categories";
 import { motivoDel } from "@/tests/apoyo/errores";
 import { enTransaccionRevertida, type Tx } from "@/tests/apoyo/transaccion";
 
 /**
- * `guardarRelaciones` y no la Server Action: una recíproca que no crea la
+ * `saveRelations` y no la Server Action: una recíproca que no crea la
  * inversa, o una dirigida que al quitarse se lleva la del otro lado, no dan
  * error; dan recomendaciones de más o de menos.
  */
@@ -49,9 +49,9 @@ describe("guardarRelaciones", () => {
       const pads = await unaCategoria(tx, "Pads");
       const fundas = await unaCategoria(tx, "Fundas");
 
-      await guardarRelaciones(tx, teclados, [
-        { id: pads, reciproca: true },
-        { id: fundas, reciproca: false },
+      await saveRelations(tx, teclados, [
+        { id: pads, reciprocal: true },
+        { id: fundas, reciprocal: false },
       ]);
 
       expect(await relacionesDe(tx, teclados)).toEqual([
@@ -69,11 +69,11 @@ describe("guardarRelaciones", () => {
       const auris = await unaCategoria(tx, "Auris");
       const teclados = await unaCategoria(tx, "Teclados");
 
-      await guardarRelaciones(tx, pads, [
-        { id: mouses, reciproca: false },
-        { id: auris, reciproca: false },
+      await saveRelations(tx, pads, [
+        { id: mouses, reciprocal: false },
+        { id: auris, reciprocal: false },
       ]);
-      await guardarRelaciones(tx, teclados, [{ id: pads, reciproca: true }]);
+      await saveRelations(tx, teclados, [{ id: pads, reciprocal: true }]);
 
       expect(await relacionesDe(tx, pads)).toEqual([
         [mouses, false],
@@ -88,13 +88,13 @@ describe("guardarRelaciones", () => {
       const pads = await unaCategoria(tx, "Pads");
       const mouses = await unaCategoria(tx, "Mouses");
 
-      await guardarRelaciones(tx, teclados, [
-        { id: pads, reciproca: true },
-        { id: mouses, reciproca: true },
+      await saveRelations(tx, teclados, [
+        { id: pads, reciprocal: true },
+        { id: mouses, reciprocal: true },
       ]);
-      await guardarRelaciones(tx, teclados, [
-        { id: mouses, reciproca: true },
-        { id: pads, reciproca: true },
+      await saveRelations(tx, teclados, [
+        { id: mouses, reciprocal: true },
+        { id: pads, reciprocal: true },
       ]);
 
       expect(await relacionesDe(tx, teclados)).toEqual([
@@ -108,10 +108,8 @@ describe("guardarRelaciones", () => {
       const notebooks = await unaCategoria(tx, "Notebooks");
       const fundas = await unaCategoria(tx, "Fundas");
 
-      await guardarRelaciones(tx, notebooks, [{ id: fundas, reciproca: true }]);
-      await guardarRelaciones(tx, notebooks, [
-        { id: fundas, reciproca: false },
-      ]);
+      await saveRelations(tx, notebooks, [{ id: fundas, reciprocal: true }]);
+      await saveRelations(tx, notebooks, [{ id: fundas, reciprocal: false }]);
 
       expect(await relacionesDe(tx, notebooks)).toEqual([[fundas, false]]);
       expect(await relacionesDe(tx, fundas)).toEqual([]);
@@ -122,9 +120,9 @@ describe("guardarRelaciones", () => {
       const teclados = await unaCategoria(tx, "Teclados");
       const pads = await unaCategoria(tx, "Pads");
 
-      await guardarRelaciones(tx, teclados, [{ id: pads, reciproca: true }]);
+      await saveRelations(tx, teclados, [{ id: pads, reciprocal: true }]);
       // Desde el OTRO lado: la relación es una sola, se mire de donde se mire.
-      await guardarRelaciones(tx, pads, []);
+      await saveRelations(tx, pads, []);
 
       expect(await relacionesDe(tx, teclados)).toEqual([]);
       expect(await relacionesDe(tx, pads)).toEqual([]);
@@ -135,9 +133,9 @@ describe("guardarRelaciones", () => {
       const a = await unaCategoria(tx, "A");
       const b = await unaCategoria(tx, "B");
 
-      await guardarRelaciones(tx, a, [{ id: b, reciproca: false }]);
-      await guardarRelaciones(tx, b, [{ id: a, reciproca: false }]);
-      await guardarRelaciones(tx, b, []);
+      await saveRelations(tx, a, [{ id: b, reciprocal: false }]);
+      await saveRelations(tx, b, [{ id: a, reciprocal: false }]);
+      await saveRelations(tx, b, []);
 
       expect(await relacionesDe(tx, a)).toEqual([[b, false]]);
       expect(await relacionesDe(tx, b)).toEqual([]);
@@ -148,10 +146,8 @@ describe("guardarRelaciones", () => {
       const notebooks = await unaCategoria(tx, "Notebooks");
       const fundas = await unaCategoria(tx, "Fundas");
 
-      await guardarRelaciones(tx, notebooks, [
-        { id: fundas, reciproca: false },
-      ]);
-      await guardarRelaciones(tx, fundas, [{ id: notebooks, reciproca: true }]);
+      await saveRelations(tx, notebooks, [{ id: fundas, reciprocal: false }]);
+      await saveRelations(tx, fundas, [{ id: notebooks, reciprocal: true }]);
 
       expect(await relacionesDe(tx, notebooks)).toEqual([[fundas, true]]);
       expect(await relacionesDe(tx, fundas)).toEqual([[notebooks, true]]);
@@ -166,18 +162,18 @@ describe("guardarRelaciones", () => {
       expect(
         await falla(() =>
           tx.transaction((sp) =>
-            guardarRelaciones(sp, teclados, [{ id: vieja, reciproca: true }]),
+            saveRelations(sp, teclados, [{ id: vieja, reciprocal: true }]),
           ),
         ),
       ).toMatch(/inactiva/);
 
-      await guardarRelaciones(tx, teclados, [{ id: pads, reciproca: true }]);
+      await saveRelations(tx, teclados, [{ id: pads, reciprocal: true }]);
       await tx.execute(
         sql`UPDATE categories SET is_active = false WHERE id = ${pads}`,
       );
       // Guardar de nuevo con la misma lista no la rechaza: desactivar la
       // otra no puede dejar a esta sin poder editarse.
-      await guardarRelaciones(tx, teclados, [{ id: pads, reciproca: true }]);
+      await saveRelations(tx, teclados, [{ id: pads, reciprocal: true }]);
 
       expect(await relacionesDe(tx, teclados)).toEqual([[pads, true]]);
     }));
@@ -188,7 +184,7 @@ describe("guardarRelaciones", () => {
 
       expect(
         await falla(() =>
-          guardarRelaciones(tx, teclados, [{ id: teclados, reciproca: true }]),
+          saveRelations(tx, teclados, [{ id: teclados, reciprocal: true }]),
         ),
       ).toMatch(/consigo misma/);
     }));
@@ -198,7 +194,7 @@ describe("guardarRelaciones", () => {
       const teclados = await unaCategoria(tx, "Teclados");
       const pads = await unaCategoria(tx, "Pads");
 
-      await guardarRelaciones(tx, teclados, [{ id: pads, reciproca: true }]);
+      await saveRelations(tx, teclados, [{ id: pads, reciprocal: true }]);
       await tx.execute(sql`DELETE FROM categories WHERE id = ${pads}`);
 
       expect(await relacionesDe(tx, teclados)).toEqual([]);

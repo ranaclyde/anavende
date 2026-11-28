@@ -32,20 +32,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  cambiarDestacada,
-  cambiarEstado,
-  eliminar,
+  setCategoryFeatured,
+  setItemActive,
+  deleteItem,
 } from "@/modules/catalog/actions";
-import { POR_PAGINA, urlDePagina } from "@/modules/catalog/filtros-panel";
-import type {
-  CategoriaRelacionable,
-  ItemDeCatalogo,
-} from "@/modules/catalog/queries";
-import type { TipoDeItem } from "@/modules/catalog/schemas";
+import { PAGE_SIZE, pageUrl } from "@/modules/catalog/pagination";
+import type { RelatableCategory, CatalogItem } from "@/modules/catalog/queries";
+import type { ItemType } from "@/modules/catalog/schemas";
 
-const SIN_RELACIONABLES: CategoriaRelacionable[] = [];
+const SIN_RELACIONABLES: RelatableCategory[] = [];
 
-type Confirmacion = { accion: "borrar" | "desactivar"; item: ItemDeCatalogo };
+type Confirmacion = { accion: "borrar" | "desactivar"; item: CatalogItem };
 
 /**
  * Listado de marcas, categorías o colores — RF-18, DR §6.9.
@@ -63,9 +60,9 @@ export function PanelDeCatalogo({
   base,
   relacionables = SIN_RELACIONABLES,
 }: {
-  tipo: TipoDeItem;
+  tipo: ItemType;
   /** Los de esta página. Para contar, el estado vacío y el botón va `total`. */
-  items: ItemDeCatalogo[];
+  items: CatalogItem[];
   total: number;
   pagina: number;
   paginas: number;
@@ -74,13 +71,13 @@ export function PanelDeCatalogo({
    * de servidor a cliente.
    */
   base: string;
-  relacionables?: CategoriaRelacionable[];
+  relacionables?: RelatableCategory[];
 }) {
   const palabras = PALABRAS[tipo];
   // `isFeatured` es `null` en los tipos que no se destacan.
   const sePuedeDestacar = items.some((i) => i.isFeatured !== null);
   const [enCurso, iniciar] = useTransition();
-  const [editando, setEditando] = useState<ItemDeCatalogo | null>(null);
+  const [editando, setEditando] = useState<CatalogItem | null>(null);
   const [creando, setCreando] = useState(false);
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null);
   const [errorDelServidor, setErrorDelServidor] = useState<string | null>(null);
@@ -94,8 +91,8 @@ export function PanelDeCatalogo({
     iniciar(async () => {
       const resultado =
         c.accion === "borrar"
-          ? await eliminar({ tipo, id: c.item.id })
-          : await cambiarEstado({ tipo, id: c.item.id, activo: false });
+          ? await deleteItem({ kind: tipo, id: c.item.id })
+          : await setItemActive({ kind: tipo, id: c.item.id, isActive: false });
 
       if (!resultado.ok) {
         setErrorDelServidor(resultado.message);
@@ -115,19 +112,23 @@ export function PanelDeCatalogo({
 
   // Destacar no pide confirmación: se deshace con el mismo clic, y confirmar
   // lo reversible entrena a confirmar sin leer.
-  const destacar = (item: ItemDeCatalogo) => {
+  const destacar = (item: CatalogItem) => {
     iniciar(async () => {
-      const r = await cambiarDestacada({
+      const r = await setCategoryFeatured({
         id: item.id,
-        destacada: !item.isFeatured,
+        isFeatured: !item.isFeatured,
       });
       if (!r.ok) setErrorDelServidor(r.message);
     });
   };
 
-  const activar = (item: ItemDeCatalogo) => {
+  const activar = (item: CatalogItem) => {
     iniciar(async () => {
-      const r = await cambiarEstado({ tipo, id: item.id, activo: true });
+      const r = await setItemActive({
+        kind: tipo,
+        id: item.id,
+        isActive: true,
+      });
       if (!r.ok) setErrorDelServidor(r.message);
     });
   };
@@ -140,7 +141,7 @@ export function PanelDeCatalogo({
             ? `Sin ${palabras.plural}`
             : rangeLabel({
                 page: pagina,
-                perPage: POR_PAGINA,
+                perPage: PAGE_SIZE,
                 total,
                 noun: palabras,
               })}
@@ -258,7 +259,7 @@ export function PanelDeCatalogo({
           <PaginacionDelPanel
             pagina={pagina}
             paginas={paginas}
-            href={(n) => urlDePagina(base, n)}
+            href={(n) => pageUrl(base, n)}
           />
         </>
       )}
@@ -301,7 +302,7 @@ export function PanelDeCatalogo({
   );
 }
 
-function Nombre({ item, tipo }: { item: ItemDeCatalogo; tipo: TipoDeItem }) {
+function Nombre({ item, tipo }: { item: CatalogItem; tipo: ItemType }) {
   return (
     <span className="flex items-center gap-2">
       {/* Logo decorativo: el nombre está al lado, en texto (§9). */}
@@ -359,10 +360,10 @@ function Uso({
   item,
   conEtiqueta = false,
 }: {
-  item: ItemDeCatalogo;
+  item: CatalogItem;
   conEtiqueta?: boolean;
 }) {
-  const total = item.activos + item.inactivos;
+  const total = item.activeCount + item.inactiveCount;
 
   if (total === 0) {
     return (
@@ -374,18 +375,22 @@ function Uso({
 
   return (
     <span className="tabular-nums">
-      {item.activos > 0 && (
+      {item.activeCount > 0 && (
         <span className="text-ink">
-          {item.activos}
-          {conEtiqueta ? (item.activos === 1 ? " producto" : " productos") : ""}
+          {item.activeCount}
+          {conEtiqueta
+            ? item.activeCount === 1
+              ? " producto"
+              : " productos"
+            : ""}
         </span>
       )}
-      {item.activos > 0 && item.inactivos > 0 && (
+      {item.activeCount > 0 && item.inactiveCount > 0 && (
         <span className="text-ink-secondary"> · </span>
       )}
-      {item.inactivos > 0 && (
+      {item.inactiveCount > 0 && (
         <span className="text-ink-secondary">
-          {item.inactivos} inactivo{item.inactivos === 1 ? "" : "s"}
+          {item.inactiveCount} inactivo{item.inactiveCount === 1 ? "" : "s"}
         </span>
       )}
     </span>
@@ -402,7 +407,7 @@ function Acciones({
   alDesactivar,
   alBorrar,
 }: {
-  item: ItemDeCatalogo;
+  item: CatalogItem;
   palabras: PalabrasDeItem;
   ocupado: boolean;
   alEditar: () => void;
@@ -483,7 +488,7 @@ function Acciones({
   );
 }
 
-function Vacio({ tipo, alCrear }: { tipo: TipoDeItem; alCrear: () => void }) {
+function Vacio({ tipo, alCrear }: { tipo: ItemType; alCrear: () => void }) {
   const palabras = PALABRAS[tipo];
   return (
     <VacioDelPanel
@@ -516,7 +521,7 @@ function DialogoDeConfirmacion({
   alConfirmar,
   alDesactivarEnSuLugar,
 }: {
-  tipo: TipoDeItem;
+  tipo: ItemType;
   confirmacion: Confirmacion;
   ocupado: boolean;
   errorDelServidor: string | null;
@@ -526,15 +531,15 @@ function DialogoDeConfirmacion({
 }) {
   const { accion, item } = confirmacion;
   const palabras = PALABRAS[tipo];
-  const total = item.activos + item.inactivos;
+  const total = item.activeCount + item.inactiveCount;
 
   const borrando = accion === "borrar";
-  const bloqueadoPorUso = borrando ? total > 0 : item.activos > 0;
+  const bloqueadoPorUso = borrando ? total > 0 : item.activeCount > 0;
 
   // Desactivar en lugar de borrar (RN-11) solo se ofrece si es posible: con
   // productos activos, RN-11b también lo rechazaría.
   const puedeDesactivarEnSuLugar =
-    borrando && bloqueadoPorUso && item.isActive && item.activos === 0;
+    borrando && bloqueadoPorUso && item.isActive && item.activeCount === 0;
 
   const titulo = bloqueadoPorUso
     ? borrando
@@ -544,12 +549,12 @@ function DialogoDeConfirmacion({
       ? `¿Borrar «${item.name}»?`
       : `¿Desactivar «${item.name}»?`;
 
-  const uno = borrando ? total === 1 : item.activos === 1;
+  const uno = borrando ? total === 1 : item.activeCount === 1;
 
   const cuerpo = bloqueadoPorUso
     ? borrando
       ? `${uno ? "Hay 1 producto que usa" : `Hay ${total} productos que usan`} ${palabras.demostrativo} ${palabras.singular}. Borrar${palabras.pronombre} dejaría ${uno ? "ese producto" : "esos productos"} sin ${palabras.singular}.`
-      : `${uno ? "Hay 1 producto activo que usa" : `Hay ${item.activos} productos activos que usan`} ${palabras.demostrativo} ${palabras.singular}. Desactiva${uno ? "lo" : "los"} primero: un producto a la venta no puede tener ${palabras.singular === "color" ? "un" : "una"} ${palabras.singular} ${palabras.inactivo.toLowerCase()}.`
+      : `${uno ? "Hay 1 producto activo que usa" : `Hay ${item.activeCount} productos activos que usan`} ${palabras.demostrativo} ${palabras.singular}. Desactiva${uno ? "lo" : "los"} primero: un producto a la venta no puede tener ${palabras.singular === "color" ? "un" : "una"} ${palabras.singular} ${palabras.inactivo.toLowerCase()}.`
     : borrando
       ? `Se borra para siempre y no se puede recuperar. No hay ningún producto que ${palabras.pronombre} use.`
       : palabras.desactivar;

@@ -10,40 +10,44 @@ import { domainError } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
 import { deleteFiles, logoKeys, removeLogo } from "@/modules/media/upload";
 import {
-  cambioDeDestacada,
-  cambioDeEstado,
-  soloId,
-  crearCategoria,
-  crearColor,
-  crearMarca,
-  editarCategoria,
-  editarColor,
-  editarMarca,
-  referencia,
-  type TipoDeItem,
+  categoryFeaturedInput,
+  itemStatusInput,
+  idInput,
+  createCategoryInput,
+  createColorInput,
+  createBrandInput,
+  editCategoryInput,
+  editColorInput,
+  editBrandInput,
+  itemRefInput,
+  type ItemType,
 } from "@/modules/catalog/schemas";
-import { guardarRelaciones } from "@/modules/catalog/relaciones";
+import { saveRelations } from "@/modules/catalog/related-categories";
 
 // Desactivar exige que ningún producto activo use el ítem (RN-11b): eso deja
 // a `products.is_active` como única verdad sobre la visibilidad, y las
 // consultas públicas no miran el estado de la marca ni de la categoría.
 
-const TABLAS = { marca: brands, categoria: categories, color: colors } as const;
+const TABLES = { marca: brands, categoria: categories, color: colors } as const;
 
-const NOMBRES: Record<
-  TipoDeItem,
-  { singular: string; el: string; lo: string }
+const NOUNS: Record<
+  ItemType,
+  { singular: string; withArticle: string; pronoun: string }
 > = {
-  marca: { singular: "marca", el: "la marca", lo: "la" },
-  categoria: { singular: "categoría", el: "la categoría", lo: "la" },
-  color: { singular: "color", el: "el color", lo: "lo" },
+  marca: { singular: "marca", withArticle: "la marca", pronoun: "la" },
+  categoria: {
+    singular: "categoría",
+    withArticle: "la categoría",
+    pronoun: "la",
+  },
+  color: { singular: "color", withArticle: "el color", pronoun: "lo" },
 };
 
-async function contarUso(tipo: TipoDeItem, id: string) {
-  const condicion =
-    tipo === "marca"
+async function countUsage(kind: ItemType, id: string) {
+  const condition =
+    kind === "marca"
       ? sql`SELECT is_active FROM products WHERE brand_id = ${id}`
-      : tipo === "categoria"
+      : kind === "categoria"
         ? sql`SELECT is_active FROM products WHERE category_id = ${id}`
         : // Activo = una variante activa de este color (primero o segundo)
           // en un producto activo (RN-11b).
@@ -53,35 +57,35 @@ async function contarUso(tipo: TipoDeItem, id: string) {
                WHERE ${id} IN (v.color_id, v.secondary_color_id)
                GROUP BY p.id`;
 
-  const [fila] = await db.execute<{ activos: number; total: number }>(sql`
-    SELECT count(*) FILTER (WHERE is_active)::int AS activos,
+  const [row] = await db.execute<{ activeCount: number; total: number }>(sql`
+    SELECT count(*) FILTER (WHERE is_active)::int AS "activeCount",
            count(*)::int AS total
-      FROM (${condicion}) AS usos
+      FROM (${condition}) AS usos
   `);
 
-  return fila ?? { activos: 0, total: 0 };
+  return row ?? { activeCount: 0, total: 0 };
 }
 
 /** Drizzle envuelve el 23505 de Postgres: hay que recorrer la cadena de `cause`. */
-function esDuplicado(e: unknown): boolean {
-  let actual: unknown = e;
-  for (let i = 0; i < 5 && actual; i++) {
+function isDuplicate(e: unknown): boolean {
+  let current: unknown = e;
+  for (let i = 0; i < 5 && current; i++) {
     if (
-      typeof actual === "object" &&
-      "code" in actual &&
-      (actual as { code?: unknown }).code === "23505"
+      typeof current === "object" &&
+      "code" in current &&
+      (current as { code?: unknown }).code === "23505"
     ) {
       return true;
     }
-    actual = (actual as { cause?: unknown }).cause;
+    current = (current as { cause?: unknown }).cause;
   }
   return false;
 }
 
-function siEsDuplicado(e: unknown, tipo: TipoDeItem): never {
-  if (esDuplicado(e)) {
+function throwIfDuplicate(e: unknown, kind: ItemType): never {
+  if (isDuplicate(e)) {
     throw domainError("VALIDATION", {
-      message: `Ya existe ${tipo === "color" ? "un" : "una"} ${NOMBRES[tipo].singular} con ese nombre.`,
+      message: `Ya existe ${kind === "color" ? "un" : "una"} ${NOUNS[kind].singular} con ese nombre.`,
       // La misma forma que arma el envoltorio, para que salga bajo el campo.
       fields: {
         properties: { name: { errors: ["Ese nombre ya está usado."] } },
@@ -91,33 +95,33 @@ function siEsDuplicado(e: unknown, tipo: TipoDeItem): never {
   throw e;
 }
 
-function refrescar() {
+function revalidateCatalog() {
   revalidatePath("/admin/catalogo", "layout");
 }
 
-export const crearUnaMarca = action
-  .input(crearMarca)
+export const createBrand = action
+  .input(createBrandInput)
   .auth("admin")
   .handler(async ({ input }) => {
     try {
-      const [fila] = await db
+      const [row] = await db
         .insert(brands)
         .values({ name: input.name, slug: slugify(input.name) })
         .returning({ id: brands.id });
-      refrescar();
-      return { id: fila.id };
+      revalidateCatalog();
+      return { id: row.id };
     } catch (e) {
-      siEsDuplicado(e, "marca");
+      throwIfDuplicate(e, "marca");
     }
   });
 
-export const crearUnaCategoria = action
-  .input(crearCategoria)
+export const createCategory = action
+  .input(createCategoryInput)
   .auth("admin")
   .handler(async ({ input }) => {
     try {
       const id = await db.transaction(async (tx) => {
-        const [fila] = await tx
+        const [row] = await tx
           .insert(categories)
           .values({
             name: input.name,
@@ -126,24 +130,24 @@ export const crearUnaCategoria = action
             description: input.description ?? null,
           })
           .returning({ id: categories.id });
-        if (input.relacionadas) {
-          await guardarRelaciones(tx, fila.id, input.relacionadas);
+        if (input.related) {
+          await saveRelations(tx, row.id, input.related);
         }
-        return fila.id;
+        return row.id;
       });
-      refrescar();
+      revalidateCatalog();
       return { id };
     } catch (e) {
-      siEsDuplicado(e, "categoria");
+      throwIfDuplicate(e, "categoria");
     }
   });
 
-export const crearUnColor = action
-  .input(crearColor)
+export const createColor = action
+  .input(createColorInput)
   .auth("admin")
   .handler(async ({ input }) => {
     try {
-      const [fila] = await db
+      const [row] = await db
         .insert(colors)
         .values({
           name: input.name,
@@ -151,40 +155,40 @@ export const crearUnColor = action
           hexCode: input.hexCode,
         })
         .returning({ id: colors.id });
-      refrescar();
-      return { id: fila.id };
+      revalidateCatalog();
+      return { id: row.id };
     } catch (e) {
-      siEsDuplicado(e, "color");
+      throwIfDuplicate(e, "color");
     }
   });
 
 // El slug no se toca al renombrar: rompería enlaces ya compartidos.
 
-export const editarUnaMarca = action
-  .input(editarMarca)
+export const editBrand = action
+  .input(editBrandInput)
   .auth("admin")
   .handler(async ({ input }) => {
     try {
-      const filas = await db
+      const rows = await db
         .update(brands)
         .set({ name: input.name, updatedAt: new Date() })
         .where(eq(brands.id, input.id))
         .returning({ id: brands.id });
-      if (!filas.length) throw domainError("NOT_FOUND");
-      refrescar();
+      if (!rows.length) throw domainError("NOT_FOUND");
+      revalidateCatalog();
       return { id: input.id };
     } catch (e) {
-      siEsDuplicado(e, "marca");
+      throwIfDuplicate(e, "marca");
     }
   });
 
-export const editarUnaCategoria = action
-  .input(editarCategoria)
+export const editCategory = action
+  .input(editCategoryInput)
   .auth("admin")
   .handler(async ({ input }) => {
     try {
       await db.transaction(async (tx) => {
-        const filas = await tx
+        const rows = await tx
           .update(categories)
           .set({
             name: input.name,
@@ -196,141 +200,141 @@ export const editarUnaCategoria = action
           })
           .where(eq(categories.id, input.id))
           .returning({ id: categories.id });
-        if (!filas.length) throw domainError("NOT_FOUND");
-        if (input.relacionadas) {
-          await guardarRelaciones(tx, input.id, input.relacionadas);
+        if (!rows.length) throw domainError("NOT_FOUND");
+        if (input.related) {
+          await saveRelations(tx, input.id, input.related);
         }
       });
-      refrescar();
+      revalidateCatalog();
       return { id: input.id };
     } catch (e) {
-      siEsDuplicado(e, "categoria");
+      throwIfDuplicate(e, "categoria");
     }
   });
 
-export const editarUnColor = action
-  .input(editarColor)
+export const editColor = action
+  .input(editColorInput)
   .auth("admin")
   .handler(async ({ input }) => {
     try {
-      const filas = await db
+      const rows = await db
         .update(colors)
         .set({ name: input.name, hexCode: input.hexCode })
         .where(eq(colors.id, input.id))
         .returning({ id: colors.id });
-      if (!filas.length) throw domainError("NOT_FOUND");
-      refrescar();
+      if (!rows.length) throw domainError("NOT_FOUND");
+      revalidateCatalog();
       return { id: input.id };
     } catch (e) {
-      siEsDuplicado(e, "color");
+      throwIfDuplicate(e, "color");
     }
   });
 
-export const cambiarEstado = action
-  .input(cambioDeEstado)
+export const setItemActive = action
+  .input(itemStatusInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    const { tipo, id, activo } = input;
+    const { kind, id, isActive } = input;
 
-    if (!activo) {
-      const { activos } = await contarUso(tipo, id);
-      if (activos > 0) {
+    if (!isActive) {
+      const { activeCount } = await countUsage(kind, id);
+      if (activeCount > 0) {
         throw domainError("ENTITY_IN_USE", {
           message:
-            activos === 1
-              ? `No se puede desactivar ${NOMBRES[tipo].el}: hay 1 producto activo que ${NOMBRES[tipo].lo} usa. Desactivá ese producto primero.`
-              : `No se puede desactivar ${NOMBRES[tipo].el}: hay ${activos} productos activos que ${NOMBRES[tipo].lo} usan. Desactivalos primero.`,
-          activos,
+            activeCount === 1
+              ? `No se puede desactivar ${NOUNS[kind].withArticle}: hay 1 producto activo que ${NOUNS[kind].pronoun} usa. Desactivá ese producto primero.`
+              : `No se puede desactivar ${NOUNS[kind].withArticle}: hay ${activeCount} productos activos que ${NOUNS[kind].pronoun} usan. Desactivalos primero.`,
+          activeCount,
         });
       }
     }
 
-    const tabla = TABLAS[tipo];
-    const filas = await db
-      .update(tabla)
-      .set({ isActive: activo })
-      .where(eq(tabla.id, id))
-      .returning({ id: tabla.id });
+    const table = TABLES[kind];
+    const rows = await db
+      .update(table)
+      .set({ isActive: isActive })
+      .where(eq(table.id, id))
+      .returning({ id: table.id });
 
-    if (!filas.length) throw domainError("NOT_FOUND");
+    if (!rows.length) throw domainError("NOT_FOUND");
 
-    refrescar();
-    return { id, activo };
+    revalidateCatalog();
+    return { id, isActive };
   });
 
 // Destacar no se rechaza nunca, ni sobre una inactiva: no publica nada. Sin
 // tope a propósito.
 
-export const cambiarDestacada = action
-  .input(cambioDeDestacada)
+export const setCategoryFeatured = action
+  .input(categoryFeaturedInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    const filas = await db
+    const rows = await db
       .update(categories)
-      .set({ isFeatured: input.destacada, updatedAt: new Date() })
+      .set({ isFeatured: input.isFeatured, updatedAt: new Date() })
       .where(eq(categories.id, input.id))
       .returning({ id: categories.id });
 
-    if (!filas.length) throw domainError("NOT_FOUND");
+    if (!rows.length) throw domainError("NOT_FOUND");
 
-    refrescar();
-    return { id: input.id, destacada: input.destacada };
+    revalidateCatalog();
+    return { id: input.id, isFeatured: input.isFeatured };
   });
 
 // Subir el logo va por `POST /api/admin/upload`: una Server Action pasaría el
 // archivo a base64 (TECHNICAL-SPEC §9.1). Quitarlo sí va acá.
 
-export const quitarElLogo = action
-  .input(soloId)
+export const removeBrandLogo = action
+  .input(idInput)
   .auth("admin")
   .handler(async ({ input }) => {
     await removeLogo("marca", input.id);
-    refrescar();
+    revalidateCatalog();
     return { id: input.id };
   });
 
-export const quitarLaImagenDeCategoria = action
-  .input(soloId)
+export const removeCategoryImage = action
+  .input(idInput)
   .auth("admin")
   .handler(async ({ input }) => {
     await removeLogo("categoria", input.id);
-    refrescar();
+    revalidateCatalog();
     return { id: input.id };
   });
 
-export const eliminar = action
-  .input(referencia)
+export const deleteItem = action
+  .input(itemRefInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    const { tipo, id } = input;
-    const { total, activos } = await contarUso(tipo, id);
+    const { kind, id } = input;
+    const { total, activeCount } = await countUsage(kind, id);
 
     if (total > 0) {
       throw domainError("ENTITY_IN_USE", {
         message:
           total === 1
-            ? `No se puede borrar ${NOMBRES[tipo].el}: hay 1 producto que ${NOMBRES[tipo].lo} usa.`
-            : `No se puede borrar ${NOMBRES[tipo].el}: hay ${total} productos que ${NOMBRES[tipo].lo} usan.`,
+            ? `No se puede borrar ${NOUNS[kind].withArticle}: hay 1 producto que ${NOUNS[kind].pronoun} usa.`
+            : `No se puede borrar ${NOUNS[kind].withArticle}: hay ${total} productos que ${NOUNS[kind].pronoun} usan.`,
         total,
         // La vista ofrece desactivar solo si no hay activos (RN-11b).
-        activos,
+        activeCount,
       });
     }
 
     // Antes del DELETE: la fila es la única referencia a los archivos.
-    const archivos = tipo === "color" ? [] : await logoKeys(tipo, id);
+    const files = kind === "color" ? [] : await logoKeys(kind, id);
 
-    const tabla = TABLAS[tipo];
-    const filas = await db
-      .delete(tabla)
-      .where(eq(tabla.id, id))
-      .returning({ id: tabla.id });
+    const table = TABLES[kind];
+    const rows = await db
+      .delete(table)
+      .where(eq(table.id, id))
+      .returning({ id: table.id });
 
-    if (!filas.length) throw domainError("NOT_FOUND");
+    if (!rows.length) throw domainError("NOT_FOUND");
 
     // Después del DELETE y sin fallar hacia afuera: el ítem ya se borró.
-    if (archivos.length) await deleteFiles(archivos);
+    if (files.length) await deleteFiles(files);
 
-    refrescar();
+    revalidateCatalog();
     return { id };
   });

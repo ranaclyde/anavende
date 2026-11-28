@@ -4,8 +4,8 @@ import { z } from "zod";
 
 import { toEditable } from "@/lib/money";
 import {
-  crearProducto,
-  editarProducto,
+  createProductInput,
+  editProductInput,
 } from "@/modules/catalog/products/schemas";
 import {
   enTransaccionRevertida,
@@ -35,7 +35,7 @@ function errorDe(resultado: z.ZodSafeParseResult<unknown>, campo: string) {
 
 describe("el precio (RF-15)", () => {
   test("con coma decimal se acepta y se normaliza a punto", () => {
-    const r = crearProducto.safeParse({ ...base, price: "1000,50" });
+    const r = createProductInput.safeParse({ ...base, price: "1000,50" });
     expect(r.success && r.data.price).toBe("1000.50");
   });
 
@@ -47,7 +47,7 @@ describe("el precio (RF-15)", () => {
     ["89.900,50", "89900.50"],
     ["1.50", "1.50"],
   ])("«%s» se guarda como %s", (price, guardado) => {
-    const r = crearProducto.safeParse({ ...base, price });
+    const r = createProductInput.safeParse({ ...base, price });
     expect(r.success && r.data.price).toBe(guardado);
   });
 
@@ -57,7 +57,7 @@ describe("el precio (RF-15)", () => {
   });
 
   test("sin descuento, el descuento es cero: no hay oferta (RN-04b)", () => {
-    const r = crearProducto.safeParse({ ...base, price: "1000,50" });
+    const r = createProductInput.safeParse({ ...base, price: "1000,50" });
     expect(r.success && r.data.discount).toBe("0.00");
   });
 
@@ -67,14 +67,14 @@ describe("el precio (RF-15)", () => {
     ["que no es un monto", "diez mil"],
   ])("un precio %s se rechaza", (_caso, price) => {
     expect(
-      errorDe(crearProducto.safeParse({ ...base, price }), "price"),
+      errorDe(createProductInput.safeParse({ ...base, price }), "price"),
     ).not.toBeNull();
   });
 });
 
 describe("el descuento, que necesita mirar el precio (RN-04b)", () => {
   test("IGUAL al precio se rechaza, y el error queda en el descuento", () => {
-    const r = crearProducto.safeParse({
+    const r = createProductInput.safeParse({
       ...base,
       price: "1000",
       discount: "1000",
@@ -88,7 +88,7 @@ describe("el descuento, que necesita mirar el precio (RN-04b)", () => {
   });
 
   test("MAYOR al precio se rechaza", () => {
-    const r = crearProducto.safeParse({
+    const r = createProductInput.safeParse({
       ...base,
       price: "1000",
       discount: "1500",
@@ -97,7 +97,7 @@ describe("el descuento, que necesita mirar el precio (RN-04b)", () => {
   });
 
   test("negativo se rechaza", () => {
-    const r = crearProducto.safeParse({
+    const r = createProductInput.safeParse({
       ...base,
       price: "1000",
       discount: "-1",
@@ -107,8 +107,11 @@ describe("el descuento, que necesita mirar el precio (RN-04b)", () => {
 
   test("de un centavo menos que el precio se acepta", () => {
     expect(
-      crearProducto.safeParse({ ...base, price: "1000", discount: "999.99" })
-        .success,
+      createProductInput.safeParse({
+        ...base,
+        price: "1000",
+        discount: "999.99",
+      }).success,
     ).toBe(true);
   });
 });
@@ -117,7 +120,7 @@ describe("la descripción se sanitiza AL VALIDAR (§16)", () => {
   test("sale sanitizada de la validación, no de un paso aparte", () => {
     // En el mismo paso: un saneo posterior es un paso que algún camino del
     // código puede saltearse.
-    const r = crearProducto.safeParse({
+    const r = createProductInput.safeParse({
       ...base,
       price: "1000",
       description:
@@ -129,7 +132,7 @@ describe("la descripción se sanitiza AL VALIDAR (§16)", () => {
   test("el límite cuenta el texto: poner en negrita no acerca al tope", () => {
     const largaEnMarkdown = "**" + "a".repeat(4999) + "**";
     expect(
-      crearProducto.safeParse({
+      createProductInput.safeParse({
         ...base,
         price: "1000",
         description: largaEnMarkdown,
@@ -140,7 +143,7 @@ describe("la descripción se sanitiza AL VALIDAR (§16)", () => {
   test("un texto de más de 5.000 caracteres se rechaza", () => {
     expect(
       errorDe(
-        crearProducto.safeParse({
+        createProductInput.safeParse({
           ...base,
           price: "1000",
           description: "a".repeat(5001),
@@ -151,22 +154,22 @@ describe("la descripción se sanitiza AL VALIDAR (§16)", () => {
   });
 
   test("una descripción vacía es válida (RF-15)", () => {
-    expect(crearProducto.safeParse({ ...base, price: "1000" }).success).toBe(
-      true,
-    );
+    expect(
+      createProductInput.safeParse({ ...base, price: "1000" }).success,
+    ).toBe(true);
   });
 });
 
 describe("editar exige `id`, y el resto de las reglas son las mismas", () => {
   test("sin `id` se rechaza", () => {
-    expect(editarProducto.safeParse({ ...base, price: "1000" }).success).toBe(
+    expect(editProductInput.safeParse({ ...base, price: "1000" }).success).toBe(
       false,
     );
   });
 
   test("con `id` y datos válidos se acepta", () => {
     expect(
-      editarProducto.safeParse({
+      editProductInput.safeParse({
         ...base,
         id: crypto.randomUUID(),
         price: "1000",

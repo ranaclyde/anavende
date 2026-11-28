@@ -4,8 +4,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { brands, categories, colors, products } from "@/db/schema";
 import {
-  crearVariante,
-  ordenDeImagenes,
+  createVariantInput,
+  imageOrderInput,
 } from "@/modules/catalog/variants/schemas";
 import {
   deleteFiles,
@@ -27,9 +27,9 @@ describe("validación (RF-16)", () => {
   const base = { productId: crypto.randomUUID(), colorId: null };
 
   test("una variante sin color y con stock cero es válida (la variante «Único»)", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: 0 }).success).toBe(
-      true,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: 0 }).success,
+    ).toBe(true);
   });
 
   /**
@@ -37,26 +37,26 @@ describe("validación (RF-16)", () => {
    * una venta que descontó de más, no tipeado en un formulario.
    */
   test("un stock negativo escrito a mano se rechaza, aunque la columna lo admita", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: -3 }).success).toBe(
-      false,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: -3 }).success,
+    ).toBe(false);
   });
 
   test("media unidad no existe", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: 2.5 }).success).toBe(
-      false,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: 2.5 }).success,
+    ).toBe(false);
   });
 
   test("el stock llega como número, no como texto", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: "5" }).success).toBe(
-      false,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: "5" }).success,
+    ).toBe(false);
   });
 
   test("un orden de seis imágenes se rechaza: entran cinco (RF-17)", () => {
     expect(
-      ordenDeImagenes.safeParse({
+      imageOrderInput.safeParse({
         variantId: crypto.randomUUID(),
         ids: Array.from({ length: 6 }, () => crypto.randomUUID()),
       }).success,
@@ -330,7 +330,7 @@ describe("contra la base y contra Storage", () => {
     });
 
     /**
-     * El camino de `eliminarUnProducto`: leer las claves antes de borrar la
+     * El camino de `deleteProduct`: leer las claves antes de borrar la
      * fila, porque la cascada se lleva `variant_images` y con ella la única
      * referencia a los archivos.
      */
@@ -432,20 +432,22 @@ describe("contra la base y contra Storage", () => {
         stockTotal: 0,
       };
       expect(
-        crearVariante.safeParse({ ...base, secondaryColorId: blanco }).success,
+        createVariantInput.safeParse({ ...base, secondaryColorId: blanco })
+          .success,
       ).toBe(true);
       expect(
-        crearVariante.safeParse({ ...base, secondaryColorId: negro }).success,
+        createVariantInput.safeParse({ ...base, secondaryColorId: negro })
+          .success,
       ).toBe(false);
       expect(
-        crearVariante.safeParse({
+        createVariantInput.safeParse({
           ...base,
           colorId: null,
           secondaryColorId: blanco,
         }).success,
       ).toBe(false);
       // Quien no conoce el campo sigue mandando lo de siempre.
-      expect(crearVariante.parse(base).secondaryColorId).toBeNull();
+      expect(createVariantInput.parse(base).secondaryColorId).toBeNull();
     });
 
     test("se va, para no molestar a los bloques que siguen", async () => {

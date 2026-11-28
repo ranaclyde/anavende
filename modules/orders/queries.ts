@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { POR_PAGINA } from "@/modules/catalog/products/filtros-tienda";
+import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import type { ShippingAddressSnapshot } from "@/db/schema/orders";
 import type { Money } from "@/lib/money";
 import type { OrderStatus } from "@/modules/orders/statuses";
@@ -53,7 +53,7 @@ export async function readCustomerOrder(
   userId: string,
   orderNumber: number,
 ): Promise<CustomerOrder | null> {
-  const [row] = await db.execute<Omit<CustomerOrder, "unidades">>(sql`
+  const [row] = await db.execute<Omit<CustomerOrder, "units">>(sql`
     SELECT o.order_number     AS "orderNumber",
            o.status           AS status,
            o.created_at       AS "createdAt",
@@ -111,7 +111,7 @@ export type PurchaseSummary = {
 
 export async function readMyPurchases(
   userId: string,
-  { page = 1, perPage = POR_PAGINA }: { page?: number; perPage?: number } = {},
+  { page = 1, perPage = PAGE_SIZE }: { page?: number; perPage?: number } = {},
 ): Promise<{ purchases: PurchaseSummary[]; total: number }> {
   const [rows, [countRow]] = await Promise.all([
     db.execute<PurchaseSummary>(sql`

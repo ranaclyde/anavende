@@ -13,16 +13,16 @@ import { SelectorDeOrden } from "@/components/shop/selector-de-orden";
 import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
 import { Button } from "@/components/ui/button";
 import {
-  hayFiltrosDeTienda,
-  POR_PAGINA,
-  urlDePagina,
-  urlSinFiltros,
-  type FiltrosDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
+  hasShopFilters,
+  PAGE_SIZE,
+  pageUrl,
+  urlWithoutFilters,
+  type ShopFilters,
+} from "@/modules/catalog/products/shop-filters";
 import {
-  leerOpcionesDeFiltro,
-  leerPaginaDelCatalogo,
-} from "@/modules/catalog/products/tienda";
+  readFilterOptions,
+  readCatalogPageProducts,
+} from "@/modules/catalog/products/shop";
 import { idsDeFavoritos } from "@/modules/users/favoritos/queries";
 import { getIdentity } from "@/lib/session";
 
@@ -30,10 +30,10 @@ import { getIdentity } from "@/lib/session";
  * Lo que necesita la vista del catálogo. Aparte porque el encabezado de
  * `/productos` también usa las opciones. `favoritos` es `null` sin sesión.
  */
-export async function leerElCatalogo(filtros: FiltrosDeTienda) {
+export async function leerElCatalogo(filtros: ShopFilters) {
   const [pagina, opciones, favoritos] = await Promise.all([
-    leerPaginaDelCatalogo(filtros),
-    leerOpcionesDeFiltro(filtros),
+    readCatalogPageProducts(filtros),
+    readFilterOptions(filtros),
     getIdentity().then((i) => (i ? idsDeFavoritos(i.userId) : null)),
   ]);
   return { pagina, opciones, favoritos };
@@ -51,7 +51,7 @@ export function VistaDelCatalogo({
   placeholder,
   vacio,
 }: {
-  filtros: FiltrosDeTienda;
+  filtros: ShopFilters;
   datos: DatosDelCatalogo;
   placeholder: string;
   /** La pantalla de «todavía no hay productos», distinta en cada página. */
@@ -62,9 +62,9 @@ export function VistaDelCatalogo({
   };
 }) {
   const guardados = new Set(favoritos ?? []);
-  const volver = urlDePagina(filtros, filtros.pagina);
+  const volver = pageUrl(filtros, filtros.page);
 
-  const paginas = Math.max(1, Math.ceil(pagina.total / POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(pagina.total / PAGE_SIZE));
 
   return (
     <>
@@ -75,7 +75,7 @@ export function VistaDelCatalogo({
         <SearchBox
           className="min-w-60 flex-1"
           conservarFiltros
-          seccion={filtros.seccion}
+          seccion={filtros.section}
           principal
           placeholder={placeholder}
         />
@@ -100,14 +100,14 @@ export function VistaDelCatalogo({
       {/* `<section>` y no `<main>`: el layout de la tienda ya abre uno. */}
       <section id="resultados" aria-label="Resultados">
         {/* «No hay nada» y «no encontramos nada para esto» no son lo mismo. */}
-        {pagina.productos.length > 0 ? (
+        {pagina.products.length > 0 ? (
           <>
             {/*
               Las tarjetas se reacomodan solo con el tipo `filtro`: al tocar
               una vuela la foto, y una transición acá la cortaría.
             */}
             <GrillaQueEspera className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {pagina.productos.map((producto, i) => (
+              {pagina.products.map((producto, i) => (
                 <ViewTransition
                   key={producto.slug}
                   enter={{ filtro: "tarjeta-entra", default: "none" }}
@@ -137,12 +137,12 @@ export function VistaDelCatalogo({
             </GrillaQueEspera>
 
             <Paginacion
-              pagina={filtros.pagina}
+              pagina={filtros.page}
               paginas={paginas}
-              href={(n) => urlDePagina(filtros, n)}
+              href={(n) => pageUrl(filtros, n)}
             />
           </>
-        ) : pagina.totalSinFiltros === 0 ? (
+        ) : pagina.unfilteredTotal === 0 ? (
           <Vacio {...vacio} />
         ) : pagina.total > 0 ? (
           // Hay resultados, pero no en esta página (`?pagina` editado o viejo).
@@ -151,7 +151,7 @@ export function VistaDelCatalogo({
             detalle={`El catálogo llega hasta la página ${paginas}.`}
             accion={{
               texto: `Ir a la página ${paginas}`,
-              href: urlDePagina(filtros, paginas),
+              href: pageUrl(filtros, paginas),
             }}
           />
         ) : (
@@ -163,8 +163,8 @@ export function VistaDelCatalogo({
             }
             detalle="Probá con menos filtros o buscando otra cosa."
             accion={
-              hayFiltrosDeTienda(filtros)
-                ? { texto: "Limpiar todo", href: urlSinFiltros(filtros) }
+              hasShopFilters(filtros)
+                ? { texto: "Limpiar todo", href: urlWithoutFilters(filtros) }
                 : undefined
             }
           />

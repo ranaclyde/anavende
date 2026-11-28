@@ -9,16 +9,13 @@ import {
   type ProductoEnTarjeta,
 } from "@/components/shop/tarjeta-producto";
 import { Skeleton } from "@/components/ui/skeleton";
+import { categoryUrl, shopUrl } from "@/modules/catalog/products/shop-filters";
 import {
-  urlDeCategoria,
-  urlDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
-import {
-  leerCompletaTuSetup,
-  leerRecomendados,
-  POR_BLOQUE,
-  type Complementos,
-} from "@/modules/catalog/products/recomendados";
+  readCompleteYourSetup,
+  readRecommended,
+  PER_BLOCK,
+  type Complements,
+} from "@/modules/catalog/products/recommended";
 import { idsDeFavoritos } from "@/modules/users/favoritos/queries";
 
 /**
@@ -37,12 +34,12 @@ export async function Recomendados({
   categoria: { slug: string; nombre: string };
   userId: string | null;
 }) {
-  const [{ complementos, similares }, favoritos] = await Promise.all([
-    leerRecomendados(productoId),
+  const [{ complements, similar }, favoritos] = await Promise.all([
+    readRecommended(productoId),
     userId ? idsDeFavoritos(userId) : null,
   ]);
 
-  if (complementos.productos.length === 0 && similares.length === 0) {
+  if (complements.products.length === 0 && similar.length === 0) {
     return null;
   }
 
@@ -54,20 +51,20 @@ export async function Recomendados({
     <Bloques>
       <BloqueDeComplementos
         titulo="También te puede interesar"
-        complementos={complementos}
+        complementos={complements}
         favoritos={favoritos}
         ruta={ruta}
       />
 
-      {similares.length > 0 ? (
+      {similar.length > 0 ? (
         <SeccionDeLaHome
           titulo="Productos similares"
           enlace={{
-            href: urlDeCategoria(categoria.slug),
+            href: categoryUrl(categoria.slug),
             etiqueta: `Ver todo en ${categoria.nombre}`,
           }}
         >
-          <GrillaDeLaHome>{tarjetas(similares)}</GrillaDeLaHome>
+          <GrillaDeLaHome>{tarjetas(similar)}</GrillaDeLaHome>
         </SeccionDeLaHome>
       ) : null}
     </Bloques>
@@ -87,11 +84,11 @@ export async function CompletaTuSetup({
   userId: string;
 }) {
   const [complementos, favoritos] = await Promise.all([
-    leerCompletaTuSetup(variantes),
+    readCompleteYourSetup(variantes),
     idsDeFavoritos(userId),
   ]);
 
-  if (complementos.productos.length === 0) return null;
+  if (complementos.products.length === 0) return null;
 
   return (
     <Bloques>
@@ -115,21 +112,21 @@ function enumerar(nombres: string[]): string {
 /** Un bloque de complementos: hasta cuatro en grilla; con más, se desliza. */
 function BloqueDeComplementos({
   titulo,
-  complementos: { productos, categorias },
+  complementos: { products, categories },
   favoritos,
   ruta,
 }: {
   titulo: string;
-  complementos: Complementos;
+  complementos: Complements;
   favoritos: string[] | null;
   ruta: string;
 }) {
-  if (productos.length === 0) return null;
+  if (products.length === 0) return null;
 
-  const enCarrusel = productos.length > POR_BLOQUE;
+  const enCarrusel = products.length > PER_BLOCK;
   const tarjetas = (
     <Tarjetas
-      productos={productos}
+      productos={products}
       favoritos={favoritos}
       ruta={ruta}
       enCarrusel={enCarrusel}
@@ -140,13 +137,13 @@ function BloqueDeComplementos({
     <SeccionDeLaHome
       titulo={titulo}
       enlace={
-        categorias.length > 0
+        categories.length > 0
           ? {
               href:
-                categorias.length === 1
-                  ? urlDeCategoria(categorias[0].slug)
-                  : urlDeTienda({ categoria: categorias.map((c) => c.slug) }),
-              etiqueta: `Ver todo en ${enumerar(categorias.map((c) => c.nombre))}`,
+                categories.length === 1
+                  ? categoryUrl(categories[0].slug)
+                  : shopUrl({ category: categories.map((c) => c.slug) }),
+              etiqueta: `Ver todo en ${enumerar(categories.map((c) => c.name))}`,
             }
           : undefined
       }
@@ -211,7 +208,7 @@ export function EsqueletoDeRecomendados({ bloques = 2 }: { bloques?: number }) {
         <div key={bloque} className="flex flex-col gap-5">
           <Skeleton className="h-6 w-56 max-w-full" />
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: POR_BLOQUE }, (_, i) => (
+            {Array.from({ length: PER_BLOCK }, (_, i) => (
               <li
                 key={i}
                 className="flex flex-col gap-3 rounded-card bg-surface p-3 shadow-md"

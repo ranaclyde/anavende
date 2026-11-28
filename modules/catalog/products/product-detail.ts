@@ -11,57 +11,57 @@ import { previewPath, imageUrlFor } from "@/modules/media/upload";
 // viajes. No filtra por marca o categoría activas: RN-11b lo sostiene la base.
 
 /** Ya resuelta a URLs: la vista no arma claves de Storage. */
-export type ImagenDeFicha = {
+export type DetailImage = {
   /** 1400px. */
-  grande: string;
+  large: string;
   /** 200px. */
-  miniatura: string;
+  thumbnail: string;
   /** Para `og:image`: una ruta de la tienda, no una URL de Storage. */
   og: string;
   /** `null`: lo completa quien lo muestra. */
   alt: string | null;
 };
 
-export type VarianteDeFicha = {
+export type DetailVariant = {
   id: string;
   /** Lo que va en `?color=`; en una de dos colores lo arma la vista `variant_colors`. */
   colorSlug: string | null;
-  colorNombre: string | null;
+  colorName: string | null;
   colorHex: string | null;
   /** `null` = de un solo color. */
   colorHex2: string | null;
   /** Puede ser negativo (RF-24). */
-  disponible: number;
+  available: number;
   /** Las propias o las de la variante que reutiliza. Puede venir vacía. */
-  imagenes: ImagenDeFicha[];
+  images: DetailImage[];
 };
 
-export type Ficha = {
+export type ProductDetail = {
   id: string;
   slug: string;
-  nombre: string;
+  name: string;
   /** Markdown sanitizado al guardar; se vuelve a filtrar al pintar. */
-  descripcion: string;
+  description: string;
   /** La columna generada `description_text`, sin marcadores. */
-  descripcionTexto: string;
-  marca: string;
+  descriptionText: string;
+  brand: string;
   sku: string | null;
-  categoria: string;
-  categoriaSlug: string;
-  precio: Money;
-  descuento: Money;
-  precioFinal: Money;
-  variantes: VarianteDeFicha[];
+  category: string;
+  categorySlug: string;
+  price: Money;
+  discount: Money;
+  finalPrice: Money;
+  variants: DetailVariant[];
 };
 
-type FilaDeVariante = {
+type VariantRow = {
   id: string;
   colorSlug: string | null;
-  colorNombre: string | null;
+  colorName: string | null;
   colorHex: string | null;
   colorHex2: string | null;
-  disponible: number;
-  imagenes: { key: string; alt: string | null }[];
+  available: number;
+  images: { key: string; alt: string | null }[];
 };
 
 /**
@@ -69,25 +69,25 @@ type FilaDeVariante = {
  * Con `cache` porque la piden la página y `generateMetadata`; Drizzle no
  * deduplica como `fetch`.
  */
-export const leerFicha = cache(async function leerFicha(
+export const readProductDetail = cache(async function readProductDetail(
   slug: string,
-): Promise<Ficha | null> {
-  const [fila] = await db.execute<
-    Omit<Ficha, "variantes"> & { variantes: FilaDeVariante[] | null }
+): Promise<ProductDetail | null> {
+  const [row] = await db.execute<
+    Omit<ProductDetail, "variants"> & { variants: VariantRow[] | null }
   >(sql`
     SELECT p.id,
            p.slug,
-           p.name             AS nombre,
-           p.description      AS descripcion,
-           p.description_text AS "descripcionTexto",
-           p.price            AS precio,
-           p.discount         AS descuento,
-           p.final_price      AS "precioFinal",
-           b.name             AS marca,
+           p.name             AS name,
+           p.description      AS description,
+           p.description_text AS "descriptionText",
+           p.price            AS price,
+           p.discount         AS discount,
+           p.final_price      AS "finalPrice",
+           b.name             AS brand,
            p.sku              AS sku,
-           c.name             AS categoria,
-           c.slug             AS "categoriaSlug",
-           vs.lista           AS variantes
+           c.name             AS category,
+           c.slug             AS "categorySlug",
+           vs.lista           AS variants
       FROM products p
       JOIN brands b     ON b.id = p.brand_id
       JOIN categories c ON c.id = p.category_id
@@ -108,13 +108,13 @@ export const leerFicha = cache(async function leerFicha(
                    json_build_object(
                      'id',          v.id,
                      'colorSlug',   co.slug,
-                     'colorNombre', co.name,
+                     'colorName', co.name,
                      'colorHex',    co.hex_code,
                      'colorHex2',   co.hex_code_2,
-                     'disponible',  v.stock_total - v.reserved_stock,
+                     'available',  v.stock_total - v.reserved_stock,
                      -- §9.5: una variante puede mostrar las fotos de otra.
                      -- Sin el coalesce, la que reutiliza sale sin ninguna.
-                     'imagenes',    (
+                     'images',    (
                        SELECT coalesce(
                                 json_agg(
                                   json_build_object(
@@ -138,21 +138,21 @@ export const leerFicha = cache(async function leerFicha(
      WHERE p.slug = ${slug} AND p.is_active
   `);
 
-  if (!fila) return null;
+  if (!row) return null;
 
   return {
-    ...fila,
-    variantes: (fila.variantes ?? []).map((v) => ({
+    ...row,
+    variants: (row.variants ?? []).map((v) => ({
       id: v.id,
       colorSlug: v.colorSlug,
-      colorNombre: v.colorNombre,
+      colorName: v.colorName,
       colorHex: v.colorHex,
       colorHex2: v.colorHex2,
-      disponible: v.disponible,
+      available: v.available,
       // Acá y no en la galería: `imageUrlFor` es de servidor.
-      imagenes: v.imagenes.map((i) => ({
-        grande: imageUrlFor(i.key, "detail"),
-        miniatura: imageUrlFor(i.key, "thumb"),
+      images: v.images.map((i) => ({
+        large: imageUrlFor(i.key, "detail"),
+        thumbnail: imageUrlFor(i.key, "thumb"),
         og: previewPath(i.key),
         alt: i.alt,
       })),
@@ -164,12 +164,12 @@ export const leerFicha = cache(async function leerFicha(
  * Un `?color=` que no existe no es un 404: muestra la primera variante.
  * `-1` si el producto no tiene ninguna variante activa.
  */
-export function varianteInicial(
-  variantes: VarianteDeFicha[],
+export function initialVariant(
+  variants: DetailVariant[],
   color: string | undefined,
 ): number {
-  if (variantes.length === 0) return -1;
+  if (variants.length === 0) return -1;
   if (!color) return 0;
-  const i = variantes.findIndex((v) => v.colorSlug === color);
+  const i = variants.findIndex((v) => v.colorSlug === color);
   return i === -1 ? 0 : i;
 }

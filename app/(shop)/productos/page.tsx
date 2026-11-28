@@ -5,11 +5,11 @@ import {
   VistaDelCatalogo,
 } from "@/components/shop/vista-del-catalogo";
 import {
-  catalogoIndexable,
-  leerFiltrosDeTienda,
-  urlDeTienda,
-  type ParametrosDeBusqueda,
-} from "@/modules/catalog/products/filtros-tienda";
+  isCatalogIndexable,
+  readShopFilters,
+  shopUrl,
+  type SearchParams,
+} from "@/modules/catalog/products/shop-filters";
 import { OPEN_GRAPH_BASE, DELIVERY_AREA } from "@/lib/seo";
 
 const TITULO = "Productos";
@@ -18,21 +18,21 @@ const DESCRIPCION = `Teclados, mouses, auriculares y cables. ${DELIVERY_AREA}`;
 /**
  * El `canonical` es la dirección normalizada, no la que llegó: si no, cada
  * forma de escribir el mismo filtro sería otra página. Lo filtrado va con
- * `noindex, follow` (el motivo está en `catalogoIndexable`).
+ * `noindex, follow` (el motivo está en `isCatalogIndexable`).
  */
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
-  const filtros = leerFiltrosDeTienda(await searchParams);
-  const ruta = urlDeTienda(filtros);
+  const filtros = readShopFilters(await searchParams);
+  const ruta = shopUrl(filtros);
 
   return {
     title: TITULO,
     description: DESCRIPCION,
     alternates: { canonical: ruta },
-    ...(catalogoIndexable(filtros)
+    ...(isCatalogIndexable(filtros)
       ? {}
       : { robots: { index: false, follow: true } }),
     openGraph: {
@@ -47,20 +47,20 @@ export async function generateMetadata({
 export default async function Catalogo({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const filtros = leerFiltrosDeTienda(await searchParams);
+  const filtros = readShopFilters(await searchParams);
   const datos = await leerElCatalogo(filtros);
 
   // Con dos o más categorías el título vuelve a ser genérico: nombrarlas
   // prometería un recorte que no es el que hay (los chips lo muestran entero).
   const unicaCategoria =
-    filtros.categoria.length === 1
-      ? datos.opciones.categorias.find((c) => c.slug === filtros.categoria[0])
+    filtros.category.length === 1
+      ? datos.opciones.categories.find((c) => c.slug === filtros.category[0])
       : undefined;
   const titulo = filtros.q
     ? `Resultados para «${filtros.q}»`
-    : (unicaCategoria?.nombre ?? "Todos los productos");
+    : (unicaCategoria?.name ?? "Todos los productos");
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 lg:px-8">

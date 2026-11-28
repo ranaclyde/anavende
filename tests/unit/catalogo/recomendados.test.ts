@@ -4,9 +4,9 @@ import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 
 import {
-  leerCompletaTuSetup,
-  leerRecomendados,
-} from "@/modules/catalog/products/recomendados";
+  readCompleteYourSetup,
+  readRecommended,
+} from "@/modules/catalog/products/recommended";
 import { enTransaccionRevertida, type Tx } from "@/tests/apoyo/transaccion";
 
 /**
@@ -110,14 +110,10 @@ describe("«También te puede interesar»", () => {
         stock: 0,
       });
 
-      const { complementos } = await leerRecomendados(k120, tx);
+      const { complements } = await readRecommended(k120, tx);
 
       // Pads va antes que Mouses porque así se ordenó la relación (RF-31).
-      expect(nombres(complementos.productos)).toEqual([
-        "Pad",
-        "Mouse",
-        "Cable",
-      ]);
+      expect(nombres(complements.products)).toEqual(["Pad", "Mouse", "Cable"]);
     }));
 
   test("un agotado de una relacionada sólo entra si no alcanza el cupo", () =>
@@ -133,9 +129,9 @@ describe("«También te puede interesar»", () => {
       await producto("Pad agotado", { categoria: pads, marca: m, stock: 0 });
       await producto("Cable", { categoria: cables, marca: m, destacado: true });
 
-      const { complementos } = await leerRecomendados(k120, tx);
+      const { complements } = await readRecommended(k120, tx);
 
-      expect(nombres(complementos.productos)).toEqual(["Cable", "Pad agotado"]);
+      expect(nombres(complements.products)).toEqual(["Cable", "Pad agotado"]);
     }));
 
   test("nunca el producto actual, un inactivo ni uno de la misma categoría", () =>
@@ -164,10 +160,10 @@ describe("«También te puede interesar»", () => {
         destacado: true,
       });
 
-      const { complementos, similares } = await leerRecomendados(k120, tx);
+      const { complements, similar } = await readRecommended(k120, tx);
 
-      expect(nombres(complementos.productos)).toEqual(["Pad"]);
-      expect(nombres(similares)).toContain("K380");
+      expect(nombres(complements.products)).toEqual(["Pad"]);
+      expect(nombres(similar)).toContain("K380");
     }));
 
   test("no pasa de cuatro, y sin candidatos queda vacío", () =>
@@ -189,11 +185,11 @@ describe("«También te puede interesar»", () => {
       });
 
       expect(
-        (await leerRecomendados(k120, tx)).complementos.productos,
+        (await readRecommended(k120, tx)).complements.products,
       ).toHaveLength(4);
-      expect(await leerRecomendados(suelto, tx)).toEqual({
-        complementos: { productos: [], categorias: [] },
-        similares: [],
+      expect(await readRecommended(suelto, tx)).toEqual({
+        complements: { products: [], categories: [] },
+        similar: [],
       });
     }));
 });
@@ -217,16 +213,16 @@ describe("«También te puede interesar», uno de cada relacionada", () => {
       await producto("Teclado A", { categoria: teclados, marca: m });
       await producto("Teclado B", { categoria: teclados, marca: m });
 
-      const { complementos } = await leerRecomendados(h350, tx);
+      const { complements } = await readRecommended(h350, tx);
 
-      expect(nombres(complementos.productos)).toEqual([
+      expect(nombres(complements.products)).toEqual([
         "Mouse C",
         "Micro",
         "Teclado B",
         "Mouse B",
       ]);
       // «Ver todo» lleva a las tres, en el orden de la relación.
-      expect(complementos.categorias.map((c) => c.id)).toEqual([
+      expect(complements.categories.map((c) => c.id)).toEqual([
         mouses,
         micros,
         teclados,
@@ -248,8 +244,8 @@ describe("«También te puede interesar», uno de cada relacionada", () => {
       }
 
       await relacionar(base, otras.slice(0, 6));
-      const conSeis = (await leerRecomendados(seis, tx)).complementos;
-      expect(nombres(conSeis.productos)).toEqual(
+      const conSeis = (await readRecommended(seis, tx)).complements;
+      expect(nombres(conSeis.products)).toEqual(
         [1, 2, 3, 4, 5, 6].map((i) => `P${i} dos`),
       );
 
@@ -258,9 +254,9 @@ describe("«También te puede interesar», uno de cada relacionada", () => {
         sql`DELETE FROM category_relations WHERE category_id = ${base}`,
       );
       await relacionar(base, otras);
-      const conDiez = (await leerRecomendados(seis, tx)).complementos;
-      expect(conDiez.productos).toHaveLength(8);
-      expect(conDiez.categorias).toHaveLength(10);
+      const conDiez = (await readRecommended(seis, tx)).complements;
+      expect(conDiez.products).toHaveLength(8);
+      expect(conDiez.categories).toHaveLength(10);
     }));
 });
 
@@ -296,10 +292,10 @@ describe("«Productos similares»", () => {
         precio: 13000,
       });
 
-      const { similares } = await leerRecomendados(k120, tx);
+      const { similar } = await readRecommended(k120, tx);
 
       // Dentro del nivel, los más nuevos primero.
-      expect(nombres(similares)).toEqual([
+      expect(nombres(similar)).toEqual([
         "Borde alto",
         "Borde bajo",
         "Caro",
@@ -322,9 +318,9 @@ describe("«Productos similares»", () => {
       });
       await producto("Mouse Logi", { categoria: mouses, marca: logi });
 
-      const { similares } = await leerRecomendados(k120, tx);
+      const { similar } = await readRecommended(k120, tx);
 
-      expect(nombres(similares)).toEqual(["Mouse Logi", "K380 agotado"]);
+      expect(nombres(similar)).toEqual(["Mouse Logi", "K380 agotado"]);
     }));
 
   test("lo que ya salió arriba no se repite abajo", () =>
@@ -339,10 +335,10 @@ describe("«Productos similares»", () => {
       // Relacionada Y de la misma marca: candidata en los dos bloques.
       await producto("Mouse Logi", { categoria: mouses, marca: logi });
 
-      const { complementos, similares } = await leerRecomendados(k120, tx);
+      const { complements, similar } = await readRecommended(k120, tx);
 
-      expect(nombres(complementos.productos)).toEqual(["Mouse Logi"]);
-      expect(similares).toEqual([]);
+      expect(nombres(complements.products)).toEqual(["Mouse Logi"]);
+      expect(similar).toEqual([]);
     }));
 });
 
@@ -365,14 +361,14 @@ describe("«Completá tu setup»", () => {
       await producto("Pad", { categoria: pads, marca: m });
       await producto("Cable", { categoria: cables, marca: m, destacado: true });
 
-      const setup = await leerCompletaTuSetup(
+      const setup = await readCompleteYourSetup(
         [await varianteDe(tx, k120), await varianteDe(tx, h350)],
         tx,
       );
 
       // Pad y Soporte están las dos primeras en su relación: empatan en
       // prioridad y desempata el más nuevo.
-      expect(nombres(setup.productos)).toEqual(["Pad", "Soporte", "Cable"]);
+      expect(nombres(setup.products)).toEqual(["Pad", "Soporte", "Cable"]);
     }));
 
   test("nada de lo que está en el carrito, ni de sus categorías", () =>
@@ -394,12 +390,12 @@ describe("«Completá tu setup»", () => {
       });
       await producto("Pad", { categoria: pads, marca: m });
 
-      const setup = await leerCompletaTuSetup(
+      const setup = await readCompleteYourSetup(
         [await varianteDe(tx, k120), await varianteDe(tx, g203)],
         tx,
       );
 
-      expect(nombres(setup.productos)).toEqual(["Pad"]);
+      expect(nombres(setup.products)).toEqual(["Pad"]);
     }));
 
   test("las relacionadas se reparten por vueltas, como en la ficha", () =>
@@ -417,21 +413,24 @@ describe("«Completá tu setup»", () => {
       }
       await producto("Pad", { categoria: pads, marca: m });
 
-      const setup = await leerCompletaTuSetup([await varianteDe(tx, k120)], tx);
+      const setup = await readCompleteYourSetup(
+        [await varianteDe(tx, k120)],
+        tx,
+      );
 
-      expect(nombres(setup.productos)).toEqual([
+      expect(nombres(setup.products)).toEqual([
         "Mouse C",
         "Pad",
         "Mouse B",
         "Mouse A",
       ]);
-      expect(setup.categorias.map((c) => c.id)).toEqual([mouses, pads]);
+      expect(setup.categories.map((c) => c.id)).toEqual([mouses, pads]);
     }));
 
   test("con el carrito vacío no hay bloque", async () => {
-    expect(await leerCompletaTuSetup([])).toEqual({
-      productos: [],
-      categorias: [],
+    expect(await readCompleteYourSetup([])).toEqual({
+      products: [],
+      categories: [],
     });
   });
 });

@@ -24,11 +24,8 @@ import {
 import { FieldError } from "@/components/ui/field-error";
 import { Visor } from "@/components/ui/visor-de-fotos";
 import { cn } from "@/lib/utils";
-import {
-  borrarUnaImagen,
-  ordenarImagenes,
-} from "@/modules/catalog/variants/actions";
-import type { ImagenDeVariante } from "@/modules/catalog/variants/queries";
+import { deleteImage, reorderImages } from "@/modules/catalog/variants/actions";
+import type { VariantImage } from "@/modules/catalog/variants/queries";
 import {
   rejectionReason,
   uploadImage,
@@ -60,7 +57,7 @@ export function ImagenesDeVariante({
 }: {
   productId: string;
   variantId: string;
-  imagenes: ImagenDeVariante[];
+  imagenes: VariantImage[];
   soloLectura: boolean;
   etiqueta: string;
 }) {
@@ -204,7 +201,7 @@ export function ImagenesDeVariante({
     setError(null);
 
     iniciar(async () => {
-      const r = await ordenarImagenes({ variantId, ids: nuevo });
+      const r = await reorderImages({ variantId, ids: nuevo });
       if (!r.ok) {
         setError(r.message);
         // Al del servidor, no al que había en pantalla.
@@ -232,7 +229,7 @@ export function ImagenesDeVariante({
   const borrar = (id: string) => {
     setError(null);
     iniciar(async () => {
-      const r = await borrarUnaImagen({ id });
+      const r = await deleteImage({ id });
       if (!r.ok) {
         setError(r.message);
         return;
@@ -275,8 +272,8 @@ export function ImagenesDeVariante({
   const visor = (
     <Visor
       imagenes={visibles.map((v) => ({
-        grande: v.grande,
-        miniatura: v.url,
+        large: v.large,
+        thumbnail: v.url,
         alt: v.altText,
       }))}
       actual={Math.min(ampliada ?? 0, Math.max(0, visibles.length - 1))}
@@ -564,7 +561,7 @@ function Foto({
   imagen,
   etiqueta,
 }: {
-  imagen: ImagenDeVariante;
+  imagen: VariantImage;
   etiqueta: string;
 }) {
   return (

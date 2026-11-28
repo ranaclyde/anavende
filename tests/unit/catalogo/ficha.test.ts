@@ -9,7 +9,10 @@ import {
   purchaseMessage,
   availabilityMessage,
 } from "@/lib/whatsapp";
-import { leerFicha, varianteInicial } from "@/modules/catalog/products/ficha";
+import {
+  readProductDetail,
+  initialVariant,
+} from "@/modules/catalog/products/product-detail";
 import { limpiar, unProducto } from "@/tests/apoyo/catalogo";
 
 /**
@@ -91,7 +94,7 @@ afterAll(async () => {
 
 describe("leerFicha (RF-03)", () => {
   test("un slug que no existe devuelve null, no una excepción", async () => {
-    expect(await leerFicha("no-existe-este-producto")).toBeNull();
+    expect(await readProductDetail("no-existe-este-producto")).toBeNull();
   });
 
   /**
@@ -102,13 +105,13 @@ describe("leerFicha (RF-03)", () => {
     const productId = await unProducto();
     const slug = await slugDe(productId);
 
-    expect(await leerFicha(slug)).not.toBeNull();
+    expect(await readProductDetail(slug)).not.toBeNull();
 
     await db.execute(
       sql`UPDATE products SET is_active = false WHERE id = ${productId}`,
     );
 
-    expect(await leerFicha(slug)).toBeNull();
+    expect(await readProductDetail(slug)).toBeNull();
   });
 
   /**
@@ -126,9 +129,9 @@ describe("leerFicha (RF-03)", () => {
     await unaVarianteDe(productId, { colorId: rojo.id, orden: 0 });
     await unaVarianteDe(productId, { colorId: azul.id, orden: 0 });
 
-    const ficha = await leerFicha(await slugDe(productId));
+    const ficha = await readProductDetail(await slugDe(productId));
 
-    expect(ficha?.variantes.map((v) => v.colorNombre)).toEqual([
+    expect(ficha?.variants.map((v) => v.colorName)).toEqual([
       azul.nombre,
       rojo.nombre,
       verde.nombre,
@@ -143,10 +146,10 @@ describe("leerFicha (RF-03)", () => {
     await unaVarianteDe(productId, { colorId: negro.id });
     await unaVarianteDe(productId, { colorId: blanco.id, activa: false });
 
-    const ficha = await leerFicha(await slugDe(productId));
+    const ficha = await readProductDetail(await slugDe(productId));
 
-    expect(ficha?.variantes).toHaveLength(1);
-    expect(ficha?.variantes[0].colorNombre).toBe(negro.nombre);
+    expect(ficha?.variants).toHaveLength(1);
+    expect(ficha?.variants[0].colorName).toBe(negro.nombre);
   });
 
   /**
@@ -171,17 +174,17 @@ describe("leerFicha (RF-03)", () => {
       imagesSourceId: fuente,
     });
 
-    const ficha = await leerFicha(await slugDe(productId));
-    const [conFotos, reutiliza] = ficha!.variantes;
+    const ficha = await readProductDetail(await slugDe(productId));
+    const [conFotos, reutiliza] = ficha!.variants;
 
-    expect(conFotos.imagenes).toHaveLength(2);
-    expect(reutiliza.imagenes).toHaveLength(2);
-    expect(reutiliza.imagenes.map((i) => i.grande)).toEqual(
-      conFotos.imagenes.map((i) => i.grande),
+    expect(conFotos.images).toHaveLength(2);
+    expect(reutiliza.images).toHaveLength(2);
+    expect(reutiliza.images.map((i) => i.large)).toEqual(
+      conFotos.images.map((i) => i.large),
     );
     // Dos tamaños del mismo archivo (§9.2).
-    expect(conFotos.imagenes[0].grande).toContain("detail");
-    expect(conFotos.imagenes[0].miniatura).toContain("thumb");
+    expect(conFotos.images[0].large).toContain("detail");
+    expect(conFotos.images[0].thumbnail).toContain("thumb");
   });
 
   test("las imágenes salen en el orden en que la vendedora las dejó", async () => {
@@ -192,13 +195,13 @@ describe("leerFicha (RF-03)", () => {
     await unaImagen(variante, "productos/x/v/primera", 0);
     await unaImagen(variante, "productos/x/v/segunda", 1);
 
-    const ficha = await leerFicha(await slugDe(productId));
+    const ficha = await readProductDetail(await slugDe(productId));
 
     expect(
-      ficha?.variantes[0].imagenes.map((i) =>
-        i.grande.includes("primera")
+      ficha?.variants[0].images.map((i) =>
+        i.large.includes("primera")
           ? "primera"
-          : i.grande.includes("segunda")
+          : i.large.includes("segunda")
             ? "segunda"
             : "tercera",
       ),
@@ -213,27 +216,27 @@ describe("leerFicha (RF-03)", () => {
     const productId = await unProducto();
     await unaVarianteDe(productId, { stock: -3 });
 
-    const ficha = await leerFicha(await slugDe(productId));
+    const ficha = await readProductDetail(await slugDe(productId));
 
-    expect(ficha?.variantes[0].disponible).toBe(-3);
+    expect(ficha?.variants[0].available).toBe(-3);
   });
 
   test("lo reservado no está disponible (§8.1)", async () => {
     const productId = await unProducto();
     await unaVarianteDe(productId, { stock: 10, reservado: 4 });
 
-    const ficha = await leerFicha(await slugDe(productId));
+    const ficha = await readProductDetail(await slugDe(productId));
 
-    expect(ficha?.variantes[0].disponible).toBe(6);
+    expect(ficha?.variants[0].available).toBe(6);
   });
 
   test("un producto sin ninguna variante devuelve la lista vacía, no null", async () => {
     const productId = await unProducto();
 
-    const ficha = await leerFicha(await slugDe(productId));
+    const ficha = await readProductDetail(await slugDe(productId));
 
     expect(ficha).not.toBeNull();
-    expect(ficha?.variantes).toEqual([]);
+    expect(ficha?.variants).toEqual([]);
   });
 });
 
@@ -242,38 +245,38 @@ describe("varianteInicial (?color= de RF-03)", () => {
     {
       id: "v-negro",
       colorSlug: "negro",
-      colorNombre: "Negro",
+      colorName: "Negro",
       colorHex: "#000",
       colorHex2: null,
-      disponible: 1,
-      imagenes: [],
+      available: 1,
+      images: [],
     },
     {
       id: "v-blanco",
       colorSlug: "blanco",
-      colorNombre: "Blanco",
+      colorName: "Blanco",
       colorHex: "#fff",
       colorHex2: null,
-      disponible: 1,
-      imagenes: [],
+      available: 1,
+      images: [],
     },
   ];
 
   test("sin parámetro abre en la primera", () => {
-    expect(varianteInicial(variantes, undefined)).toBe(0);
+    expect(initialVariant(variantes, undefined)).toBe(0);
   });
 
   test("con un color válido abre en ese", () => {
-    expect(varianteInicial(variantes, "blanco")).toBe(1);
+    expect(initialVariant(variantes, "blanco")).toBe(1);
   });
 
   /** Un enlace viejo no merece un 404: el producto sigue estando. */
   test("un color que no existe cae en la primera, no falla", () => {
-    expect(varianteInicial(variantes, "fucsia")).toBe(0);
+    expect(initialVariant(variantes, "fucsia")).toBe(0);
   });
 
   test("sin variantes devuelve -1, que es un estado real", () => {
-    expect(varianteInicial([], "negro")).toBe(-1);
+    expect(initialVariant([], "negro")).toBe(-1);
   });
 });
 

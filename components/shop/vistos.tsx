@@ -6,8 +6,8 @@ import {
 import { Tarjetas } from "@/components/shop/recomendados";
 import { BorrarVistos } from "@/components/shop/vistos-cliente";
 import { getIdentity } from "@/lib/session";
-import { POR_BLOQUE } from "@/modules/catalog/products/recomendados";
-import { leerVistos } from "@/modules/catalog/products/vistos";
+import { PER_BLOCK } from "@/modules/catalog/products/recommended";
+import { readRecentlyViewed } from "@/modules/catalog/products/recently-viewed";
 import { idsDeFavoritos } from "@/modules/users/favoritos/queries";
 
 /**
@@ -28,13 +28,13 @@ export async function VistosRecientemente({
   className?: string;
 }) {
   const [productos, favoritos] = await Promise.all([
-    leerVistos(excluir),
+    readRecentlyViewed(excluir),
     getIdentity().then((i) => (i ? idsDeFavoritos(i.userId) : null)),
   ]);
 
   if (productos.length === 0) return null;
 
-  const enCarrusel = productos.length > POR_BLOQUE;
+  const enCarrusel = productos.length > PER_BLOCK;
   const tarjetas = (
     <Tarjetas
       productos={productos}

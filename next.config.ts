@@ -96,7 +96,7 @@ const nextConfig: NextConfig = {
    * Metadatos siempre dentro del `<head>`. Por omisión Next solo los espera
    * para los User-Agent que reconoce como bot, y WhatsApp Escritorio se
    * anuncia como navegador: recibía un `<head>` vacío y mostraba el enlace sin
-   * vista previa. No cuesta otra consulta: `leerFicha` está en `cache()`.
+   * vista previa. No cuesta otra consulta: `readProductDetail` está en `cache()`.
    */
   htmlLimitedBots: /.*/,
 

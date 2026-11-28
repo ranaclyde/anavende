@@ -19,9 +19,9 @@ import {
   generalInquiryMessage,
 } from "@/lib/whatsapp";
 import {
-  repartirCategorias,
-  type CategoriaDeLaPagina,
-} from "@/modules/catalog/products/categorias";
+  splitCategories,
+  type ShopCategory,
+} from "@/modules/catalog/products/categories";
 
 /**
  * El buscador y las secciones de la página de categorías (RF-35). Filtra en el
@@ -37,7 +37,7 @@ export function ListadoDeCategorias({
   whatsapp,
   busquedaInicial,
 }: {
-  categorias: CategoriaDeLaPagina[];
+  categorias: ShopCategory[];
   topeDeDestacadas: number;
   /** El número de la configuración, o `null` si no hay. */
   whatsapp: string | null;
@@ -46,7 +46,7 @@ export function ListadoDeCategorias({
 }) {
   const [busqueda, setBusqueda] = useState(busquedaInicial);
   const id = useId();
-  const { destacadas, conProductos, total, buscando } = repartirCategorias(
+  const { featured, withProducts, total, searching } = splitCategories(
     categorias,
     busqueda,
     topeDeDestacadas,
@@ -61,7 +61,7 @@ export function ListadoDeCategorias({
   }
 
   const sinNinguna = categorias.length === 0;
-  const sinResultados = buscando && total === 0;
+  const sinResultados = searching && total === 0;
 
   return (
     <div className="flex flex-col gap-16 sm:gap-20">
@@ -119,15 +119,15 @@ export function ListadoDeCategorias({
             </p>
           </div>
 
-          {destacadas.length > 0 ? (
+          {featured.length > 0 ? (
             <Seccion titulo="Destacadas">
               <FilaDeCategorias grilla="sm:grid-cols-4 lg:grid-cols-7">
-                {destacadas.map((c) => (
+                {featured.map((c) => (
                   <li key={c.id} className={ANCHO_EN_FILA_DE_CATEGORIAS}>
                     <TarjetaCuadradaDeCategoria
                       categoria={c}
-                      imagenUrl={c.imagenUrl}
-                      cantidad={c.cantidad}
+                      imagenUrl={c.imageUrl}
+                      cantidad={c.quantity}
                       sizes="(min-width: 1024px) 15vw, (min-width: 640px) 25vw, 40vw"
                     />
                   </li>
@@ -136,15 +136,17 @@ export function ListadoDeCategorias({
             </Seccion>
           ) : null}
 
-          {conProductos.length > 0 ? (
-            <Seccion titulo={buscando ? "Resultados" : "Todas, de la A a la Z"}>
+          {withProducts.length > 0 ? (
+            <Seccion
+              titulo={searching ? "Resultados" : "Todas, de la A a la Z"}
+            >
               <ListaEnFila>
-                {conProductos.map((c) => (
+                {withProducts.map((c) => (
                   <li key={c.id}>
                     <TarjetaEnFilaDeCategoria
                       categoria={c}
-                      miniaturaUrl={c.miniaturaUrl}
-                      cantidad={c.cantidad}
+                      miniaturaUrl={c.thumbnailUrl}
+                      cantidad={c.quantity}
                     />
                   </li>
                 ))}

@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { FILTROS_VACIOS } from "@/modules/catalog/products/filtros";
-import { listarProductos } from "@/modules/catalog/products/queries";
+import { EMPTY_FILTERS } from "@/modules/catalog/products/filters";
+import { listProducts } from "@/modules/catalog/products/queries";
 import { THRESHOLD_HINT } from "@/modules/settings/limits";
 import {
   readShopSettings,
@@ -387,11 +387,11 @@ describe("el umbral guardado es el que usa el listado (§10.3)", () => {
     const { productId } = await unaVariante({ total: 5 });
 
     const paraReponer = async () => {
-      const { productos } = await listarProductos(
-        { ...FILTROS_VACIOS, stock: "reponer" },
+      const { products } = await listProducts(
+        { ...EMPTY_FILTERS, stock: "reponer" },
         await readLowStockThreshold(),
       );
-      return productos.some((f) => f.id === productId);
+      return products.some((f) => f.id === productId);
     };
 
     await writeSiteSettings(valido({ ...base, lowStockThreshold: 5 }).data!);

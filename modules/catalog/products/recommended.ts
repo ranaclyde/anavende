@@ -5,40 +5,40 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
 import {
-  aTarjeta,
-  COLUMNAS_DE_TARJETA,
-  enLaLista,
-  UNIONES_DE_TARJETA,
-  type FilaDeTarjeta,
-} from "@/modules/catalog/products/tienda";
+  toCard,
+  CARD_COLUMNS,
+  inList,
+  CARD_JOINS,
+  type CardRow,
+} from "@/modules/catalog/products/shop";
 
 // RF-32 y TECHNICAL-SPEC §11.2. Cada bloque es una sola consulta: la cascada
 // es un orden (nivel), no una serie de consultas. El stock manda sobre el
 // nivel: un agotado del nivel 1 no le gana a uno con stock del 2.
 
-export const POR_BLOQUE = 4;
+export const PER_BLOCK = 4;
 
-export const MAXIMO_POR_BLOQUE = 8;
+export const MAX_PER_BLOCK = 8;
 
-export type CategoriaRelacionada = { id: string; slug: string; nombre: string };
+export type RelatedCategory = { id: string; slug: string; name: string };
 
-export type Complementos = {
-  productos: ProductoEnTarjeta[];
+export type Complements = {
+  products: ProductoEnTarjeta[];
   /** Las relacionadas activas, para «Ver todo». Vacío si no hay ninguna. */
-  categorias: CategoriaRelacionada[];
+  categories: RelatedCategory[];
 };
 
-export type Recomendados = {
-  complementos: Complementos;
-  similares: ProductoEnTarjeta[];
+export type Recommended = {
+  complements: Complements;
+  similar: ProductoEnTarjeta[];
 };
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
-type Ejecutor = Tx | typeof db;
+type Executor = Tx | typeof db;
 
-type FilaRecomendada = FilaDeTarjeta & {
-  nivel: number;
-  grupo: string | null;
+type RecommendedRow = CardRow & {
+  level: number;
+  group: string | null;
 };
 
 /**
@@ -48,21 +48,21 @@ type FilaRecomendada = FilaDeTarjeta & {
  * El `row_number()` es la vuelta dentro del `grupo`: ordenar por ella antes
  * que por prioridad reparte el bloque entre las relacionadas.
  */
-function recomendar(
-  ejecutor: Ejecutor,
+function recommend(
+  executor: Executor,
   base: SQL,
-  candidatos: SQL,
-  cupo: number,
+  candidates: SQL,
+  quota: number,
 ) {
-  return ejecutor.execute<FilaRecomendada>(sql`
+  return executor.execute<RecommendedRow>(sql`
     WITH ${base}
-    SELECT ${COLUMNAS_DE_TARJETA},
-           x.nivel,
-           x.grupo
-      FROM (${candidatos}) x
+    SELECT ${CARD_COLUMNS},
+           x.nivel AS level,
+           x.grupo AS "group"
+      FROM (${candidates}) x
       JOIN products p ON p.id = x.id
       JOIN brands b   ON b.id = p.brand_id
-      ${UNIONES_DE_TARJETA}
+      ${CARD_JOINS}
      WHERE p.is_active
        AND p.id NOT IN (SELECT id FROM fuera)
        AND (NOT x.solo_con_stock OR st.disponible > 0)
@@ -75,7 +75,7 @@ function recomendar(
               ),
               x.prioridad,
               p.is_featured DESC, p.created_at DESC, p.id
-     LIMIT ${cupo}`);
+     LIMIT ${quota}`);
 }
 
 /**
@@ -83,13 +83,13 @@ function recomendar(
  * y `propias` (`id`). Los destacados del nivel 2 son de otra categoría: uno de
  * la misma es una alternativa, no un complemento.
  */
-async function complementos(
-  ejecutor: Ejecutor,
+async function complements(
+  executor: Executor,
   base: SQL,
-): Promise<Complementos> {
-  const [filas, categorias] = await Promise.all([
-    recomendar(
-      ejecutor,
+): Promise<Complements> {
+  const [rows, categories] = await Promise.all([
+    recommend(
+      executor,
       base,
       sql`
         SELECT p.id,
@@ -101,11 +101,11 @@ async function complementos(
           LEFT JOIN relacionadas r ON r.category_id = p.category_id
          WHERE r.category_id IS NOT NULL
             OR (p.is_featured AND p.category_id NOT IN (SELECT id FROM propias))`,
-      MAXIMO_POR_BLOQUE,
+      MAX_PER_BLOCK,
     ),
-    ejecutor.execute<CategoriaRelacionada>(sql`
+    executor.execute<RelatedCategory>(sql`
       WITH ${base}
-      SELECT c.id, c.slug, c.name AS nombre
+      SELECT c.id, c.slug, c.name AS name
         FROM relacionadas r
         JOIN categories c ON c.id = r.category_id
        WHERE c.is_active
@@ -113,23 +113,23 @@ async function complementos(
   ]);
 
   // Una por relacionada que aportó algo, entre cuatro y ocho.
-  const aportan = new Set(
-    filas.flatMap((f) => (f.nivel === 1 && f.grupo ? [f.grupo] : [])),
+  const contributing = new Set(
+    rows.flatMap((f) => (f.level === 1 && f.group ? [f.group] : [])),
   ).size;
-  const cupo = Math.min(MAXIMO_POR_BLOQUE, Math.max(POR_BLOQUE, aportan));
+  const quota = Math.min(MAX_PER_BLOCK, Math.max(PER_BLOCK, contributing));
 
   return {
-    productos: filas.slice(0, cupo).map(aTarjeta),
-    categorias: [...categorias],
+    products: rows.slice(0, quota).map(toCard),
+    categories: [...categories],
   };
 }
 
-function delProducto(productoId: string): SQL {
+function fromProduct(productId: string): SQL {
   return sql`
     a AS (
       SELECT id, category_id, brand_id, final_price
         FROM products
-       WHERE id = ${productoId}
+       WHERE id = ${productId}
     ),
     fuera AS (SELECT id FROM a),
     propias AS (SELECT category_id AS id FROM a),
@@ -141,7 +141,7 @@ function delProducto(productoId: string): SQL {
     )`;
 }
 
-const SIMILARES = sql`
+const SIMILAR = sql`
   SELECT p.id,
          CASE
            WHEN p.category_id = a.category_id
@@ -158,26 +158,26 @@ const SIMILARES = sql`
       ON p.category_id = a.category_id
       OR p.brand_id = a.brand_id`;
 
-export async function leerRecomendados(
-  productoId: string,
-  ejecutor: Ejecutor = db,
-): Promise<Recomendados> {
-  const base = delProducto(productoId);
-  const [arriba, similares] = await Promise.all([
-    complementos(ejecutor, base),
+export async function readRecommended(
+  productId: string,
+  executor: Executor = db,
+): Promise<Recommended> {
+  const base = fromProduct(productId);
+  const [topBlock, similar] = await Promise.all([
+    complements(executor, base),
     // De más, para que después de sacar los repetidos queden cuatro si los hay.
-    recomendar(ejecutor, base, SIMILARES, MAXIMO_POR_BLOQUE + POR_BLOQUE),
+    recommend(executor, base, SIMILAR, MAX_PER_BLOCK + PER_BLOCK),
   ]);
 
   // Un producto no sale dos veces en la pantalla; el bloque de arriba se lo queda.
-  const yaSalieron = new Set(arriba.productos.map((p) => p.id));
+  const alreadyShown = new Set(topBlock.products.map((p) => p.id));
 
   return {
-    complementos: arriba,
-    similares: similares
-      .filter((p) => !yaSalieron.has(p.id))
-      .slice(0, POR_BLOQUE)
-      .map(aTarjeta),
+    complements: topBlock,
+    similar: similar
+      .filter((p) => !alreadyShown.has(p.id))
+      .slice(0, PER_BLOCK)
+      .map(toCard),
   };
 }
 
@@ -186,20 +186,20 @@ export async function leerRecomendados(
  * todos los niveles. Hay que pasarle todas las variantes del carrito, también
  * las que ya no se venden: siguen a la vista en «Ya no disponible».
  */
-export async function leerCompletaTuSetup(
-  variantes: readonly string[],
-  ejecutor: Ejecutor = db,
-): Promise<Complementos> {
-  if (variantes.length === 0) return { productos: [], categorias: [] };
+export async function readCompleteYourSetup(
+  variants: readonly string[],
+  executor: Executor = db,
+): Promise<Complements> {
+  if (variants.length === 0) return { products: [], categories: [] };
 
-  return complementos(
-    ejecutor,
+  return complements(
+    executor,
     sql`
       carrito AS (
         SELECT DISTINCT p.id, p.category_id
           FROM product_variants v
           JOIN products p ON p.id = v.product_id
-         WHERE ${enLaLista(sql`v.id`, variantes)}
+         WHERE ${inList(sql`v.id`, variants)}
       ),
       fuera AS (SELECT id FROM carrito),
       propias AS (SELECT DISTINCT category_id AS id FROM carrito),

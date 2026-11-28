@@ -189,7 +189,7 @@ export type AdminOrder = {
 export async function readAdminOrder(
   orderNumber: number,
 ): Promise<AdminOrder | null> {
-  const [row] = await db.execute<Omit<AdminOrder, "unidades">>(sql`
+  const [row] = await db.execute<Omit<AdminOrder, "units">>(sql`
     SELECT o.order_number     AS "orderNumber",
            o.status           AS status,
            o.origin           AS origin,

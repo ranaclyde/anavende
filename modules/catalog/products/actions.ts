@@ -10,11 +10,11 @@ import { domainError } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
 import { deleteFiles, productKeys } from "@/modules/media/upload";
 import {
-  cambioDeDestacadoDeProducto,
-  cambioDeEstadoDeProducto,
-  crearProducto,
-  editarProducto,
-  soloProducto,
+  productFeaturedInput,
+  productStatusInput,
+  createProductInput,
+  editProductInput,
+  productIdInput,
 } from "@/modules/catalog/products/schemas";
 
 // RN-11b en este sentido (no activar un producto con marca, categoría o color
@@ -22,7 +22,7 @@ import {
 // `products.is_active` sea la única verdad sobre la visibilidad: las consultas
 // públicas no miran el estado de la marca ni de la categoría.
 
-function refrescar() {
+function revalidateProducts() {
   revalidatePath("/admin/productos", "layout");
 }
 
@@ -30,27 +30,27 @@ function refrescar() {
  * Drizzle envuelve el 23505 de Postgres en `cause`. Devuelve el índice que
  * chocó, o `null` si no fue un duplicado.
  */
-function indiceDuplicado(e: unknown): string | null {
-  let actual: unknown = e;
-  for (let i = 0; i < 5 && actual; i++) {
+function duplicateIndex(e: unknown): string | null {
+  let current: unknown = e;
+  for (let i = 0; i < 5 && current; i++) {
     if (
-      typeof actual === "object" &&
-      "code" in actual &&
-      (actual as { code?: unknown }).code === "23505"
+      typeof current === "object" &&
+      "code" in current &&
+      (current as { code?: unknown }).code === "23505"
     ) {
-      const indice = (actual as { constraint_name?: unknown }).constraint_name;
-      return typeof indice === "string" ? indice : "";
+      const index = (current as { constraint_name?: unknown }).constraint_name;
+      return typeof index === "string" ? index : "";
     }
-    actual = (actual as { cause?: unknown }).cause;
+    current = (current as { cause?: unknown }).cause;
   }
   return null;
 }
 
 /** El slug sale del nombre, así que su choque se informa sobre el nombre. */
-function siEsDuplicado(e: unknown): never {
-  const indice = indiceDuplicado(e);
+function throwIfDuplicate(e: unknown): never {
+  const index = duplicateIndex(e);
   // El SKU es único dentro de la marca.
-  if (indice === "products_sku_key") {
+  if (index === "products_sku_key") {
     throw domainError("VALIDATION", {
       message: "Ya hay un producto de esa marca con ese SKU.",
       fields: {
@@ -60,7 +60,7 @@ function siEsDuplicado(e: unknown): never {
       },
     });
   }
-  if (indice !== null) {
+  if (index !== null) {
     throw domainError("VALIDATION", {
       message: "Ya hay un producto con ese nombre.",
       fields: {
@@ -78,196 +78,196 @@ function siEsDuplicado(e: unknown): never {
 }
 
 /** Con los ids que se van a guardar: al editar, la marca puede estar cambiando. */
-async function verificarRN11b(
+async function checkRn11b(
   brandId: string,
   categoryId: string,
-  activo: boolean,
+  isActive: boolean,
 ) {
-  if (!activo) return;
+  if (!isActive) return;
 
-  const [fila] = await db.execute<{ marca: boolean; categoria: boolean }>(sql`
-    SELECT (SELECT NOT is_active FROM brands     WHERE id = ${brandId})    AS marca,
-           (SELECT NOT is_active FROM categories WHERE id = ${categoryId}) AS categoria
+  const [row] = await db.execute<{ brand: boolean; category: boolean }>(sql`
+    SELECT (SELECT NOT is_active FROM brands     WHERE id = ${brandId})    AS brand,
+           (SELECT NOT is_active FROM categories WHERE id = ${categoryId}) AS category
   `);
 
   // `null` = no existe.
-  if (fila?.marca === null || fila?.categoria === null) {
+  if (row?.brand === null || row?.category === null) {
     throw domainError("NOT_FOUND", {
       message:
         "La marca o la categoría que elegiste ya no existen. Actualizá la página.",
     });
   }
 
-  if (fila.marca || fila.categoria) {
-    const que =
-      fila.marca && fila.categoria
+  if (row.brand || row.category) {
+    const label =
+      row.brand && row.category
         ? "La marca y la categoría están"
-        : fila.marca
+        : row.brand
           ? "La marca está"
           : "La categoría está";
     throw domainError("ENTITY_IN_USE", {
-      message: `${que} inactiva, así que el producto no puede estar activo. Activala primero, o guardá el producto como inactivo.`,
+      message: `${label} inactiva, así que el producto no puede estar activo. Activala primero, o guardá el producto como inactivo.`,
     });
   }
 }
 
 /** RN-11b para colores. Al crear no hace falta: todavía no hay variantes. */
-async function verificarColoresDeVariantes(productId: string, activo: boolean) {
-  if (!activo) return;
+async function checkVariantColors(productId: string, isActive: boolean) {
+  if (!isActive) return;
 
-  const [fila] = await db.execute<{ n: number }>(sql`
+  const [row] = await db.execute<{ n: number }>(sql`
     SELECT count(*)::int AS n
       FROM product_variants v
       JOIN variant_colors c ON c.variant_id = v.id
      WHERE v.product_id = ${productId} AND v.is_active AND NOT c.is_active`);
 
-  if ((fila?.n ?? 0) > 0) {
+  if ((row?.n ?? 0) > 0) {
     throw domainError("ENTITY_IN_USE", {
-      message: `${fila.n === 1 ? "Hay un color inactivo" : `Hay ${fila.n} colores inactivos`} en las variantes activas de este producto, así que no puede estar activo. Activá ${fila.n === 1 ? "ese color" : "esos colores"}, o desactivá esas variantes.`,
+      message: `${row.n === 1 ? "Hay un color inactivo" : `Hay ${row.n} colores inactivos`} en las variantes activas de este producto, así que no puede estar activo. Activá ${row.n === 1 ? "ese color" : "esos colores"}, o desactivá esas variantes.`,
     });
   }
 }
 
-export const crearUnProducto = action
-  .input(crearProducto)
+export const createProduct = action
+  .input(createProductInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    await verificarRN11b(input.brandId, input.categoryId, input.isActive);
+    await checkRn11b(input.brandId, input.categoryId, input.isActive);
 
     try {
-      const [fila] = await db
+      const [row] = await db
         .insert(products)
         .values({ ...input, slug: slugify(input.name) })
         .returning({ id: products.id });
-      refrescar();
-      return { id: fila.id };
+      revalidateProducts();
+      return { id: row.id };
     } catch (e) {
-      siEsDuplicado(e);
+      throwIfDuplicate(e);
     }
   });
 
-export const editarUnProducto = action
-  .input(editarProducto)
+export const editProduct = action
+  .input(editProductInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    const { id, ...campos } = input;
-    await verificarRN11b(campos.brandId, campos.categoryId, campos.isActive);
-    await verificarColoresDeVariantes(id, campos.isActive);
+    const { id, ...fields } = input;
+    await checkRn11b(fields.brandId, fields.categoryId, fields.isActive);
+    await checkVariantColors(id, fields.isActive);
 
     try {
       // El slug no se toca a propósito: rompería enlaces ya compartidos.
-      const filas = await db
+      const rows = await db
         .update(products)
-        .set({ ...campos, updatedAt: new Date() })
+        .set({ ...fields, updatedAt: new Date() })
         .where(eq(products.id, id))
         .returning({ id: products.id });
 
-      if (!filas.length) throw domainError("NOT_FOUND");
-      refrescar();
+      if (!rows.length) throw domainError("NOT_FOUND");
+      revalidateProducts();
       return { id };
     } catch (e) {
-      siEsDuplicado(e);
+      throwIfDuplicate(e);
     }
   });
 
-export const cambiarEstadoDeProducto = action
-  .input(cambioDeEstadoDeProducto)
+export const setProductActive = action
+  .input(productStatusInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    const [actual] = await db.execute<{
+    const [current] = await db.execute<{
       brandId: string;
       categoryId: string;
     }>(sql`
       SELECT brand_id AS "brandId", category_id AS "categoryId"
         FROM products WHERE id = ${input.id}`);
 
-    if (!actual) throw domainError("NOT_FOUND");
+    if (!current) throw domainError("NOT_FOUND");
 
-    await verificarRN11b(actual.brandId, actual.categoryId, input.activo);
-    await verificarColoresDeVariantes(input.id, input.activo);
+    await checkRn11b(current.brandId, current.categoryId, input.isActive);
+    await checkVariantColors(input.id, input.isActive);
 
     await db
       .update(products)
-      .set({ isActive: input.activo, updatedAt: new Date() })
+      .set({ isActive: input.isActive, updatedAt: new Date() })
       .where(eq(products.id, input.id));
 
-    refrescar();
-    return { id: input.id, activo: input.activo };
+    revalidateProducts();
+    return { id: input.id, isActive: input.isActive };
   });
 
 // Destacar no publica (RF-15): destacar un producto inactivo no se rechaza.
 
-export const cambiarDestacadoDeProducto = action
-  .input(cambioDeDestacadoDeProducto)
+export const setProductFeatured = action
+  .input(productFeaturedInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    const filas = await db
+    const rows = await db
       .update(products)
-      .set({ isFeatured: input.destacado, updatedAt: new Date() })
+      .set({ isFeatured: input.isFeatured, updatedAt: new Date() })
       .where(eq(products.id, input.id))
       .returning({ id: products.id });
 
-    if (!filas.length) throw domainError("NOT_FOUND");
+    if (!rows.length) throw domainError("NOT_FOUND");
 
-    refrescar();
-    return { id: input.id, destacado: input.destacado };
+    revalidateProducts();
+    return { id: input.id, isFeatured: input.isFeatured };
   });
 
-export const eliminarUnProducto = action
-  .input(soloProducto)
+export const deleteProduct = action
+  .input(productIdInput)
   .auth("admin")
   .handler(async ({ input }) => {
     // Con órdenes o carritos se desactiva en vez de borrar (RN-11). La base no
     // lo impediría: `order_items` es `ON DELETE SET NULL` y `cart_items` cae
     // en cascada, y en los dos casos se pierde el enlace al producto.
-    const [uso] = await db.execute<{ ordenes: number; carritos: number }>(sql`
+    const [usage] = await db.execute<{ orders: number; carts: number }>(sql`
       SELECT (SELECT count(DISTINCT oi.order_id)
                 FROM order_items oi
                 JOIN product_variants v ON v.id = oi.variant_id
-               WHERE v.product_id = ${input.id})::int AS ordenes,
+               WHERE v.product_id = ${input.id})::int AS orders,
              (SELECT count(DISTINCT ci.cart_id)
                 FROM cart_items ci
                 JOIN product_variants v ON v.id = ci.variant_id
-               WHERE v.product_id = ${input.id})::int AS carritos`);
+               WHERE v.product_id = ${input.id})::int AS carts`);
 
-    if (uso.ordenes > 0 || uso.carritos > 0) {
-      const filas = await db
+    if (usage.orders > 0 || usage.carts > 0) {
+      const rows = await db
         .update(products)
         .set({ isActive: false, updatedAt: new Date() })
         .where(eq(products.id, input.id))
         .returning({ id: products.id });
 
-      if (!filas.length) throw domainError("NOT_FOUND");
+      if (!rows.length) throw domainError("NOT_FOUND");
 
-      refrescar();
+      revalidateProducts();
       // No es un error: la vista cuenta que se desactivó.
       return {
         id: input.id,
-        resultado: "desactivado" as const,
-        ordenes: uso.ordenes,
-        carritos: uso.carritos,
+        result: "desactivado" as const,
+        orders: usage.orders,
+        carts: usage.carts,
       };
     }
 
     // Antes del DELETE: la cascada borra `variant_images`, la única referencia
     // a los archivos en Storage.
-    const archivos = await productKeys(input.id);
+    const files = await productKeys(input.id);
 
-    const filas = await db
+    const rows = await db
       .delete(products)
       .where(eq(products.id, input.id))
       .returning({ id: products.id });
 
-    if (!filas.length) throw domainError("NOT_FOUND");
+    if (!rows.length) throw domainError("NOT_FOUND");
 
     // Después del DELETE y sin fallar hacia afuera: el producto ya se borró.
-    if (archivos.length) await deleteFiles(archivos);
+    if (files.length) await deleteFiles(files);
 
-    refrescar();
+    revalidateProducts();
     return {
       id: input.id,
-      resultado: "borrado" as const,
-      ordenes: 0,
-      carritos: 0,
+      result: "borrado" as const,
+      orders: 0,
+      carts: 0,
     };
   });

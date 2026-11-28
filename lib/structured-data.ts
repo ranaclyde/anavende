@@ -1,8 +1,8 @@
 import { SITE_NAME, absoluteUrl, metaDescription } from "@/lib/seo";
-import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
-import type { Ficha } from "@/modules/catalog/products/ficha";
+import { categoryUrl } from "@/modules/catalog/products/shop-filters";
+import type { ProductDetail } from "@/modules/catalog/products/product-detail";
 
-// JSON-LD (RNF-04). La descripción va en texto plano (`descripcionTexto`), no
+// JSON-LD (RNF-04). La descripción va en texto plano (`descriptionText`), no
 // en Markdown.
 
 export type Jsonld = Record<string, unknown>;
@@ -27,7 +27,7 @@ export function organizationJsonLd(): Jsonld {
   };
 }
 
-/** Si cambia el parámetro `q`, cambia acá y en `filtros-tienda.ts`. */
+/** Si cambia el parámetro `q`, cambia acá y en `shop-filters.ts`. */
 export function websiteJsonLd(): Jsonld {
   return {
     "@context": SCHEMA,
@@ -48,24 +48,24 @@ export function websiteJsonLd(): Jsonld {
 }
 
 /** El mismo camino que la miga de la pantalla: Google pide que coincidan. */
-export function breadcrumbsJsonLd(productDetail: Ficha): Jsonld {
+export function breadcrumbsJsonLd(productDetail: ProductDetail): Jsonld {
   return breadcrumbList([
     { name: "Productos", path: "/productos" },
     {
-      name: productDetail.categoria,
-      path: urlDeCategoria(productDetail.categoriaSlug),
+      name: productDetail.category,
+      path: categoryUrl(productDetail.categorySlug),
     },
-    { name: productDetail.nombre, path: `/productos/${productDetail.slug}` },
+    { name: productDetail.name, path: `/productos/${productDetail.slug}` },
   ]);
 }
 
 export function categoryBreadcrumbsJsonLd(category: {
   slug: string;
-  nombre: string;
+  name: string;
 }): Jsonld {
   return breadcrumbList([
     { name: "Categorías", path: "/categorias" },
-    { name: category.nombre, path: urlDeCategoria(category.slug) },
+    { name: category.name, path: categoryUrl(category.slug) },
   ]);
 }
 
@@ -87,29 +87,29 @@ function breadcrumbList(steps: { name: string; path: string }[]): Jsonld {
  * disponible puede ser negativo (RF-24), por eso `> 0`.
  */
 export function productJsonLd(
-  productDetail: Ficha,
+  productDetail: ProductDetail,
   images: readonly string[],
 ): Jsonld {
   const available =
-    productDetail.variantes.reduce((t, v) => t + v.disponible, 0) > 0;
-  const description = metaDescription(productDetail.descripcionTexto, 400);
+    productDetail.variants.reduce((t, v) => t + v.available, 0) > 0;
+  const description = metaDescription(productDetail.descriptionText, 400);
 
   return {
     "@context": SCHEMA,
     "@type": "Product",
-    name: productDetail.nombre,
+    name: productDetail.name,
     ...(description ? { description: description } : {}),
     ...(images.length > 0 ? { image: [...images] } : {}),
-    brand: { "@type": "Brand", name: productDetail.marca },
+    brand: { "@type": "Brand", name: productDetail.brand },
     ...(productDetail.sku ? { sku: productDetail.sku } : {}),
-    category: productDetail.categoria,
+    category: productDetail.category,
     offers: {
       "@type": "Offer",
       url: absoluteUrl(`/productos/${productDetail.slug}`),
       priceCurrency: "ARS",
       // El string de `numeric(12,2)` tal cual: convertirlo a `number` lo
       // rompería (§7.1).
-      price: productDetail.precioFinal,
+      price: productDetail.finalPrice,
       availability: `${SCHEMA}/${available ? "InStock" : "OutOfStock"}`,
       itemCondition: `${SCHEMA}/NewCondition`,
       seller: { "@type": "Organization", name: SITE_NAME },

@@ -4,11 +4,11 @@ import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { leerCategoriaConPagina } from "@/modules/catalog/products/categorias-de-la-tienda";
+import { readCategoryPage } from "@/modules/catalog/products/shop-categories";
 import {
-  crearCategoria,
-  editarCategoria,
-  TOPE_DEL_TEXTO_DE_CATEGORIA,
+  createCategoryInput,
+  editCategoryInput,
+  MAX_CATEGORY_TEXT,
 } from "@/modules/catalog/schemas";
 
 /** El texto de la página de una categoría, y la lectura que decide si la página existe. */
@@ -18,12 +18,12 @@ describe("el texto, al validarlo", () => {
 
   test("vacío o con solo espacios es «sin texto», no una cadena vacía", () => {
     expect(
-      crearCategoria.parse({ name: "Teclados", description: "   " }),
+      createCategoryInput.parse({ name: "Teclados", description: "   " }),
     ).toHaveProperty("description", null);
   });
 
   test("se guarda sin los espacios de los bordes", () => {
-    const r = editarCategoria.parse({
+    const r = editCategoryInput.parse({
       id,
       name: "Teclados",
       isFeatured: false,
@@ -33,14 +33,18 @@ describe("el texto, al validarlo", () => {
   });
 
   test("sin el campo, la edición no lo toca", () => {
-    const r = editarCategoria.parse({ id, name: "Teclados", isFeatured: true });
+    const r = editCategoryInput.parse({
+      id,
+      name: "Teclados",
+      isFeatured: true,
+    });
     expect(r.description).toBeUndefined();
   });
 
   test("tiene tope", () => {
-    const largo = "a".repeat(TOPE_DEL_TEXTO_DE_CATEGORIA + 1);
+    const largo = "a".repeat(MAX_CATEGORY_TEXT + 1);
     expect(
-      crearCategoria.safeParse({ name: "Teclados", description: largo })
+      createCategoryInput.safeParse({ name: "Teclados", description: largo })
         .success,
     ).toBe(false);
   });
@@ -68,18 +72,18 @@ describe("la categoría de la página", () => {
 
   test("una activa tiene página, con su texto", async () => {
     const slug = await una(true, "Con y sin cable.");
-    expect(await leerCategoriaConPagina(slug)).toEqual({
+    expect(await readCategoryPage(slug)).toEqual({
       slug,
-      nombre: `Rubro ${slug}`,
-      texto: "Con y sin cable.",
+      name: `Rubro ${slug}`,
+      text: "Con y sin cable.",
     });
   });
 
   test("una desactivada no: da 404, como un producto desactivado", async () => {
-    expect(await leerCategoriaConPagina(await una(false, null))).toBeNull();
+    expect(await readCategoryPage(await una(false, null))).toBeNull();
   });
 
   test("una que no existe, tampoco", async () => {
-    expect(await leerCategoriaConPagina(`${T}-no-existe`)).toBeNull();
+    expect(await readCategoryPage(`${T}-no-existe`)).toBeNull();
   });
 });

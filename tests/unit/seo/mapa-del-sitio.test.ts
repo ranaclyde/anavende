@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { productosDelMapa } from "@/modules/catalog/products/mapa-del-sitio";
+import { sitemapProducts } from "@/modules/catalog/products/sitemap";
 
 /**
  * Contra Postgres de verdad: un `WHERE is_active` que falte no rompe nada,
@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 test("el activo entra al mapa y el desactivado no", async () => {
-  const slugs = (await productosDelMapa())
+  const slugs = (await sitemapProducts())
     .map((p) => p.slug)
     .filter((s) => s.endsWith(T));
 
@@ -71,19 +71,17 @@ test("el activo entra al mapa y el desactivado no", async () => {
 });
 
 test("la fecha sale en el formato que pide `lastmod`, no como la escribe Postgres", async () => {
-  const fila = (await productosDelMapa()).find((p) => p.slug === `activo-${T}`);
+  const fila = (await sitemapProducts()).find((p) => p.slug === `activo-${T}`);
 
   // Postgres devuelve `2026-09-22 23:16:33.078552+00` (con espacio y sin `T`)
   // y Next lo escribe tal cual: un `<lastmod>` así lo descartan los buscadores.
-  expect(fila?.actualizado).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+  expect(fila?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
 
   // Y es la fecha de verdad, no una cadena cualquiera con la forma correcta.
-  expect(Date.now() - Date.parse(fila?.actualizado ?? "")).toBeLessThan(60_000);
+  expect(Date.now() - Date.parse(fila?.updatedAt ?? "")).toBeLessThan(60_000);
 });
 
 test("lo más nuevo va primero: es de donde sale el `lastmod` de la home", async () => {
-  const fechas = (await productosDelMapa()).map((p) =>
-    Date.parse(p.actualizado),
-  );
+  const fechas = (await sitemapProducts()).map((p) => Date.parse(p.updatedAt));
   expect(fechas).toEqual([...fechas].sort((a, b) => b - a));
 });

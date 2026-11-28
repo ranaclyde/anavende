@@ -11,17 +11,17 @@ import {
 import { categoryBreadcrumbsJsonLd } from "@/lib/structured-data";
 import { OPEN_GRAPH_BASE, metaDescription, DELIVERY_AREA } from "@/lib/seo";
 import { TOUCH_AREA, cn } from "@/lib/utils";
-import { leerCategoriaConPagina } from "@/modules/catalog/products/categorias-de-la-tienda";
+import { readCategoryPage } from "@/modules/catalog/products/shop-categories";
 import {
-  catalogoIndexable,
-  leerFiltrosDeTienda,
-  urlDeTienda,
-  type ParametrosDeBusqueda,
-} from "@/modules/catalog/products/filtros-tienda";
+  isCatalogIndexable,
+  readShopFilters,
+  shopUrl,
+  type SearchParams,
+} from "@/modules/catalog/products/shop-filters";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParams>;
 };
 
 /**
@@ -34,21 +34,21 @@ export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const categoria = await leerCategoriaConPagina(slug);
+  const categoria = await readCategoryPage(slug);
   if (!categoria) return {};
 
-  const filtros = leerFiltrosDeTienda(await searchParams, categoria.slug);
-  const ruta = urlDeTienda(filtros);
-  const titulo = `${categoria.nombre} en Viedma y Patagones`;
-  const descripcion = categoria.texto
-    ? metaDescription(categoria.texto)
-    : `${categoria.nombre} en AnaVende. ${DELIVERY_AREA}`;
+  const filtros = readShopFilters(await searchParams, categoria.slug);
+  const ruta = shopUrl(filtros);
+  const titulo = `${categoria.name} en Viedma y Patagones`;
+  const descripcion = categoria.text
+    ? metaDescription(categoria.text)
+    : `${categoria.name} en AnaVende. ${DELIVERY_AREA}`;
 
   return {
     title: titulo,
     description: descripcion,
     alternates: { canonical: ruta },
-    ...(catalogoIndexable(filtros)
+    ...(isCatalogIndexable(filtros)
       ? {}
       : { robots: { index: false, follow: true } }),
     openGraph: {
@@ -70,10 +70,10 @@ export default async function PaginaDeCategoria({
   searchParams,
 }: Props) {
   const { slug } = await params;
-  const categoria = await leerCategoriaConPagina(slug);
+  const categoria = await readCategoryPage(slug);
   if (!categoria) notFound();
 
-  const filtros = leerFiltrosDeTienda(await searchParams, categoria.slug);
+  const filtros = readShopFilters(await searchParams, categoria.slug);
   const datos = await leerElCatalogo(filtros);
 
   return (
@@ -82,11 +82,11 @@ export default async function PaginaDeCategoria({
       <DatosEstructurados datos={[categoryBreadcrumbsJsonLd(categoria)]} />
 
       <header className="flex flex-col gap-2 pb-7">
-        <Migas nombre={categoria.nombre} />
-        <h1 className="text-title text-ink">{categoria.nombre}</h1>
+        <Migas nombre={categoria.name} />
+        <h1 className="text-title text-ink">{categoria.name}</h1>
         {/* El texto de la vendedora puede llegar a tres renglones. */}
         <p className="max-w-prose text-body text-ink-secondary">
-          {categoria.texto ??
+          {categoria.text ??
             "Periféricos y accesorios. Entrega en Viedma, Carmen de Patagones y alrededores."}
         </p>
       </header>
@@ -94,9 +94,9 @@ export default async function PaginaDeCategoria({
       <VistaDelCatalogo
         filtros={filtros}
         datos={datos}
-        placeholder={`Buscá en ${categoria.nombre.toLowerCase()}`}
+        placeholder={`Buscá en ${categoria.name.toLowerCase()}`}
         vacio={{
-          titulo: `Todavía no hay productos en ${categoria.nombre}`,
+          titulo: `Todavía no hay productos en ${categoria.name}`,
           detalle: "Mirá lo que hay en las otras categorías.",
           accion: { texto: "Ver las categorías", href: "/categorias" },
         }}

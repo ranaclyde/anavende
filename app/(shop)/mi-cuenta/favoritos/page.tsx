@@ -9,7 +9,7 @@ import { Paginacion } from "@/components/ui/paginacion";
 import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
 import { Button } from "@/components/ui/button";
 import { getIdentity, getSession } from "@/lib/session";
-import { POR_PAGINA } from "@/modules/catalog/products/filtros-tienda";
+import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
   leerFavoritos,
   type Favorito,
@@ -58,7 +58,7 @@ export default async function Favoritos({ searchParams }: Props) {
   const { favoritos, total } = await leerFavoritos(sesion.profile.id, {
     pagina,
   });
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Una página que ya no existe (se quitaron favoritos, o un enlace viejo)
   // lleva a la última que sí.
