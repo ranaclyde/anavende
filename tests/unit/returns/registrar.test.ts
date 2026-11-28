@@ -2,11 +2,8 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { finalizarOrden } from "@/modules/orders/estados";
-import {
-  anularDevolucion,
-  registrarDevolucion,
-} from "@/modules/returns/registrar";
+import { finalizeOrder } from "@/modules/orders/statuses";
+import { markReturnVoided, insertReturn } from "@/modules/returns/record";
 import {
   contadores,
   limpiar,
@@ -38,14 +35,14 @@ function enTransaccion<T>(
  * Con `total: 10` y `cantidad: 4`, la venta deja el stock en 6.
  *
  * El libro mayor tiene UN solo asiento previo, el de la venta: el andamiaje
- * escribe la reserva directo, sin pasar por `reservar()`.
+ * escribe la reserva directo, sin pasar por `reserve()`.
  */
 async function ordenVendida(cantidad = 4) {
   const { orderId, variantId } = await unaOrdenDeUnItem({
     total: 10,
     cantidad,
   });
-  await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+  await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
   const [renglon] = await renglonesDeLaOrden(orderId);
   return { orderId, variantId, orderItemId: renglon.id };
 }
@@ -66,7 +63,7 @@ describe("con reposición", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "No le gustó el color",
         items: [{ orderItemId, quantity: 3, restocks: true }],
@@ -93,7 +90,7 @@ describe("sin reposición", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     const { returnId } = await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Vino fallado",
         items: [{ orderItemId, quantity: 2, restocks: false }],
@@ -118,11 +115,11 @@ describe("sin reposición", () => {
       { variantId: a.variantId, quantity: 3 },
       { variantId: b.variantId, quantity: 3 },
     ]);
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
     const renglones = await renglonesDeLaOrden(orderId);
 
     await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Devolución parcial",
         items: [
@@ -142,7 +139,7 @@ describe("no más de lo vendido (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     const fallo = (await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Se arrepintió",
         items: [{ orderItemId, quantity: 5, restocks: true }],
@@ -165,7 +162,7 @@ describe("no más de lo vendido (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Primera tanda",
         items: [{ orderItemId, quantity: 3, restocks: true }],
@@ -173,7 +170,7 @@ describe("no más de lo vendido (RF-25)", () => {
     );
 
     const fallo = (await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Segunda tanda",
         items: [{ orderItemId, quantity: 2, restocks: true }],
@@ -189,14 +186,14 @@ describe("no más de lo vendido (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Primera",
         items: [{ orderItemId, quantity: 3, restocks: true }],
       }),
     );
     await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Segunda",
         items: [{ orderItemId, quantity: 1, restocks: true }],
@@ -213,7 +210,7 @@ describe("no más de lo vendido (RF-25)", () => {
 
     await expect(
       enTransaccion((tx) =>
-        registrarDevolucion(tx, {
+        insertReturn(tx, {
           orderId,
           reason: "Truco",
           items: [
@@ -231,7 +228,7 @@ describe("no más de lo vendido (RF-25)", () => {
 
     await expect(
       enTransaccion((tx) =>
-        registrarDevolucion(tx, {
+        insertReturn(tx, {
           orderId: propia.orderId,
           reason: "Contra la orden equivocada",
           items: [
@@ -251,7 +248,7 @@ describe("sólo contra órdenes finalizadas", () => {
     // Lo que todavía no se entregó se edita o se cancela, no se devuelve.
     await expect(
       enTransaccion((tx) =>
-        registrarDevolucion(tx, {
+        insertReturn(tx, {
           orderId,
           reason: "Todavía no la recibió",
           items: [{ orderItemId: renglon.id, quantity: 1, restocks: true }],
@@ -266,7 +263,7 @@ describe("anular (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     const { returnId } = await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Cargada mal",
         items: [{ orderItemId, quantity: 3, restocks: true }],
@@ -275,7 +272,7 @@ describe("anular (RF-25)", () => {
     expect((await contadores(variantId)).stockTotal).toBe(9);
 
     await enTransaccion((tx) =>
-      anularDevolucion(tx, {
+      markReturnVoided(tx, {
         returnId,
         voidReason: "Era otra orden",
       }),
@@ -299,7 +296,7 @@ describe("anular (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     const { returnId } = await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Fallada",
         items: [{ orderItemId, quantity: 2, restocks: false }],
@@ -307,7 +304,7 @@ describe("anular (RF-25)", () => {
     );
 
     await enTransaccion((tx) =>
-      anularDevolucion(tx, { returnId, voidReason: "No era fallada" }),
+      markReturnVoided(tx, { returnId, voidReason: "No era fallada" }),
     );
 
     // Nunca entró al stock: no hay nada que sacar.
@@ -320,18 +317,18 @@ describe("anular (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     const { returnId } = await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Cargada con la cantidad equivocada",
         items: [{ orderItemId, quantity: 4, restocks: true }],
       }),
     );
     await enTransaccion((tx) =>
-      anularDevolucion(tx, { returnId, voidReason: "Eran 2, no 4" }),
+      markReturnVoided(tx, { returnId, voidReason: "Eran 2, no 4" }),
     );
 
     await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Ahora sí",
         items: [{ orderItemId, quantity: 2, restocks: true }],
@@ -345,19 +342,19 @@ describe("anular (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     const { returnId } = await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Cargada mal",
         items: [{ orderItemId, quantity: 3, restocks: true }],
       }),
     );
     await enTransaccion((tx) =>
-      anularDevolucion(tx, { returnId, voidReason: "Primera anulación" }),
+      markReturnVoided(tx, { returnId, voidReason: "Primera anulación" }),
     );
 
     await expect(
       enTransaccion((tx) =>
-        anularDevolucion(tx, { returnId, voidReason: "Otra vez" }),
+        markReturnVoided(tx, { returnId, voidReason: "Otra vez" }),
       ),
     ).rejects.toMatchObject({ code: "INVALID_ORDER_STATE" });
 
@@ -369,7 +366,7 @@ describe("anular (RF-25)", () => {
     const { orderId, orderItemId, variantId } = await ordenVendida(4);
 
     const { returnId } = await enTransaccion((tx) =>
-      registrarDevolucion(tx, {
+      insertReturn(tx, {
         orderId,
         reason: "Devolución",
         items: [{ orderItemId, quantity: 4, restocks: true }],
@@ -381,7 +378,7 @@ describe("anular (RF-25)", () => {
 
     await expect(
       enTransaccion((tx) =>
-        anularDevolucion(tx, { returnId, voidReason: "Me arrepentí" }),
+        markReturnVoided(tx, { returnId, voidReason: "Me arrepentí" }),
       ),
     ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
 

@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cancelarMiOrden } from "@/modules/orders/actions";
+import { cancelMyOrder } from "@/modules/orders/actions";
 
 /**
  * Es el arrepentimiento (RF-23, RF-34): va a la vista y no detrás de un menú.
@@ -31,7 +31,7 @@ export function CancelarLaOrden({
   function cancelar() {
     setError(null);
     iniciar(async () => {
-      const r = await cancelarMiOrden({ numero });
+      const r = await cancelMyOrder({ orderNumber: numero });
       // Sin cerrar el diálogo a mano: la acción refresca y este componente deja
       // de dibujarse. Cerrarlo antes dejaría ver la pantalla vieja un instante.
       if (!r.ok) setError(r.message);

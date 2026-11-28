@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/shop/login-form";
 import { internalRedirectTarget } from "@/lib/redirect-target";
 import { getIdentity, getSession } from "@/lib/session";
-import { numeroDeWhatsApp } from "@/modules/settings/queries";
-import { proveedoresDisponibles } from "@/modules/users/proveedores";
+import { readWhatsappNumber } from "@/modules/settings/queries";
+import { availableProviders } from "@/modules/users/providers";
 
 export const metadata: Metadata = { title: "Ingresar" };
 
@@ -35,11 +35,11 @@ export default async function Ingresar({
   // Para el aviso de cuenta bloqueada (RF-27). Se lee siempre: cuando hace
   // falta ya estamos en el navegador.
   const [whatsapp, proveedores] = await Promise.all([
-    numeroDeWhatsApp().catch((error: unknown) => {
+    readWhatsappNumber().catch((error: unknown) => {
       console.error("[ingresar] No se pudo leer el número de WhatsApp.", error);
       return null;
     }),
-    proveedoresDisponibles(),
+    availableProviders(),
   ]);
 
   return (

@@ -11,11 +11,11 @@ import {
 } from "@/lib/whatsapp";
 import { normalizeText } from "@/lib/text";
 import {
-  cantidadDeProductos,
-  repartirCategorias,
-  type CategoriaDeLaPagina,
-} from "@/modules/catalog/products/categorias";
-import { leerCategoriasDeLaTienda } from "@/modules/catalog/products/categorias-de-la-tienda";
+  productCountText,
+  splitCategories,
+  type ShopCategory,
+} from "@/modules/catalog/products/categories";
+import { readShopCategories } from "@/modules/catalog/products/shop-categories";
 import { limpiar, unProducto } from "@/tests/apoyo/catalogo";
 
 /** Página de categorías — RF-35. */
@@ -71,10 +71,10 @@ describe("leerCategoriasDeLaTienda (RF-35)", () => {
     const vacia = await unaCategoria(true);
     const apagada = await unaCategoria(false);
 
-    const categorias = await leerCategoriasDeLaTienda();
+    const categorias = await readShopCategories();
     const conUno = categorias.find((c) => c.id === categoryId);
 
-    expect(conUno?.cantidad).toBe(1);
+    expect(conUno?.quantity).toBe(1);
     expect(categorias.some((c) => c.id === vacia.id)).toBe(false);
     expect(categorias.some((c) => c.id === apagada.id)).toBe(false);
   });
@@ -95,9 +95,9 @@ describe("leerCategoriasDeLaTienda (RF-35)", () => {
       ids.push(categoryId);
     }
 
-    const orden = (await leerCategoriasDeLaTienda())
+    const orden = (await readShopCategories())
       .filter((c) => ids.includes(c.id))
-      .map((c) => c.nombre);
+      .map((c) => c.name);
     expect(orden).toEqual([`Ébano ${sufijo}`, `eco ${sufijo}`]);
   });
 });
@@ -106,15 +106,15 @@ function una(
   nombre: string,
   cantidad: number,
   destacada = false,
-): CategoriaDeLaPagina {
+): ShopCategory {
   return {
     id: nombre,
     slug: normalizeText(nombre),
-    nombre,
-    cantidad,
-    destacada,
-    miniaturaUrl: null,
-    imagenUrl: null,
+    name: nombre,
+    quantity: cantidad,
+    isFeatured: destacada,
+    thumbnailUrl: null,
+    imageUrl: null,
   };
 }
 
@@ -127,50 +127,47 @@ describe("repartirCategorias (DR §7.6)", () => {
   ];
 
   test("sin búsqueda: destacadas con productos arriba, y también en la lista", () => {
-    const r = repartirCategorias(categorias, "", 7);
-    expect(r.destacadas.map((c) => c.nombre)).toEqual([
-      "Auriculares",
-      "Teclados",
-    ]);
-    expect(r.conProductos.map((c) => c.nombre)).toEqual([
+    const r = splitCategories(categorias, "", 7);
+    expect(r.featured.map((c) => c.name)).toEqual(["Auriculares", "Teclados"]);
+    expect(r.withProducts.map((c) => c.name)).toEqual([
       "Auriculares",
       "Cables",
       "Teclados",
     ]);
     // Una destacada sin productos no aparece en ningún lado.
     expect(r.total).toBe(3);
-    expect(r.buscando).toBe(false);
+    expect(r.searching).toBe(false);
   });
 
   test("las destacadas respetan el tope de la home", () => {
-    expect(repartirCategorias(categorias, "", 1).destacadas).toHaveLength(1);
+    expect(splitCategories(categorias, "", 1).featured).toHaveLength(1);
   });
 
   test("busca sin acentos ni mayúsculas, y mientras busca no hay destacadas", () => {
-    const r = repartirCategorias(categorias, "  AURÍCU ", 7);
-    expect(r.destacadas).toEqual([]);
-    expect(r.conProductos.map((c) => c.nombre)).toEqual(["Auriculares"]);
-    expect(r.buscando).toBe(true);
+    const r = splitCategories(categorias, "  AURÍCU ", 7);
+    expect(r.featured).toEqual([]);
+    expect(r.withProducts.map((c) => c.name)).toEqual(["Auriculares"]);
+    expect(r.searching).toBe(true);
 
-    expect(repartirCategorias(categorias, "microfono", 7).total).toBe(0);
+    expect(splitCategories(categorias, "microfono", 7).total).toBe(0);
   });
 
   test("una búsqueda sin resultados da total cero", () => {
-    const r = repartirCategorias(categorias, "sillas", 7);
+    const r = splitCategories(categorias, "sillas", 7);
     expect(r.total).toBe(0);
-    expect(r.conProductos).toEqual([]);
+    expect(r.withProducts).toEqual([]);
   });
 
   test("solo espacios no es buscar", () => {
-    expect(repartirCategorias(categorias, "   ", 7).buscando).toBe(false);
+    expect(splitCategories(categorias, "   ", 7).searching).toBe(false);
   });
 });
 
 describe("cantidadDeProductos", () => {
   test("singular y plural", () => {
-    expect(cantidadDeProductos(1)).toBe("1 producto");
-    expect(cantidadDeProductos(0)).toBe("0 productos");
-    expect(cantidadDeProductos(14)).toBe("14 productos");
+    expect(productCountText(1)).toBe("1 producto");
+    expect(productCountText(0)).toBe("0 productos");
+    expect(productCountText(14)).toBe("14 productos");
   });
 });
 

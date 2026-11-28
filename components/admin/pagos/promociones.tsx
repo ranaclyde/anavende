@@ -41,17 +41,17 @@ import {
   toEditable,
 } from "@/lib/money";
 import {
-  cambiarEstadoDePromocion,
-  crearUnaPromocion,
-  editarUnaPromocion,
-  eliminarUnaPromocion,
+  setPromotionActive,
+  createPromotion,
+  editPromotion,
+  deletePromotion,
 } from "@/modules/settings/actions";
 import type {
-  MedioDePagoDelPanel,
-  PromocionDelPanel,
+  AdminPaymentMethod,
+  AdminPromotion,
 } from "@/modules/settings/queries";
-import { conQuien } from "@/modules/settings/promociones";
-import { CUOTAS_MAXIMAS, CUOTAS_MINIMAS } from "@/modules/settings/schemas";
+import { promotionSource } from "@/modules/settings/promotions";
+import { MAX_INSTALLMENTS, MIN_INSTALLMENTS } from "@/modules/settings/schemas";
 
 /**
  * Las promociones de cuotas de un medio de pago — RF-40. Un drawer con dos
@@ -62,12 +62,12 @@ export function PromocionesDeMedioDePago({
   medio,
   alCerrar,
 }: {
-  medio: MedioDePagoDelPanel;
+  medio: AdminPaymentMethod;
   alCerrar: () => void;
 }) {
   /** `null` = la lista; `"nueva"` o una promoción = el formulario. */
   const [enFormulario, setEnFormulario] = useState<
-    PromocionDelPanel | "nueva" | null
+    AdminPromotion | "nueva" | null
   >(null);
 
   return (
@@ -101,14 +101,14 @@ function Lista({
   alEditar,
   alCerrar,
 }: {
-  medio: MedioDePagoDelPanel;
+  medio: AdminPaymentMethod;
   alCrear: () => void;
-  alEditar: (p: PromocionDelPanel) => void;
+  alEditar: (p: AdminPromotion) => void;
   alCerrar: () => void;
 }) {
   const [enCurso, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [porBorrar, setPorBorrar] = useState<PromocionDelPanel | null>(null);
+  const [porBorrar, setPorBorrar] = useState<AdminPromotion | null>(null);
 
   const correr = (fn: () => Promise<{ ok: boolean; message?: string }>) => {
     setError(null);
@@ -118,11 +118,11 @@ function Lista({
     });
   };
 
-  const borrar = (p: PromocionDelPanel) => {
+  const borrar = (p: AdminPromotion) => {
     setPorBorrar(null);
     correr(async () => {
-      const r = await eliminarUnaPromocion({ id: p.id });
-      if (r.ok) avisar(`Borraste la promoción de ${p.cuotas} cuotas.`);
+      const r = await deletePromotion({ id: p.id });
+      if (r.ok) avisar(`Borraste la promoción de ${p.installments} cuotas.`);
       return r;
     });
   };
@@ -152,7 +152,7 @@ function Lista({
           </p>
         )}
 
-        {medio.promociones.length === 0 ? (
+        {medio.promotions.length === 0 ? (
           <div className="flex flex-col items-start gap-3 rounded-panel-card border border-dashed border-border-strong p-4">
             <p className="text-body-sm text-ink-secondary">
               Todavía no cargaste ninguna. Una promoción como «3 cuotas sin
@@ -162,7 +162,7 @@ function Lista({
           </div>
         ) : (
           <ul className="flex flex-col gap-2">
-            {medio.promociones.map((p) => (
+            {medio.promotions.map((p) => (
               <li
                 key={p.id}
                 className="flex items-start justify-between gap-3 rounded-panel-card border border-border bg-surface p-3"
@@ -174,8 +174,8 @@ function Lista({
                   </div>
                   <span className="text-caption text-ink-secondary">
                     {vigencia(p)}
-                    {p.montoMinimo
-                      ? ` · Desde ${formatMoney(p.montoMinimo)}`
+                    {p.minAmount
+                      ? ` · Desde ${formatMoney(p.minAmount)}`
                       : null}
                   </span>
                 </div>
@@ -196,17 +196,17 @@ function Lista({
                     disabled={enCurso}
                     onClick={() =>
                       correr(() =>
-                        cambiarEstadoDePromocion({
+                        setPromotionActive({
                           id: p.id,
-                          activa: !p.activa,
+                          isActive: !p.isActive,
                         }),
                       )
                     }
-                    title={p.activa ? "Desactivar" : "Activar"}
+                    title={p.isActive ? "Desactivar" : "Activar"}
                   >
-                    {p.activa ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                    {p.isActive ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
                     <span className="sr-only">
-                      {p.activa ? "Desactivar" : "Activar"} {resumen(p)}
+                      {p.isActive ? "Desactivar" : "Activar"} {resumen(p)}
                     </span>
                   </Button>
                   <Button
@@ -269,29 +269,30 @@ function Lista({
 
 /** «3 cuotas sin interés», «Plan Z: 3 cuotas con 15 % de recargo». */
 function resumen(
-  p: Pick<PromocionDelPanel, "plan" | "cuotas" | "recargo">,
+  p: Pick<AdminPromotion, "plan" | "installments" | "surcharge">,
 ): string {
-  const cuotas = isZero(p.recargo)
-    ? `${p.cuotas} cuotas sin interés`
-    : `${p.cuotas} cuotas con ${toEditable(p.recargo)} % de recargo`;
+  const cuotas = isZero(p.surcharge)
+    ? `${p.installments} cuotas sin interés`
+    : `${p.installments} cuotas con ${toEditable(p.surcharge)} % de recargo`;
   return p.plan ? `${p.plan}: ${cuotas}` : cuotas;
 }
 
-function vigencia(p: PromocionDelPanel): string {
-  return p.hasta
-    ? `Del ${shortDay(p.desde)} al ${shortDay(p.hasta)}`
-    : `Desde el ${shortDay(p.desde)}, sin fecha de fin`;
+function vigencia(p: AdminPromotion): string {
+  return p.endsOn
+    ? `Del ${shortDay(p.startsOn)} al ${shortDay(p.endsOn)}`
+    : `Desde el ${shortDay(p.startsOn)}, sin fecha de fin`;
 }
 
 /** Si hoy se ve. Desactivada gana a la fecha: es lo que ella decidió. */
-function Estado({ promocion: p }: { promocion: PromocionDelPanel }) {
-  if (!p.activa) return <Badge tone="neutral">Desactivada</Badge>;
-  if (p.estado === "vigente") return <Badge tone="success">Vigente</Badge>;
-  if (p.estado === "programada") return <Badge tone="info">Programada</Badge>;
+function Estado({ promocion: p }: { promocion: AdminPromotion }) {
+  if (!p.isActive) return <Badge tone="neutral">Desactivada</Badge>;
+  if (p.status === "vigente") return <Badge tone="success">Vigente</Badge>;
+  if (p.status === "programada") return <Badge tone="info">Programada</Badge>;
   return <Badge tone="neutral">Vencida</Badge>;
 }
 
-type Campo = "plan" | "cuotas" | "recargo" | "desde" | "hasta" | "montoMinimo";
+type Campo =
+  "plan" | "installments" | "surcharge" | "startsOn" | "endsOn" | "minAmount";
 
 /** El precio de la vista previa cuando la promoción no pide mínimo. */
 const PRECIO_DE_EJEMPLO = "100000.00";
@@ -301,8 +302,8 @@ function Formulario({
   promocion,
   alVolver,
 }: {
-  medio: MedioDePagoDelPanel;
-  promocion: PromocionDelPanel | null;
+  medio: AdminPaymentMethod;
+  promocion: AdminPromotion | null;
   alVolver: () => void;
 }) {
   const id = useId();
@@ -310,16 +311,16 @@ function Formulario({
   const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
 
   const [plan, setPlan] = useState(promocion?.plan ?? "");
-  const [cuotas, setCuotas] = useState(String(promocion?.cuotas ?? 3));
+  const [cuotas, setCuotas] = useState(String(promocion?.installments ?? 3));
   const [recargo, setRecargo] = useState(
-    promocion && !isZero(promocion.recargo)
-      ? toEditable(promocion.recargo)
+    promocion && !isZero(promocion.surcharge)
+      ? toEditable(promocion.surcharge)
       : "",
   );
-  const [desde, setDesde] = useState(promocion?.desde ?? todayInArgentina());
-  const [hasta, setHasta] = useState(promocion?.hasta ?? "");
+  const [desde, setDesde] = useState(promocion?.startsOn ?? todayInArgentina());
+  const [hasta, setHasta] = useState(promocion?.endsOn ?? "");
   const [minimo, setMinimo] = useState(
-    promocion?.montoMinimo ? toEditable(promocion.montoMinimo) : "",
+    promocion?.minAmount ? toEditable(promocion.minAmount) : "",
   );
 
   const enviar = (e: React.FormEvent<HTMLFormElement>) => {
@@ -328,17 +329,17 @@ function Formulario({
 
     const campos = {
       plan,
-      cuotas: Number.parseInt(cuotas, 10),
-      recargo,
-      desde,
-      hasta,
-      montoMinimo: minimo,
+      installments: Number.parseInt(cuotas, 10),
+      surcharge: recargo,
+      startsOn: desde,
+      endsOn: hasta,
+      minAmount: minimo,
     };
 
     iniciar(async () => {
       const r = promocion
-        ? await editarUnaPromocion({ id: promocion.id, ...campos })
-        : await crearUnaPromocion({ paymentMethodId: medio.id, ...campos });
+        ? await editPromotion({ id: promocion.id, ...campos })
+        : await createPromotion({ paymentMethodId: medio.id, ...campos });
 
       if (!r.ok) {
         setErrores(readErrors<Campo>(r));
@@ -348,7 +349,7 @@ function Formulario({
       avisar(
         promocion
           ? "Guardaste la promoción."
-          : `Creaste la promoción de ${campos.cuotas} cuotas con ${medio.name}.`,
+          : `Creaste la promoción de ${campos.installments} cuotas con ${medio.name}.`,
       );
       alVolver();
     });
@@ -397,27 +398,27 @@ function Formulario({
                 <Campo
                   id={`${id}-cuotas`}
                   etiqueta="Cuotas"
-                  error={errores.fields.cuotas}
+                  error={errores.fields.installments}
                 >
                   <Input
                     id={`${id}-cuotas`}
                     type="number"
                     inputMode="numeric"
-                    min={CUOTAS_MINIMAS}
-                    max={CUOTAS_MAXIMAS}
+                    min={MIN_INSTALLMENTS}
+                    max={MAX_INSTALLMENTS}
                     value={cuotas}
                     onChange={(e) => setCuotas(e.target.value)}
                     required
-                    aria-invalid={!!errores.fields.cuotas || undefined}
+                    aria-invalid={!!errores.fields.installments || undefined}
                     aria-describedby={
-                      errores.fields.cuotas ? `${id}-cuotas-e` : undefined
+                      errores.fields.installments ? `${id}-cuotas-e` : undefined
                     }
                   />
                 </Campo>
                 <Campo
                   id={`${id}-recargo`}
                   etiqueta="Recargo (%)"
-                  error={errores.fields.recargo}
+                  error={errores.fields.surcharge}
                 >
                   <Input
                     id={`${id}-recargo`}
@@ -425,16 +426,16 @@ function Formulario({
                     placeholder="0"
                     value={recargo}
                     onChange={(e) => setRecargo(e.target.value)}
-                    aria-invalid={!!errores.fields.recargo || undefined}
+                    aria-invalid={!!errores.fields.surcharge || undefined}
                     aria-describedby={
-                      errores.fields.recargo
+                      errores.fields.surcharge
                         ? `${id}-recargo-e`
                         : `${id}-recargo-ayuda`
                     }
                   />
                 </Campo>
               </div>
-              {errores.fields.recargo ? null : (
+              {errores.fields.surcharge ? null : (
                 <FieldHint id={`${id}-recargo-ayuda`} className="-mt-3">
                   Vacío o 0 es sin interés.
                 </FieldHint>
@@ -446,7 +447,7 @@ function Formulario({
                 <Campo
                   id={`${id}-desde`}
                   etiqueta="Desde"
-                  error={errores.fields.desde}
+                  error={errores.fields.startsOn}
                 >
                   <Input
                     id={`${id}-desde`}
@@ -454,9 +455,9 @@ function Formulario({
                     value={desde}
                     onChange={(e) => setDesde(e.target.value)}
                     required
-                    aria-invalid={!!errores.fields.desde || undefined}
+                    aria-invalid={!!errores.fields.startsOn || undefined}
                     aria-describedby={
-                      errores.fields.desde ? `${id}-desde-e` : undefined
+                      errores.fields.startsOn ? `${id}-desde-e` : undefined
                     }
                   />
                 </Campo>
@@ -464,7 +465,7 @@ function Formulario({
                   id={`${id}-hasta`}
                   etiqueta="Hasta"
                   opcional
-                  error={errores.fields.hasta}
+                  error={errores.fields.endsOn}
                 >
                   <Input
                     id={`${id}-hasta`}
@@ -472,16 +473,16 @@ function Formulario({
                     value={hasta}
                     min={desde || undefined}
                     onChange={(e) => setHasta(e.target.value)}
-                    aria-invalid={!!errores.fields.hasta || undefined}
+                    aria-invalid={!!errores.fields.endsOn || undefined}
                     aria-describedby={
-                      errores.fields.hasta
+                      errores.fields.endsOn
                         ? `${id}-hasta-e`
                         : `${id}-hasta-ayuda`
                     }
                   />
                 </Campo>
               </div>
-              {errores.fields.hasta ? null : (
+              {errores.fields.endsOn ? null : (
                 <FieldHint id={`${id}-hasta-ayuda`} className="-mt-3">
                   Las dos fechas cuentan. Sin fecha de fin, no vence.
                 </FieldHint>
@@ -491,21 +492,21 @@ function Formulario({
                 id={`${id}-minimo`}
                 etiqueta="Monto mínimo"
                 opcional
-                error={errores.fields.montoMinimo}
+                error={errores.fields.minAmount}
               >
                 <Input
                   id={`${id}-minimo`}
                   inputMode="decimal"
                   value={minimo}
                   onChange={(e) => setMinimo(e.target.value)}
-                  aria-invalid={!!errores.fields.montoMinimo || undefined}
+                  aria-invalid={!!errores.fields.minAmount || undefined}
                   aria-describedby={
-                    errores.fields.montoMinimo
+                    errores.fields.minAmount
                       ? `${id}-minimo-e`
                       : `${id}-minimo-ayuda`
                   }
                 />
-                {errores.fields.montoMinimo ? null : (
+                {errores.fields.minAmount ? null : (
                   <FieldHint id={`${id}-minimo-ayuda`}>
                     Sobre el precio con descuento. Por debajo, no se muestra.
                   </FieldHint>
@@ -533,8 +534,8 @@ function Formulario({
                         {previa.cuotas} cuotas de {formatMoney(previa.cuota)}
                       </strong>{" "}
                       con{" "}
-                      {conQuien({
-                        medio: medio.name,
+                      {promotionSource({
+                        methodName: medio.name,
                         plan: plan.trim() || null,
                       })}
                     </span>
@@ -591,13 +592,13 @@ function Campo({
 }
 
 /**
- * La cuota de ejemplo, con la misma cuenta que la ficha (`cuota`): sobre el
+ * La cuota de ejemplo, con la misma cuenta que la ficha (`installment`): sobre el
  * mínimo si lo hay, si no sobre un precio redondo. `null` mientras lo escrito
  * no es un número.
  */
 function vistaPrevia(cuotas: string, recargo: string, minimo: string) {
   const n = Number.parseInt(cuotas, 10);
-  if (!Number.isInteger(n) || n < CUOTAS_MINIMAS || n > CUOTAS_MAXIMAS) {
+  if (!Number.isInteger(n) || n < MIN_INSTALLMENTS || n > MAX_INSTALLMENTS) {
     return null;
   }
   const pct = recargo.replace("%", "").trim().replace(",", ".") || "0";

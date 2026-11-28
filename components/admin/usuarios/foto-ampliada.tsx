@@ -13,7 +13,7 @@ import {
 
 /**
  * La foto de una cuenta, ampliada sin salir de la ficha. A 256px y no más: es
- * la única versión que se guarda (`TAMANOS_PERFIL`). Solo con foto propia.
+ * la única versión que se guarda (`AVATAR_SIZES`). Solo con foto propia.
  */
 export function FotoAmpliada({ src, nombre }: { src: string; nombre: string }) {
   const [abierta, setAbierta] = useState(false);

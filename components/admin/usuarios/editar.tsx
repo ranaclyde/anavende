@@ -6,7 +6,7 @@ import { Campo } from "@/components/admin/formulario";
 import { Button } from "@/components/ui/button";
 import { readErrors, NO_ERRORS } from "@/lib/form";
 import { localPhone } from "@/lib/phone";
-import { guardarDatosDelUsuario } from "@/modules/users/panel/actions";
+import { saveUserData } from "@/modules/users/admin/actions";
 
 /**
  * Corregir los datos de una cuenta — RF-26. El email no está: lo guarda
@@ -20,7 +20,7 @@ export function EditarDatosDelUsuario({
     id: string;
     firstName: string;
     lastName: string;
-    telefono: string;
+    phone: string;
   };
 }) {
   const [guardando, iniciar] = useTransition();
@@ -30,7 +30,7 @@ export function EditarDatosDelUsuario({
   const [firstName, setFirstName] = useState(usuario.firstName);
   const [lastName, setLastName] = useState(usuario.lastName);
   // Sin el `+549`: el campo ya muestra el +54 (`Input`, `type="tel"`).
-  const [phone, setPhone] = useState(localPhone(usuario.telefono));
+  const [phone, setPhone] = useState(localPhone(usuario.phone));
 
   /**
    * Con qué se compara para saber si hay algo sin guardar: lo que confirmó el
@@ -40,7 +40,7 @@ export function EditarDatosDelUsuario({
   const [guardadoEnLaBase, setGuardadoEnLaBase] = useState({
     firstName: usuario.firstName,
     lastName: usuario.lastName,
-    phone: localPhone(usuario.telefono),
+    phone: localPhone(usuario.phone),
   });
 
   const cambio =
@@ -53,7 +53,7 @@ export function EditarDatosDelUsuario({
     setGuardado(false);
 
     iniciar(async () => {
-      const r = await guardarDatosDelUsuario({
+      const r = await saveUserData({
         id: usuario.id,
         firstName,
         lastName,

@@ -3,12 +3,12 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import {
-  contarBajasPendientes,
-  mensajeDeOrdenesActivas,
-  ordenesActivas,
-  pedirBaja,
-  retirarBaja,
-} from "@/modules/users/baja/operaciones";
+  countPendingClosures,
+  activeOrdersMessage,
+  activeOrders,
+  requestAccountClosure,
+  withdrawClosure,
+} from "@/modules/users/closure/operations";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
 /**
@@ -43,11 +43,14 @@ describe("pedir la baja", () => {
   test("queda pedida, con fecha y motivo", async () => {
     const { userId } = await unComprador();
 
-    const { pedidaEl } = await pedirBaja(userId, "Ya no compro por acá");
+    const { requestedOn } = await requestAccountClosure(
+      userId,
+      "Ya no compro por acá",
+    );
 
-    expect(pedidaEl).toEqual(expect.any(String));
+    expect(requestedOn).toEqual(expect.any(String));
     expect(await estado(userId)).toEqual({
-      pedidaEl,
+      pedidaEl: requestedOn,
       motivo: "Ya no compro por acá",
     });
   });
@@ -55,10 +58,10 @@ describe("pedir la baja", () => {
   test("pedirla dos veces no pisa el motivo del primer pedido", async () => {
     const { userId } = await unComprador();
 
-    const primera = await pedirBaja(userId, "El primero");
-    const segunda = await pedirBaja(userId, "El segundo");
+    const primera = await requestAccountClosure(userId, "El primero");
+    const segunda = await requestAccountClosure(userId, "El segundo");
 
-    expect(segunda.pedidaEl).toEqual(primera.pedidaEl);
+    expect(segunda.requestedOn).toEqual(primera.requestedOn);
     expect((await estado(userId)).motivo).toBe("El primero");
   });
 
@@ -66,12 +69,14 @@ describe("pedir la baja", () => {
     const { userId } = await unComprador();
     const numero = await unaOrdenActivaDe(userId);
 
-    await expect(pedirBaja(userId, "Me voy")).rejects.toMatchObject({
-      code: "ACCOUNT_HAS_ACTIVE_ORDERS",
-      message: mensajeDeOrdenesActivas([{ numero }]),
-      details: { ordenes: [numero] },
-    });
-    expect(await ordenesActivas(userId)).toEqual([{ numero }]);
+    await expect(requestAccountClosure(userId, "Me voy")).rejects.toMatchObject(
+      {
+        code: "ACCOUNT_HAS_ACTIVE_ORDERS",
+        message: activeOrdersMessage([{ orderNumber: numero }]),
+        details: { orders: [numero] },
+      },
+    );
+    expect(await activeOrders(userId)).toEqual([{ orderNumber: numero }]);
     expect((await estado(userId)).pedidaEl).toBeNull();
   });
 
@@ -81,9 +86,11 @@ describe("pedir la baja", () => {
       sql`UPDATE user_profiles SET role = 'admin' WHERE id = ${userId}`,
     );
 
-    await expect(pedirBaja(userId, "Me voy")).rejects.toMatchObject({
-      code: "FORBIDDEN",
-    });
+    await expect(requestAccountClosure(userId, "Me voy")).rejects.toMatchObject(
+      {
+        code: "FORBIDDEN",
+      },
+    );
     expect((await estado(userId)).pedidaEl).toBeNull();
   });
 
@@ -100,19 +107,19 @@ describe("pedir la baja", () => {
 describe("retirar el pedido", () => {
   test("deja la cuenta como estaba, y retirar sin pedido no es un error", async () => {
     const { userId } = await unComprador();
-    await pedirBaja(userId, "Me voy");
+    await requestAccountClosure(userId, "Me voy");
 
-    expect(await retirarBaja(userId)).toEqual({ retirada: true });
+    expect(await withdrawClosure(userId)).toEqual({ withdrawn: true });
     expect(await estado(userId)).toEqual({ pedidaEl: null, motivo: null });
-    expect(await retirarBaja(userId)).toEqual({ retirada: false });
+    expect(await withdrawClosure(userId)).toEqual({ withdrawn: false });
   });
 
   test("después de retirarla se puede volver a pedir, con otro motivo", async () => {
     const { userId } = await unComprador();
-    await pedirBaja(userId, "El primero");
-    await retirarBaja(userId);
+    await requestAccountClosure(userId, "El primero");
+    await withdrawClosure(userId);
 
-    await pedirBaja(userId, "El segundo");
+    await requestAccountClosure(userId, "El segundo");
 
     expect((await estado(userId)).motivo).toBe("El segundo");
   });
@@ -120,29 +127,35 @@ describe("retirar el pedido", () => {
 
 describe("el panel", () => {
   test("cuenta las bajas pedidas, y las retiradas dejan de contar", async () => {
-    const antes = await contarBajasPendientes();
+    const antes = await countPendingClosures();
     const ana = await unComprador();
     const otra = await unComprador();
 
-    await pedirBaja(ana.userId, "Me voy");
-    await pedirBaja(otra.userId, "Yo también");
-    expect(await contarBajasPendientes()).toBe(antes + 2);
+    await requestAccountClosure(ana.userId, "Me voy");
+    await requestAccountClosure(otra.userId, "Yo también");
+    expect(await countPendingClosures()).toBe(antes + 2);
 
-    await retirarBaja(otra.userId);
-    expect(await contarBajasPendientes()).toBe(antes + 1);
+    await withdrawClosure(otra.userId);
+    expect(await countPendingClosures()).toBe(antes + 1);
   });
 });
 
 describe("el mensaje de las órdenes activas (RF-34)", () => {
   test("dice cuántas y cuáles, en singular y en plural", () => {
-    expect(mensajeDeOrdenesActivas([{ numero: 12 }])).toBe(
+    expect(activeOrdersMessage([{ orderNumber: 12 }])).toBe(
       "Tenés 1 orden activa (la #12). Podés cancelarla desde «Mis compras» o esperar a que se finalice, y después pedir la baja.",
     );
-    expect(mensajeDeOrdenesActivas([{ numero: 12 }, { numero: 15 }])).toBe(
+    expect(
+      activeOrdersMessage([{ orderNumber: 12 }, { orderNumber: 15 }]),
+    ).toBe(
       "Tenés 2 órdenes activas (la #12 y la #15). Podés cancelarlas desde «Mis compras» o esperar a que se finalicen, y después pedir la baja.",
     );
     expect(
-      mensajeDeOrdenesActivas([{ numero: 1 }, { numero: 2 }, { numero: 3 }]),
+      activeOrdersMessage([
+        { orderNumber: 1 },
+        { orderNumber: 2 },
+        { orderNumber: 3 },
+      ]),
     ).toContain("(la #1, la #2 y la #3)");
   });
 });

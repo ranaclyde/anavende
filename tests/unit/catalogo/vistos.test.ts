@@ -3,12 +3,12 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 
-import { tarjetasDeVistos } from "@/modules/catalog/products/vistos";
+import { recentlyViewedCards } from "@/modules/catalog/products/recently-viewed";
 import {
-  leerIds,
-  MAXIMO_DE_VISTOS,
-  sumarVisto,
-} from "@/modules/catalog/products/vistos-cookie";
+  readIds,
+  MAX_RECENTLY_VIEWED,
+  addViewed,
+} from "@/modules/catalog/products/recently-viewed-cookie";
 import { enTransaccionRevertida, type Tx } from "@/tests/apoyo/transaccion";
 
 /**
@@ -22,26 +22,26 @@ const id = () => randomUUID();
 describe("la cookie", () => {
   test("lo nuevo va primero, y lo repetido sube en vez de duplicarse", () => {
     const [a, b, c] = [id(), id(), id()];
-    let valor = sumarVisto(undefined, a);
-    valor = sumarVisto(valor, b);
-    valor = sumarVisto(valor, c);
-    valor = sumarVisto(valor, a);
+    let valor = addViewed(undefined, a);
+    valor = addViewed(valor, b);
+    valor = addViewed(valor, c);
+    valor = addViewed(valor, a);
 
-    expect(leerIds(valor)).toEqual([a, c, b]);
+    expect(readIds(valor)).toEqual([a, c, b]);
   });
 
   test("guarda los últimos diez", () => {
     const ids = Array.from({ length: 12 }, id);
-    const valor = ids.reduce<string | undefined>(sumarVisto, undefined);
+    const valor = ids.reduce<string | undefined>(addViewed, undefined);
 
-    expect(leerIds(valor)).toEqual(ids.reverse().slice(0, MAXIMO_DE_VISTOS));
+    expect(readIds(valor)).toEqual(ids.reverse().slice(0, MAX_RECENTLY_VIEWED));
   });
 
   test("descarta lo que no es un id, venga de donde venga", () => {
     const a = id();
-    expect(leerIds(`${a}.basura.' OR 1=1.${a}`)).toEqual([a]);
-    expect(leerIds("")).toEqual([]);
-    expect(leerIds(undefined)).toEqual([]);
+    expect(readIds(`${a}.basura.' OR 1=1.${a}`)).toEqual([a]);
+    expect(readIds("")).toEqual([]);
+    expect(readIds(undefined)).toEqual([]);
   });
 });
 
@@ -76,12 +76,15 @@ describe("tarjetasDeVistos", () => {
       const inactivo = await producto("Inactivo", 1000, false);
 
       const lista = [c, inactivo, a, b, id()];
-      expect(nombres(await tarjetasDeVistos(lista, null, tx))).toEqual([
+      expect(nombres(await recentlyViewedCards(lista, null, tx))).toEqual([
         "C",
         "A",
         "B",
       ]);
-      expect(nombres(await tarjetasDeVistos(lista, a, tx))).toEqual(["C", "B"]);
+      expect(nombres(await recentlyViewedCards(lista, a, tx))).toEqual([
+        "C",
+        "B",
+      ]);
     }));
 
   test("el precio es el de ahora, no el de la visita", () =>
@@ -91,7 +94,7 @@ describe("tarjetasDeVistos", () => {
       const b = await producto("B");
       await tx.execute(sql`UPDATE products SET price = 24500 WHERE id = ${a}`);
 
-      const [tarjeta] = await tarjetasDeVistos([a, b], null, tx);
+      const [tarjeta] = await recentlyViewedCards([a, b], null, tx);
       expect(tarjeta.precioFinal).toBe("24500.00");
     }));
 
@@ -102,10 +105,10 @@ describe("tarjetasDeVistos", () => {
       const b = await producto("B");
       const inactivo = await producto("Inactivo", 1000, false);
 
-      expect(await tarjetasDeVistos([a], null, tx)).toEqual([]);
+      expect(await recentlyViewedCards([a], null, tx)).toEqual([]);
       // Dos en la lista, pero uno es el que se está viendo.
-      expect(await tarjetasDeVistos([a, b], a, tx)).toEqual([]);
+      expect(await recentlyViewedCards([a, b], a, tx)).toEqual([]);
       // Dos en la lista, pero uno ya no se vende.
-      expect(await tarjetasDeVistos([a, inactivo], null, tx)).toEqual([]);
+      expect(await recentlyViewedCards([a, inactivo], null, tx)).toEqual([]);
     }));
 });

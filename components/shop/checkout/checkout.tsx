@@ -15,11 +15,11 @@ import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { cn } from "@/lib/utils";
-import { confirmarPedido } from "@/modules/orders/actions";
-import type { FormaDeEntrega } from "@/modules/orders/entrega";
-import { enviarVerificacion } from "@/modules/users/actions";
+import { confirmOrder } from "@/modules/orders/actions";
+import type { DeliveryMethod } from "@/modules/orders/delivery";
+import { resendVerification } from "@/modules/users/actions";
 
-type Campo = "nombre" | "telefono" | "entrega" | "addressId";
+type Campo = "name" | "phone" | "delivery" | "addressId";
 
 export type DireccionDelCheckout = {
   id: string;
@@ -73,7 +73,7 @@ export function Checkout({
   const [confirmando, iniciar] = useTransition();
   const [nombre, setNombre] = useState(nombreInicial);
   const [telefono, setTelefono] = useState(telefonoInicial);
-  const [entrega, setEntrega] = useState<FormaDeEntrega>("envio");
+  const [entrega, setEntrega] = useState<DeliveryMethod>("envio");
   const [direccionId, setDireccionId] = useState<string | null>(null);
   const [cargando, setCargando] = useState(direcciones.length === 0);
   const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
@@ -98,19 +98,19 @@ export function Checkout({
   function confirmar() {
     setErrores(NO_ERRORS);
     iniciar(async () => {
-      const r = await confirmarPedido({
+      const r = await confirmOrder({
         idempotencyKey: clave,
-        nombre,
-        telefono,
-        entrega,
+        name: nombre,
+        phone: telefono,
+        delivery: entrega,
         addressId: entrega === "envio" ? (elegida ?? undefined) : undefined,
-        esperado,
+        expected: esperado,
       });
 
       if (r.ok) {
         // `replace`: volver atrás no tiene que traer un checkout ya usado. El
         // refresco pone al día la píldora del carrito, que la navegación no toca.
-        router.replace(`/orden/${r.data.numero}`);
+        router.replace(`/orden/${r.data.orderNumber}`);
         router.refresh();
         return;
       }
@@ -142,9 +142,9 @@ export function Checkout({
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 autoComplete="name"
-                aria-invalid={!!errores.fields.nombre || undefined}
+                aria-invalid={!!errores.fields.name || undefined}
               />
-              <FieldError>{errores.fields.nombre}</FieldError>
+              <FieldError>{errores.fields.name}</FieldError>
             </div>
             <div className="flex flex-1 flex-col gap-2">
               <Label htmlFor="checkout-telefono">Teléfono</Label>
@@ -155,10 +155,10 @@ export function Checkout({
                 autoComplete="tel"
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
-                aria-invalid={!!errores.fields.telefono || undefined}
+                aria-invalid={!!errores.fields.phone || undefined}
               />
-              {errores.fields.telefono ? (
-                <FieldError>{errores.fields.telefono}</FieldError>
+              {errores.fields.phone ? (
+                <FieldError>{errores.fields.phone}</FieldError>
               ) : (
                 <FieldHint>Por acá coordinamos la entrega y el pago.</FieldHint>
               )}
@@ -423,7 +423,7 @@ function SinVerificar({ email }: { email: string }) {
   const reenviar = () => {
     setError(null);
     iniciar(async () => {
-      const r = await enviarVerificacion({ email, volver: "/checkout" });
+      const r = await resendVerification({ email, returnTo: "/checkout" });
       if (r.ok) setReenviado(true);
       else setError(r.message);
     });

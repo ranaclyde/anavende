@@ -11,8 +11,8 @@ import {
 } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
-import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
-import { listarDirecciones } from "@/modules/users/direcciones/operaciones";
+import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
+import { listAddresses } from "@/modules/users/addresses/operations";
 
 export const metadata: Metadata = { title: "Nueva dirección" };
 
@@ -34,8 +34,8 @@ export default async function NuevaDireccion() {
   // rechazaría igual el envoltorio de acciones.
   if (profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
 
-  const direcciones = await listarDirecciones(profile.id);
-  if (direcciones.length >= MAXIMO_DE_DIRECCIONES) {
+  const direcciones = await listAddresses(profile.id);
+  if (direcciones.length >= MAX_ADDRESSES) {
     redirect("/mi-cuenta/direcciones");
   }
 
@@ -58,9 +58,9 @@ export default async function NuevaDireccion() {
             street: "",
             number: "",
             apartment: "",
-            localidad: "",
-            otraLocalidad: "",
-            provinciaDeOtra: "",
+            locality: "",
+            otherLocality: "",
+            otherProvince: "",
             notes: "",
           }}
         />

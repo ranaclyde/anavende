@@ -5,7 +5,7 @@ import { EnlaceDeTarjeta } from "@/components/shop/foto-viajera";
 import { Precio } from "@/components/shop/precio";
 import { EsferaDeColor } from "@/components/ui/esfera-de-color";
 import type { Money } from "@/lib/money";
-import { urlDeImagen } from "@/modules/media/subir";
+import { imageUrlFor } from "@/modules/media/upload";
 import { cn } from "@/lib/utils";
 
 /**
@@ -103,7 +103,7 @@ export function TarjetaProducto({
         <div className="relative aspect-square">
           {imagenKey ? (
             <Image
-              src={urlDeImagen(imagenKey, "card")}
+              src={imageUrlFor(imagenKey, "card")}
               alt={alt}
               fill
               // Las columnas de la grilla: 2 / 3 / 4.

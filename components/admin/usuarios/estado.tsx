@@ -1,11 +1,11 @@
 import { Badge } from "@/components/ui/badge";
-import type { RolDeUsuario } from "@/modules/users/panel/queries";
+import type { UserRole } from "@/modules/users/admin/queries";
 
 /**
  * Las etiquetas de un usuario en el panel — DR §6.4. Solo se etiqueta la
  * excepción: «Comprador» repetido en cada fila es ruido.
  */
-export function RolDelUsuario({ rol }: { rol: RolDeUsuario }) {
+export function RolDelUsuario({ rol }: { rol: UserRole }) {
   if (rol !== "admin") return null;
   return <Badge tone="brand">Administradora</Badge>;
 }

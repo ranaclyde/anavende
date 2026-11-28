@@ -9,7 +9,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { guardarMisDatos } from "@/modules/users/actions";
+import { saveMyProfile } from "@/modules/users/actions";
 
 type Campo = "firstName" | "lastName" | "phone";
 
@@ -36,7 +36,7 @@ export function MisDatosForm({
     setGuardado(false);
 
     iniciar(async () => {
-      const r = await guardarMisDatos({
+      const r = await saveMyProfile({
         firstName: String(datos.get("firstName") ?? ""),
         lastName: String(datos.get("lastName") ?? ""),
         phone: String(datos.get("phone") ?? ""),

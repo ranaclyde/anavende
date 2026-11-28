@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import {
-  LIMITE_DE_TEXTO,
-  longitudDeTexto,
-  sanitizarMarkdown,
+  TEXT_LIMIT,
+  textLength,
+  sanitizeMarkdown,
 } from "@/modules/content/markdown";
 
 /**
@@ -13,7 +13,7 @@ import {
  */
 
 /** El serializador agrega un \n al final. */
-const sale = (entrada: string) => sanitizarMarkdown(entrada).trim();
+const sale = (entrada: string) => sanitizeMarkdown(entrada).trim();
 
 describe("lo que la vendedora puede usar", () => {
   test("la negrita sobrevive", () => {
@@ -96,7 +96,7 @@ describe("lo que se borra entero", () => {
   // Sin la extensión GFM la tabla llega como texto suelto: lo que importa es
   // que no salga una tabla.
   test("la tabla no sobrevive como tabla", () => {
-    expect(sanitizarMarkdown("| a | b |\n|---|---|\n| 1 | 2 |")).not.toContain(
+    expect(sanitizeMarkdown("| a | b |\n|---|---|\n| 1 | 2 |")).not.toContain(
       "|---",
     );
   });
@@ -122,7 +122,7 @@ describe("pegar desde Word, que es el caso real", () => {
     '<div style="color:red">Oferta</div>',
   ].join("\n");
 
-  const limpio = sanitizarMarkdown(pegado);
+  const limpio = sanitizeMarkdown(pegado);
 
   test("la negrita se conserva", () => {
     expect(limpio).toContain("**mejor**");
@@ -162,21 +162,21 @@ describe("pegar desde Word, que es el caso real", () => {
    * ficha mostraría un texto distinto del guardado.
    */
   test("sanitizar dos veces da lo mismo que sanitizar una", () => {
-    expect(sanitizarMarkdown(limpio)).toBe(limpio);
+    expect(sanitizeMarkdown(limpio)).toBe(limpio);
   });
 });
 
 describe("el límite cuenta texto, no sintaxis (RF-15)", () => {
   test("cuenta las letras, no los asteriscos", () => {
-    expect(longitudDeTexto("**hola**")).toBe(4);
+    expect(textLength("**hola**")).toBe(4);
   });
 
   test("una descripción vacía mide cero", () => {
-    expect(longitudDeTexto("")).toBe(0);
+    expect(textLength("")).toBe(0);
   });
 
-  test(`el límite es de ${LIMITE_DE_TEXTO} caracteres de texto`, () => {
-    expect(longitudDeTexto("a".repeat(LIMITE_DE_TEXTO))).toBe(LIMITE_DE_TEXTO);
+  test(`el límite es de ${TEXT_LIMIT} caracteres de texto`, () => {
+    expect(textLength("a".repeat(TEXT_LIMIT))).toBe(TEXT_LIMIT);
   });
 
   /**
@@ -184,9 +184,7 @@ describe("el límite cuenta texto, no sintaxis (RF-15)", () => {
    * escribiría hasta el tope que le muestran y perdería el texto al guardar.
    */
   test("no cuenta los saltos entre bloques: cuenta menos que el editor", () => {
-    expect(longitudDeTexto("Uno\n\nDos")).toBeLessThanOrEqual(
-      "Uno\n\nDos".length,
-    );
+    expect(textLength("Uno\n\nDos")).toBeLessThanOrEqual("Uno\n\nDos".length);
   });
 });
 
@@ -194,10 +192,10 @@ describe("vacío", () => {
   // Cadena vacía y no el salto que agrega el serializador: «hay descripción»
   // se decide comparando contra "".
   test("una descripción vacía se guarda vacía", () => {
-    expect(sanitizarMarkdown("")).toBe("");
+    expect(sanitizeMarkdown("")).toBe("");
   });
 
   test("una descripción de puro espacio también", () => {
-    expect(sanitizarMarkdown("   \n\n  ")).toBe("");
+    expect(sanitizeMarkdown("   \n\n  ")).toBe("");
   });
 });

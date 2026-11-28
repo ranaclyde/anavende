@@ -6,10 +6,10 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 
 import { useAvisarFiltrando } from "@/components/shop/filtrando";
 import {
-  leerFiltrosDeTienda,
-  parametrosDeLaDireccion,
-  urlCambiando,
-} from "@/modules/catalog/products/filtros-tienda";
+  readShopFilters,
+  searchParamsFromUrl,
+  urlWithChange,
+} from "@/modules/catalog/products/shop-filters";
 import { FILTER_TYPE } from "@/lib/transitions";
 import { cn } from "@/lib/utils";
 
@@ -76,12 +76,9 @@ export function SearchBox({
       return;
     }
 
-    const actuales = leerFiltrosDeTienda(
-      parametrosDeLaDireccion(params),
-      seccion,
-    );
+    const actuales = readShopFilters(searchParamsFromUrl(params), seccion);
     iniciar(() => {
-      router.push(urlCambiando(actuales, { q }), {
+      router.push(urlWithChange(actuales, { q }), {
         transitionTypes: FILTER_TYPE,
       });
     });

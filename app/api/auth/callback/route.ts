@@ -6,8 +6,8 @@ import { getSiteUrl } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { needsProfile } from "@/lib/session";
-import { laTiendaEstaCerradaPara } from "@/modules/settings/mantenimiento";
-import { anotarDatosDeGoogle } from "@/modules/users/datos-de-google";
+import { isShopClosedFor } from "@/modules/settings/maintenance";
+import { storeGoogleProfile } from "@/modules/users/google-profile";
 
 // Callback de OAuth (§13.4): GoTrue ya creó la identidad antes de llegar
 // acá, así que el perfil se resuelve DESPUÉS.
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
 
   // Con la tienda cerrada solo entran las administradoras. GoTrue ya creó la
   // cuenta, así que si es nueva se borra para no dejarla a medias.
-  if (await laTiendaEstaCerradaPara(session.user.id)) {
+  if (await isShopClosedFor(session.user.id)) {
     await supabase.auth.signOut();
     if (sinPerfil && esReciente(session.user.created_at)) {
       const { error: alBorrar } =
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
       session.user.app_metadata.provider === "google" &&
       session.provider_token
     ) {
-      await anotarDatosDeGoogle(session.user.id, session.provider_token);
+      await storeGoogleProfile(session.user.id, session.provider_token);
     }
 
     const destino = new URL("/completar-perfil", origin);

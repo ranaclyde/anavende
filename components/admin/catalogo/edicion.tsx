@@ -40,46 +40,43 @@ import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { slugify } from "@/lib/slug";
 import type {
-  CategoriaRelacionable,
-  CategoriaRelacionada,
-  ItemDeCatalogo,
+  RelatableCategory,
+  RelatedCategory,
+  CatalogItem,
 } from "@/modules/catalog/queries";
 import {
-  crearUnaCategoria,
-  crearUnaMarca,
-  crearUnColor,
-  editarUnaCategoria,
-  editarUnaMarca,
-  editarUnColor,
+  createCategory,
+  createBrand,
+  createColor,
+  editCategory,
+  editBrand,
+  editColor,
 } from "@/modules/catalog/actions";
 import {
-  quitarElLogo,
-  quitarLaImagenDeCategoria,
+  removeBrandLogo,
+  removeCategoryImage,
 } from "@/modules/catalog/actions";
-import { subirImagen } from "@/modules/media/cliente";
-import {
-  TOPE_DEL_TEXTO_DE_CATEGORIA,
-  type TipoDeItem,
-} from "@/modules/catalog/schemas";
+import { uploadImage } from "@/modules/media/client";
+import { MAX_CATEGORY_TEXT, type ItemType } from "@/modules/catalog/schemas";
 
 type Campo = "name" | "hexCode" | "description";
 
 const CREAR = {
-  marca: crearUnaMarca,
-  categoria: crearUnaCategoria,
-  color: crearUnColor,
+  marca: createBrand,
+  categoria: createCategory,
+  color: createColor,
 };
 
 const EDITAR = {
-  marca: editarUnaMarca,
-  categoria: editarUnaCategoria,
-  color: editarUnColor,
+  marca: editBrand,
+  categoria: editCategory,
+  color: editColor,
 };
 
 const HEX_POR_OMISION = "#8a8a8a";
 
-const SIN_RELACIONADAS: CategoriaRelacionada[] = [];
-const SIN_RELACIONABLES: CategoriaRelacionable[] = [];
+const SIN_RELACIONADAS: RelatedCategory[] = [];
+const SIN_RELACIONABLES: RelatableCategory[] = [];
 
 /**
  * Sube el logo de la marca, o la imagen de la categoría, por el Route Handler
@@ -90,7 +87,7 @@ async function subirLogo(
   id: string,
   archivo: File,
 ): Promise<string | null> {
-  const r = await subirImagen(
+  const r = await uploadImage(
     tipo === "marca"
       ? { destino: "marca", brandId: id }
       : { destino: "categoria", categoryId: id },
@@ -101,8 +98,8 @@ async function subirLogo(
 
 /** Quitarlo es un booleano y va por una Server Action, no por el Route Handler. */
 const QUITAR = {
-  marca: quitarElLogo,
-  categoria: quitarLaImagenDeCategoria,
+  marca: removeBrandLogo,
+  categoria: removeCategoryImage,
 };
 
 /**
@@ -129,12 +126,12 @@ export function EdicionDeItem({
   alCrear,
   incrustado = false,
 }: {
-  tipo: TipoDeItem;
+  tipo: ItemType;
   /** `null` = alta. */
-  item: ItemDeCatalogo | null;
+  item: CatalogItem | null;
   abierto: boolean;
   alCerrar: () => void;
-  relacionables?: CategoriaRelacionable[];
+  relacionables?: RelatableCategory[];
   nombreInicial?: string;
   alCrear?: (creado: { id: string; name: string; hexCode: string }) => void;
   incrustado?: boolean;
@@ -149,7 +146,7 @@ export function EdicionDeItem({
   // Una categoría nueva no nace destacada.
   const [destacada, setDestacada] = useState(item?.isFeatured ?? false);
   const [texto, setTexto] = useState(item?.description ?? "");
-  const originales = item?.relacionadas ?? SIN_RELACIONADAS;
+  const originales = item?.related ?? SIN_RELACIONADAS;
   const [relacionadas, setRelacionadas] = useState(originales);
   // El paso de elegir relacionadas va en el mismo drawer: el formulario se
   // esconde sin desmontarse, así lo escrito sigue al volver.
@@ -165,9 +162,9 @@ export function EdicionDeItem({
     e.preventDefault();
     setErrores(NO_ERRORS);
 
-    const pedidas = relacionadas.map(({ id, reciproca }) => ({
+    const pedidas = relacionadas.map(({ id, reciprocal }) => ({
       id,
-      reciproca,
+      reciprocal,
     }));
 
     iniciar(async () => {
@@ -180,7 +177,7 @@ export function EdicionDeItem({
                 name: nombre,
                 isFeatured: destacada,
                 description: texto,
-                relacionadas: pedidas,
+                related: pedidas,
               })
             : await EDITAR.marca({ id: item.id, name: nombre })
         : tipo === "color"
@@ -190,7 +187,7 @@ export function EdicionDeItem({
                 name: nombre,
                 isFeatured: destacada,
                 description: texto,
-                relacionadas: pedidas,
+                related: pedidas,
               })
             : await CREAR.marca({ name: nombre });
 
@@ -269,7 +266,7 @@ export function EdicionDeItem({
       .filter((m) => !yaEstaban.has(m))
       .map((m) => {
         const c = elegibles.get(m)!;
-        return { ...c, isActive: true, reciproca: true };
+        return { ...c, isActive: true, reciprocal: true };
       });
     setRelacionadas([...quedan, ...nuevas]);
     volverDeElegir();
@@ -399,7 +396,7 @@ export function EdicionDeItem({
                     id={`${idBase}-texto`}
                     name="description"
                     rows={3}
-                    maxLength={TOPE_DEL_TEXTO_DE_CATEGORIA}
+                    maxLength={MAX_CATEGORY_TEXT}
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
                     aria-invalid={!!errores.fields.description || undefined}
@@ -411,7 +408,7 @@ export function EdicionDeItem({
                     </FieldError>
                   ) : (
                     <FieldHint id={`${idBase}-texto-ayuda`}>
-                      {TEXTO_DE_CATEGORIA.ayuda(TOPE_DEL_TEXTO_DE_CATEGORIA)}
+                      {TEXTO_DE_CATEGORIA.ayuda(MAX_CATEGORY_TEXT)}
                     </FieldHint>
                   )}
                 </div>

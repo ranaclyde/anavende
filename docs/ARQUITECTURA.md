@@ -153,7 +153,7 @@ Hay dos roles, `customer` y `admin`, en `user_profiles.role` (TS §13).
 ## Stock: el núcleo delicado
 
 Es la parte donde un error no se nota hasta que la misma unidad se vendió dos
-veces (TS §8). Todo pasa por `modules/stock/operaciones.ts`, y nada más
+veces (TS §8). Todo pasa por `modules/stock/operations.ts`, y nada más
 escribe los contadores.
 
 - Cada variante (producto y color) tiene **dos contadores**:
@@ -172,7 +172,7 @@ escribe los contadores.
 Las fotos se convierten **al subirlas**, no al mostrarlas (TS §9).
 
 1. El panel sube el original a `app/api/admin/upload`.
-2. `modules/media/procesar.ts` lo pasa por sharp, en memoria: tres WEBP de
+2. `modules/media/process.ts` lo pasa por sharp, en memoria: tres WEBP de
    distintos tamaños para la pantalla y un JPEG para la vista previa al
    compartir. **El original no se guarda.**
 3. `lib/storage/` los sube a Storage. El resto del código maneja claves,
@@ -182,11 +182,11 @@ Las fotos se convierten **al subirlas**, no al mostrarlas (TS §9).
    de la tienda (`app/vista-previa/`) porque desde el de Storage WhatsApp no
    la mostraba.
 
-**La marca de agua** (RF-39, TS §9.6) se pone dentro de `procesarImagen`,
+**La marca de agua** (RF-39, TS §9.6) se pone dentro de `processImage`,
 sobre cada versión ya redimensionada y antes de codificarla
-(`modules/media/marca-de-agua.ts`). Solo la piden las fotos de producto, y
+(`modules/media/watermark.ts`). Solo la piden las fotos de producto, y
 solo en `card` y `detail`. La configuración se lee en cada subida
-(`modules/marca-de-agua/service.ts`), sin caché que invalidar. Las imágenes
+(`modules/watermark/service.ts`), sin caché que invalidar. Las imágenes
 de la biblioteca se guardan una vez en `marcas-de-agua/`, en WEBP sin
 pérdida, y se leen de Storage con `get`, con una memoria chica en el
 proceso: la clave no cambia nunca. La vista previa del panel
@@ -236,7 +236,7 @@ en la página, porque ahí se mueve al pasar el mouse
 - La compilación no tiene acceso a la base. Por eso la conexión de
   `db/index.ts` es perezosa, y por eso se prueba `DATABASE_URL= npx next build`
   antes de commitear.
-- **Modo mantenimiento** (`modules/settings/mantenimiento.ts`): con el
+- **Modo mantenimiento** (`modules/settings/maintenance.ts`): con el
   interruptor del panel, la tienda contesta 503 al público y sigue normal
   para quien administra.
 - Sentry recibe los errores del servidor y del navegador; lo del navegador
@@ -250,7 +250,7 @@ en la página, porque ahí se mueve al pasar el mouse
 | --------------------------------------- | ----------------------------------------------------------------- |
 | El modelo de datos, tabla por tabla     | TS §5 y `db/schema/`                                              |
 | Las reglas de negocio                   | [Especificación funcional](../sdd/mvp/FUNCTIONAL-SPEC.md) y TS §7 |
-| La creación de una orden, paso a paso   | TS §8.4 y `modules/orders/crear.ts`                               |
+| La creación de una orden, paso a paso   | TS §8.4 y `modules/orders/create.ts`                              |
 | Búsqueda y catálogo                     | TS §10                                                            |
 | Seguridad                               | TS §16                                                            |
 | Qué se apartó de lo planeado, y por qué | La tabla de desviaciones de [PROGRESO.md](../PROGRESO.md)         |

@@ -6,8 +6,8 @@ import { Precio } from "@/components/shop/precio";
 import { PuntosDeColor } from "@/components/shop/tarjeta-producto";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { urlDeImagen } from "@/modules/media/subir";
-import type { Favorito } from "@/modules/users/favoritos/queries";
+import { imageUrlFor } from "@/modules/media/upload";
+import type { Favorite } from "@/modules/users/favorites/queries";
 
 /**
  * La tarjeta de producto en un renglón. Toda la fila lleva a la ficha con un
@@ -17,10 +17,10 @@ export function RenglonDeFavorito({
   favorito: f,
   accionFavorito,
 }: {
-  favorito: Favorito;
+  favorito: Favorite;
   accionFavorito: ReactNode;
 }) {
-  const noDisponible = !f.activo;
+  const noDisponible = !f.isActive;
   const sinStock = !noDisponible && f.disponible <= 0;
 
   const alt =
@@ -37,7 +37,7 @@ export function RenglonDeFavorito({
       <div className="relative size-20 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
         {f.imagenKey ? (
           <Image
-            src={urlDeImagen(f.imagenKey, "thumb")}
+            src={imageUrlFor(f.imagenKey, "thumb")}
             alt={alt}
             fill
             sizes="80px"

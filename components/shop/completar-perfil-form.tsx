@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { internalRedirectTarget } from "@/lib/redirect-target";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { completarPerfil } from "@/modules/users/actions";
+import { completeProfile } from "@/modules/users/actions";
 
 type Campo = "firstName" | "lastName" | "phone";
 
@@ -26,8 +26,8 @@ type Campo = "firstName" | "lastName" | "phone";
  */
 function partirNombre(sugerido: string | null) {
   const partes = (sugerido ?? "").trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return { nombre: "", apellido: "" };
-  return { nombre: partes[0], apellido: partes.slice(1).join(" ") };
+  if (partes.length === 0) return { name: "", lastName: "" };
+  return { name: partes[0], lastName: partes.slice(1).join(" ") };
 }
 
 /**
@@ -43,7 +43,7 @@ export function CompletarPerfilForm({
   email: string | null;
   nombreSugerido: string | null;
   /** Nombre y apellido tal como los dio el proveedor, si los dio. */
-  separado?: { nombre: string; apellido: string } | null;
+  separado?: { name: string; lastName: string } | null;
   volver?: string;
 }) {
   const router = useRouter();
@@ -57,7 +57,7 @@ export function CompletarPerfilForm({
     setErrores(NO_ERRORS);
 
     iniciar(async () => {
-      const r = await completarPerfil({
+      const r = await completeProfile({
         firstName: String(datos.get("firstName") ?? ""),
         lastName: String(datos.get("lastName") ?? ""),
         phone: String(datos.get("phone") ?? ""),
@@ -93,7 +93,7 @@ export function CompletarPerfilForm({
                 id="firstName"
                 name="firstName"
                 autoComplete="given-name"
-                defaultValue={sugerido.nombre}
+                defaultValue={sugerido.name}
                 required
                 aria-invalid={!!errores.fields.firstName || undefined}
               />
@@ -106,7 +106,7 @@ export function CompletarPerfilForm({
                 id="lastName"
                 name="lastName"
                 autoComplete="family-name"
-                defaultValue={sugerido.apellido}
+                defaultValue={sugerido.lastName}
                 required
                 aria-invalid={!!errores.fields.lastName || undefined}
               />

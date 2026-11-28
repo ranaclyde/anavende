@@ -7,7 +7,7 @@ import { consume, rateLimitOrThrow, resetRateLimits } from "@/lib/rate-limit";
  * `Date.now()` el test dependería de cuánto tarda en correr.
  */
 
-const TOPE = { tope: 3, ventanaMs: 60_000 };
+const TOPE = { max: 3, windowMs: 60_000 };
 
 beforeEach(() => resetRateLimits());
 
@@ -56,7 +56,7 @@ const pedido = vi.hoisted(() => ({ cabeceras: new Headers() }));
 vi.mock("next/headers", () => ({ headers: async () => pedido.cabeceras }));
 
 describe("rateLimitOrThrow", () => {
-  const CUPO = { tope: 2, ventanaMs: 5 * 60_000 };
+  const CUPO = { max: 2, windowMs: 5 * 60_000 };
 
   beforeEach(() => {
     vi.stubEnv("NODE_ENV", "production");

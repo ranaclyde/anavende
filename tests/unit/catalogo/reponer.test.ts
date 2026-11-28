@@ -23,7 +23,7 @@ vi.mock("@/lib/session", () => ({ getSession: async () => sesion.actual }));
 vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
-const { leerParaReponer, reponerStock } =
+const { readForRestock, saveRestock } =
   await import("@/modules/catalog/variants/actions");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
@@ -96,10 +96,10 @@ describe("quién puede reponer (§6.2)", () => {
     const comprador = await unComprador();
     comoSesion(comprador.userId, "customer");
 
-    expect((await leerParaReponer({ productId })).ok).toBe(false);
-    const r = await reponerStock({
+    expect((await readForRestock({ productId })).ok).toBe(false);
+    const r = await saveRestock({
       productId,
-      ajustes: [{ variantId, nuevoTotal: 99 }],
+      adjustments: [{ variantId, newTotal: 99 }],
     });
     expect(r.ok).toBe(false);
     expect((await contadores(variantId)).stockTotal).toBe(5);
@@ -119,11 +119,11 @@ describe("reponer (RF-16)", () => {
       { total: 10 },
     );
 
-    const r = await reponerStock({
+    const r = await saveRestock({
       productId,
-      ajustes: [
-        { variantId: primera, nuevoTotal: 7 },
-        { variantId: segunda, nuevoTotal: 12 },
+      adjustments: [
+        { variantId: primera, newTotal: 7 },
+        { variantId: segunda, newTotal: 12 },
       ],
     });
 
@@ -151,11 +151,11 @@ describe("reponer (RF-16)", () => {
     );
 
     // El globo manda siempre las dos, hayan cambiado o no.
-    await reponerStock({
+    await saveRestock({
       productId,
-      ajustes: [
-        { variantId: primera, nuevoTotal: 7 },
-        { variantId: segunda, nuevoTotal: 10 },
+      adjustments: [
+        { variantId: primera, newTotal: 7 },
+        { variantId: segunda, newTotal: 10 },
       ],
     });
 
@@ -176,11 +176,11 @@ describe("reponer (RF-16)", () => {
       { total: 10, reservado: 4 },
     );
 
-    const r = await reponerStock({
+    const r = await saveRestock({
       productId,
-      ajustes: [
-        { variantId: primera, nuevoTotal: 50 },
-        { variantId: segunda, nuevoTotal: 1 },
+      adjustments: [
+        { variantId: primera, newTotal: 50 },
+        { variantId: segunda, newTotal: 1 },
       ],
     });
 
@@ -203,9 +203,9 @@ describe("reponer (RF-16)", () => {
     const mio = await unaVariante({ total: 1 });
     const ajeno = await unaVariante({ total: 5 });
 
-    const r = await reponerStock({
+    const r = await saveRestock({
       productId: mio.productId,
-      ajustes: [{ variantId: ajeno.variantId, nuevoTotal: 999 }],
+      adjustments: [{ variantId: ajeno.variantId, newTotal: 999 }],
     });
 
     expect(r.ok).toBe(false);
@@ -220,9 +220,9 @@ describe("reponer (RF-16)", () => {
     comoSesion(admin.userId, "admin");
 
     const { productId, variantId } = await unaVariante({ total: 3 });
-    const r = await reponerStock({
+    const r = await saveRestock({
       productId,
-      ajustes: [{ variantId, nuevoTotal: -1 }],
+      adjustments: [{ variantId, newTotal: -1 }],
     });
 
     expect(r.ok).toBe(false);
@@ -243,14 +243,14 @@ describe("lo que el globo lee", () => {
       { total: 3 },
     );
 
-    const r = await leerParaReponer({ productId });
+    const r = await readForRestock({ productId });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
 
-    expect(r.data.variantes).toHaveLength(2);
-    const conReservas = r.data.variantes.find((v) => v.reservedStock === 4)!;
+    expect(r.data.variants).toHaveLength(2);
+    const conReservas = r.data.variants.find((v) => v.reservedStock === 4)!;
     expect(conReservas.stockTotal).toBe(10);
-    expect(conReservas.disponible).toBe(6);
+    expect(conReservas.available).toBe(6);
     expect(conReservas.colorName).not.toBeNull();
   });
 });

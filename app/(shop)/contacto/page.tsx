@@ -8,7 +8,7 @@ import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
 import { OPEN_GRAPH_BASE } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
-import { leerLaConfiguracion } from "@/modules/settings/queries";
+import { readSiteSettings } from "@/modules/settings/queries";
 
 const DESCRIPCION =
   "Escribinos por WhatsApp o por email, o seguinos en Instagram y Facebook. Del otro lado está Ana.";
@@ -58,7 +58,7 @@ const AYUDA = [
  * que no tenerlo. WhatsApp es el único en verde porque es por donde se vende.
  */
 export default async function Contacto() {
-  const configuracion = await leerLaConfiguracion();
+  const configuracion = await readSiteSettings();
   const canales = canalesDe(configuracion);
 
   return (
@@ -150,9 +150,7 @@ function RenglonDeCanal({ nombre, para, href, accion, Icono, externo }: Canal) {
   );
 }
 
-function canalesDe(
-  c: Awaited<ReturnType<typeof leerLaConfiguracion>>,
-): Canal[] {
+function canalesDe(c: Awaited<ReturnType<typeof readSiteSettings>>): Canal[] {
   if (!c) return [];
 
   const canales: (Canal | null)[] = [

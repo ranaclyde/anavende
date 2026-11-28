@@ -13,20 +13,20 @@ import {
 } from "@/components/shop/filtros-cliente";
 
 import {
-  alternar,
-  comoFiltroDeCategoria,
-  contarFiltrosDeTienda,
-  hayFiltrosDeTienda,
-  urlCambiando,
-  urlSinFiltros,
-  type FiltrosDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
+  toggle,
+  asCategoryFilter,
+  countShopFilters,
+  hasShopFilters,
+  urlWithChange,
+  urlWithoutFilters,
+  type ShopFilters,
+} from "@/modules/catalog/products/shop-filters";
 import { formatMoney } from "@/lib/money";
 import { FILTER_TYPE } from "@/lib/transitions";
 import type {
-  OpcionDeColor,
-  OpcionDeFiltro,
-} from "@/modules/catalog/products/tienda";
+  ColorOption,
+  FilterOption,
+} from "@/modules/catalog/products/shop";
 import { TOUCH_AREA, cn } from "@/lib/utils";
 
 /**
@@ -36,38 +36,38 @@ import { TOUCH_AREA, cn } from "@/lib/utils";
  */
 
 type Props = {
-  filtros: FiltrosDeTienda;
-  categorias: OpcionDeFiltro[];
-  marcas: OpcionDeFiltro[];
-  colores: OpcionDeColor[];
+  filtros: ShopFilters;
+  categories: FilterOption[];
+  brands: FilterOption[];
+  colors: ColorOption[];
   precios?: LimitesDePrecio | null;
-  /** Productos en oferta con los demás filtros (`leerOpcionesDeFiltro`). */
+  /** Productos en oferta con los demás filtros (`readFilterOptions`). */
   enOferta?: number;
 };
 
 export function PanelDeFiltros({
   filtros,
-  categorias,
-  marcas,
-  colores,
+  categories,
+  brands,
+  colors,
   precios = null,
   enOferta = 0,
   total,
 }: Props & { total: number }) {
-  const categoriasElegidas = comoFiltroDeCategoria(filtros);
+  const categoriasElegidas = asCategoryFilter(filtros);
 
   return (
     <DrawerDeFiltros
-      puestos={contarFiltrosDeTienda(filtros)}
+      puestos={countShopFilters(filtros)}
       total={total}
-      hrefLimpiar={hayFiltrosDeTienda(filtros) ? urlSinFiltros(filtros) : null}
+      hrefLimpiar={hasShopFilters(filtros) ? urlWithoutFilters(filtros) : null}
     >
       {/* Una sola columna: con 512px no entran dos. */}
       {/*
         Sin nada en oferta, la casilla llevaría a un vacío. Si ya está puesta,
         se ve igual, para poder sacarla.
       */}
-      {filtros.oferta || enOferta > 0 ? (
+      {filtros.onSale || enOferta > 0 ? (
         <section
           className="flex flex-col gap-2.5"
           aria-labelledby="filtro-ofertas"
@@ -79,8 +79,8 @@ export function PanelDeFiltros({
             Ofertas
           </h3>
           <Casilla
-            href={urlCambiando(filtros, { oferta: !filtros.oferta })}
-            activa={filtros.oferta}
+            href={urlWithChange(filtros, { onSale: !filtros.onSale })}
+            activa={filtros.onSale}
             etiqueta="Solo productos en oferta"
           />
         </section>
@@ -92,24 +92,24 @@ export function PanelDeFiltros({
       <GrupoDeFiltro
         titulo="Categoría"
         plural="categorías"
-        opciones={resolver(categorias, categoriasElegidas.categoria, (slug) =>
-          urlCambiando(categoriasElegidas, {
-            categoria: alternar(categoriasElegidas.categoria, slug),
+        opciones={resolver(categories, categoriasElegidas.category, (slug) =>
+          urlWithChange(categoriasElegidas, {
+            category: toggle(categoriasElegidas.category, slug),
           }),
         )}
       />
       <GrupoDeFiltro
         titulo="Marca"
         plural="marcas"
-        opciones={resolver(marcas, filtros.marca, (slug) =>
-          urlCambiando(filtros, { marca: alternar(filtros.marca, slug) }),
+        opciones={resolver(brands, filtros.brand, (slug) =>
+          urlWithChange(filtros, { brand: toggle(filtros.brand, slug) }),
         )}
       />
       <GrupoDeFiltro
         titulo="Color"
         plural="colores"
-        opciones={resolver(colores, filtros.color, (slug) =>
-          urlCambiando(filtros, { color: alternar(filtros.color, slug) }),
+        opciones={resolver(colors, filtros.color, (slug) =>
+          urlWithChange(filtros, { color: toggle(filtros.color, slug) }),
         )}
       />
       <RangoDePrecio filtros={filtros} limites={precios} />
@@ -119,13 +119,13 @@ export function PanelDeFiltros({
 
 /** Arma enlaces y estado acá: a la isla del grupo solo cruzan datos serializables. */
 function resolver(
-  opciones: (OpcionDeFiltro | OpcionDeColor)[],
+  opciones: (FilterOption | ColorOption)[],
   seleccionados: readonly string[],
   urlDe: (slug: string) => string,
 ): OpcionDelGrupo[] {
   return opciones.map((o) => ({
     slug: o.slug,
-    nombre: o.nombre,
+    nombre: o.name,
     hex: "hex" in o ? o.hex : null,
     href: urlDe(o.slug),
     activo: seleccionados.includes(o.slug),
@@ -179,13 +179,8 @@ function Casilla({
 }
 
 /** Los filtros aplicados, como chips removibles arriba de la grilla. */
-export function ChipsDeFiltros({
-  filtros,
-  categorias,
-  marcas,
-  colores,
-}: Props) {
-  if (!hayFiltrosDeTienda(filtros)) return null;
+export function ChipsDeFiltros({ filtros, categories, brands, colors }: Props) {
+  if (!hasShopFilters(filtros)) return null;
 
   const puestos: { clave: string; etiqueta: string; href: string }[] = [];
 
@@ -193,16 +188,16 @@ export function ChipsDeFiltros({
     puestos.push({
       clave: "q",
       etiqueta: `«${filtros.q}»`,
-      href: urlCambiando(filtros, { q: "" }),
+      href: urlWithChange(filtros, { q: "" }),
     });
   }
 
   // Un slug que no está en las opciones no lleva chip, y pasa: una categoría
   // sin productos activos desaparece. Por eso «Limpiar todo» no es opcional.
   const grupos = [
-    { clave: "categoria", slugs: filtros.categoria, opciones: categorias },
-    { clave: "marca", slugs: filtros.marca, opciones: marcas },
-    { clave: "color", slugs: filtros.color, opciones: colores },
+    { clave: "categoria", slugs: filtros.category, opciones: categories },
+    { clave: "marca", slugs: filtros.brand, opciones: brands },
+    { clave: "color", slugs: filtros.color, opciones: colors },
   ] as const;
 
   for (const grupo of grupos) {
@@ -211,27 +206,27 @@ export function ChipsDeFiltros({
       if (!opcion) continue;
       puestos.push({
         clave: `${grupo.clave}-${slug}`,
-        etiqueta: opcion.nombre,
-        href: urlCambiando(filtros, {
-          [grupo.clave]: alternar(grupo.slugs, slug),
+        etiqueta: opcion.name,
+        href: urlWithChange(filtros, {
+          [grupo.clave]: toggle(grupo.slugs, slug),
         }),
       });
     }
   }
 
-  if (filtros.precioMin !== null || filtros.precioMax !== null) {
+  if (filtros.minPrice !== null || filtros.maxPrice !== null) {
     puestos.push({
       clave: "precio",
       etiqueta: etiquetaDePrecio(filtros),
-      href: urlCambiando(filtros, { precioMin: null, precioMax: null }),
+      href: urlWithChange(filtros, { minPrice: null, maxPrice: null }),
     });
   }
 
-  if (filtros.oferta) {
+  if (filtros.onSale) {
     puestos.push({
       clave: "oferta",
       etiqueta: "En oferta",
-      href: urlCambiando(filtros, { oferta: false }),
+      href: urlWithChange(filtros, { onSale: false }),
     });
   }
 
@@ -262,7 +257,7 @@ export function ChipsDeFiltros({
 
       <li>
         <Link
-          href={urlSinFiltros(filtros)}
+          href={urlWithoutFilters(filtros)}
           transitionTypes={FILTER_TYPE}
           className={cn(
             "relative rounded-full px-2 py-1.5 text-caption font-medium text-ink-secondary underline underline-offset-2",
@@ -280,9 +275,9 @@ export function ChipsDeFiltros({
 }
 
 /** «$ 5.000,00 – $ 20.000,00», «Desde $ 5.000,00» o «Hasta $ 20.000,00». */
-function etiquetaDePrecio(f: FiltrosDeTienda): string {
-  const min = f.precioMin !== null ? formatMoney(String(f.precioMin)) : null;
-  const max = f.precioMax !== null ? formatMoney(String(f.precioMax)) : null;
+function etiquetaDePrecio(f: ShopFilters): string {
+  const min = f.minPrice !== null ? formatMoney(String(f.minPrice)) : null;
+  const max = f.maxPrice !== null ? formatMoney(String(f.maxPrice)) : null;
 
   if (min !== null && max !== null) return `${min} – ${max}`;
   if (min !== null) return `Desde ${min}`;

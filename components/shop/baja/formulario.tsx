@@ -18,8 +18,8 @@ import { FieldError } from "@/components/ui/field-error";
 import { Textarea } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors } from "@/lib/form";
-import { pedirLaBaja } from "@/modules/users/baja/actions";
-import { MAXIMO_DEL_MOTIVO } from "@/modules/users/baja/schemas";
+import { requestClosure } from "@/modules/users/closure/actions";
+import { MAX_REASON_LENGTH } from "@/modules/users/closure/schemas";
 
 const OBLIGATORIO = "Contanos por qué te querés ir: es obligatorio.";
 
@@ -48,7 +48,7 @@ export function FormularioDeBaja() {
 
   function confirmar() {
     iniciar(async () => {
-      const r = await pedirLaBaja({ motivo });
+      const r = await requestClosure({ reason: motivo });
 
       if (r.ok) {
         // El `refresh` trae el aviso de arriba y los controles apagados.
@@ -59,7 +59,7 @@ export function FormularioDeBaja() {
 
       if (r.code === "VALIDATION") {
         setConfirmando(false);
-        setErrorDelMotivo(readErrors<"motivo">(r).fields.motivo ?? r.message);
+        setErrorDelMotivo(readErrors<"reason">(r).fields.reason ?? r.message);
         return;
       }
 
@@ -78,7 +78,7 @@ export function FormularioDeBaja() {
             id="motivo"
             name="motivo"
             rows={4}
-            maxLength={MAXIMO_DEL_MOTIVO}
+            maxLength={MAX_REASON_LENGTH}
             required
             value={motivo}
             onChange={(e) => {
@@ -92,7 +92,7 @@ export function FormularioDeBaja() {
             <FieldError id="motivo-ayuda">{errorDelMotivo}</FieldError>
           ) : (
             <FieldHint id="motivo-ayuda">
-              Es obligatorio, y nos ayuda a mejorar. Hasta {MAXIMO_DEL_MOTIVO}{" "}
+              Es obligatorio, y nos ayuda a mejorar. Hasta {MAX_REASON_LENGTH}{" "}
               caracteres.
             </FieldHint>
           )}

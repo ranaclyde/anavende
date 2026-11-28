@@ -13,11 +13,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
-import { cambiarRol } from "@/modules/users/panel/actions";
+import { changeRole } from "@/modules/users/admin/actions";
 import {
-  ROLES_ASIGNABLES,
-  type RolAsignable,
-} from "@/modules/users/panel/schemas";
+  ASSIGNABLE_ROLES,
+  type AssignableRole,
+} from "@/modules/users/admin/schemas";
 
 /**
  * Cambiar el rol de una cuenta — RF-26. Pregunta antes: da o quita el acceso
@@ -32,13 +32,13 @@ export function RolDelUsuarioEditable({
   esLaUnicaAdministradora,
 }: {
   id: string;
-  rolActual: RolAsignable;
+  rolActual: AssignableRole;
   nombre: string;
   esMiCuenta: boolean;
   /** Quitarle el rol dejaría la tienda sin nadie que entre al panel. */
   esLaUnicaAdministradora: boolean;
 }) {
-  const [elegido, setElegido] = useState<RolAsignable>(rolActual);
+  const [elegido, setElegido] = useState<AssignableRole>(rolActual);
   const [abierto, setAbierto] = useState(false);
   const [enCurso, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -62,12 +62,12 @@ export function RolDelUsuarioEditable({
     );
   }
 
-  const nuevo = ROLES_ASIGNABLES.find((r) => r.valor === elegido)!;
+  const nuevo = ASSIGNABLE_ROLES.find((r) => r.value === elegido)!;
 
   function guardar() {
     setError(null);
     iniciar(async () => {
-      const r = await cambiarRol({ id, rol: elegido });
+      const r = await changeRole({ id, role: elegido });
       if (!r.ok) {
         setError(r.message);
         return;
@@ -86,16 +86,16 @@ export function RolDelUsuarioEditable({
       <Select
         aria-label={`Rol de ${nombre}`}
         value={elegido}
-        onChange={(e) => setElegido(e.target.value as RolAsignable)}
+        onChange={(e) => setElegido(e.target.value as AssignableRole)}
       >
-        {ROLES_ASIGNABLES.map((r) => (
-          <option key={r.valor} value={r.valor}>
-            {r.etiqueta}
+        {ASSIGNABLE_ROLES.map((r) => (
+          <option key={r.value} value={r.value}>
+            {r.label}
           </option>
         ))}
       </Select>
 
-      <p className="text-caption text-ink-secondary">{nuevo.ayuda}</p>
+      <p className="text-caption text-ink-secondary">{nuevo.hint}</p>
 
       <div className="flex justify-end">
         <Button

@@ -16,10 +16,10 @@ import {
 import { Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  cancelarLaOrden,
-  finalizarLaOrden,
-} from "@/modules/orders/actions-panel";
-import { MAXIMO_DEL_MOTIVO } from "@/modules/orders/schemas-panel";
+  cancelOrderFromAdmin,
+  finalizeOrderFromAdmin,
+} from "@/modules/orders/actions-admin";
+import { MAX_REASON_LENGTH } from "@/modules/orders/schemas-admin";
 
 /**
  * Cada salida mira un contador distinto: finalizar baja el stock real (la
@@ -149,7 +149,7 @@ function DialogoDeFinalizar({
   function finalizar() {
     setError(null);
     iniciar(async () => {
-      const r = await finalizarLaOrden({ numero });
+      const r = await finalizeOrderFromAdmin({ orderNumber: numero });
       if (!r.ok) {
         setError(r.message);
         return;
@@ -229,7 +229,10 @@ function DialogoDeCancelar({
   function cancelar() {
     setError(null);
     iniciar(async () => {
-      const r = await cancelarLaOrden({ numero, motivo });
+      const r = await cancelOrderFromAdmin({
+        orderNumber: numero,
+        reason: motivo,
+      });
       if (!r.ok) {
         setError(r.message);
         return;
@@ -268,7 +271,7 @@ function DialogoDeCancelar({
             id={campo}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            maxLength={MAXIMO_DEL_MOTIVO}
+            maxLength={MAX_REASON_LENGTH}
             // Es una frase, no un párrafo; `field-sizing-content` lo estira.
             className="min-h-16"
             rows={2}

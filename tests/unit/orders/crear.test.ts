@@ -6,10 +6,10 @@ import { afterEach, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { DomainError } from "@/lib/errors";
 import {
-  crearOrdenDesdeCarrito,
-  type DatosDeCompra,
-} from "@/modules/orders/crear";
-import { formaDeEntrega } from "@/modules/orders/entrega";
+  createOrderFromCart,
+  type CheckoutData,
+} from "@/modules/orders/create";
+import { deliveryMethod } from "@/modules/orders/delivery";
 import {
   contadores,
   limpiar,
@@ -38,17 +38,17 @@ afterEach(async () => {
 
 function compra(
   comprador: Comprador,
-  esperado: DatosDeCompra["esperado"],
+  esperado: CheckoutData["expected"],
   clave = randomUUID(),
-): DatosDeCompra {
+): CheckoutData {
   return {
     userId: comprador.userId,
     idempotencyKey: clave,
-    entrega: { tipo: "envio", addressId: comprador.addressId },
+    delivery: { kind: "envio", addressId: comprador.addressId },
     customerName: "Compradora de prueba",
     customerEmail: "compradora@ejemplo.test",
     customerPhone: "+5491155550000",
-    esperado,
+    expected: esperado,
   };
 }
 
@@ -70,11 +70,11 @@ describe("el camino que tiene que funcionar", () => {
     await ponerPrecio(variantId, "1500.00", "500.00"); // final: 1000.00
     await agregarAlCarrito(comprador.cartId, variantId, 3);
 
-    const resultado = await crearOrdenDesdeCarrito(
+    const resultado = await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 3 }]),
     );
 
-    expect(resultado.yaExistia).toBe(false);
+    expect(resultado.alreadyExisted).toBe(false);
     // Los números de orden arrancan en 1000 para no parecer la orden n.º 1.
     expect(resultado.orderNumber).toBeGreaterThanOrEqual(1000);
 
@@ -103,7 +103,7 @@ describe("el camino que tiene que funcionar", () => {
     const { variantId } = await unaVariante({ total: 5 });
     await agregarAlCarrito(comprador.cartId, variantId, 1);
 
-    const { orderId } = await crearOrdenDesdeCarrito(
+    const { orderId } = await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
     );
 
@@ -124,7 +124,7 @@ describe("el camino que tiene que funcionar", () => {
     const { variantId, productId } = await unaVariante({ total: 5 });
     await agregarAlCarrito(comprador.cartId, variantId, 2);
 
-    const { orderId } = await crearOrdenDesdeCarrito(
+    const { orderId } = await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 2 }]),
     );
 
@@ -151,7 +151,7 @@ describe("el camino que tiene que funcionar", () => {
     await agregarAlCarrito(comprador.cartId, a.variantId, 3);
     await agregarAlCarrito(comprador.cartId, b.variantId, 7);
 
-    const { orderId } = await crearOrdenDesdeCarrito(
+    const { orderId } = await createOrderFromCart(
       compra(comprador, [
         { variantId: a.variantId, unitPrice: "1010.10", quantity: 3 },
         { variantId: b.variantId, unitPrice: "20.05", quantity: 7 },
@@ -169,14 +169,14 @@ describe("envío o retiro (RF-11, 2026-09-14)", () => {
     const { variantId } = await unaVariante({ total: 5 });
     await agregarAlCarrito(comprador.cartId, variantId, 1);
 
-    const { orderId } = await crearOrdenDesdeCarrito({
+    const { orderId } = await createOrderFromCart({
       ...compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
-      entrega: { tipo: "retiro" },
+      delivery: { kind: "retiro" },
     });
 
     const orden = await laOrden(orderId);
     expect(orden.shippingAddress).toBeNull();
-    expect(formaDeEntrega(orden)).toBe("retiro");
+    expect(deliveryMethod(orden)).toBe("retiro");
 
     // Lo demás no cambia: la reserva no depende de cómo se entrega.
     expect(await contadores(variantId)).toEqual({
@@ -191,11 +191,11 @@ describe("envío o retiro (RF-11, 2026-09-14)", () => {
     const { variantId } = await unaVariante({ total: 5 });
     await agregarAlCarrito(comprador.cartId, variantId, 1);
 
-    const { orderId } = await crearOrdenDesdeCarrito(
+    const { orderId } = await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
     );
 
-    expect(formaDeEntrega(await laOrden(orderId))).toBe("envio");
+    expect(deliveryMethod(await laOrden(orderId))).toBe("envio");
   });
 });
 
@@ -212,12 +212,12 @@ describe("idempotencia (§8.5)", () => {
       clave,
     );
 
-    const primera = await crearOrdenDesdeCarrito(datos);
-    const segunda = await crearOrdenDesdeCarrito(datos);
+    const primera = await createOrderFromCart(datos);
+    const segunda = await createOrderFromCart(datos);
 
     expect(segunda.orderId).toBe(primera.orderId);
     expect(segunda.orderNumber).toBe(primera.orderNumber);
-    expect(segunda.yaExistia).toBe(true);
+    expect(segunda.alreadyExisted).toBe(true);
 
     // Se reservó UNA vez: es el punto de la clave.
     expect(await contadores(variantId)).toEqual({
@@ -232,14 +232,14 @@ describe("idempotencia (§8.5)", () => {
     const { variantId } = await unaVariante({ total: 10 });
     await agregarAlCarrito(comprador.cartId, variantId, 2);
 
-    const primera = await crearOrdenDesdeCarrito(
+    const primera = await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 2 }]),
     );
 
     // El carrito quedó vacío, así que hay que volver a llenarlo: es lo que
     // haría alguien comprando dos veces.
     await agregarAlCarrito(comprador.cartId, variantId, 1);
-    const segunda = await crearOrdenDesdeCarrito(
+    const segunda = await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
     );
 
@@ -256,7 +256,7 @@ describe("idempotencia (§8.5)", () => {
     await agregarAlCarrito(comprador.cartId, variantId, 1);
 
     const clave = randomUUID();
-    const { orderId } = await crearOrdenDesdeCarrito(
+    const { orderId } = await createOrderFromCart(
       compra(
         comprador,
         [{ variantId, unitPrice: "1000.00", quantity: 1 }],
@@ -275,13 +275,13 @@ describe("idempotencia (§8.5)", () => {
     await agregarAlCarrito(otro.cartId, variantId, 1);
 
     const clave = randomUUID();
-    const deAna = await crearOrdenDesdeCarrito(
+    const deAna = await createOrderFromCart(
       compra(ana, [{ variantId, unitPrice: "1000.00", quantity: 1 }], clave),
     );
 
     // Con la misma clave, el otro no recibe el número de la orden de Ana:
     // no la encuentra entre las suyas y el índice único frena la suya.
-    const intento = crearOrdenDesdeCarrito(
+    const intento = createOrderFromCart(
       compra(otro, [{ variantId, unitPrice: "1000.00", quantity: 1 }], clave),
     );
     await expect(intento).rejects.toThrow();
@@ -305,14 +305,14 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
     await agregarAlCarrito(comprador.cartId, variantId, 1);
     await ponerPrecio(variantId, "1200.00");
 
-    const fallo = (await crearOrdenDesdeCarrito(
+    const fallo = (await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
     ).catch((e: unknown) => e)) as DomainError;
 
     expect(fallo).toBeInstanceOf(DomainError);
     expect(fallo.code).toBe("PRICE_CHANGED");
     expect(fallo.details).toMatchObject({
-      items: [{ variantId, precioVisto: "1000.00", precioVigente: "1200.00" }],
+      items: [{ variantId, seenPrice: "1000.00", currentPrice: "1200.00" }],
     });
 
     // Nada creado, nada reservado, y el carrito intacto: la persona vuelve a
@@ -331,7 +331,7 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
     await ponerPrecio(variantId, "1000.00", "300.00"); // final: 700.00
 
     await expect(
-      crearOrdenDesdeCarrito(
+      createOrderFromCart(
         compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
       ),
     ).rejects.toMatchObject({ code: "PRICE_CHANGED" });
@@ -348,7 +348,7 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
     await db.execute(sql`
       UPDATE products SET is_active = false WHERE id = ${muerto.productId}`);
 
-    const fallo = (await crearOrdenDesdeCarrito(
+    const fallo = (await createOrderFromCart(
       compra(comprador, [
         { variantId: caro.variantId, unitPrice: "1000.00", quantity: 1 },
         { variantId: muerto.variantId, unitPrice: "1000.00", quantity: 1 },
@@ -370,7 +370,7 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
       UPDATE product_variants SET is_active = false WHERE id = ${variantId}`);
 
     await expect(
-      crearOrdenDesdeCarrito(
+      createOrderFromCart(
         compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
       ),
     ).rejects.toMatchObject({ code: "PRODUCT_UNAVAILABLE" });
@@ -383,7 +383,7 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
     await agregarAlCarrito(comprador.cartId, visto.variantId, 1);
     await agregarAlCarrito(comprador.cartId, colado.variantId, 1);
 
-    const fallo = (await crearOrdenDesdeCarrito(
+    const fallo = (await createOrderFromCart(
       compra(comprador, [
         { variantId: visto.variantId, unitPrice: "1000.00", quantity: 1 },
       ]),
@@ -391,7 +391,7 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
 
     // Confirmar así le cobraría algo que nunca estuvo en su resumen.
     expect(fallo.code).toBe("PRICE_CHANGED");
-    expect(fallo.details).toMatchObject({ agregados: [colado.variantId] });
+    expect(fallo.details).toMatchObject({ added: [colado.variantId] });
     expect(await contadores(visto.variantId)).toEqual({
       stockTotal: 10,
       reservedStock: 0,
@@ -404,7 +404,7 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
     const fue = await unaVariante({ total: 10 });
     await agregarAlCarrito(comprador.cartId, queda.variantId, 1);
 
-    const fallo = (await crearOrdenDesdeCarrito(
+    const fallo = (await createOrderFromCart(
       compra(comprador, [
         { variantId: queda.variantId, unitPrice: "1000.00", quantity: 1 },
         { variantId: fue.variantId, unitPrice: "1000.00", quantity: 1 },
@@ -412,7 +412,7 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
     ).catch((e: unknown) => e)) as DomainError;
 
     expect(fallo.code).toBe("PRICE_CHANGED");
-    expect(fallo.details).toMatchObject({ quitados: [fue.variantId] });
+    expect(fallo.details).toMatchObject({ removed: [fue.variantId] });
   });
 
   test("cambió la cantidad desde otra pestaña (F6.2)", async () => {
@@ -421,13 +421,13 @@ describe("reconfirmación: lo que cambió mientras miraba (§8.4 paso 3)", () =>
     await agregarAlCarrito(comprador.cartId, variantId, 3);
 
     // Vio 1 y en el carrito hay 3: el precio es el mismo, el total no.
-    const fallo = (await crearOrdenDesdeCarrito(
+    const fallo = (await createOrderFromCart(
       compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
     ).catch((e: unknown) => e)) as DomainError;
 
     expect(fallo.code).toBe("PRICE_CHANGED");
     expect(fallo.details).toMatchObject({
-      cantidades: [{ variantId, cantidadVista: 1, cantidadActual: 3 }],
+      quantities: [{ variantId, seenQuantity: 1, currentQuantity: 3 }],
     });
     expect(await contadores(variantId)).toEqual({
       stockTotal: 10,
@@ -444,7 +444,7 @@ describe("lo que impide crear la orden", () => {
     await agregarAlCarrito(comprador.cartId, variantId, 3);
 
     await expect(
-      crearOrdenDesdeCarrito(
+      createOrderFromCart(
         compra(comprador, [{ variantId, unitPrice: "1000.00", quantity: 3 }]),
       ),
     ).rejects.toMatchObject({
@@ -472,7 +472,7 @@ describe("lo que impide crear la orden", () => {
     await agregarAlCarrito(comprador.cartId, nohay.variantId, 5);
 
     await expect(
-      crearOrdenDesdeCarrito(
+      createOrderFromCart(
         compra(comprador, [
           { variantId: hay.variantId, unitPrice: "1000.00", quantity: 2 },
           { variantId: nohay.variantId, unitPrice: "1000.00", quantity: 5 },
@@ -490,7 +490,7 @@ describe("lo que impide crear la orden", () => {
     const comprador = await unComprador();
 
     await expect(
-      crearOrdenDesdeCarrito(compra(comprador, [])),
+      createOrderFromCart(compra(comprador, [])),
     ).rejects.toMatchObject({ code: "VALIDATION" });
   });
 
@@ -504,11 +504,11 @@ describe("lo que impide crear la orden", () => {
     // (§13.8). Cambiar el id en la petición no puede alcanzar para mandarse
     // el pedido a la dirección de otro.
     await expect(
-      crearOrdenDesdeCarrito({
+      createOrderFromCart({
         ...compra(comprador, [
           { variantId, unitPrice: "1000.00", quantity: 1 },
         ]),
-        entrega: { tipo: "envio", addressId: ajeno.addressId },
+        delivery: { kind: "envio", addressId: ajeno.addressId },
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
@@ -531,11 +531,11 @@ test("dos compradores sobre la última unidad: una orden y un rechazo", async ()
         )
         .then(() => undefined),
     () =>
-      crearOrdenDesdeCarrito(
+      createOrderFromCart(
         compra(uno, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
       ),
     () =>
-      crearOrdenDesdeCarrito(
+      createOrderFromCart(
         compra(otro, [{ variantId, unitPrice: "1000.00", quantity: 1 }]),
       ),
   );

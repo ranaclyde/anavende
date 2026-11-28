@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { consume } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
-import { fotosDelProducto, zipDeFotos } from "@/modules/media/descargar";
+import { readProductPhotos, photosZip } from "@/modules/media/download";
 
 /**
  * Las fotos de un producto en un zip. Se pide con `fetch` y no con un enlace:
@@ -12,7 +12,7 @@ import { fotosDelProducto, zipDeFotos } from "@/modules/media/descargar";
 export const runtime = "nodejs";
 
 /** Cada zip lee y convierte todas las fotos: no es para pedirlo en ráfaga. */
-const DESCARGAS = { tope: 10, ventanaMs: 60_000 };
+const DESCARGAS = { max: 10, windowMs: 60_000 };
 
 const ES_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,10 +43,10 @@ export async function GET(
   if (!ES_UUID.test(id)) return error("No encontramos el producto.", 404);
 
   try {
-    const producto = await fotosDelProducto(id);
+    const producto = await readProductPhotos(id);
     if (!producto) return error("No encontramos el producto.", 404);
 
-    const zip = await zipDeFotos(producto);
+    const zip = await photosZip(producto);
     if (!zip) return error("Este producto todavía no tiene fotos.", 404);
 
     const nombre = `${producto.slug}-fotos.zip`;

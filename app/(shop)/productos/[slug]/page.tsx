@@ -31,18 +31,18 @@ import {
 } from "@/lib/seo";
 import { getSession } from "@/lib/session";
 import { TOUCH_AREA, cn } from "@/lib/utils";
-import { mirar } from "@/modules/cart/pendiente";
-import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
+import { peek } from "@/modules/cart/pending";
+import { categoryUrl } from "@/modules/catalog/products/shop-filters";
 import {
-  leerFicha,
-  varianteInicial,
-  type Ficha,
-} from "@/modules/catalog/products/ficha";
-import { esFavorito } from "@/modules/users/favoritos/queries";
-import { promocionesParaElPrecio } from "@/modules/settings/promociones";
+  readProductDetail,
+  initialVariant,
+  type ProductDetail,
+} from "@/modules/catalog/products/product-detail";
+import { isFavorite } from "@/modules/users/favorites/queries";
+import { promotionsForPrice } from "@/modules/settings/promotions";
 import {
-  numeroDeWhatsApp,
-  promocionesVigentes,
+  readWhatsappNumber,
+  readActivePromotions,
 } from "@/modules/settings/queries";
 
 /**
@@ -66,9 +66,9 @@ function unColor(valor: string | string[] | undefined): string | undefined {
  * lee WEBP y aprovecha varias; la vista previa de un chat muestra una y no
  * decodifica WEBP.
  */
-function fotosEstructuradas(ficha: Ficha): string[] {
-  const conFotos = ficha.variantes.find((v) => v.imagenes.length > 0);
-  return (conFotos?.imagenes ?? []).map((i) => i.grande);
+function fotosEstructuradas(ficha: ProductDetail): string[] {
+  const conFotos = ficha.variants.find((v) => v.images.length > 0);
+  return (conFotos?.images ?? []).map((i) => i.large);
 }
 
 /**
@@ -78,9 +78,9 @@ function fotosEstructuradas(ficha: Ficha): string[] {
  * el producto y las fotos se cargan en dos pasos.
  */
 function fotoDelProducto(
-  ficha: Ficha,
+  ficha: ProductDetail,
 ): { url: string; alt: string; width: number; height: number }[] {
-  const foto = ficha.variantes.find((v) => v.imagenes.length > 0)?.imagenes[0];
+  const foto = ficha.variants.find((v) => v.images.length > 0)?.images[0];
 
   if (!foto) return [];
 
@@ -88,7 +88,7 @@ function fotoDelProducto(
     {
       url: foto.og,
       // El texto alternativo lo escribe la vendedora y puede no estar.
-      alt: foto.alt ?? `${ficha.nombre} — ${ficha.marca}`,
+      alt: foto.alt ?? `${ficha.name} — ${ficha.brand}`,
       // El lienzo es fijo (TAMANOS.og). Sin las medidas, algunos clientes se
       // caen a la miniatura chica antes que bajar la imagen para averiguarlas.
       width: 1200,
@@ -104,21 +104,21 @@ function fotoDelProducto(
  * guarda la tarjeta la primera vez y no la vuelve a pedir, así que un mensaje
  * viejo puede mostrar un precio viejo.
  *
- * `leerFicha` está en `cache()`: esta consulta y la de la página son la misma.
+ * `readProductDetail` está en `cache()`: esta consulta y la de la página son la misma.
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const ficha = await leerFicha(slug);
+  const ficha = await readProductDetail(slug);
 
   // Un 404 no se indexa por definición, pero el título se ve en la pestaña.
   if (!ficha) return { title: "Producto no encontrado" };
 
   const ruta = `/productos/${ficha.slug}`;
-  const titulo = `${ficha.nombre} — ${ficha.marca}`;
+  const titulo = `${ficha.name} — ${ficha.brand}`;
   const descripcion =
-    metaDescription(ficha.descripcionTexto) ||
-    `${ficha.nombre} de ${ficha.marca}. ${DELIVERY_AREA}`;
-  const conPrecio = `${formatMoney(ficha.precioFinal)} · ${descripcion}`;
+    metaDescription(ficha.descriptionText) ||
+    `${ficha.name} de ${ficha.brand}. ${DELIVERY_AREA}`;
+  const conPrecio = `${formatMoney(ficha.finalPrice)} · ${descripcion}`;
   const fotos = fotoDelProducto(ficha);
 
   return {
@@ -150,11 +150,11 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   // veía «Agregá al carrito» y recibía «Necesitás iniciar sesión». No cuesta
   // otra ida: el layout ya la pidió y `getSession` está en `cache()`.
   const [ficha, whatsapp, consulta, sesion, vigentes] = await Promise.all([
-    leerFicha(slug),
-    numeroDeWhatsApp(),
+    readProductDetail(slug),
+    readWhatsappNumber(),
     searchParams,
     getSession(),
-    promocionesVigentes(),
+    readActivePromotions(),
   ]);
   const identidad = sesion?.identity ?? null;
 
@@ -166,10 +166,10 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   // borrarlas, así que la consume la acción. Es una sola y global: si es de
   // otro producto, se queda para cuando vuelva a esa ficha.
   const [pendiente, guardado] = identidad
-    ? await Promise.all([mirar(), esFavorito(identidad.userId, ficha.id)])
+    ? await Promise.all([peek(), isFavorite(identidad.userId, ficha.id)])
     : [null, false];
   const iPendiente = pendiente
-    ? ficha.variantes.findIndex((v) => v.id === pendiente.variantId)
+    ? ficha.variants.findIndex((v) => v.id === pendiente.variantId)
     : -1;
 
   const color = unColor(consulta.color);
@@ -179,7 +179,7 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   const inicial =
     !color && iPendiente !== -1
       ? iPendiente
-      : varianteInicial(ficha.variantes, color);
+      : initialVariant(ficha.variants, color);
 
   return (
     <div className="group/ficha mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
@@ -193,10 +193,7 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
 
       {/* A la altura de las migas: al pie no la encontraba nadie. */}
       <div className="flex items-center justify-between gap-4 pb-6">
-        <Migas
-          categoria={ficha.categoria}
-          categoriaSlug={ficha.categoriaSlug}
-        />
+        <Migas categoria={ficha.category} categoriaSlug={ficha.categorySlug} />
         <AyudaGuiada
           id="ficha"
           pasos={pasosDeLaFicha(identidad !== null)}
@@ -212,14 +209,14 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
       */}
       <Compra
         producto={{
-          nombre: ficha.nombre,
-          marca: ficha.marca,
+          nombre: ficha.name,
+          marca: ficha.brand,
           // Absoluta: viaja adentro de un mensaje de WhatsApp.
           url: absoluteUrl(`/productos/${ficha.slug}`),
           ruta: `/productos/${ficha.slug}`,
-          precioFinalFormateado: formatMoney(ficha.precioFinal),
+          precioFinalFormateado: formatMoney(ficha.finalPrice),
         }}
-        variantes={ficha.variantes}
+        variantes={ficha.variants}
         inicial={Math.max(0, inicial)}
         whatsapp={whatsapp}
         conSesion={identidad !== null}
@@ -229,28 +226,28 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
           <header key="encabezado" className="flex flex-col gap-2">
             {/* Sin versalitas: en mayúsculas parecía más importante que el nombre. */}
             <p className="-mb-1 text-caption text-ink-secondary">
-              {ficha.marca}
+              {ficha.brand}
             </p>
             {/* De este `h1` sale que «Descripción» sea `h2` y su subtítulo `h3`. */}
-            <h1 className="text-title text-ink">{ficha.nombre}</h1>
+            <h1 className="text-title text-ink">{ficha.name}</h1>
             {/* Entre el nombre y el precio. */}
             {ficha.sku ? <Sku sku={ficha.sku} /> : null}
             <Precio
               className="pt-2"
               tamano="ficha"
-              precio={ficha.precio}
-              descuento={ficha.descuento}
-              precioFinal={ficha.precioFinal}
+              precio={ficha.price}
+              descuento={ficha.discount}
+              precioFinal={ficha.finalPrice}
             />
             {/* Debajo del precio, porque divide ese número. */}
             <CuotasDeLaFicha
-              promociones={promocionesParaElPrecio(vigentes, ficha.precioFinal)}
+              promociones={promotionsForPrice(vigentes, ficha.finalPrice)}
             />
             <Datos />
           </header>
         }
         informacion={
-          <Informacion key="informacion" descripcion={ficha.descripcion} />
+          <Informacion key="informacion" descripcion={ficha.description} />
         }
       />
 
@@ -258,7 +255,7 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
         <Recomendados
           productoId={ficha.id}
           ruta={`/productos/${ficha.slug}`}
-          categoria={{ slug: ficha.categoriaSlug, nombre: ficha.categoria }}
+          categoria={{ slug: ficha.categorySlug, nombre: ficha.category }}
           userId={identidad?.userId ?? null}
         />
       </Suspense>
@@ -300,7 +297,7 @@ function Migas({
         </li>
         <li>
           <Link
-            href={urlDeCategoria(categoriaSlug)}
+            href={categoryUrl(categoriaSlug)}
             className={cn("relative rounded-pill hover:text-ink", TOUCH_AREA)}
           >
             {categoria}

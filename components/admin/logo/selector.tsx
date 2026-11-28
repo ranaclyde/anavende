@@ -8,8 +8,8 @@ import { LOGO } from "@/components/admin/catalogo/copy";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { FieldHint, Label } from "@/components/ui/label";
-import { motivoDeRechazo } from "@/modules/media/cliente";
-import { TIPOS_ACEPTADOS } from "@/modules/media/tamanos";
+import { rejectionReason } from "@/modules/media/client";
+import { ACCEPTED_TYPES } from "@/modules/media/sizes";
 
 /**
  * Qué hacer con el logo al guardar. Se aplica en el envío, no al tocar el
@@ -67,7 +67,7 @@ export function SelectorDeLogo({
     alError(null);
     if (!archivo) return;
 
-    const motivo = motivoDeRechazo(archivo);
+    const motivo = rejectionReason(archivo);
     if (motivo) {
       alError(motivo);
       // Si no se limpia, elegir el mismo archivo otra vez no dispara `change`.
@@ -154,7 +154,7 @@ export function SelectorDeLogo({
         ref={campoDeArchivo}
         id={id}
         type="file"
-        accept={TIPOS_ACEPTADOS.join(",")}
+        accept={ACCEPTED_TYPES.join(",")}
         className="sr-only"
         onChange={(e) => elegirArchivo(e.target.files?.[0] ?? null)}
       />

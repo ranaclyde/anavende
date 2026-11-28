@@ -29,17 +29,17 @@ import {
   type ProductForMessage,
 } from "@/lib/whatsapp";
 import {
-  agregarAlCarrito,
-  recordarCompraPendiente,
-  retomarCompraPendiente,
+  addToCart,
+  rememberPendingPurchase,
+  resumePendingPurchase,
 } from "@/modules/cart/actions";
-import { TOPE_POR_ITEM } from "@/modules/cart/schemas";
-import type { VarianteDeFicha } from "@/modules/catalog/products/ficha";
+import { MAX_PER_ITEM } from "@/modules/cart/schemas";
+import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 
 // Una sola isla porque el color cambia imágenes, stock, tope y mensaje de
 // WhatsApp. Lo que no depende del color llega como nodo (`encabezado`,
 // `informacion`): adentro mandaría al navegador `decimal.js` y el parseador
-// de Markdown. `import type` porque `modules/catalog/products/ficha` es
+// de Markdown. `import type` porque `modules/catalog/products/product-detail` es
 // `server-only`.
 
 export type ProductoEnFicha = {
@@ -55,7 +55,7 @@ export type ProductoEnFicha = {
 
 type Props = {
   producto: ProductoEnFicha;
-  variantes: VarianteDeFicha[];
+  variantes: DetailVariant[];
   /** Índice de la variante que pide el `?color=` de la dirección. */
   inicial: number;
   /**
@@ -97,22 +97,22 @@ export function Compra({
 
   const variante = variantes[iVariante];
   const slug = producto.ruta.split("/")[2];
-  const imagenes = variante?.imagenes ?? [];
+  const imagenes = variante?.images ?? [];
 
   // El stock puede ser negativo (RF-24): el comprador no lo tiene que ver.
-  const disponible = Math.max(0, variante?.disponible ?? 0);
+  const disponible = Math.max(0, variante?.available ?? 0);
   const sinStock = disponible === 0;
 
-  const tope = Math.min(disponible, TOPE_POR_ITEM);
+  const tope = Math.min(disponible, MAX_PER_ITEM);
 
   // Se corrige al leerla y no con un efecto, que pintaría un cuadro con una
   // cantidad mayor al stock del color nuevo.
   const cantidadValida = Math.min(Math.max(1, cantidad), Math.max(1, tope));
 
   const mensaje = {
-    nombre: producto.nombre,
-    marca: producto.marca,
-    color: variante?.colorNombre ?? null,
+    name: producto.nombre,
+    brand: producto.marca,
+    color: variante?.colorName ?? null,
     url: variante?.colorSlug
       ? `${producto.url}?color=${variante.colorSlug}`
       : producto.url,
@@ -161,7 +161,7 @@ export function Compra({
           imagenes={imagenes}
           indice={iImagen}
           alt={`${producto.nombre} ${producto.marca}`}
-          color={variante?.colorNombre ?? null}
+          color={variante?.colorName ?? null}
           pista={pista}
           onScroll={setImagen}
           onElegir={irALaImagen}
@@ -186,7 +186,7 @@ export function Compra({
             <TodaviaNo whatsapp={whatsapp} mensaje={mensaje} />
           ) : sinStock ? (
             <SinStock
-              color={variante?.colorNombre ?? null}
+              color={variante?.colorName ?? null}
               whatsapp={whatsapp}
               mensaje={mensaje}
               // Por si se quedó sin stock mientras el comprador se registraba.
@@ -255,7 +255,7 @@ function useRetomarPendiente(pendiente: boolean): Retomada {
     yaSePidio.current = true;
 
     iniciar(async () => {
-      const r = await retomarCompraPendiente({});
+      const r = await resumePendingPurchase({});
 
       if (!r.ok) {
         // Quien vuelve de ingresar no sabe que había algo esperando: primero
@@ -267,9 +267,9 @@ function useRetomarPendiente(pendiente: boolean): Retomada {
         return;
       }
 
-      // `retomado: false`: otra pestaña se lo llevó antes. No es una falla.
-      if (r.data.retomado) {
-        setResultado({ ok: true, enElCarrito: r.data.cantidad });
+      // `resumed: false`: otra pestaña se lo llevó antes. No es una falla.
+      if (r.data.resumed) {
+        setResultado({ ok: true, enElCarrito: r.data.quantity });
       }
     });
   }, [pendiente]);
@@ -324,7 +324,7 @@ function SelectorDeColor({
   elegida,
   onElegir,
 }: {
-  variantes: VarianteDeFicha[];
+  variantes: DetailVariant[];
   elegida: number;
   onElegir: (i: number) => void;
 }) {
@@ -332,7 +332,7 @@ function SelectorDeColor({
 
   // Sin nada que elegir, el dato se dice igual: si no, no se sabe si hay
   // otros colores o si la ficha se olvidó de contarlo.
-  if (variantes.length === 1 && !actual?.colorNombre) {
+  if (variantes.length === 1 && !actual?.colorName) {
     return (
       <p className="mt-8 text-body-sm text-ink-secondary">
         Color: <span className="font-medium text-ink">Único</span>
@@ -351,7 +351,7 @@ function SelectorDeColor({
       <legend className="text-body-sm text-ink-secondary">
         Color:{" "}
         <span className="font-medium text-ink">
-          {actual?.colorNombre ?? "Único"}
+          {actual?.colorName ?? "Único"}
         </span>
       </legend>
 
@@ -361,13 +361,13 @@ function SelectorDeColor({
       */}
       <div className="-ml-1.5 flex flex-wrap gap-1 pt-2">
         {variantes.map((v, i) => {
-          const agotado = v.disponible <= 0;
+          const agotado = v.available <= 0;
           return (
             <label
               key={v.colorSlug ?? i}
               className="relative cursor-pointer p-1.5"
               title={
-                agotado ? `${v.colorNombre ?? "Único"} — sin stock` : undefined
+                agotado ? `${v.colorName ?? "Único"} — sin stock` : undefined
               }
             >
               <input
@@ -406,7 +406,7 @@ function SelectorDeColor({
                 />
               ) : null}
               <span className="sr-only">
-                {v.colorNombre ?? "Color único"}
+                {v.colorName ?? "Color único"}
                 {agotado ? ", sin stock" : ""}
               </span>
             </label>
@@ -536,7 +536,7 @@ function IniciarSesionParaComprar({
       <Link
         href={`/ingresar?volver=${encodeURIComponent(volver)}`}
         onClick={() => {
-          void recordarCompraPendiente({ variantId, cantidad });
+          void rememberPendingPurchase({ variantId, cantidad });
         }}
       >
         <ShoppingCart aria-hidden />
@@ -569,10 +569,10 @@ function AgregarAlCarrito({
     retomada.descartar();
 
     iniciar(async () => {
-      const r = await agregarAlCarrito({ variantId, cantidad });
+      const r = await addToCart({ variantId, cantidad });
       setPropio(
         r.ok
-          ? { ok: true, enElCarrito: r.data.cantidad }
+          ? { ok: true, enElCarrito: r.data.quantity }
           : { ok: false, mensaje: r.message },
       );
     });

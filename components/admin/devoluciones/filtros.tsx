@@ -11,12 +11,12 @@ import { rangeLabel } from "@/components/admin/paginacion";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
-  FILTROS_VACIOS,
-  REPOSICIONES,
-  hayFiltros,
-  urlDeFiltros,
-  type FiltrosDeDevoluciones,
-} from "@/modules/returns/filtros";
+  EMPTY_FILTERS,
+  RESTOCK_OPTIONS,
+  hasFilters,
+  filtersUrl,
+  type ReturnFilters,
+} from "@/modules/returns/filters";
 
 /**
  * Sin búsqueda por texto, a propósito: a una devolución se llega por su orden.
@@ -26,7 +26,7 @@ export function BarraDeFiltros({
   total,
   porPagina,
 }: {
-  filtros: FiltrosDeDevoluciones;
+  filtros: ReturnFilters;
   /** Cuántas hay con estos filtros, no cuántas entran en esta página. */
   total: number;
   porPagina: number;
@@ -35,35 +35,37 @@ export function BarraDeFiltros({
   const [pendiente, iniciar] = useTransition();
 
   // Cualquier cambio vuelve a la página 1: quedarse en la 4 da una tabla vacía.
-  const aplicar = (cambios: Partial<FiltrosDeDevoluciones>) =>
-    iniciar(() =>
-      router.push(urlDeFiltros({ ...filtros, ...cambios, pagina: 1 })),
-    );
+  const aplicar = (cambios: Partial<ReturnFilters>) =>
+    iniciar(() => router.push(filtersUrl({ ...filtros, ...cambios, page: 1 })));
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
         <Select
           aria-label="Filtrar por reposición de stock"
-          value={filtros.reposicion}
+          value={filtros.restock}
           onChange={(e) =>
             aplicar({
-              reposicion: e.target.value as FiltrosDeDevoluciones["reposicion"],
+              restock: e.target.value as ReturnFilters["restock"],
             })
           }
           className="md:w-48"
         >
-          {REPOSICIONES.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.etiqueta}
+          {RESTOCK_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </Select>
 
         <RangoDeFechas
-          desde={filtros.desde}
-          hasta={filtros.hasta}
-          alCambiar={aplicar}
+          desde={filtros.from}
+          hasta={filtros.to}
+          alCambiar={(cambio) =>
+            aplicar(
+              "desde" in cambio ? { from: cambio.desde } : { to: cambio.hasta },
+            )
+          }
         />
       </div>
 
@@ -71,18 +73,18 @@ export function BarraDeFiltros({
         {/* Se anuncia a lectores de pantalla (§9). */}
         <ContadorDeResultados pendiente={pendiente}>
           {rangeLabel({
-            page: filtros.pagina,
+            page: filtros.page,
             perPage: porPagina,
             total,
             noun: { singular: "devolución", plural: "devoluciones" },
           })}
         </ContadorDeResultados>
-        {hayFiltros(filtros) ? (
+        {hasFilters(filtros) ? (
           <Button
             variant="tertiary"
             size="sm"
             onClick={() =>
-              iniciar(() => router.push(urlDeFiltros(FILTROS_VACIOS)))
+              iniciar(() => router.push(filtersUrl(EMPTY_FILTERS)))
             }
           >
             Limpiar todo

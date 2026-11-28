@@ -41,8 +41,8 @@ características** que filtran.
 - **El drawer del catálogo ya funciona así**: categoría, marca y color son
   grupos (`components/shop/grupo-de-filtro.tsx`), dentro de un grupo las
   opciones se suman y entre grupos se cruzan, y cada grupo cuenta con los
-  filtros de los otros (`leerOpcionesDeFiltro` en
-  `modules/catalog/products/tienda.ts`). Las características serían más grupos
+  filtros de los otros (`readFilterOptions` en
+  `modules/catalog/products/shop.ts`). Las características serían más grupos
   en el mismo drawer.
 
 **Ya decidido (2026-11-24):**

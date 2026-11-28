@@ -9,15 +9,15 @@ import { VariantesDelProducto } from "@/components/admin/productos/variantes";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
 import { Button } from "@/components/ui/button";
 import {
-  obtenerProducto,
-  opcionesDeProducto,
+  readEditableProduct,
+  productOptions,
 } from "@/modules/catalog/products/queries";
 import {
-  categoriaQueSeVendePorColor,
-  opcionesDeColor,
-  variantesDelProducto,
+  colorSoldCategory,
+  colorOptions,
+  productVariants,
 } from "@/modules/catalog/variants/queries";
-import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
+import { isWatermarkEnabled } from "@/modules/watermark/queries";
 import { absoluteUrl } from "@/lib/seo";
 import { requireAdmin } from "@/lib/session";
 
@@ -66,12 +66,12 @@ export default async function EditarProducto({ params, searchParams }: Props) {
 
   const [producto, opciones, variantes, colores, categoriaConColor, marca] =
     await Promise.all([
-      obtenerProducto(id),
-      opcionesDeProducto(),
-      variantesDelProducto(id),
-      opcionesDeColor(),
-      categoriaQueSeVendePorColor(id),
-      laMarcaDeAguaEstaActiva(),
+      readEditableProduct(id),
+      productOptions(),
+      productVariants(id),
+      colorOptions(),
+      colorSoldCategory(id),
+      isWatermarkEnabled(),
     ]);
 
   if (!producto) notFound();
@@ -141,8 +141,8 @@ export default async function EditarProducto({ params, searchParams }: Props) {
           <div className="min-w-0 @min-[1400px]:w-admin-form @min-[1400px]:shrink-0">
             <FormularioDeProducto
               producto={producto}
-              marcas={opciones.marcas}
-              categorias={opciones.categorias}
+              marcas={opciones.brands}
+              categorias={opciones.categories}
             />
           </div>
 

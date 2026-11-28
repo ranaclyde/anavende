@@ -1,6 +1,6 @@
 import { DescripcionPlegable } from "@/components/shop/ficha/descripcion-plegable";
 import { BloquesDeTexto } from "@/components/shop/texto-con-formato";
-import { nodosDeMarkdown } from "@/modules/content/markdown";
+import { markdownNodes } from "@/modules/content/markdown";
 
 /**
  * Se pinta como elementos de React, nunca como HTML. Filtra otra vez al
@@ -8,7 +8,7 @@ import { nodosDeMarkdown } from "@/modules/content/markdown";
  * TECHNICAL-SPEC §16.
  */
 export function Descripcion({ markdown }: { markdown: string }) {
-  const nodos = nodosDeMarkdown(markdown);
+  const nodos = markdownNodes(markdown);
 
   if (nodos.length === 0) return null;
 

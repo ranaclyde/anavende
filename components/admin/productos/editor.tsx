@@ -51,7 +51,7 @@ import {
 } from "@/components/admin/productos/formato";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { AVISO_DE_LIMITE, LIMITE_DE_TEXTO } from "@/modules/content/limites";
+import { LIMIT_WARNING, TEXT_LIMIT } from "@/modules/content/limits";
 
 // Esto no garantiza nada: el servidor vuelve a filtrar
 // (`modules/content/markdown.ts`).
@@ -239,7 +239,7 @@ function Contador({ limite }: { limite: number }) {
     return editor.registerUpdateListener(({ editorState }) => {
       editorState.read(() => {
         const quedan = limite - $getRoot().getTextContent().length;
-        setRestantes(quedan <= AVISO_DE_LIMITE ? quedan : null);
+        setRestantes(quedan <= LIMIT_WARNING ? quedan : null);
       });
     });
   }, [editor, limite]);
@@ -359,7 +359,7 @@ export function EditorDeDescripcion({
   describedBy,
   etiqueta = "Descripción del producto",
   marcador = MARCADOR,
-  limite = LIMITE_DE_TEXTO,
+  limite = TEXT_LIMIT,
   largo = false,
   alCambiar,
 }: {

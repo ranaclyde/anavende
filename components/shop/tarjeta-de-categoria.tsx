@@ -2,8 +2,8 @@ import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { cantidadDeProductos } from "@/modules/catalog/products/categorias";
-import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
+import { productCountText } from "@/modules/catalog/products/categories";
+import { categoryUrl } from "@/modules/catalog/products/shop-filters";
 
 /**
  * Las tarjetas de categoría (DR §7.1 y §7.6): la cuadrada, para la home y las
@@ -13,7 +13,7 @@ import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
 
 type Categoria = {
   slug: string;
-  nombre: string;
+  name: string;
 };
 
 /** El recuadro hundido con la inicial, para la que no tiene imagen. */
@@ -40,7 +40,7 @@ export function TarjetaCuadradaDeCategoria({
 }) {
   return (
     <Link
-      href={urlDeCategoria(categoria.slug)}
+      href={categoryUrl(categoria.slug)}
       className="group flex h-full flex-col gap-2 rounded-card bg-surface p-2 shadow-md transition-shadow duration-200 hover:shadow-lg focus-visible:shadow-focus focus-visible:outline-none"
     >
       {/* Aspecto reservado por CSS, para que la fila no salte (CLS). */}
@@ -56,22 +56,22 @@ export function TarjetaCuadradaDeCategoria({
           />
         ) : (
           <Inicial
-            nombre={categoria.nombre}
+            nombre={categoria.name}
             className="text-heading text-ink-tertiary"
           />
         )}
       </span>
       {cantidad === undefined ? (
         <span className="px-1 pb-1 text-body-sm font-medium break-words hyphens-auto text-ink transition-colors duration-150 group-hover:text-brand">
-          {categoria.nombre}
+          {categoria.name}
         </span>
       ) : (
         <span className="flex flex-col gap-0.5 px-1 pb-1">
           <span className="text-body-sm font-medium break-words hyphens-auto text-ink transition-colors duration-150 group-hover:text-brand">
-            {categoria.nombre}
+            {categoria.name}
           </span>
           <span className="text-caption text-ink-secondary">
-            {cantidadDeProductos(cantidad)}
+            {productCountText(cantidad)}
           </span>
         </span>
       )}
@@ -116,7 +116,7 @@ export function TarjetaEnFilaDeCategoria({
 }) {
   return (
     <Link
-      href={urlDeCategoria(categoria.slug)}
+      href={categoryUrl(categoria.slug)}
       className="group flex h-full min-h-18 items-center gap-4 rounded-card bg-surface p-2 pr-4 shadow-md transition-shadow duration-200 hover:shadow-lg focus-visible:shadow-focus focus-visible:outline-none"
     >
       <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-image bg-surface-sunken">
@@ -130,7 +130,7 @@ export function TarjetaEnFilaDeCategoria({
           />
         ) : (
           <Inicial
-            nombre={categoria.nombre}
+            nombre={categoria.name}
             className="text-body font-medium text-ink-tertiary"
           />
         )}
@@ -138,10 +138,10 @@ export function TarjetaEnFilaDeCategoria({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         {/* Sin tope de renglones: cortar escondería lo que distingue dos nombres. */}
         <span className="text-body font-medium break-words text-ink transition-colors duration-150 group-hover:text-brand">
-          {categoria.nombre}
+          {categoria.name}
         </span>
         <span className="text-body-sm text-ink-secondary">
-          {cantidadDeProductos(cantidad)}
+          {productCountText(cantidad)}
         </span>
       </span>
       <ChevronRight

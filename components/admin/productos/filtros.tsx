@@ -16,16 +16,16 @@ import {
   type OpcionDelSelector,
 } from "@/components/ui/selector-con-buscador";
 import {
-  DIRECCION_NATURAL,
-  FILTROS_DE_STOCK,
-  ORDENES,
-  hayFiltros,
-  sinFiltros,
-  urlDeFiltros,
-  type FiltrosDeProductos,
-  type OrdenDeProductos,
-} from "@/modules/catalog/products/filtros";
-import type { OpcionDeCatalogo } from "@/modules/catalog/products/queries";
+  NATURAL_DIRECTION,
+  STOCK_FILTERS,
+  SORTS,
+  hasFilters,
+  withoutFilters,
+  filtersUrl,
+  type ProductFilters,
+  type ProductSort,
+} from "@/modules/catalog/products/filters";
+import type { CatalogOption } from "@/modules/catalog/products/queries";
 
 /**
  * Todo vive en la URL. La navegación va en una transición para que React deje
@@ -39,9 +39,9 @@ export function BarraDeFiltros({
   total,
   porPagina,
 }: {
-  filtros: FiltrosDeProductos;
-  marcas: OpcionDeCatalogo[];
-  categorias: OpcionDeCatalogo[];
+  filtros: ProductFilters;
+  marcas: CatalogOption[];
+  categorias: CatalogOption[];
   mostrados: number;
   total: number;
   porPagina: number;
@@ -52,24 +52,22 @@ export function BarraDeFiltros({
   const idOrden = useId();
 
   // Todo cambio vuelve a la página 1: la 3 puede quedar vacía al filtrar.
-  const aplicar = (cambios: Partial<FiltrosDeProductos>) => {
-    iniciar(() =>
-      router.push(urlDeFiltros({ ...filtros, ...cambios, pagina: 1 })),
-    );
+  const aplicar = (cambios: Partial<ProductFilters>) => {
+    iniciar(() => router.push(filtersUrl({ ...filtros, ...cambios, page: 1 })));
   };
 
   const buscar = (q: string) => aplicar({ q });
 
   const limpiarTodo = () => {
     setTexto("");
-    iniciar(() => router.push(urlDeFiltros(sinFiltros(filtros))));
+    iniciar(() => router.push(filtersUrl(withoutFilters(filtros))));
   };
 
   // Un criterio nuevo arranca por su dirección natural, no hereda la anterior.
-  const cambiarOrden = (orden: OrdenDeProductos) =>
-    aplicar({ orden, dir: DIRECCION_NATURAL[orden] });
+  const cambiarOrden = (orden: ProductSort) =>
+    aplicar({ sort: orden, dir: NATURAL_DIRECTION[orden] });
 
-  const filtrado = hayFiltros(filtros);
+  const filtrado = hasFilters(filtros);
 
   return (
     <div className="flex flex-col gap-3">
@@ -86,8 +84,8 @@ export function BarraDeFiltros({
         <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
           <SelectorConBuscador
             aria-label="Filtrar por categoría"
-            valor={filtros.categoria}
-            alCambiar={(categoria) => aplicar({ categoria })}
+            valor={filtros.category}
+            alCambiar={(categoria) => aplicar({ category: categoria })}
             opciones={conTodas("Todas las categorías", categorias)}
             marcador="Todas las categorías"
             buscar="Buscar una categoría…"
@@ -97,8 +95,8 @@ export function BarraDeFiltros({
 
           <SelectorConBuscador
             aria-label="Filtrar por marca"
-            valor={filtros.marca}
-            alCambiar={(marca) => aplicar({ marca })}
+            valor={filtros.brand}
+            alCambiar={(marca) => aplicar({ brand: marca })}
             opciones={conTodas("Todas las marcas", marcas)}
             marcador="Todas las marcas"
             buscar="Buscar una marca…"
@@ -114,14 +112,14 @@ export function BarraDeFiltros({
               value={filtros.stock}
               onChange={(e) =>
                 aplicar({
-                  stock: e.target.value as FiltrosDeProductos["stock"],
+                  stock: e.target.value as ProductFilters["stock"],
                 })
               }
               className="md:w-40"
             >
-              {FILTROS_DE_STOCK.map((o) => (
-                <option key={o.valor} value={o.valor}>
-                  {o.etiqueta}
+              {STOCK_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
                 </option>
               ))}
             </Select>
@@ -136,7 +134,7 @@ export function BarraDeFiltros({
             {/* «Del 1 al 40 de 52 productos», «3 de 52…» o «52…». */}
             {mostrados > porPagina
               ? rangeLabel({
-                  page: filtros.pagina,
+                  page: filtros.page,
                   perPage: porPagina,
                   total: mostrados,
                   noun: { singular: "producto", plural: "productos" },
@@ -161,19 +159,19 @@ export function BarraDeFiltros({
           </label>
           <Select
             id={`${idOrden}-orden`}
-            value={filtros.orden}
-            onChange={(e) => cambiarOrden(e.target.value as OrdenDeProductos)}
+            value={filtros.sort}
+            onChange={(e) => cambiarOrden(e.target.value as ProductSort)}
             className="w-48"
           >
-            {ORDENES.map((o) => (
-              <option key={o.valor} value={o.valor}>
-                {o.etiqueta}
+            {SORTS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </Select>
           {/* «Destacados» es una bandera, no una escala: darla vuelta pondría
               arriba lo no destacado. */}
-          {filtros.orden === "destacados" ? null : (
+          {filtros.sort === "destacados" ? null : (
             <Button
               variant="secondary"
               size="icon"
@@ -209,7 +207,7 @@ function cuantos(n: number): string {
 /** Las inactivas quedan: filtrar por ellas encuentra productos inactivos. */
 function conTodas(
   todas: string,
-  opciones: OpcionDeCatalogo[],
+  opciones: CatalogOption[],
 ): OpcionDelSelector[] {
   return [
     { valor: "", etiqueta: todas },

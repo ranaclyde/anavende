@@ -4,13 +4,13 @@ import Link from "next/link";
 import { VacioDelPanel } from "@/components/admin/vacio";
 import { TarjetaDeDevolucion } from "@/components/admin/devoluciones/tarjeta";
 import { Button } from "@/components/ui/button";
-import { FILTROS_VACIOS, urlDeFiltros } from "@/modules/returns/filtros";
-import type { DevolucionDelListado } from "@/modules/returns/queries";
+import { EMPTY_FILTERS, filtersUrl } from "@/modules/returns/filters";
+import type { ListedReturn } from "@/modules/returns/queries";
 
 export function ListadoDeDevoluciones({
   devoluciones,
 }: {
-  devoluciones: DevolucionDelListado[];
+  devoluciones: ListedReturn[];
 }) {
   if (devoluciones.length === 0) return <SinResultados />;
 
@@ -21,7 +21,7 @@ export function ListadoDeDevoluciones({
           <TarjetaDeDevolucion
             devolucion={devolucion}
             orden={{
-              numero: devolucion.numero,
+              numero: devolucion.orderNumber,
               customerName: devolucion.customerName,
             }}
           />
@@ -38,7 +38,7 @@ function SinResultados() {
       titulo="Ninguna devolución coincide con los filtros."
       accion={
         <Button asChild variant="secondary" size="sm">
-          <Link href={urlDeFiltros(FILTROS_VACIOS)}>Limpiar todo</Link>
+          <Link href={filtersUrl(EMPTY_FILTERS)}>Limpiar todo</Link>
         </Button>
       }
     >

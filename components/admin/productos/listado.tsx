@@ -40,18 +40,18 @@ import {
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
-  sinFiltros,
-  urlDeFiltros,
-  urlDeOrden,
-  type FiltrosDeProductos,
-  type OrdenDeProductos,
-} from "@/modules/catalog/products/filtros";
+  withoutFilters,
+  filtersUrl,
+  sortUrl,
+  type ProductFilters,
+  type ProductSort,
+} from "@/modules/catalog/products/filters";
 import {
-  cambiarDestacadoDeProducto,
-  cambiarEstadoDeProducto,
-  eliminarUnProducto,
+  setProductFeatured,
+  setProductActive,
+  deleteProduct,
 } from "@/modules/catalog/products/actions";
-import type { ProductoDelListado } from "@/modules/catalog/products/queries";
+import type { ListedProduct } from "@/modules/catalog/products/queries";
 
 /** Filtros y orden viven en la URL (`BarraDeFiltros`); acá solo se pinta. */
 export function ListadoDeProductos({
@@ -59,14 +59,14 @@ export function ListadoDeProductos({
   filtros,
   umbral,
 }: {
-  items: ProductoDelListado[];
-  filtros: FiltrosDeProductos;
+  items: ListedProduct[];
+  filtros: ProductFilters;
   /** Stock bajo: `disponible <= umbral`. */
   umbral: number;
 }) {
   const [enCurso, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [porBorrar, setPorBorrar] = useState<ProductoDelListado | null>(null);
+  const [porBorrar, setPorBorrar] = useState<ListedProduct | null>(null);
 
   // Destacar y desactivar no avisan a propósito: el cambio se ve en la fila.
   const correr = (fn: () => Promise<{ ok: boolean; message?: string }>) => {
@@ -77,30 +77,28 @@ export function ListadoDeProductos({
     });
   };
 
-  const alternarEstado = (p: ProductoDelListado) =>
-    correr(() => cambiarEstadoDeProducto({ id: p.id, activo: !p.isActive }));
+  const alternarEstado = (p: ListedProduct) =>
+    correr(() => setProductActive({ id: p.id, isActive: !p.isActive }));
 
-  const alternarDestacado = (p: ProductoDelListado) =>
-    correr(() =>
-      cambiarDestacadoDeProducto({ id: p.id, destacado: !p.isFeatured }),
-    );
+  const alternarDestacado = (p: ListedProduct) =>
+    correr(() => setProductFeatured({ id: p.id, isFeatured: !p.isFeatured }));
 
-  const borrar = (p: ProductoDelListado) => {
+  const borrar = (p: ListedProduct) => {
     setPorBorrar(null);
     setError(null);
     iniciar(async () => {
-      const r = await eliminarUnProducto({ id: p.id });
+      const r = await deleteProduct({ id: p.id });
       if (!r.ok) {
         setError(r.message);
         return;
       }
       // Borrar sí avisa: la fila ya no está. Desactivar va con `avisarConPero`
       // para que no se lea como «listo, borrado».
-      if (r.data.resultado === "borrado") {
+      if (r.data.result === "borrado") {
         avisar(`Borraste «${p.name}».`);
       } else {
         avisarConPero(
-          `«${p.name}» está en ${dondeEsta(r.data.ordenes, r.data.carritos)}, así que no se puede borrar: lo desactivamos y ya no se ve en la tienda.`,
+          `«${p.name}» está en ${dondeEsta(r.data.orders, r.data.carts)}, así que no se puede borrar: lo desactivamos y ya no se ve en la tienda.`,
         );
       }
     });
@@ -165,7 +163,7 @@ export function ListadoDeProductos({
                         <ReponerStock
                           productId={p.id}
                           nombre={p.name}
-                          variantes={p.variantes}
+                          variantes={p.variants}
                         />
                         {/* Ancho mínimo: «Reponer» en la misma vertical. */}
                         <div className="min-w-32">
@@ -214,7 +212,7 @@ export function ListadoDeProductos({
                   <ReponerStock
                     productId={p.id}
                     nombre={p.name}
-                    variantes={p.variantes}
+                    variantes={p.variants}
                   />
                   <div className="ml-auto">
                     <Acciones
@@ -270,13 +268,13 @@ function Cabecera({
   className,
   children,
 }: {
-  filtros: FiltrosDeProductos;
-  orden: OrdenDeProductos;
+  filtros: ProductFilters;
+  orden: ProductSort;
   align?: "right";
   className?: string;
   children: React.ReactNode;
 }) {
-  const activa = filtros.orden === orden;
+  const activa = filtros.sort === orden;
   const ascendente = filtros.dir === "asc";
 
   return (
@@ -286,7 +284,7 @@ function Cabecera({
       className={cn("p-0", className)}
     >
       <Link
-        href={urlDeOrden(filtros, orden)}
+        href={sortUrl(filtros, orden)}
         className={cn(
           "group flex h-9 w-full items-center gap-1 px-3",
           "transition-colors duration-150 hover:text-ink",
@@ -314,7 +312,7 @@ function Cabecera({
   );
 }
 
-function Nombre({ producto }: { producto: ProductoDelListado }) {
+function Nombre({ producto }: { producto: ListedProduct }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {/* Sin estrella: «destacado» lo dice la de acciones. */}
@@ -333,7 +331,7 @@ function Nombre({ producto }: { producto: ProductoDelListado }) {
   );
 }
 
-function Precio({ producto }: { producto: ProductoDelListado }) {
+function Precio({ producto }: { producto: ListedProduct }) {
   const hayOferta = producto.finalPrice !== producto.price;
 
   return (
@@ -356,29 +354,29 @@ function Stock({
   producto,
   umbral,
 }: {
-  producto: ProductoDelListado;
+  producto: ListedProduct;
   umbral: number;
 }) {
   // «Sin colores» ya lo dice la etiqueta de al lado.
-  if (producto.variantes === 0) {
+  if (producto.variants === 0) {
     return <span className="text-ink-secondary">—</span>;
   }
 
   const tono =
-    producto.variantesEnNegativo > 0 || producto.disponible <= 0
+    producto.negativeVariants > 0 || producto.available <= 0
       ? "text-danger"
-      : producto.disponible <= umbral
+      : producto.available <= umbral
         ? "text-warning"
         : "text-ink";
 
   return (
     <div className="flex flex-col items-end gap-0.5 tabular-nums">
-      <span className={cn("font-medium", tono)}>{producto.disponible}</span>
+      <span className={cn("font-medium", tono)}>{producto.available}</span>
       <span className="text-caption text-ink-secondary">
         de {producto.stockTotal} ·{" "}
-        {producto.reservado === 1
+        {producto.reserved === 1
           ? "1 reservada"
-          : `${producto.reservado} reservadas`}
+          : `${producto.reserved} reservadas`}
       </span>
     </div>
   );
@@ -388,7 +386,7 @@ function Estado({
   producto,
   umbral,
 }: {
-  producto: ProductoDelListado;
+  producto: ListedProduct;
   umbral: number;
 }) {
   return (
@@ -409,20 +407,20 @@ function EtiquetaDeStock({
   producto,
   umbral,
 }: {
-  producto: ProductoDelListado;
+  producto: ListedProduct;
   umbral: number;
 }) {
-  if (producto.variantes === 0) {
+  if (producto.variants === 0) {
     return <Badge tone="warning">Sin colores</Badge>;
   }
-  if (producto.variantesEnNegativo > 0) {
+  if (producto.negativeVariants > 0) {
     return <Badge tone="danger">Stock negativo</Badge>;
   }
-  if (producto.disponible <= 0) {
+  if (producto.available <= 0) {
     return <Badge tone="danger">Sin stock</Badge>;
   }
-  if (producto.disponible <= umbral) {
-    return <Badge tone="warning">Quedan {producto.disponible}</Badge>;
+  if (producto.available <= umbral) {
+    return <Badge tone="warning">Quedan {producto.available}</Badge>;
   }
   return null;
 }
@@ -434,7 +432,7 @@ function Acciones({
   alAlternar,
   alBorrar,
 }: {
-  producto: ProductoDelListado;
+  producto: ListedProduct;
   ocupado: boolean;
   alDestacar: () => void;
   alAlternar: () => void;
@@ -492,7 +490,7 @@ function Acciones({
   );
 }
 
-function SinResultados({ filtros }: { filtros: FiltrosDeProductos }) {
+function SinResultados({ filtros }: { filtros: ProductFilters }) {
   return (
     <VacioDelPanel
       titulo={
@@ -502,7 +500,7 @@ function SinResultados({ filtros }: { filtros: FiltrosDeProductos }) {
       }
       accion={
         <Button asChild variant="secondary" size="sm">
-          <Link href={urlDeFiltros(sinFiltros(filtros))}>Limpiar todo</Link>
+          <Link href={filtersUrl(withoutFilters(filtros))}>Limpiar todo</Link>
         </Button>
       }
     >

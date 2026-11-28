@@ -12,11 +12,11 @@ import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSession } from "@/lib/session";
-import { contarUnidades } from "@/modules/cart/queries";
+import { countUnits } from "@/modules/cart/queries";
 import { todaysScene } from "@/lib/scenes";
-import { estaEnMantenimiento } from "@/modules/settings/mantenimiento";
-import { configuracionDeLaTienda } from "@/modules/settings/queries";
-import { hayFavoritoPendiente } from "@/modules/users/favoritos/pendiente";
+import { isInMaintenance } from "@/modules/settings/maintenance";
+import { readShopSettings } from "@/modules/settings/queries";
+import { hasPendingFavorite } from "@/modules/users/favorites/pending";
 
 export default async function ShopLayout({
   children,
@@ -41,14 +41,14 @@ export default async function ShopLayout({
   // sin escena, en vez de tirarla entera.
   const [unidadesEnElCarrito, cerradaParaElResto, favoritoPendiente, tienda] =
     await Promise.all([
-      sesion ? contarUnidades(sesion.profile.id) : 0,
-      sesion?.role === "admin" ? estaEnMantenimiento() : false,
+      sesion ? countUnits(sesion.profile.id) : 0,
+      sesion?.role === "admin" ? isInMaintenance() : false,
       // Con la cuenta en pausa no se retoma nada: la acción la rechazaría.
-      sesion && !enPausa ? hayFavoritoPendiente() : false,
-      configuracionDeLaTienda().catch(() => undefined),
+      sesion && !enPausa ? hasPendingFavorite() : false,
+      readShopSettings().catch(() => undefined),
     ]);
 
-  const escena = tienda ? todaysScene(tienda.escenas) : null;
+  const escena = tienda ? todaysScene(tienda.scenes) : null;
 
   return (
     // Radix exige un proveedor arriba de cualquier tooltip. Va acá y no en la
@@ -77,7 +77,7 @@ export default async function ShopLayout({
           </ProveedorDeCuentaEnPausa>
         </main>
 
-        <SiteFooter redes={tienda?.redes} />
+        <SiteFooter redes={tienda?.socialLinks} />
       </div>
     </TooltipProvider>
   );

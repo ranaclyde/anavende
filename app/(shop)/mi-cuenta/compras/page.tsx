@@ -9,10 +9,10 @@ import { Paginacion } from "@/components/ui/paginacion";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { getIdentity, getSession } from "@/lib/session";
-import { POR_PAGINA } from "@/modules/catalog/products/filtros-tienda";
+import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
-  leerMisCompras,
-  type CompraDelHistorial,
+  readMyPurchases,
+  type PurchaseSummary,
 } from "@/modules/orders/queries";
 
 export const metadata: Metadata = { title: "Mis compras" };
@@ -65,10 +65,10 @@ export default async function MisCompras({ searchParams }: Props) {
   }
 
   const pagina = leerPagina(consulta.pagina);
-  const { compras, total } = await leerMisCompras(sesion.profile.id, {
-    pagina,
+  const { purchases, total } = await readMyPurchases(sesion.profile.id, {
+    page: pagina,
   });
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Una página que ya no existe (un enlace viejo) lleva a la última que sí.
   if (pagina > paginas) redirect(urlDePagina(paginas));
@@ -100,8 +100,8 @@ export default async function MisCompras({ searchParams }: Props) {
         <SinCompras />
       ) : (
         <ul className="flex flex-col gap-3">
-          {compras.map((compra, i) => (
-            <li key={compra.numero}>
+          {purchases.map((compra, i) => (
+            <li key={compra.orderNumber}>
               <RenglonDeCompra compra={compra} primera={i === 0} />
             </li>
           ))}
@@ -118,31 +118,31 @@ function RenglonDeCompra({
   compra,
   primera,
 }: {
-  compra: CompraDelHistorial;
+  compra: PurchaseSummary;
   /** La que señala la guía. */
   primera: boolean;
 }) {
   return (
     <Link
-      href={`${RUTA}/${compra.numero}`}
+      href={`${RUTA}/${compra.orderNumber}`}
       data-ayuda={primera ? "compra" : undefined}
       className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-md transition-colors duration-150 hover:bg-surface-sunken"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-body-sm font-medium text-ink">
-            Pedido #{compra.numero}
+            Pedido #{compra.orderNumber}
           </span>
           <span data-ayuda={primera ? "estado-compra" : undefined}>
-            <EstadoDeLaOrden estado={compra.estado} />
+            <EstadoDeLaOrden estado={compra.status} />
           </span>
         </div>
         <p className="truncate text-body-sm text-ink-secondary">
-          {compra.resumen}
+          {compra.summary}
         </p>
         <p className="text-caption text-ink-secondary tabular-nums">
-          <Fecha iso={compra.creadaEn} /> · {compra.unidades}{" "}
-          {compra.unidades === 1 ? "unidad" : "unidades"}
+          <Fecha iso={compra.createdAt} /> · {compra.units}{" "}
+          {compra.units === 1 ? "unidad" : "unidades"}
         </p>
       </div>
 

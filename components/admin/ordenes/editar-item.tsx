@@ -15,15 +15,15 @@ import {
 } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import {
-  aumentarCantidadDelItem,
-  quitarItemDeLaOrden,
-  reducirCantidadDelItem,
-} from "@/modules/orders/actions-panel";
-import type { ItemDeLaOrdenDelPanel } from "@/modules/orders/queries-panel";
+  increaseItemQuantity,
+  removeOrderItem,
+  decreaseItemQuantity,
+} from "@/modules/orders/actions-admin";
+import type { AdminOrderItem } from "@/modules/orders/queries-admin";
 
 /**
  * Subir, bajar y quitar son tres diálogos y no un selector, como en el
- * dominio (`editar.ts`): una compromete stock, otra lo libera, y la tercera
+ * dominio (`edit.ts`): una compromete stock, otra lo libera, y la tercera
  * puede cancelar la orden.
  */
 export function EditarElRenglon({
@@ -32,7 +32,7 @@ export function EditarElRenglon({
   esElUnico,
 }: {
   numero: number;
-  item: ItemDeLaOrdenDelPanel;
+  item: AdminOrderItem;
   /** Si es el único renglón, quitarlo cancela la orden (RF-22). */
   esElUnico: boolean;
 }) {
@@ -57,11 +57,11 @@ export function EditarElRenglon({
         onClick={() => setAbierto("subir")}
       >
         <Plus aria-hidden />
-        <span className="sr-only">Subir la cantidad de {item.nombre}</span>
+        <span className="sr-only">Subir la cantidad de {item.name}</span>
       </Button>
 
       {/* Con una sola unidad no hay a qué bajar. */}
-      {item.cantidad > 1 ? (
+      {item.quantity > 1 ? (
         <Button
           variant="tertiary"
           size="icon"
@@ -69,7 +69,7 @@ export function EditarElRenglon({
           onClick={() => setAbierto("cantidad")}
         >
           <Minus aria-hidden />
-          <span className="sr-only">Bajar la cantidad de {item.nombre}</span>
+          <span className="sr-only">Bajar la cantidad de {item.name}</span>
         </Button>
       ) : null}
 
@@ -80,20 +80,20 @@ export function EditarElRenglon({
         onClick={() => setAbierto("quitar")}
       >
         <Trash2 aria-hidden />
-        <span className="sr-only">Quitar {item.nombre} de la orden</span>
+        <span className="sr-only">Quitar {item.name} de la orden</span>
       </Button>
 
       {/* `key` con la cantidad: el selector toma `item.cantidad` solo al
           montar, y sin la clave quedaba con el número viejo. */}
       <DialogoDeSubir
-        key={`subir-${item.cantidad}`}
+        key={`subir-${item.quantity}`}
         abierto={abierto === "subir"}
         cerrar={() => setAbierto(null)}
         numero={numero}
         item={item}
       />
       <DialogoDeCantidad
-        key={`bajar-${item.cantidad}`}
+        key={`bajar-${item.quantity}`}
         abierto={abierto === "cantidad"}
         cerrar={() => setAbierto(null)}
         numero={numero}
@@ -110,10 +110,8 @@ export function EditarElRenglon({
   );
 }
 
-function nombrar(item: ItemDeLaOrdenDelPanel): string {
-  return item.color
-    ? `${item.nombre} (${item.color.toLowerCase()})`
-    : item.nombre;
+function nombrar(item: AdminOrderItem): string {
+  return item.color ? `${item.name} (${item.color.toLowerCase()})` : item.name;
 }
 
 /**
@@ -124,10 +122,10 @@ function ImpactoEnElStock({
   item,
   cuantas,
 }: {
-  item: ItemDeLaOrdenDelPanel;
+  item: AdminOrderItem;
   cuantas: number;
 }) {
-  if (item.disponible === null) {
+  if (item.available === null) {
     return (
       <>
         Ese color ya no está en el catálogo, así que no hay stock que devolver.
@@ -139,9 +137,9 @@ function ImpactoEnElStock({
     <>
       {cuantas === 1 ? "Se libera 1 unidad" : `Se liberan ${cuantas} unidades`}:
       el disponible de {nombrar(item)} pasa de{" "}
-      <strong className="font-medium text-ink">{item.disponible}</strong> a{" "}
+      <strong className="font-medium text-ink">{item.available}</strong> a{" "}
       <strong className="font-medium text-ink">
-        {item.disponible + cuantas}
+        {item.available + cuantas}
       </strong>
       .
     </>
@@ -158,22 +156,22 @@ function DialogoDeSubir({
   abierto: boolean;
   cerrar: () => void;
   numero: number;
-  item: ItemDeLaOrdenDelPanel;
+  item: AdminOrderItem;
 }) {
   const [enCurso, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [cantidad, setCantidad] = useState(item.cantidad + 1);
+  const [cantidad, setCantidad] = useState(item.quantity + 1);
 
-  const hay = item.disponible ?? 0;
-  const opciones = Array.from({ length: hay }, (_, i) => item.cantidad + i + 1);
+  const hay = item.available ?? 0;
+  const opciones = Array.from({ length: hay }, (_, i) => item.quantity + i + 1);
 
   function guardar() {
     setError(null);
     iniciar(async () => {
-      const r = await aumentarCantidadDelItem({
-        numero,
+      const r = await increaseItemQuantity({
+        orderNumber: numero,
         itemId: item.id,
-        cantidad,
+        quantity: cantidad,
       });
       if (!r.ok) {
         // INSUFFICIENT_STOCK si otra orden se llevó las unidades entre medio.
@@ -189,13 +187,13 @@ function DialogoDeSubir({
     <Dialog open={abierto} onOpenChange={(v) => (v ? null : cerrar())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Subir la cantidad de {item.nombre}</DialogTitle>
+          <DialogTitle>Subir la cantidad de {item.name}</DialogTitle>
           <DialogDescription>
-            {item.disponible === null
+            {item.available === null
               ? "Ese color ya no está en el catálogo, así que no se le pueden sumar unidades."
               : hay === 0
                 ? `No queda stock disponible de ${nombrar(item)}, así que no hay unidades para sumar. Cargá stock y volvé a intentar.`
-                : `La orden #${numero} tiene ${item.cantidad} ${item.cantidad === 1 ? "unidad" : "unidades"}. Elegí con cuántas queda: lo que sumes se reserva enseguida.`}
+                : `La orden #${numero} tiene ${item.quantity} ${item.quantity === 1 ? "unidad" : "unidades"}. Elegí con cuántas queda: lo que sumes se reserva enseguida.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -222,13 +220,13 @@ function DialogoDeSubir({
             </div>
 
             <p className="text-body-sm text-ink-secondary">
-              {cantidad - item.cantidad === 1
+              {cantidad - item.quantity === 1
                 ? "Se reserva 1 unidad"
-                : `Se reservan ${cantidad - item.cantidad} unidades`}
+                : `Se reservan ${cantidad - item.quantity} unidades`}
               : el disponible de {nombrar(item)} pasa de{" "}
               <strong className="font-medium text-ink">{hay}</strong> a{" "}
               <strong className="font-medium text-ink">
-                {hay - (cantidad - item.cantidad)}
+                {hay - (cantidad - item.quantity)}
               </strong>
               . Las unidades nuevas van al precio de este renglón.
             </p>
@@ -282,21 +280,21 @@ function DialogoDeCantidad({
   abierto: boolean;
   cerrar: () => void;
   numero: number;
-  item: ItemDeLaOrdenDelPanel;
+  item: AdminOrderItem;
 }) {
   const [enCurso, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [cantidad, setCantidad] = useState(item.cantidad - 1);
+  const [cantidad, setCantidad] = useState(item.quantity - 1);
 
-  const opciones = Array.from({ length: item.cantidad - 1 }, (_, i) => i + 1);
+  const opciones = Array.from({ length: item.quantity - 1 }, (_, i) => i + 1);
 
   function guardar() {
     setError(null);
     iniciar(async () => {
-      const r = await reducirCantidadDelItem({
-        numero,
+      const r = await decreaseItemQuantity({
+        orderNumber: numero,
         itemId: item.id,
-        cantidad,
+        quantity: cantidad,
       });
       if (!r.ok) {
         setError(r.message);
@@ -313,9 +311,9 @@ function DialogoDeCantidad({
     <Dialog open={abierto} onOpenChange={(v) => (v ? null : cerrar())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Bajar la cantidad de {item.nombre}</DialogTitle>
+          <DialogTitle>Bajar la cantidad de {item.name}</DialogTitle>
           <DialogDescription>
-            La orden #{numero} tiene {item.cantidad} unidades. Elegí con cuántas
+            La orden #{numero} tiene {item.quantity} unidades. Elegí con cuántas
             queda; lo que saques vuelve al stock enseguida. Si después hacen
             falta de nuevo, se vuelven a sumar mientras haya stock.
           </DialogDescription>
@@ -341,7 +339,7 @@ function DialogoDeCantidad({
         </div>
 
         <p className="text-body-sm text-ink-secondary">
-          <ImpactoEnElStock item={item} cuantas={item.cantidad - cantidad} />
+          <ImpactoEnElStock item={item} cuantas={item.quantity - cantidad} />
         </p>
 
         {error === null ? null : (
@@ -378,7 +376,7 @@ function DialogoDeQuitar({
   abierto: boolean;
   cerrar: () => void;
   numero: number;
-  item: ItemDeLaOrdenDelPanel;
+  item: AdminOrderItem;
   esElUnico: boolean;
 }) {
   const [enCurso, iniciar] = useTransition();
@@ -387,12 +385,12 @@ function DialogoDeQuitar({
   function quitar() {
     setError(null);
     iniciar(async () => {
-      const r = await quitarItemDeLaOrden({
-        numero,
+      const r = await removeOrderItem({
+        orderNumber: numero,
         itemId: item.id,
-        // Si otra pestaña lo dejó como el único, `quitarItem` se niega en vez
+        // Si otra pestaña lo dejó como el único, `removeItem` se niega en vez
         // de cancelar sola.
-        cancelarSiEsElUltimo: esElUnico,
+        cancelIfLast: esElUnico,
       });
       if (!r.ok) {
         setError(r.message);
@@ -415,8 +413,8 @@ function DialogoDeQuitar({
         <DialogHeader>
           <DialogTitle>
             {esElUnico
-              ? `Quitar ${item.nombre} y cancelar la orden #${numero}`
-              : `Quitar ${item.nombre} de la orden #${numero}`}
+              ? `Quitar ${item.name} y cancelar la orden #${numero}`
+              : `Quitar ${item.name} de la orden #${numero}`}
           </DialogTitle>
           <DialogDescription>
             {esElUnico
@@ -426,7 +424,7 @@ function DialogoDeQuitar({
         </DialogHeader>
 
         <p className="text-body-sm text-ink-secondary">
-          <ImpactoEnElStock item={item} cuantas={item.cantidad} />
+          <ImpactoEnElStock item={item} cuantas={item.quantity} />
         </p>
 
         {error === null ? null : (

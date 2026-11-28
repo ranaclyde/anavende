@@ -2,15 +2,15 @@ import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
 import "@/lib/zod-spanish";
-import { cambioDeContrasenaSchema } from "@/modules/users/schemas";
+import { changePasswordSchema } from "@/modules/users/schemas";
 
 /** DESIGN-REFERENCE §10. */
 describe("los mensajes de respaldo de Zod", () => {
   test("la contraseña actual demasiado larga ya no dice «Too big»", () => {
-    const r = cambioDeContrasenaSchema.safeParse({
-      actual: "x".repeat(73),
-      nueva: "una-contraseña-nueva",
-      repetida: "una-contraseña-nueva",
+    const r = changePasswordSchema.safeParse({
+      current: "x".repeat(73),
+      newPassword: "una-contraseña-nueva",
+      repeated: "una-contraseña-nueva",
     });
     expect(r.success).toBe(false);
     const mensajes = r.error!.issues.map((i) => i.message);

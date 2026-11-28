@@ -19,9 +19,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  cambiarCantidadDelCarrito,
-  quitarDelCarrito,
-  vaciarElCarrito,
+  changeCartQuantity,
+  removeFromCart,
+  emptyCart,
 } from "@/modules/cart/actions";
 
 // El subtotal y el total no se recalculan en el navegador: la acción refresca
@@ -55,7 +55,7 @@ export function ControlesDelItem({
     setError(null);
     iniciar(async () => {
       setMostrada(n);
-      const r = await cambiarCantidadDelCarrito({ variantId, cantidad: n });
+      const r = await changeCartQuantity({ variantId, cantidad: n });
       if (!r.ok) setError(r.message);
     });
   }
@@ -63,7 +63,7 @@ export function ControlesDelItem({
   function quitar() {
     setError(null);
     iniciar(async () => {
-      const r = await quitarDelCarrito({ variantId });
+      const r = await removeFromCart({ variantId });
       if (!r.ok) setError(r.message);
     });
   }
@@ -117,7 +117,7 @@ export function VaciarCarrito({ renglones }: { renglones: number }) {
   function vaciar() {
     setError(null);
     iniciar(async () => {
-      const r = await vaciarElCarrito({});
+      const r = await emptyCart({});
       if (r.ok) setAbierto(false);
       else setError(r.message);
     });

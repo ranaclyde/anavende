@@ -2,9 +2,9 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { agregar } from "@/modules/cart/operaciones";
-import { contarUnidades, leerCarrito } from "@/modules/cart/queries";
-import { revisarCarrito } from "@/modules/cart/revision";
+import { add } from "@/modules/cart/operations";
+import { countUnits, readCart } from "@/modules/cart/queries";
+import { reviewCart } from "@/modules/cart/review";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
@@ -40,9 +40,9 @@ describe("revisar el carrito", () => {
   test("si nada cambió no hay avisos", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 2 });
+    await add(userId, { variantId, cantidad: 2 });
 
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
     expect(await cantidadEnElCarrito(userId, variantId)).toBe(2);
   });
 
@@ -50,33 +50,33 @@ describe("revisar el carrito", () => {
     const { userId } = await unComprador();
     await db.execute(sql`DELETE FROM carts WHERE user_id = ${userId}`);
 
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
   });
 
   test("el precio cambiado se avisa con los dos montos, una sola vez", async () => {
     const { userId } = await unComprador();
     const { variantId, productId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 2 });
+    await add(userId, { variantId, cantidad: 2 });
 
     await db.execute(sql`
       UPDATE products SET price = '1200.00' WHERE id = ${productId}`);
 
-    expect(await revisarCarrito(userId)).toEqual([
+    expect(await reviewCart(userId)).toEqual([
       {
-        tipo: "precio",
+        kind: "precio",
         variantId,
-        nombre: await nombreDe(productId),
-        antes: "1000.00",
-        ahora: "1200.00",
+        name: await nombreDe(productId),
+        before: "1000.00",
+        now: "1200.00",
       },
     ]);
     // Visto el aviso, el vigente pasa a ser el «visto».
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
 
     // Y el carrito cobra el vigente, no el que se vio (RN-09).
-    const carrito = await leerCarrito(userId);
+    const carrito = await readCart(userId);
     expect(carrito.items[0]).toMatchObject({
-      precioFinal: "1200.00",
+      finalPrice: "1200.00",
       subtotal: "2400.00",
     });
   });
@@ -84,60 +84,60 @@ describe("revisar el carrito", () => {
   test("un descuento nuevo también es un cambio de precio", async () => {
     const { userId } = await unComprador();
     const { variantId, productId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 1 });
+    await add(userId, { variantId, cantidad: 1 });
 
     await db.execute(sql`
       UPDATE products SET discount = '250.00' WHERE id = ${productId}`);
 
-    expect(await revisarCarrito(userId)).toMatchObject([
-      { tipo: "precio", antes: "1000.00", ahora: "750.00" },
+    expect(await reviewCart(userId)).toMatchObject([
+      { kind: "precio", before: "1000.00", now: "750.00" },
     ]);
   });
 
   test("agregar de nuevo desde la ficha actualiza el precio visto", async () => {
     const { userId } = await unComprador();
     const { variantId, productId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 1 });
+    await add(userId, { variantId, cantidad: 1 });
 
     await db.execute(sql`
       UPDATE products SET price = '1200.00' WHERE id = ${productId}`);
     // Quien agrega está mirando la ficha con el precio nuevo: ya lo vio.
-    await agregar(userId, { variantId, cantidad: 1 });
+    await add(userId, { variantId, cantidad: 1 });
 
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
   });
 
   test("con menos stock baja la cantidad a lo que queda, y avisa una vez", async () => {
     const { userId } = await unComprador();
     const { variantId, productId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 3 });
+    await add(userId, { variantId, cantidad: 3 });
 
     await db.execute(sql`
       UPDATE product_variants SET stock_total = 1 WHERE id = ${variantId}`);
 
-    expect(await revisarCarrito(userId)).toEqual([
+    expect(await reviewCart(userId)).toEqual([
       {
-        tipo: "stock",
+        kind: "stock",
         variantId,
-        nombre: await nombreDe(productId),
-        quedan: 1,
+        name: await nombreDe(productId),
+        remaining: 1,
       },
     ]);
     expect(await cantidadEnElCarrito(userId, variantId)).toBe(1);
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
   });
 
   test("lo reservado en órdenes activas no cuenta como disponible", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 4 });
+    await add(userId, { variantId, cantidad: 4 });
 
     // Siguen siendo 5, pero 3 ya están comprometidas: se pueden pedir 2.
     await db.execute(sql`
       UPDATE product_variants SET reserved_stock = 3 WHERE id = ${variantId}`);
 
-    expect(await revisarCarrito(userId)).toMatchObject([
-      { tipo: "stock", quedan: 2 },
+    expect(await reviewCart(userId)).toMatchObject([
+      { kind: "stock", remaining: 2 },
     ]);
     expect(await cantidadEnElCarrito(userId, variantId)).toBe(2);
   });
@@ -145,52 +145,52 @@ describe("revisar el carrito", () => {
   test("precio y stock a la vez: dos avisos, un solo renglón", async () => {
     const { userId } = await unComprador();
     const { variantId, productId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 3 });
+    await add(userId, { variantId, cantidad: 3 });
 
     await db.execute(sql`
       UPDATE products SET price = '900.00' WHERE id = ${productId}`);
     await db.execute(sql`
       UPDATE product_variants SET stock_total = 2 WHERE id = ${variantId}`);
 
-    expect(await revisarCarrito(userId)).toMatchObject([
-      { tipo: "precio", antes: "1000.00", ahora: "900.00" },
-      { tipo: "stock", quedan: 2 },
+    expect(await reviewCart(userId)).toMatchObject([
+      { kind: "precio", before: "1000.00", now: "900.00" },
+      { kind: "stock", remaining: 2 },
     ]);
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
   });
 
   test("sin stock no se ajusta: queda marcado y fuera del total", async () => {
     const { userId } = await unComprador();
     const agotado = await unaVariante({ total: 5 });
     const otro = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId: agotado.variantId, cantidad: 2 });
-    await agregar(userId, { variantId: otro.variantId, cantidad: 1 });
+    await add(userId, { variantId: agotado.variantId, cantidad: 2 });
+    await add(userId, { variantId: otro.variantId, cantidad: 1 });
 
     await db.execute(sql`
       UPDATE product_variants SET stock_total = 0
        WHERE id = ${agotado.variantId}`);
 
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
     // La cantidad no se toca: no puede bajar a cero, y borrarlo sería
     // destructivo; el comprador puede querer esperar a que vuelva.
     expect(await cantidadEnElCarrito(userId, agotado.variantId)).toBe(2);
 
-    const carrito = await leerCarrito(userId);
-    expect(carrito.items.map((i) => i.estado)).toEqual([
+    const carrito = await readCart(userId);
+    expect(carrito.items.map((i) => i.status)).toEqual([
       "sin-stock",
       "vigente",
     ]);
     expect(carrito.total).toBe("1000.00");
-    expect(carrito.unidades).toBe(1);
-    expect(await contarUnidades(userId)).toBe(1);
+    expect(carrito.units).toBe(1);
+    expect(await countUnits(userId)).toBe(1);
   });
 
   test("lo desactivado queda apartado, fuera del total, y no se revisa", async () => {
     const { userId } = await unComprador();
     const retirado = await unaVariante({ total: 5 });
     const otro = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId: retirado.variantId, cantidad: 2 });
-    await agregar(userId, { variantId: otro.variantId, cantidad: 1 });
+    await add(userId, { variantId: retirado.variantId, cantidad: 2 });
+    await add(userId, { variantId: otro.variantId, cantidad: 1 });
 
     // También cambia de precio: de algo que ya no se vende se avisa eso, no
     // el precio.
@@ -198,29 +198,29 @@ describe("revisar el carrito", () => {
       UPDATE products SET is_active = false, price = '1500.00'
        WHERE id = ${retirado.productId}`);
 
-    expect(await revisarCarrito(userId)).toEqual([]);
+    expect(await reviewCart(userId)).toEqual([]);
 
-    const carrito = await leerCarrito(userId);
+    const carrito = await readCart(userId);
     // Sigue en el carrito: es el aviso persistente (RF-08, variante B).
-    expect(carrito.items.map((i) => i.estado)).toEqual([
+    expect(carrito.items.map((i) => i.status)).toEqual([
       "no-disponible",
       "vigente",
     ]);
     expect(carrito.total).toBe("1000.00");
-    expect(carrito.unidades).toBe(1);
-    expect(await contarUnidades(userId)).toBe(1);
+    expect(carrito.units).toBe(1);
+    expect(await countUnits(userId)).toBe(1);
   });
 
   test("una variante desactivada también se aparta", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 1 });
+    await add(userId, { variantId, cantidad: 1 });
 
     await db.execute(sql`
       UPDATE product_variants SET is_active = false WHERE id = ${variantId}`);
 
-    const carrito = await leerCarrito(userId);
-    expect(carrito.items[0].estado).toBe("no-disponible");
+    const carrito = await readCart(userId);
+    expect(carrito.items[0].status).toBe("no-disponible");
     expect(carrito.total).toBe("0.00");
   });
 
@@ -229,13 +229,13 @@ describe("revisar el carrito", () => {
     // antes de que la revisión ajuste la cantidad.
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 3 });
+    await add(userId, { variantId, cantidad: 3 });
 
     await db.execute(sql`
       UPDATE product_variants SET stock_total = 1 WHERE id = ${variantId}`);
 
-    expect(await contarUnidades(userId)).toBe(1);
-    await revisarCarrito(userId);
-    expect(await contarUnidades(userId)).toBe(1);
+    expect(await countUnits(userId)).toBe(1);
+    await reviewCart(userId);
+    expect(await countUnits(userId)).toBe(1);
   });
 });

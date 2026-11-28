@@ -4,12 +4,12 @@ import { History } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { borrarVistos } from "@/modules/catalog/products/actions-vistos";
+import { clearRecentlyViewed } from "@/modules/catalog/products/actions-recently-viewed";
 import {
-  COOKIE_DE_VISTOS,
-  sumarVisto,
-  VIDA_DE_VISTOS,
-} from "@/modules/catalog/products/vistos-cookie";
+  RECENTLY_VIEWED_COOKIE,
+  addViewed,
+  RECENTLY_VIEWED_MAX_AGE,
+} from "@/modules/catalog/products/recently-viewed-cookie";
 
 /**
  * Anota la ficha abierta en «Vistos recientemente» (RF-33). La cookie la
@@ -20,15 +20,15 @@ export function RegistrarVista({ productoId }: { productoId: string }) {
   useEffect(() => {
     const actual = document.cookie
       .split("; ")
-      .find((c) => c.startsWith(`${COOKIE_DE_VISTOS}=`))
-      ?.slice(COOKIE_DE_VISTOS.length + 1);
+      .find((c) => c.startsWith(`${RECENTLY_VIEWED_COOKIE}=`))
+      ?.slice(RECENTLY_VIEWED_COOKIE.length + 1);
 
     // `Lax`, para que viaje al llegar desde un enlace de afuera. Sin `Secure`
     // en desarrollo, donde no hay HTTPS y el navegador la tiraría.
     const segura = location.protocol === "https:" ? "; Secure" : "";
     document.cookie =
-      `${COOKIE_DE_VISTOS}=${sumarVisto(actual, productoId)}; Path=/; ` +
-      `Max-Age=${VIDA_DE_VISTOS}; SameSite=Lax${segura}`;
+      `${RECENTLY_VIEWED_COOKIE}=${addViewed(actual, productoId)}; Path=/; ` +
+      `Max-Age=${RECENTLY_VIEWED_MAX_AGE}; SameSite=Lax${segura}`;
   }, [productoId]);
 
   return null;
@@ -55,7 +55,7 @@ export function BorrarVistos() {
         onClick={() => {
           setError(null);
           iniciar(async () => {
-            const r = await borrarVistos({});
+            const r = await clearRecentlyViewed({});
             if (!r.ok) setError(r.message);
           });
         }}

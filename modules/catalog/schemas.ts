@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { slugify } from "@/lib/slug";
 
-const nombre = z
+const name = z
   .string()
   .trim()
   .min(2, "El nombre necesita al menos 2 caracteres.")
@@ -21,23 +21,23 @@ const hex = z
     message: "Poné un color en formato #a1b2c3.",
   })
   .transform((v) => {
-    const cuerpo = v.slice(1).toLowerCase();
-    return cuerpo.length === 3
-      ? `#${cuerpo[0]}${cuerpo[0]}${cuerpo[1]}${cuerpo[1]}${cuerpo[2]}${cuerpo[2]}`
-      : `#${cuerpo}`;
+    const body = v.slice(1).toLowerCase();
+    return body.length === 3
+      ? `#${body[0]}${body[0]}${body[1]}${body[1]}${body[2]}${body[2]}`
+      : `#${body}`;
   });
 
-export const TIPOS = ["marca", "categoria", "color"] as const;
-export type TipoDeItem = (typeof TIPOS)[number];
+export const ITEM_TYPES = ["marca", "categoria", "color"] as const;
+export type ItemType = (typeof ITEM_TYPES)[number];
 
-const destacada = z.boolean();
+const isFeatured = z.boolean();
 
 /**
  * En orden: el índice es la prioridad en los recomendados. Sin el campo, las
  * relaciones no se tocan; con una lista vacía, se quitan todas.
  */
-const relacionadas = z
-  .array(z.object({ id: z.uuid(), reciproca: z.boolean().default(true) }))
+const related = z
+  .array(z.object({ id: z.uuid(), reciprocal: z.boolean().default(true) }))
   .max(50, "Son demasiadas categorías relacionadas.")
   .refine((l) => new Set(l.map((r) => r.id)).size === l.length, {
     message: "Una categoría está repetida entre las relacionadas.",
@@ -45,54 +45,54 @@ const relacionadas = z
   .optional();
 
 /** Vacío se guarda como `null`. */
-export const TOPE_DEL_TEXTO_DE_CATEGORIA = 300;
-const textoDeCategoria = z
+export const MAX_CATEGORY_TEXT = 300;
+const categoryText = z
   .string()
   .trim()
   .max(
-    TOPE_DEL_TEXTO_DE_CATEGORIA,
-    `El texto no puede pasar de ${TOPE_DEL_TEXTO_DE_CATEGORIA} caracteres.`,
+    MAX_CATEGORY_TEXT,
+    `El texto no puede pasar de ${MAX_CATEGORY_TEXT} caracteres.`,
   )
   .transform((v) => (v === "" ? null : v))
   .optional();
 
-export const crearMarca = z.object({ name: nombre });
-export const crearCategoria = z.object({
-  name: nombre,
-  isFeatured: destacada.default(false),
-  description: textoDeCategoria,
-  relacionadas,
+export const createBrandInput = z.object({ name: name });
+export const createCategoryInput = z.object({
+  name: name,
+  isFeatured: isFeatured.default(false),
+  description: categoryText,
+  related,
 });
-export const crearColor = z.object({ name: nombre, hexCode: hex });
+export const createColorInput = z.object({ name: name, hexCode: hex });
 
-export const editarMarca = z.object({ id: z.uuid(), name: nombre });
-export const editarCategoria = z.object({
+export const editBrandInput = z.object({ id: z.uuid(), name: name });
+export const editCategoryInput = z.object({
   id: z.uuid(),
-  name: nombre,
-  isFeatured: destacada,
-  description: textoDeCategoria,
-  relacionadas,
+  name: name,
+  isFeatured: isFeatured,
+  description: categoryText,
+  related,
 });
-export const editarColor = z.object({
+export const editColorInput = z.object({
   id: z.uuid(),
-  name: nombre,
+  name: name,
   hexCode: hex,
 });
 
-export const referencia = z.object({
-  tipo: z.enum(TIPOS),
+export const itemRefInput = z.object({
+  kind: z.enum(ITEM_TYPES),
   id: z.uuid(),
 });
 
-export const cambioDeEstado = referencia.extend({ activo: z.boolean() });
+export const itemStatusInput = itemRefInput.extend({ isActive: z.boolean() });
 
 /** Sin `tipo`: solo las categorías se destacan. */
-export const cambioDeDestacada = z.object({
+export const categoryFeaturedInput = z.object({
   id: z.uuid(),
-  destacada: destacada,
+  isFeatured: isFeatured,
 });
 
-export const soloId = z.object({ id: z.uuid() });
+export const idInput = z.object({ id: z.uuid() });
 
-export type CrearColor = z.infer<typeof crearColor>;
-export type EditarColor = z.infer<typeof editarColor>;
+export type CreateColorInput = z.infer<typeof createColorInput>;
+export type EditColorInput = z.infer<typeof editColorInput>;

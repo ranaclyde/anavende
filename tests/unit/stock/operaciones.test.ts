@@ -4,12 +4,12 @@ import { afterEach, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { DomainError } from "@/lib/errors";
 import {
-  ajustar,
-  liberar,
-  reponer,
-  reservar,
-  vender,
-} from "@/modules/stock/operaciones";
+  adjust,
+  release,
+  restock,
+  reserve,
+  sell,
+} from "@/modules/stock/operations";
 import {
   contadores,
   limpiar,
@@ -36,7 +36,7 @@ describe("reservar", () => {
   test("sube la reserva, no toca el total, y lo asienta", async () => {
     const { variantId } = await unaVariante({ total: 10 });
 
-    await enTransaccion((tx) => reservar(tx, { variantId, quantity: 3 }));
+    await enTransaccion((tx) => reserve(tx, { variantId, quantity: 3 }));
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: 10,
@@ -57,7 +57,7 @@ describe("reservar", () => {
   test("la última unidad se puede reservar entera", async () => {
     const { variantId } = await unaVariante({ total: 4, reservado: 3 });
 
-    await enTransaccion((tx) => reservar(tx, { variantId, quantity: 1 }));
+    await enTransaccion((tx) => reserve(tx, { variantId, quantity: 1 }));
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: 4,
@@ -69,7 +69,7 @@ describe("reservar", () => {
     const { variantId } = await unaVariante({ total: 5, reservado: 4 });
 
     await expect(
-      enTransaccion((tx) => reservar(tx, { variantId, quantity: 2 })),
+      enTransaccion((tx) => reserve(tx, { variantId, quantity: 2 })),
     ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
 
     expect(await contadores(variantId)).toEqual({
@@ -85,10 +85,10 @@ describe("reservar", () => {
     const { variantId } = await unaVariante({ total: 5, reservado: 4 });
 
     await expect(
-      enTransaccion((tx) => reservar(tx, { variantId, quantity: 5 })),
+      enTransaccion((tx) => reserve(tx, { variantId, quantity: 5 })),
     ).rejects.toBeInstanceOf(DomainError);
 
-    await enTransaccion((tx) => reservar(tx, { variantId, quantity: 1 }));
+    await enTransaccion((tx) => reserve(tx, { variantId, quantity: 1 }));
     expect(await contadores(variantId)).toEqual({
       stockTotal: 5,
       reservedStock: 5,
@@ -98,7 +98,7 @@ describe("reservar", () => {
   test("una variante que no existe es NOT_FOUND, no falta de stock", async () => {
     await expect(
       enTransaccion((tx) =>
-        reservar(tx, {
+        reserve(tx, {
           variantId: "00000000-0000-0000-0000-000000000000",
           quantity: 1,
         }),
@@ -112,7 +112,7 @@ describe("liberar", () => {
     const { variantId } = await unaVariante({ total: 10, reservado: 4 });
 
     await enTransaccion((tx) =>
-      liberar(tx, { variantId, quantity: 3, note: "Orden cancelada" }),
+      release(tx, { variantId, quantity: 3, note: "Orden cancelada" }),
     );
 
     expect(await contadores(variantId)).toEqual({
@@ -136,7 +136,7 @@ describe("liberar", () => {
     // Significa que la orden y el stock se desincronizaron: se arregla, no se
     // muestra en pantalla.
     const fallo = await enTransaccion((tx) =>
-      liberar(tx, { variantId, quantity: 3 }),
+      release(tx, { variantId, quantity: 3 }),
     ).catch((e: unknown) => e);
 
     expect(fallo).toBeInstanceOf(Error);
@@ -152,7 +152,7 @@ describe("vender", () => {
   test("descuenta del total y libera la reserva de una", async () => {
     const { variantId } = await unaVariante({ total: 10, reservado: 4 });
 
-    await enTransaccion((tx) => vender(tx, { variantId, quantity: 4 }));
+    await enTransaccion((tx) => sell(tx, { variantId, quantity: 4 }));
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: 6,
@@ -172,7 +172,7 @@ describe("vender", () => {
     const { variantId } = await unaVariante({ total: 10, reservado: 1 });
 
     const fallo = await enTransaccion((tx) =>
-      vender(tx, { variantId, quantity: 3 }),
+      sell(tx, { variantId, quantity: 3 }),
     ).catch((e: unknown) => e);
 
     expect(fallo).toBeInstanceOf(Error);
@@ -188,7 +188,7 @@ describe("vender", () => {
       const { variantId } = await unaVariante({ total: 10, reservado: 2 });
 
       await enTransaccion((tx) =>
-        vender(tx, { variantId, quantity: 3, desdeReserva: false }),
+        sell(tx, { variantId, quantity: 3, fromReservation: false }),
       );
 
       expect(await contadores(variantId)).toEqual({
@@ -203,7 +203,7 @@ describe("vender", () => {
       const { variantId } = await unaVariante({ total: 1 });
 
       await enTransaccion((tx) =>
-        vender(tx, { variantId, quantity: 4, desdeReserva: false }),
+        sell(tx, { variantId, quantity: 4, fromReservation: false }),
       );
 
       expect(await contadores(variantId)).toEqual({
@@ -213,16 +213,16 @@ describe("vender", () => {
     });
 
     test("le descuenta a SU variante y a ninguna otra", async () => {
-      // La condición de `vender` es la única con un `OR`: sin paréntesis,
+      // La condición de `sell` es la única con un `OR`: sin paréntesis,
       // `WHERE id = X AND a OR b` actualiza otras variantes. Por eso el testigo.
       const vendida = await unaVariante({ total: 10 });
       const testigo = await unaVariante({ total: 3 });
 
       await enTransaccion((tx) =>
-        vender(tx, {
+        sell(tx, {
           variantId: vendida.variantId,
           quantity: 2,
-          desdeReserva: false,
+          fromReservation: false,
         }),
       );
 
@@ -243,7 +243,7 @@ describe("vender", () => {
 
       await expect(
         enTransaccion((tx) =>
-          vender(tx, { variantId, quantity: 7, desdeReserva: false }),
+          sell(tx, { variantId, quantity: 7, fromReservation: false }),
         ),
       ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
 
@@ -259,7 +259,7 @@ describe("reponer", () => {
   test("sube el total y lo asienta como devolución", async () => {
     const { variantId } = await unaVariante({ total: 2 });
 
-    await enTransaccion((tx) => reponer(tx, { variantId, quantity: 3 }));
+    await enTransaccion((tx) => restock(tx, { variantId, quantity: 3 }));
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: 5,
@@ -278,7 +278,7 @@ describe("reponer", () => {
   test("repone sobre un total negativo y lo acerca a cero", async () => {
     const { variantId } = await unaVariante({ total: -2 });
 
-    await enTransaccion((tx) => reponer(tx, { variantId, quantity: 1 }));
+    await enTransaccion((tx) => restock(tx, { variantId, quantity: 1 }));
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: -1,
@@ -292,7 +292,7 @@ describe("ajustar", () => {
     const { variantId } = await unaVariante({ total: 4 });
 
     await enTransaccion((tx) =>
-      ajustar(tx, { variantId, nuevoTotal: 7, note: "Recuento de caja" }),
+      adjust(tx, { variantId, newTotal: 7, note: "Recuento de caja" }),
     );
 
     expect(await contadores(variantId)).toEqual({
@@ -312,7 +312,7 @@ describe("ajustar", () => {
   test("un ajuste hacia abajo asienta un negativo", async () => {
     const { variantId } = await unaVariante({ total: 9 });
 
-    await enTransaccion((tx) => ajustar(tx, { variantId, nuevoTotal: 2 }));
+    await enTransaccion((tx) => adjust(tx, { variantId, newTotal: 2 }));
 
     const libro = await movimientos(variantId);
     expect(libro[0]).toMatchObject({ quantity: -7, stockAfter: 2 });
@@ -321,7 +321,7 @@ describe("ajustar", () => {
   test("guardar el mismo número no ensucia el libro", async () => {
     const { variantId } = await unaVariante({ total: 5 });
 
-    await enTransaccion((tx) => ajustar(tx, { variantId, nuevoTotal: 5 }));
+    await enTransaccion((tx) => adjust(tx, { variantId, newTotal: 5 }));
 
     expect(await movimientos(variantId)).toHaveLength(0);
     expect(await contadores(variantId)).toEqual({
@@ -334,7 +334,7 @@ describe("ajustar", () => {
     const { variantId } = await unaVariante({ total: 10, reservado: 6 });
 
     const fallo = (await enTransaccion((tx) =>
-      ajustar(tx, { variantId, nuevoTotal: 5 }),
+      adjust(tx, { variantId, newTotal: 5 }),
     ).catch((e: unknown) => e)) as DomainError;
 
     expect(fallo).toBeInstanceOf(DomainError);
@@ -349,7 +349,7 @@ describe("ajustar", () => {
   test("bajar hasta justo lo reservado sí se puede", async () => {
     const { variantId } = await unaVariante({ total: 10, reservado: 6 });
 
-    await enTransaccion((tx) => ajustar(tx, { variantId, nuevoTotal: 6 }));
+    await enTransaccion((tx) => adjust(tx, { variantId, newTotal: 6 }));
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: 6,
@@ -358,7 +358,7 @@ describe("ajustar", () => {
   });
 
   test("ajusta una variante recién insertada en la MISMA transacción", async () => {
-    // Como el alta del panel: el `SELECT … FOR UPDATE` de `ajustar()` tiene que
+    // Como el alta del panel: el `SELECT … FOR UPDATE` de `adjust()` tiene que
     // ver una fila que todavía no se commiteó.
     const productId = await unProducto();
 
@@ -367,9 +367,9 @@ describe("ajustar", () => {
         INSERT INTO product_variants (product_id)
         VALUES (${productId}) RETURNING id`);
 
-      await ajustar(tx, {
+      await adjust(tx, {
         variantId: nueva.id,
-        nuevoTotal: 12,
+        newTotal: 12,
         note: "Stock inicial de la variante",
       });
 
@@ -390,7 +390,7 @@ describe("ajustar", () => {
     const { variantId } = await unaVariante({ total: 3 });
 
     await expect(
-      enTransaccion((tx) => ajustar(tx, { variantId, nuevoTotal: -1 })),
+      enTransaccion((tx) => adjust(tx, { variantId, newTotal: -1 })),
     ).rejects.toBeInstanceOf(TypeError);
   });
 });
@@ -401,7 +401,7 @@ describe("lo que vale para las cinco", () => {
 
     for (const cantidad of [0, -1, 1.5, Number.NaN]) {
       await expect(
-        enTransaccion((tx) => reservar(tx, { variantId, quantity: cantidad })),
+        enTransaccion((tx) => reserve(tx, { variantId, quantity: cantidad })),
       ).rejects.toBeInstanceOf(TypeError);
     }
   });
@@ -413,7 +413,7 @@ describe("lo que vale para las cinco", () => {
 
     await expect(
       enTransaccion(async (tx) => {
-        await reservar(tx, { variantId, quantity: 4 });
+        await reserve(tx, { variantId, quantity: 4 });
         throw new Error("algo se rompió después de reservar");
       }),
     ).rejects.toThrow("algo se rompió después de reservar");
@@ -429,10 +429,10 @@ describe("lo que vale para las cinco", () => {
     const { variantId } = await unaVariante({ total: 10 });
 
     await enTransaccion(async (tx) => {
-      await reservar(tx, { variantId, quantity: 5 });
-      await liberar(tx, { variantId, quantity: 2 });
-      await vender(tx, { variantId, quantity: 3 });
-      await reponer(tx, { variantId, quantity: 1 });
+      await reserve(tx, { variantId, quantity: 5 });
+      await release(tx, { variantId, quantity: 2 });
+      await sell(tx, { variantId, quantity: 3 });
+      await restock(tx, { variantId, quantity: 1 });
     });
 
     expect(await contadores(variantId)).toEqual({

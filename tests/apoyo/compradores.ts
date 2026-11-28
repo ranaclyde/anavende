@@ -58,7 +58,7 @@ export async function agregarAlCarrito(
   variantId: string,
   quantity: number,
 ): Promise<void> {
-  // Con el precio vigente como «visto», como `agregar`, para no arrancar con
+  // Con el precio vigente como «visto», como `add`, para no arrancar con
   // el aviso de cambio de precio.
   await db.execute(sql`
     INSERT INTO cart_items (cart_id, variant_id, quantity, last_seen_price)

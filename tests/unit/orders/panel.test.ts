@@ -13,19 +13,19 @@ import {
 } from "@/tests/apoyo/compradores";
 import { limpiarOrdenes } from "@/tests/apoyo/ordenes";
 
-import { cancelarOrden, finalizarOrden } from "@/modules/orders/estados";
+import { cancelOrder, finalizeOrder } from "@/modules/orders/statuses";
 import {
-  FILTROS_VACIOS,
-  leerFiltros,
-  urlDeFiltros,
-  type FiltrosDeOrdenes,
-} from "@/modules/orders/filtros-panel";
-import { crearOrdenDesdeCarrito } from "@/modules/orders/crear";
+  EMPTY_FILTERS,
+  readFilters,
+  filtersUrl,
+  type OrderFilters,
+} from "@/modules/orders/filters-admin";
+import { createOrderFromCart } from "@/modules/orders/create";
 import {
-  contarPorEstado,
-  leerOrdenDelPanel,
-  listarOrdenesDelPanel,
-} from "@/modules/orders/queries-panel";
+  countByStatus,
+  readAdminOrder,
+  listAdminOrders,
+} from "@/modules/orders/queries-admin";
 
 /**
  * Listado y detalle de órdenes en el panel (RF-21 · TS §5.6). La base es la
@@ -44,8 +44,8 @@ function apellido(): string {
   return `Zzz${randomUUID().slice(0, 8)}`;
 }
 
-function filtros(cambios: Partial<FiltrosDeOrdenes> = {}): FiltrosDeOrdenes {
-  return { ...FILTROS_VACIOS, solapa: "todas", ...cambios };
+function filtros(cambios: Partial<OrderFilters> = {}): OrderFilters {
+  return { ...EMPTY_FILTERS, tab: "todas", ...cambios };
 }
 
 async function ordenDe(
@@ -64,29 +64,29 @@ async function ordenDe(
 ): Promise<{ orderId: string; numero: number }> {
   const { variantId } = await unaVariante({ total: 20 });
   await agregarAlCarrito(comprador.cartId, variantId, cantidad);
-  const { orderId, orderNumber } = await crearOrdenDesdeCarrito({
+  const { orderId, orderNumber } = await createOrderFromCart({
     userId: comprador.userId,
     idempotencyKey: randomUUID(),
-    entrega:
+    delivery:
       entrega === "envio"
-        ? { tipo: "envio", addressId: comprador.addressId }
-        : { tipo: "retiro" },
+        ? { kind: "envio", addressId: comprador.addressId }
+        : { kind: "retiro" },
     customerName: nombre,
     customerEmail: email,
     customerPhone: "+5492920111111",
-    esperado: [{ variantId, unitPrice: "1000.00", quantity: cantidad }],
+    expected: [{ variantId, unitPrice: "1000.00", quantity: cantidad }],
   });
   return { orderId, numero: orderNumber };
 }
 
 describe("los filtros de la URL", () => {
   test("sin parámetros arranca en «Activas», página 1", () => {
-    expect(leerFiltros({})).toEqual(FILTROS_VACIOS);
-    expect(urlDeFiltros(FILTROS_VACIOS)).toBe("/admin/ordenes");
+    expect(readFilters({})).toEqual(EMPTY_FILTERS);
+    expect(filtersUrl(EMPTY_FILTERS)).toBe("/admin/ordenes");
   });
 
   test("lo que no se reconoce se descarta en vez de fallar", () => {
-    const f = leerFiltros({
+    const f = readFilters({
       estado: "inventadas",
       origen: "correo",
       desde: "ayer",
@@ -95,17 +95,17 @@ describe("los filtros de la URL", () => {
       pagina: "-3",
     });
 
-    expect(f).toEqual(FILTROS_VACIOS);
+    expect(f).toEqual(EMPTY_FILTERS);
   });
 
   test("un rango al revés se endereza (no devuelve vacío)", () => {
-    const f = leerFiltros({ desde: "2026-03-30", hasta: "2026-03-01" });
-    expect(f.desde).toBe("2026-03-01");
-    expect(f.hasta).toBe("2026-03-30");
+    const f = readFilters({ desde: "2026-03-30", hasta: "2026-03-01" });
+    expect(f.from).toBe("2026-03-01");
+    expect(f.to).toBe("2026-03-30");
   });
 
   test("la URL sólo lleva lo que se cambió", () => {
-    expect(urlDeFiltros(filtros({ solapa: "canceladas", q: "gómez" }))).toBe(
+    expect(filtersUrl(filtros({ tab: "canceladas", q: "gómez" }))).toBe(
       "/admin/ordenes?estado=canceladas&q=g%C3%B3mez",
     );
   });
@@ -119,17 +119,15 @@ describe("el listado", () => {
     const primera = await ordenDe(una, { nombre: `Rosa ${apodo}` });
     const segunda = await ordenDe(otra, { nombre: `Lucía ${apodo}` });
 
-    const { ordenes, total } = await listarOrdenesDelPanel(
-      filtros({ q: apodo }),
-    );
+    const { orders, total } = await listAdminOrders(filtros({ q: apodo }));
 
     // Son de dos cuentas distintas: el panel no filtra por usuario.
     expect(total).toBe(2);
-    expect(ordenes.map((o) => o.numero)).toEqual([
+    expect(orders.map((o) => o.orderNumber)).toEqual([
       segunda.numero,
       primera.numero,
     ]);
-    expect(ordenes[0]).toMatchObject({ estado: "activa", origen: "web" });
+    expect(orders[0]).toMatchObject({ status: "activa", origin: "web" });
   });
 
   test("cuenta unidades y no renglones", async () => {
@@ -137,10 +135,10 @@ describe("el listado", () => {
     const comprador = await unComprador();
     await ordenDe(comprador, { nombre: `Rosa ${apodo}`, cantidad: 3 });
 
-    const { ordenes } = await listarOrdenesDelPanel(filtros({ q: apodo }));
-    expect(ordenes[0].unidades).toBe(3);
+    const { orders } = await listAdminOrders(filtros({ q: apodo }));
+    expect(orders[0].units).toBe(3);
     // El total llega como cadena: `Money` no pasa por `number` (§6).
-    expect(ordenes[0].total).toBe("3000.00");
+    expect(orders[0].total).toBe("3000.00");
   });
 
   test("cada solapa trae su estado, y «Todas» los tres", async () => {
@@ -151,15 +149,15 @@ describe("el listado", () => {
     const cancelada = await ordenDe(comprador, { nombre: `Cora ${apodo}` });
 
     await db.transaction((tx) =>
-      finalizarOrden(tx, { orderId: finalizada.orderId }),
+      finalizeOrder(tx, { orderId: finalizada.orderId }),
     );
     await db.transaction((tx) =>
-      cancelarOrden(tx, { orderId: cancelada.orderId }),
+      cancelOrder(tx, { orderId: cancelada.orderId }),
     );
 
-    const enSolapa = async (solapa: FiltrosDeOrdenes["solapa"]) =>
-      (await listarOrdenesDelPanel(filtros({ solapa, q: apodo }))).ordenes.map(
-        (o) => o.numero,
+    const enSolapa = async (solapa: OrderFilters["tab"]) =>
+      (await listAdminOrders(filtros({ tab: solapa, q: apodo }))).orders.map(
+        (o) => o.orderNumber,
       );
 
     expect(await enSolapa("activas")).toEqual([activa.numero]);
@@ -179,9 +177,7 @@ describe("el listado", () => {
     });
 
     const numeros = async (q: string) =>
-      (await listarOrdenesDelPanel(filtros({ q }))).ordenes.map(
-        (o) => o.numero,
-      );
+      (await listAdminOrders(filtros({ q }))).orders.map((o) => o.orderNumber);
 
     expect(await numeros(String(numero))).toEqual([numero]);
     // Como se escribe en todas las pantallas del proyecto.
@@ -205,9 +201,9 @@ describe("el listado", () => {
       VALUES ('manual', 'activa', ${`Vecina ${apodo}`}, '+5492920111111')
       RETURNING order_number AS numero`);
 
-    const numeros = async (origen: FiltrosDeOrdenes["origen"]) =>
-      (await listarOrdenesDelPanel(filtros({ origen, q: apodo }))).ordenes.map(
-        (o) => o.numero,
+    const numeros = async (origen: OrderFilters["origin"]) =>
+      (await listAdminOrders(filtros({ origin: origen, q: apodo }))).orders.map(
+        (o) => o.orderNumber,
       );
 
     expect(await numeros("web")).toEqual([web.numero]);
@@ -234,8 +230,8 @@ describe("el listado", () => {
 
     const entre = async (desde: string, hasta: string) =>
       (
-        await listarOrdenesDelPanel(filtros({ q: apodo, desde, hasta }))
-      ).ordenes.map((o) => o.numero);
+        await listAdminOrders(filtros({ q: apodo, from: desde, to: hasta }))
+      ).orders.map((o) => o.orderNumber);
 
     expect(await entre("2026-03-10", "2026-03-10")).toEqual([numero]);
     expect(await entre("2026-03-01", "2026-03-31")).toEqual([numero]);
@@ -252,7 +248,7 @@ describe("el listado", () => {
 
     // Cargada en febrero y entregada en marzo: el tablero del inicio la cuenta
     // en marzo (RF-28), y el listado tiene que coincidir.
-    await db.transaction((tx) => finalizarOrden(tx, { orderId }));
+    await db.transaction((tx) => finalizeOrder(tx, { orderId }));
     await db.execute(sql`
       UPDATE orders
          SET created_at   = '2026-02-27 10:00:00-03',
@@ -261,15 +257,15 @@ describe("el listado", () => {
 
     const enMarzo = async (solapa: "finalizadas" | "todas") =>
       (
-        await listarOrdenesDelPanel(
+        await listAdminOrders(
           filtros({
-            solapa,
+            tab: solapa,
             q: apodo,
-            desde: "2026-03-01",
-            hasta: "2026-03-31",
+            from: "2026-03-01",
+            to: "2026-03-31",
           }),
         )
-      ).ordenes.map((o) => o.numero);
+      ).orders.map((o) => o.orderNumber);
 
     expect(await enMarzo("finalizadas")).toEqual([numero]);
 
@@ -286,7 +282,7 @@ describe("el listado", () => {
     });
 
     await db.transaction((tx) =>
-      cancelarOrden(tx, { orderId, reason: "Se arrepintió" }),
+      cancelOrder(tx, { orderId, reason: "Se arrepintió" }),
     );
     await db.execute(sql`
       UPDATE orders
@@ -294,15 +290,15 @@ describe("el listado", () => {
              cancelled_at = '2026-03-05 10:00:00-03'
        WHERE id = ${orderId}`);
 
-    const r = await listarOrdenesDelPanel(
+    const r = await listAdminOrders(
       filtros({
-        solapa: "canceladas",
+        tab: "canceladas",
         q: apodo,
-        desde: "2026-03-01",
-        hasta: "2026-03-31",
+        from: "2026-03-01",
+        to: "2026-03-31",
       }),
     );
-    expect(r.ordenes.map((o) => o.numero)).toEqual([numero]);
+    expect(r.orders.map((o) => o.orderNumber)).toEqual([numero]);
   });
 
   test("pagina, y la segunda página no repite la primera", async () => {
@@ -312,35 +308,35 @@ describe("el listado", () => {
       await ordenDe(comprador, { nombre: `${nombre} ${apodo}` });
     }
 
-    const p1 = await listarOrdenesDelPanel({
+    const p1 = await listAdminOrders({
       ...filtros({ q: apodo }),
-      pagina: 1,
+      page: 1,
     });
-    // `POR_PAGINA` es 40 y acá hay 3: para probar el corte sin crear cuarenta
+    // `PAGE_SIZE` es 40 y acá hay 3: para probar el corte sin crear cuarenta
     // órdenes se mira que el total sea el de TODAS y no el de la página.
     expect(p1.total).toBe(3);
-    expect(p1.ordenes).toHaveLength(3);
+    expect(p1.orders).toHaveLength(3);
 
-    const p2 = await listarOrdenesDelPanel({
+    const p2 = await listAdminOrders({
       ...filtros({ q: apodo }),
-      pagina: 2,
+      page: 2,
     });
     expect(p2.total).toBe(3);
-    expect(p2.ordenes).toHaveLength(0);
+    expect(p2.orders).toHaveLength(0);
   });
 
   test("el contador de las solapas sube con cada orden nueva", async () => {
-    const antes = await contarPorEstado();
+    const antes = await countByStatus();
     const comprador = await unComprador();
     const { orderId } = await ordenDe(comprador, {
       nombre: `Rosa ${apellido()}`,
     });
 
-    expect((await contarPorEstado()).activa).toBe(antes.activa + 1);
+    expect((await countByStatus()).activa).toBe(antes.activa + 1);
 
-    await db.transaction((tx) => cancelarOrden(tx, { orderId }));
+    await db.transaction((tx) => cancelOrder(tx, { orderId }));
 
-    const despues = await contarPorEstado();
+    const despues = await countByStatus();
     expect(despues.activa).toBe(antes.activa);
     expect(despues.cancelada).toBe(antes.cancelada + 1);
   });
@@ -355,21 +351,21 @@ describe("el detalle", () => {
       entrega: "envio",
     });
 
-    const orden = (await leerOrdenDelPanel(numero))!;
+    const orden = (await readAdminOrder(numero))!;
 
     expect(orden.items).toHaveLength(1);
     expect(orden.items[0]).toMatchObject({
-      cantidad: 2,
-      precioUnitario: "1000.00",
+      quantity: 2,
+      unitPrice: "1000.00",
       subtotal: "2000.00",
     });
-    expect(orden.unidades).toBe(2);
+    expect(orden.units).toBe(2);
     expect(orden.total).toBe("2000.00");
     expect(orden.shippingAddress).toMatchObject({ street: "Av. Siempreviva" });
 
     // La cuenta del comprador es OTRO dato que el nombre del pedido.
-    expect(orden.cuenta).toMatchObject({ id: comprador.userId });
-    expect(orden.cuenta!.nombre).not.toBe(orden.customerName);
+    expect(orden.account).toMatchObject({ id: comprador.userId });
+    expect(orden.account!.name).not.toBe(orden.customerName);
   });
 
   test("una orden manual sin cuenta no inventa una", async () => {
@@ -378,9 +374,9 @@ describe("el detalle", () => {
       VALUES ('manual', 'activa', 'Vecina del kiosco', '+5492920111111')
       RETURNING order_number AS numero`);
 
-    const orden = (await leerOrdenDelPanel(fila.numero))!;
-    expect(orden.origen).toBe("manual");
-    expect(orden.cuenta).toBeNull();
+    const orden = (await readAdminOrder(fila.numero))!;
+    expect(orden.origin).toBe("manual");
+    expect(orden.account).toBeNull();
     expect(orden.items).toEqual([]);
 
     await db.execute(
@@ -395,42 +391,42 @@ describe("el detalle", () => {
     const ajena = await ordenDe(comprador, { nombre: `Rosa ${apellido()}` });
 
     await db.transaction((tx) =>
-      cancelarOrden(tx, {
+      cancelOrder(tx, {
         orderId: propia.orderId,
         actorUserId: comprador.userId,
       }),
     );
     await db.transaction((tx) =>
-      cancelarOrden(tx, {
+      cancelOrder(tx, {
         orderId: ajena.orderId,
         actorUserId: vendedora.userId,
         reason: "Sin stock real",
       }),
     );
 
-    const arrepentida = (await leerOrdenDelPanel(propia.numero))!;
-    const delPanel = (await leerOrdenDelPanel(ajena.numero))!;
+    const arrepentida = (await readAdminOrder(propia.numero))!;
+    const delPanel = (await readAdminOrder(ajena.numero))!;
 
     // La primera entrada de toda orden es el alta, sin estado anterior.
-    expect(arrepentida.historial[0]).toMatchObject({
-      desde: null,
-      hacia: "activa",
+    expect(arrepentida.history[0]).toMatchObject({
+      from: null,
+      to: "activa",
     });
-    expect(arrepentida.historial[1]).toMatchObject({
-      desde: "activa",
-      hacia: "cancelada",
-      esElComprador: true,
-      motivo: null,
+    expect(arrepentida.history[1]).toMatchObject({
+      from: "activa",
+      to: "cancelada",
+      isCustomer: true,
+      reason: null,
     });
-    expect(delPanel.historial[1]).toMatchObject({
-      esElComprador: false,
-      motivo: "Sin stock real",
+    expect(delPanel.history[1]).toMatchObject({
+      isCustomer: false,
+      reason: "Sin stock real",
     });
     // El autor se nombra: el historial sin quién no sirve de historial (RF-23).
-    expect(delPanel.historial[1].autor).toBeTruthy();
+    expect(delPanel.history[1].author).toBeTruthy();
   });
 
   test("un número que no existe no es una orden vacía", async () => {
-    expect(await leerOrdenDelPanel(999_999_999)).toBeNull();
+    expect(await readAdminOrder(999_999_999)).toBeNull();
   });
 });

@@ -5,13 +5,13 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import {
-  FILTROS_DE_TIENDA_VACIOS,
-  type FiltrosDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
+  EMPTY_SHOP_FILTERS,
+  type ShopFilters,
+} from "@/modules/catalog/products/shop-filters";
 import {
-  leerOpcionesDeFiltro,
-  leerPaginaDelCatalogo,
-} from "@/modules/catalog/products/tienda";
+  readFilterOptions,
+  readCatalogPageProducts,
+} from "@/modules/catalog/products/shop";
 import { slugify } from "@/lib/slug";
 
 /**
@@ -151,24 +151,24 @@ afterAll(async () => {
 });
 
 /** Los slugs cortos que devuelve el catálogo con estos filtros. */
-async function buscar(cambio: Partial<FiltrosDeTienda>): Promise<string[]> {
+async function buscar(cambio: Partial<ShopFilters>): Promise<string[]> {
   // Lo que no es un id creado acá pasa tal cual: así se prueba un slug que
   // no existe.
   const aSlugs = (ids: readonly string[] = []) =>
     ids.map((id) => slugDe.get(id) ?? id);
-  const filtros: FiltrosDeTienda = {
-    ...FILTROS_DE_TIENDA_VACIOS,
+  const filtros: ShopFilters = {
+    ...EMPTY_SHOP_FILTERS,
     q: T,
     ...cambio,
-    categoria: aSlugs(cambio.categoria),
-    marca: aSlugs(cambio.marca),
+    category: aSlugs(cambio.category),
+    brand: aSlugs(cambio.brand),
     color: aSlugs(cambio.color),
   };
-  const pagina = await leerPaginaDelCatalogo(filtros);
+  const pagina = await readCatalogPageProducts(filtros);
   // El total y la lista tienen que decir lo mismo: son dos consultas
   // distintas con el mismo WHERE, y es exactamente donde se despegan.
-  expect(pagina.total).toBe(pagina.productos.length);
-  return pagina.productos.map((p) => p.slug.replace(`${T}-`, "")).sort();
+  expect(pagina.total).toBe(pagina.products.length);
+  return pagina.products.map((p) => p.slug.replace(`${T}-`, "")).sort();
 }
 
 describe("multiselección", () => {
@@ -177,11 +177,11 @@ describe("multiselección", () => {
   });
 
   test("una marca sola", async () => {
-    expect(await buscar({ marca: [marcaX] })).toEqual(["tres", "uno"]);
+    expect(await buscar({ brand: [marcaX] })).toEqual(["tres", "uno"]);
   });
 
   test("dentro del grupo las opciones SE SUMAN", async () => {
-    expect(await buscar({ marca: [marcaX, marcaY] })).toEqual([
+    expect(await buscar({ brand: [marcaX, marcaY] })).toEqual([
       "cuatro",
       "dos",
       "tres",
@@ -191,13 +191,13 @@ describe("multiselección", () => {
 
   test("entre grupos SE CRUZAN", async () => {
     // Si se sumaran entre grupos serían tres, y el filtro no filtraría nada.
-    expect(await buscar({ categoria: [catA], marca: [marcaY] })).toEqual([
+    expect(await buscar({ category: [catA], brand: [marcaY] })).toEqual([
       "dos",
     ]);
   });
 
   test("dos categorías y una marca", async () => {
-    expect(await buscar({ categoria: [catA, catB], marca: [marcaX] })).toEqual([
+    expect(await buscar({ category: [catA, catB], brand: [marcaX] })).toEqual([
       "tres",
       "uno",
     ]);
@@ -215,43 +215,41 @@ describe("multiselección", () => {
   });
 
   test("un slug que no existe no rompe: filtra a cero", async () => {
-    expect(await buscar({ marca: [`no-existe-${T}`] })).toEqual([]);
+    expect(await buscar({ brand: [`no-existe-${T}`] })).toEqual([]);
   });
 });
 
 describe("rango de precio", () => {
   test("mira el precio FINAL, no el de lista", async () => {
     // «dos» sale 5000 y se vende a 4000. Con tope en 4500 tiene que entrar.
-    expect(await buscar({ precioMax: 4500 })).toEqual(["dos", "uno"]);
+    expect(await buscar({ maxPrice: 4500 })).toEqual(["dos", "uno"]);
   });
 
   test("los bordes son inclusivos", async () => {
-    expect(await buscar({ precioMin: 4000, precioMax: 4000 })).toEqual(["dos"]);
+    expect(await buscar({ minPrice: 4000, maxPrice: 4000 })).toEqual(["dos"]);
   });
 
   test("solo mínimo, solo máximo, y los dos", async () => {
-    expect(await buscar({ precioMin: 20000 })).toEqual(["cuatro", "tres"]);
-    expect(await buscar({ precioMax: 1000 })).toEqual(["uno"]);
-    expect(await buscar({ precioMin: 4000, precioMax: 20000 })).toEqual([
+    expect(await buscar({ minPrice: 20000 })).toEqual(["cuatro", "tres"]);
+    expect(await buscar({ maxPrice: 1000 })).toEqual(["uno"]);
+    expect(await buscar({ minPrice: 4000, maxPrice: 20000 })).toEqual([
       "dos",
       "tres",
     ]);
   });
 
   test("se combina con los demás filtros", async () => {
-    expect(await buscar({ marca: [marcaX], precioMin: 5000 })).toEqual([
-      "tres",
-    ]);
+    expect(await buscar({ brand: [marcaX], minPrice: 5000 })).toEqual(["tres"]);
   });
 
   test("un rango sin productos da vacío, no todos", async () => {
-    expect(await buscar({ precioMin: 100000 })).toEqual([]);
+    expect(await buscar({ minPrice: 100000 })).toEqual([]);
   });
 });
 
 describe("oferta", () => {
   test("solo lo que tiene descuento", async () => {
-    expect(await buscar({ oferta: true })).toEqual(["dos"]);
+    expect(await buscar({ onSale: true })).toEqual(["dos"]);
   });
 });
 
@@ -281,12 +279,12 @@ describe("una variante de dos colores", () => {
   });
 
   test("la tarjeta recibe un solo punto, con las dos tintas y el nombre compuesto", async () => {
-    const pagina = await leerPaginaDelCatalogo({
-      ...FILTROS_DE_TIENDA_VACIOS,
+    const pagina = await readCatalogPageProducts({
+      ...EMPTY_SHOP_FILTERS,
       q: T,
       color: [slugDe.get(azul)!],
     });
-    expect(pagina.productos[0].colores).toEqual([
+    expect(pagina.products[0].colores).toEqual([
       { nombre: `Azul ${T}/Amarillo ${T}`, hex: "#1c1e21", hex2: "#1c1e21" },
     ]);
   });
@@ -300,10 +298,8 @@ describe("una variante de dos colores", () => {
  */
 describe("el orden de las opciones del filtro", () => {
   const T2 = `zzo${randomUUID().slice(0, 8)}`;
-  const de = (nombres: { nombre: string }[]) =>
-    nombres
-      .filter((o) => o.nombre.endsWith(T2))
-      .map((o) => o.nombre.split(" ")[0]);
+  const de = (nombres: { name: string }[]) =>
+    nombres.filter((o) => o.name.endsWith(T2)).map((o) => o.name.split(" ")[0]);
 
   beforeAll(async () => {
     const id = async (
@@ -365,14 +361,14 @@ describe("el orden de las opciones del filtro", () => {
   });
 
   test("las marcas y los colores, de más a menos productos", async () => {
-    const { marcas, colores } = await leerOpcionesDeFiltro();
-    expect(de(marcas)).toEqual(["Zzz", "Aaa"]);
-    expect(de(colores)).toEqual(["Zzz", "Aaa"]);
+    const { brands, colors } = await readFilterOptions();
+    expect(de(brands)).toEqual(["Zzz", "Aaa"]);
+    expect(de(colors)).toEqual(["Zzz", "Aaa"]);
   });
 
   test("las categorías destacadas primero, aunque tengan menos", async () => {
-    const { categorias } = await leerOpcionesDeFiltro();
-    expect(de(categorias)).toEqual(["Zzz", "Mmm", "Aaa"]);
+    const { categories } = await readFilterOptions();
+    expect(de(categories)).toEqual(["Zzz", "Mmm", "Aaa"]);
   });
 });
 
@@ -405,34 +401,37 @@ describe("la página de una categoría", () => {
 
   test("muestra solo su categoría, y se cruza con los filtros", async () => {
     const seccion = slugDe.get(catC)!;
-    expect(await buscar({ seccion })).toEqual(["c-dos", "c-uno"]);
-    expect(await buscar({ seccion, marca: [marcaX] })).toEqual(["c-uno"]);
+    expect(await buscar({ section: seccion })).toEqual(["c-dos", "c-uno"]);
+    expect(await buscar({ section: seccion, brand: [marcaX] })).toEqual([
+      "c-uno",
+    ]);
   });
 
   test("«sin filtros» es la categoría entera, no la tienda", async () => {
-    const pagina = await leerPaginaDelCatalogo({
-      ...FILTROS_DE_TIENDA_VACIOS,
-      seccion: slugDe.get(catC)!,
+    const pagina = await readCatalogPageProducts({
+      ...EMPTY_SHOP_FILTERS,
+      section: slugDe.get(catC)!,
     });
-    expect(pagina.totalSinFiltros).toBe(2);
+    expect(pagina.unfilteredTotal).toBe(2);
   });
 
   test("marcas, colores y precio salen de su categoría; las categorías, de todas", async () => {
-    const { categorias, marcas, colores, precios } = await leerOpcionesDeFiltro(
-      { ...FILTROS_DE_TIENDA_VACIOS, seccion: slugDe.get(catC)! },
-    );
+    const { categories, brands, colors, prices } = await readFilterOptions({
+      ...EMPTY_SHOP_FILTERS,
+      section: slugDe.get(catC)!,
+    });
 
     const nuestros = (o: { slug: string }[]) =>
       o.filter((x) => x.slug.endsWith(T)).map((x) => x.slug);
-    expect(nuestros(marcas).sort()).toEqual(
+    expect(nuestros(brands).sort()).toEqual(
       [slugDe.get(marcaX), slugDe.get(marcaY)].sort(),
     );
     // Solo rojo: el verde está en otras categorías, no en esta.
-    expect(nuestros(colores)).toEqual([slugDe.get(rojo)]);
-    expect(precios).toEqual({ min: 3000, max: 8000 });
+    expect(nuestros(colors)).toEqual([slugDe.get(rojo)]);
+    expect(prices).toEqual({ min: 3000, max: 8000 });
 
     // Todas siguen: en la página se pueden sumar otras.
-    expect(nuestros(categorias)).toEqual(
+    expect(nuestros(categories)).toEqual(
       expect.arrayContaining([
         slugDe.get(catA),
         slugDe.get(catB),
@@ -453,58 +452,58 @@ describe("las opciones se ajustan a lo elegido", () => {
   // Un id creado acá, o un slug tal cual: el azul y la categoría C se
   // crearon en otros bloques y se nombran por slug.
   const aSlug = (x: string) => slugDe.get(x) ?? x;
-  const opciones = (cambio: Partial<FiltrosDeTienda>) =>
-    leerOpcionesDeFiltro({
-      ...FILTROS_DE_TIENDA_VACIOS,
+  const opciones = (cambio: Partial<ShopFilters>) =>
+    readFilterOptions({
+      ...EMPTY_SHOP_FILTERS,
       q: T,
       ...cambio,
-      categoria: (cambio.categoria ?? []).map(aSlug),
-      marca: (cambio.marca ?? []).map(aSlug),
+      category: (cambio.category ?? []).map(aSlug),
+      brand: (cambio.brand ?? []).map(aSlug),
       color: (cambio.color ?? []).map(aSlug),
     });
   const slugs = (o: { slug: string }[]) => o.map((x) => x.slug).sort();
   const de = (...ids: string[]) => ids.map(aSlug).sort();
-  const cuantos = (o: { slug: string; cuantos: number }[], id: string) =>
-    o.find((x) => x.slug === aSlug(id))?.cuantos;
+  const cuantos = (o: { slug: string; count: number }[], id: string) =>
+    o.find((x) => x.slug === aSlug(id))?.count;
 
   test("con una categoría, marcas, colores y precio salen de ella", async () => {
-    const r = await opciones({ categoria: [catB] });
-    expect(slugs(r.marcas)).toEqual(de(marcaX, marcaY));
-    expect(slugs(r.colores)).toEqual(de(rojo, verde));
-    expect(r.precios).toEqual({ min: 20000, max: 50000 });
+    const r = await opciones({ category: [catB] });
+    expect(slugs(r.brands)).toEqual(de(marcaX, marcaY));
+    expect(slugs(r.colors)).toEqual(de(rojo, verde));
+    expect(r.prices).toEqual({ min: 20000, max: 50000 });
   });
 
   test("el grupo propio no se recorta: las otras categorías se pueden sumar", async () => {
-    const r = await opciones({ categoria: [catB] });
-    expect(slugs(r.categorias)).toEqual(de(catA, catB, slug("Rubro C")));
+    const r = await opciones({ category: [catB] });
+    expect(slugs(r.categories)).toEqual(de(catA, catB, slug("Rubro C")));
   });
 
   test("con una marca, solo las categorías y colores que tiene", async () => {
-    const r = await opciones({ marca: [marcaY] });
-    expect(slugs(r.colores)).toEqual(de(verde));
-    expect(cuantos(r.categorias, catA)).toBe(1);
+    const r = await opciones({ brand: [marcaY] });
+    expect(slugs(r.colors)).toEqual(de(verde));
+    expect(cuantos(r.categories, catA)).toBe(1);
   });
 
   test("con un color, solo las categorías que lo tienen", async () => {
     const r = await opciones({ color: [slug("Azul")] });
-    expect(slugs(r.categorias)).toEqual(de(catA));
+    expect(slugs(r.categories)).toEqual(de(catA));
   });
 
   test("las ofertas se cuentan con los demás filtros", async () => {
     // Las únicas en oferta son «dos» y «c-dos», las dos de Y.
-    expect((await opciones({ marca: [marcaX] })).enOferta).toBe(0);
-    expect((await opciones({ marca: [marcaY] })).enOferta).toBe(2);
+    expect((await opciones({ brand: [marcaX] })).onSaleCount).toBe(0);
+    expect((await opciones({ brand: [marcaY] })).onSaleCount).toBe(2);
     expect(
-      (await opciones({ marca: [marcaY], categoria: [catA] })).enOferta,
+      (await opciones({ brand: [marcaY], category: [catA] })).onSaleCount,
     ).toBe(1);
   });
 
   test("lo elegido sigue aunque quede en cero, para poder sacarlo", async () => {
     // Ningún producto de Y es rojo.
-    const r = await opciones({ marca: [marcaY], color: [rojo] });
-    expect(cuantos(r.marcas, marcaY)).toBe(0);
-    expect(cuantos(r.colores, rojo)).toBe(0);
-    expect(cuantos(r.marcas, marcaX)).toBeGreaterThan(0);
+    const r = await opciones({ brand: [marcaY], color: [rojo] });
+    expect(cuantos(r.brands, marcaY)).toBe(0);
+    expect(cuantos(r.colors, rojo)).toBe(0);
+    expect(cuantos(r.brands, marcaX)).toBeGreaterThan(0);
   });
 });
 
@@ -548,12 +547,12 @@ describe("la búsqueda tolera errores de tipeo", () => {
   });
 
   async function nombres(q: string): Promise<string[]> {
-    const pagina = await leerPaginaDelCatalogo({
-      ...FILTROS_DE_TIENDA_VACIOS,
+    const pagina = await readCatalogPageProducts({
+      ...EMPTY_SHOP_FILTERS,
       q,
-      marca: [slugDe.get(marca)!],
+      brand: [slugDe.get(marca)!],
     });
-    return pagina.productos.map((p) => p.nombre);
+    return pagina.products.map((p) => p.nombre);
   }
 
   test("«adactador» encuentra los adaptadores", async () => {

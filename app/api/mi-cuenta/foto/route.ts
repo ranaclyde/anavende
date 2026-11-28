@@ -5,8 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { domainMessage, isDomainError } from "@/lib/errors";
 import { consume } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
-import { publicarFotoDePerfil } from "@/modules/media/subir";
-import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
+import { publishAvatar } from "@/modules/media/upload";
+import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /**
  * Route Handler por lo mismo que `app/api/admin/upload`: los controles del
@@ -20,7 +20,7 @@ import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
 export const runtime = "nodejs";
 
 /** Cualquier cuenta llega acá: el tope impide que una sola sature sharp. */
-const SUBIDAS = { tope: 10, ventanaMs: 10 * 60_000 };
+const SUBIDAS = { max: 10, windowMs: 10 * 60_000 };
 
 function fallo(status: number, message: string, headers?: HeadersInit) {
   return NextResponse.json({ ok: false, message }, { status, headers });
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Por tamaño ANTES de traer el cuerpo a memoria.
-  if (archivo.size > TAMANO_MAXIMO) {
+  if (archivo.size > MAX_FILE_SIZE) {
     const mb = (archivo.size / 1024 / 1024).toFixed(1);
     return fallo(
       413,
@@ -75,9 +75,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const data = await publicarFotoDePerfil({
+    const data = await publishAvatar({
       userId: session.profile.id,
-      archivo: Buffer.from(await archivo.arrayBuffer()),
+      file: Buffer.from(await archivo.arrayBuffer()),
     });
 
     // La foto está en el encabezado de toda la tienda. La otra mitad es el

@@ -5,8 +5,8 @@ import { EncabezadoDePanel } from "@/components/admin/encabezado";
 import { FormularioDeTextoLegal } from "@/components/admin/legales/formulario";
 import { SolapasDeLegales } from "@/components/admin/legales/solapas";
 import { dateWithTime } from "@/lib/dates";
-import { leerTextoLegal } from "@/modules/content/legales";
-import { paginaLegal } from "@/modules/content/paginas";
+import { readLegalText } from "@/modules/content/legal-text";
+import { legalPage } from "@/modules/content/legal-pages";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Legales" };
@@ -18,10 +18,10 @@ export default async function EditarTextoLegal({ params }: Props) {
   await requireAdmin();
 
   const { slug } = await params;
-  const pagina = paginaLegal(slug);
+  const pagina = legalPage(slug);
   if (!pagina) notFound();
 
-  const texto = await leerTextoLegal(pagina.slug);
+  const texto = await readLegalText(pagina.slug);
 
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
@@ -34,10 +34,10 @@ export default async function EditarTextoLegal({ params }: Props) {
 
       <FormularioDeTextoLegal
         slug={pagina.slug}
-        titulo={pagina.titulo}
-        contenido={texto?.contenido ?? ""}
+        titulo={pagina.title}
+        contenido={texto?.content ?? ""}
         actualizada={
-          texto ? dateWithTime(texto.actualizada.toISOString()) : "nunca"
+          texto ? dateWithTime(texto.updatedAt.toISOString()) : "nunca"
         }
       />
     </div>

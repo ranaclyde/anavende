@@ -9,9 +9,12 @@ import { formatMoney } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
 import { getIdentity, getSession } from "@/lib/session";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
-import { formaDeEntrega } from "@/modules/orders/entrega";
-import { leerOrdenDelComprador } from "@/modules/orders/queries";
-import { emailDeAvisos, numeroDeWhatsApp } from "@/modules/settings/queries";
+import { deliveryMethod } from "@/modules/orders/delivery";
+import { readCustomerOrder } from "@/modules/orders/queries";
+import {
+  readNotificationEmail,
+  readWhatsappNumber,
+} from "@/modules/settings/queries";
 
 export const metadata: Metadata = {
   title: "Pedido registrado",
@@ -39,9 +42,9 @@ export default async function PaginaDeLaOrden({ params }: Props) {
   // Las de configuración van juntas con la orden aunque termine en 404:
   // encadenarlas atrasaría el camino de siempre para ahorrar en el raro.
   const [orden, whatsapp, casillaDeAvisos] = await Promise.all([
-    leerOrdenDelComprador(sesion.profile.id, numero),
-    numeroDeWhatsApp(),
-    emailDeAvisos(),
+    readCustomerOrder(sesion.profile.id, numero),
+    readWhatsappNumber(),
+    readNotificationEmail(),
   ]);
   if (!orden) notFound();
 
@@ -90,7 +93,7 @@ export default async function PaginaDeLaOrden({ params }: Props) {
 
       <div className="flex flex-col gap-2">
         <h1 className="text-title text-ink">
-          ¡Listo, tu pedido #{orden.numero} quedó registrado!
+          ¡Listo, tu pedido #{orden.orderNumber} quedó registrado!
         </h1>
         {/* Primero quién se enteró: la primera pregunta es «¿alguien me contesta?». */}
         <p className="text-body text-ink-secondary">
@@ -109,7 +112,7 @@ export default async function PaginaDeLaOrden({ params }: Props) {
           <p className="text-body text-ink">
             Total{" "}
             <span className="text-body-sm text-ink-secondary">
-              ({orden.unidades} {orden.unidades === 1 ? "unidad" : "unidades"})
+              ({orden.units} {orden.units === 1 ? "unidad" : "unidades"})
             </span>
           </p>
           <p className="text-heading font-medium text-ink tabular-nums">
@@ -120,7 +123,7 @@ export default async function PaginaDeLaOrden({ params }: Props) {
         <div className="flex flex-col gap-0.5 border-t border-border pt-4">
           <p className="text-body-sm text-ink-secondary">Entrega</p>
           <p className="text-body-sm text-ink">
-            {formaDeEntrega(orden) === "envio" && direccion
+            {deliveryMethod(orden) === "envio" && direccion
               ? `Te lo enviamos a ${direccion.street} ${direccion.number}${direccion.apartment ? `, ${direccion.apartment}` : ""}, ${direccion.city}.`
               : "Lo retirás: te pasamos por WhatsApp dónde y cuándo."}
           </p>
@@ -138,7 +141,7 @@ export default async function PaginaDeLaOrden({ params }: Props) {
               href={whatsappLink(
                 whatsapp,
                 orderMessage(
-                  orden.numero,
+                  orden.orderNumber,
                   orden.customerName,
                   orden.items,
                   total,

@@ -33,12 +33,12 @@ vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 /** `refresh()` lanza fuera de una Server Action de verdad. */
 vi.mock("next/cache", () => ({ refresh: () => undefined }));
 
-const { cancelarLaOrden, finalizarLaOrden } =
-  await import("@/modules/orders/actions-panel");
-const { cancelarMiOrden } = await import("@/modules/orders/actions");
-const { crearOrdenDesdeCarrito } = await import("@/modules/orders/crear");
-const { leerOrdenDelComprador } = await import("@/modules/orders/queries");
-const { leerOrdenDelPanel } = await import("@/modules/orders/queries-panel");
+const { cancelOrderFromAdmin, finalizeOrderFromAdmin } =
+  await import("@/modules/orders/actions-admin");
+const { cancelMyOrder } = await import("@/modules/orders/actions");
+const { createOrderFromCart } = await import("@/modules/orders/create");
+const { readCustomerOrder } = await import("@/modules/orders/queries");
+const { readAdminOrder } = await import("@/modules/orders/queries-admin");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -69,14 +69,14 @@ async function unaOrdenDe(
   const { variantId } = await unaVariante({ total: stock });
   await agregarAlCarrito(comprador.cartId, variantId, cantidad);
 
-  const { orderId, orderNumber } = await crearOrdenDesdeCarrito({
+  const { orderId, orderNumber } = await createOrderFromCart({
     userId: comprador.userId,
     idempotencyKey: randomUUID(),
-    entrega: { tipo: "retiro" },
+    delivery: { kind: "retiro" },
     customerName: "Rosa Pereyra",
     customerEmail: "rosa@ejemplo.test",
     customerPhone: "+5492920111111",
-    esperado: [{ variantId, unitPrice: "1000.00", quantity: cantidad }],
+    expected: [{ variantId, unitPrice: "1000.00", quantity: cantidad }],
   });
 
   return { numero: orderNumber, orderId, variantId };
@@ -87,11 +87,15 @@ describe("quién puede resolver una orden", () => {
     const comprador = await unComprador();
     const orden = await unaOrdenDe(comprador, { stock: 10, cantidad: 2 });
 
-    expect(await finalizarLaOrden({ numero: orden.numero })).toMatchObject({
+    expect(
+      await finalizeOrderFromAdmin({ orderNumber: orden.numero }),
+    ).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
-    expect(await cancelarLaOrden({ numero: orden.numero })).toMatchObject({
+    expect(
+      await cancelOrderFromAdmin({ orderNumber: orden.numero }),
+    ).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
@@ -112,12 +116,16 @@ describe("quién puede resolver una orden", () => {
     comoSesion(comprador.userId, "customer");
 
     // Finalizar es afirmar que se entregó, y eso lo dice la vendedora.
-    expect(await finalizarLaOrden({ numero: orden.numero })).toMatchObject({
+    expect(
+      await finalizeOrderFromAdmin({ orderNumber: orden.numero }),
+    ).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
-    // Lo suyo es `cancelarMiOrden`, que busca también por dueño (§13.8).
-    expect(await cancelarLaOrden({ numero: orden.numero })).toMatchObject({
+    // Lo suyo es `cancelMyOrder`, que busca también por dueño (§13.8).
+    expect(
+      await cancelOrderFromAdmin({ orderNumber: orden.numero }),
+    ).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
@@ -130,11 +138,15 @@ describe("quién puede resolver una orden", () => {
     const ana = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    expect(await finalizarLaOrden({ numero: 999_999_999 })).toMatchObject({
+    expect(
+      await finalizeOrderFromAdmin({ orderNumber: 999_999_999 }),
+    ).toMatchObject({
       ok: false,
       code: "NOT_FOUND",
     });
-    expect(await cancelarLaOrden({ numero: 999_999_999 })).toMatchObject({
+    expect(
+      await cancelOrderFromAdmin({ orderNumber: 999_999_999 }),
+    ).toMatchObject({
       ok: false,
       code: "NOT_FOUND",
     });
@@ -148,9 +160,9 @@ describe("finalizar (RF-23)", () => {
     const orden = await unaOrdenDe(comprador, { stock: 10, cantidad: 3 });
 
     comoSesion(ana.userId, "admin");
-    const r = await finalizarLaOrden({ numero: orden.numero });
+    const r = await finalizeOrderFromAdmin({ orderNumber: orden.numero });
 
-    expect(r).toEqual({ ok: true, data: { numero: orden.numero } });
+    expect(r).toEqual({ ok: true, data: { orderNumber: orden.numero } });
 
     // Lo que promete el diálogo: el stock baja y el disponible queda igual.
     // Antes: 10 − 3 reservadas = 7 disponibles. Después: 7 − 0 = 7.
@@ -179,16 +191,22 @@ describe("finalizar (RF-23)", () => {
     const orden = await unaOrdenDe(comprador, { stock: 10, cantidad: 3 });
 
     comoSesion(ana.userId, "admin");
-    expect(await finalizarLaOrden({ numero: orden.numero })).toMatchObject({
+    expect(
+      await finalizeOrderFromAdmin({ orderNumber: orden.numero }),
+    ).toMatchObject({
       ok: true,
     });
 
     // Dos pestañas abiertas, o dos clics. El stock no se descuenta dos veces.
-    expect(await finalizarLaOrden({ numero: orden.numero })).toMatchObject({
+    expect(
+      await finalizeOrderFromAdmin({ orderNumber: orden.numero }),
+    ).toMatchObject({
       ok: false,
       code: "INVALID_ORDER_STATE",
     });
-    expect(await cancelarLaOrden({ numero: orden.numero })).toMatchObject({
+    expect(
+      await cancelOrderFromAdmin({ orderNumber: orden.numero }),
+    ).toMatchObject({
       ok: false,
       code: "INVALID_ORDER_STATE",
     });
@@ -207,12 +225,12 @@ describe("cancelar desde el panel (RF-23)", () => {
     const orden = await unaOrdenDe(comprador, { stock: 10, cantidad: 4 });
 
     comoSesion(ana.userId, "admin");
-    const r = await cancelarLaOrden({
-      numero: orden.numero,
-      motivo: "Nos quedamos sin stock del rojo",
+    const r = await cancelOrderFromAdmin({
+      orderNumber: orden.numero,
+      reason: "Nos quedamos sin stock del rojo",
     });
 
-    expect(r).toEqual({ ok: true, data: { numero: orden.numero } });
+    expect(r).toEqual({ ok: true, data: { orderNumber: orden.numero } });
     // Al revés de finalizar: el total no se mueve y el disponible sube.
     expect(await contadores(orden.variantId)).toEqual({
       stockTotal: 10,
@@ -239,12 +257,17 @@ describe("cancelar desde el panel (RF-23)", () => {
     const enBlanco = await unaOrdenDe(comprador, { stock: 5, cantidad: 1 });
 
     comoSesion(ana.userId, "admin");
-    expect(await cancelarLaOrden({ numero: sinMotivo.numero })).toMatchObject({
+    expect(
+      await cancelOrderFromAdmin({ orderNumber: sinMotivo.numero }),
+    ).toMatchObject({
       ok: true,
     });
     // Espacios: quien abrió el campo, lo tocó y se arrepintió.
     expect(
-      await cancelarLaOrden({ numero: enBlanco.numero, motivo: "   " }),
+      await cancelOrderFromAdmin({
+        orderNumber: enBlanco.numero,
+        reason: "   ",
+      }),
     ).toMatchObject({ ok: true });
 
     // Un `reason = ''` se lee como «hay un motivo» y termina en un «Motivo:»
@@ -263,9 +286,9 @@ describe("cancelar desde el panel (RF-23)", () => {
     const orden = await unaOrdenDe(comprador, { stock: 5, cantidad: 1 });
 
     comoSesion(ana.userId, "admin");
-    const r = await cancelarLaOrden({
-      numero: orden.numero,
-      motivo: "x".repeat(301),
+    const r = await cancelOrderFromAdmin({
+      orderNumber: orden.numero,
+      reason: "x".repeat(301),
     });
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
@@ -283,15 +306,18 @@ describe("cancelar desde el panel (RF-23)", () => {
     const orden = await unaOrdenDe(comprador, { stock: 5, cantidad: 2 });
 
     comoSesion(ana.userId, "admin");
-    await cancelarLaOrden({ numero: orden.numero, motivo: "No contestó" });
+    await cancelOrderFromAdmin({
+      orderNumber: orden.numero,
+      reason: "No contestó",
+    });
 
-    const quedo = (await leerOrdenDelPanel(orden.numero))!;
-    expect(quedo.estado).toBe("cancelada");
+    const quedo = (await readAdminOrder(orden.numero))!;
+    expect(quedo.status).toBe("cancelada");
     // NO fue el comprador: lo distingue de un arrepentimiento (RF-23).
-    expect(quedo.historial.at(-1)).toMatchObject({
-      hacia: "cancelada",
-      motivo: "No contestó",
-      esElComprador: false,
+    expect(quedo.history.at(-1)).toMatchObject({
+      to: "cancelada",
+      reason: "No contestó",
+      isCustomer: false,
     });
   });
 });
@@ -303,17 +329,17 @@ describe("lo que ve el comprador cuando le cancelan (RF-23)", () => {
     const orden = await unaOrdenDe(comprador, { stock: 5, cantidad: 1 });
 
     comoSesion(ana.userId, "admin");
-    await cancelarLaOrden({
-      numero: orden.numero,
-      motivo: "Nos quedamos sin stock del rojo",
+    await cancelOrderFromAdmin({
+      orderNumber: orden.numero,
+      reason: "Nos quedamos sin stock del rojo",
     });
 
-    const suya = (await leerOrdenDelComprador(comprador.userId, orden.numero))!;
+    const suya = (await readCustomerOrder(comprador.userId, orden.numero))!;
     // Sin esto, la pantalla le diría «Cancelaste este pedido» a alguien a
     // quien se lo cancelaron.
-    expect(suya.cancelacion).toEqual({
-      porLaTienda: true,
-      motivo: "Nos quedamos sin stock del rojo",
+    expect(suya.cancellation).toEqual({
+      byShop: true,
+      reason: "Nos quedamos sin stock del rojo",
     });
   });
 
@@ -322,19 +348,19 @@ describe("lo que ve el comprador cuando le cancelan (RF-23)", () => {
     const orden = await unaOrdenDe(comprador, { stock: 5, cantidad: 1 });
 
     comoSesion(comprador.userId, "customer");
-    expect(await cancelarMiOrden({ numero: orden.numero })).toMatchObject({
+    expect(await cancelMyOrder({ orderNumber: orden.numero })).toMatchObject({
       ok: true,
     });
 
-    const suya = (await leerOrdenDelComprador(comprador.userId, orden.numero))!;
-    expect(suya.cancelacion).toEqual({ porLaTienda: false, motivo: null });
+    const suya = (await readCustomerOrder(comprador.userId, orden.numero))!;
+    expect(suya.cancellation).toEqual({ byShop: false, reason: null });
   });
 
   test("una orden activa no tiene cancelación que contar", async () => {
     const comprador = await unComprador();
     const orden = await unaOrdenDe(comprador, { stock: 5, cantidad: 1 });
 
-    const suya = (await leerOrdenDelComprador(comprador.userId, orden.numero))!;
-    expect(suya.cancelacion).toBeNull();
+    const suya = (await readCustomerOrder(comprador.userId, orden.numero))!;
+    expect(suya.cancellation).toBeNull();
   });
 });

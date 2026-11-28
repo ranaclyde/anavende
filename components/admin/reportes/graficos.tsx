@@ -22,7 +22,7 @@ import {
   toChartNumber,
   type Money,
 } from "@/lib/money";
-import type { PuntoDeVentas } from "@/modules/reports/queries";
+import type { SalesPoint } from "@/modules/reports/queries";
 
 /**
  * Colores y reglas: DR §6.16. Los montos se pasan a número solo para dibujar
@@ -71,7 +71,7 @@ export function GraficoDeVentas({
   etiqueta,
   className,
 }: {
-  puntos: PuntoDeVentas[];
+  puntos: SalesPoint[];
   agrupado: "dia" | "mes";
   /** El último día con datos; los posteriores van sin columna. */
   hasta?: string;
@@ -79,10 +79,10 @@ export function GraficoDeVentas({
   className?: string;
 }) {
   const datos: ColumnaDeVentas[] = puntos.map((p) => ({
-    fecha: p.fecha,
-    vendido: hasta && p.fecha > hasta ? null : toChartNumber(p.vendido),
-    monto: p.vendido,
-    ordenes: p.ordenes,
+    fecha: p.date,
+    vendido: hasta && p.date > hasta ? null : toChartNumber(p.sold),
+    monto: p.sold,
+    ordenes: p.orders,
   }));
 
   return (

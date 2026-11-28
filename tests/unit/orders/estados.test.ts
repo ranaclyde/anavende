@@ -4,11 +4,11 @@ import { afterEach, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { DomainError } from "@/lib/errors";
 import {
-  TRANSICIONES,
-  cancelarOrden,
-  finalizarOrden,
-  transicionPermitida,
-} from "@/modules/orders/estados";
+  TRANSITIONS,
+  cancelOrder,
+  finalizeOrder,
+  isTransitionAllowed,
+} from "@/modules/orders/statuses";
 import {
   contadores,
   limpiar,
@@ -42,16 +42,16 @@ function enTransaccion<T>(
 
 describe("la tabla de RF-13", () => {
   test("desde activa se sale para los dos lados", () => {
-    expect(transicionPermitida("activa", "finalizada")).toBe(true);
-    expect(transicionPermitida("activa", "cancelada")).toBe(true);
+    expect(isTransitionAllowed("activa", "finalizada")).toBe(true);
+    expect(isTransitionAllowed("activa", "cancelada")).toBe(true);
   });
 
   test("finalizada y cancelada no van a ningún lado", () => {
-    expect(TRANSICIONES.finalizada).toEqual([]);
-    expect(TRANSICIONES.cancelada).toEqual([]);
-    expect(transicionPermitida("finalizada", "cancelada")).toBe(false);
-    expect(transicionPermitida("cancelada", "finalizada")).toBe(false);
-    expect(transicionPermitida("finalizada", "activa")).toBe(false);
+    expect(TRANSITIONS.finalizada).toEqual([]);
+    expect(TRANSITIONS.cancelada).toEqual([]);
+    expect(isTransitionAllowed("finalizada", "cancelada")).toBe(false);
+    expect(isTransitionAllowed("cancelada", "finalizada")).toBe(false);
+    expect(isTransitionAllowed("finalizada", "activa")).toBe(false);
   });
 });
 
@@ -63,7 +63,7 @@ describe("finalizar", () => {
     });
 
     await enTransaccion((tx) =>
-      finalizarOrden(tx, { orderId, reason: "Entregada en mano" }),
+      finalizeOrder(tx, { orderId, reason: "Entregada en mano" }),
     );
 
     const orden = await estadoDeLaOrden(orderId);
@@ -89,7 +89,7 @@ describe("finalizar", () => {
     const { orderId } = await unaOrdenDeUnItem({ total: 5, cantidad: 1 });
 
     await enTransaccion((tx) =>
-      finalizarOrden(tx, { orderId, reason: "Pagó por transferencia" }),
+      finalizeOrder(tx, { orderId, reason: "Pagó por transferencia" }),
     );
 
     expect(await historial(orderId)).toMatchObject([
@@ -110,7 +110,7 @@ describe("finalizar", () => {
       { variantId: b.variantId, quantity: 4 },
     ]);
 
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
 
     expect(await contadores(a.variantId)).toEqual({
       stockTotal: 8,
@@ -132,7 +132,7 @@ describe("finalizar", () => {
     await db.execute(sql`
       UPDATE order_items SET variant_id = NULL WHERE order_id = ${orderId}`);
 
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
 
     expect((await estadoDeLaOrden(orderId)).status).toBe("finalizada");
     expect(await contadores(variantId)).toEqual({
@@ -150,7 +150,7 @@ describe("cancelar", () => {
     });
 
     await enTransaccion((tx) =>
-      cancelarOrden(tx, { orderId, reason: "El comprador se arrepintió" }),
+      cancelOrder(tx, { orderId, reason: "El comprador se arrepintió" }),
     );
 
     const orden = await estadoDeLaOrden(orderId);
@@ -173,7 +173,7 @@ describe("cancelar", () => {
       cantidad: 1,
     });
 
-    await enTransaccion((tx) => cancelarOrden(tx, { orderId }));
+    await enTransaccion((tx) => cancelOrder(tx, { orderId }));
 
     const { stockTotal, reservedStock } = await contadores(variantId);
     expect(stockTotal - reservedStock).toBe(1);
@@ -187,15 +187,15 @@ describe("las transiciones que no existen", () => {
       cantidad: 3,
     });
 
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
 
     const fallo = (await enTransaccion((tx) =>
-      finalizarOrden(tx, { orderId }),
+      finalizeOrder(tx, { orderId }),
     ).catch((e: unknown) => e)) as DomainError;
 
     expect(fallo).toBeInstanceOf(DomainError);
     expect(fallo.code).toBe("INVALID_ORDER_STATE");
-    expect(fallo.details).toMatchObject({ estadoActual: "finalizada" });
+    expect(fallo.details).toMatchObject({ currentStatus: "finalizada" });
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: 7,
@@ -206,26 +206,26 @@ describe("las transiciones que no existen", () => {
 
   test("cancelar una finalizada no se puede", async () => {
     const { orderId } = await unaOrdenDeUnItem({ total: 5, cantidad: 1 });
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
 
     await expect(
-      enTransaccion((tx) => cancelarOrden(tx, { orderId })),
+      enTransaccion((tx) => cancelOrder(tx, { orderId })),
     ).rejects.toMatchObject({ code: "INVALID_ORDER_STATE" });
   });
 
   test("finalizar una cancelada tampoco", async () => {
     const { orderId } = await unaOrdenDeUnItem({ total: 5, cantidad: 1 });
-    await enTransaccion((tx) => cancelarOrden(tx, { orderId }));
+    await enTransaccion((tx) => cancelOrder(tx, { orderId }));
 
     await expect(
-      enTransaccion((tx) => finalizarOrden(tx, { orderId })),
+      enTransaccion((tx) => finalizeOrder(tx, { orderId })),
     ).rejects.toMatchObject({ code: "INVALID_ORDER_STATE" });
   });
 
   test("una orden inexistente es NOT_FOUND, no un estado inválido", async () => {
     await expect(
       enTransaccion((tx) =>
-        finalizarOrden(tx, {
+        finalizeOrder(tx, {
           orderId: "00000000-0000-0000-0000-000000000000",
         }),
       ),
@@ -237,10 +237,10 @@ describe("las transiciones que no existen", () => {
       total: 5,
       cantidad: 2,
     });
-    await enTransaccion((tx) => cancelarOrden(tx, { orderId }));
+    await enTransaccion((tx) => cancelOrder(tx, { orderId }));
 
     const antes = await historial(orderId);
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId })).catch(
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId })).catch(
       () => undefined,
     );
 
@@ -264,8 +264,8 @@ describe("dos administradoras al mismo tiempo", () => {
     // Solapadas de verdad: la segunda llega al UPDATE mientras la primera
     // todavía no commiteó, y se queda esperando el bloqueo de la fila.
     const resultados = await dosALaVez(
-      (tx) => finalizarOrden(tx, { orderId }),
-      (tx) => finalizarOrden(tx, { orderId }),
+      (tx) => finalizeOrder(tx, { orderId }),
+      (tx) => finalizeOrder(tx, { orderId }),
     );
 
     const cumplidas = resultados.filter((r) => r.status === "fulfilled");
@@ -292,8 +292,8 @@ describe("dos administradoras al mismo tiempo", () => {
     });
 
     const resultados = await dosALaVez(
-      (tx) => finalizarOrden(tx, { orderId }),
-      (tx) => cancelarOrden(tx, { orderId }),
+      (tx) => finalizeOrder(tx, { orderId }),
+      (tx) => cancelOrder(tx, { orderId }),
     );
 
     // La que llegó primero gana; la otra se despierta y ve una orden que ya
@@ -322,7 +322,7 @@ test("si algo se cae después de la transición, se cae todo junto", async () =>
 
   await expect(
     enTransaccion(async (tx) => {
-      await finalizarOrden(tx, { orderId });
+      await finalizeOrder(tx, { orderId });
       throw new Error("el email de aviso reventó");
     }),
   ).rejects.toThrow("el email de aviso reventó");

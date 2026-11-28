@@ -5,13 +5,13 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import {
-  categoriaQueSeVendePorColor,
-  MINIMO_CON_COLOR,
+  colorSoldCategory,
+  MIN_WITH_COLOR,
 } from "@/modules/catalog/variants/queries";
 
 /**
  * El aviso de «Único» avisa si la mayoría de los demás productos activos de la
- * categoría tiene color, y son al menos `MINIMO_CON_COLOR`.
+ * categoría tiene color, y son al menos `MIN_WITH_COLOR`.
  */
 
 const T = `zzu${randomUUID().slice(0, 8)}`;
@@ -68,27 +68,27 @@ async function unProducto(categoria: string, conColor: boolean) {
 describe("la categoría que se vende por color", () => {
   test("con la mayoría con color, avisa", async () => {
     const cat = await unaCategoria();
-    for (let i = 0; i < MINIMO_CON_COLOR; i++) await unProducto(cat, true);
+    for (let i = 0; i < MIN_WITH_COLOR; i++) await unProducto(cat, true);
     const unico = await unProducto(cat, false);
-    expect(await categoriaQueSeVendePorColor(unico)).toBe(`Rubro 0 ${T}`);
+    expect(await colorSoldCategory(unico)).toBe(`Rubro 0 ${T}`);
   });
 
   test("con la mayoría «Único», como unas memorias RAM, no", async () => {
     const cat = await unaCategoria();
-    for (let i = 0; i < MINIMO_CON_COLOR; i++) await unProducto(cat, true);
-    for (let i = 0; i < MINIMO_CON_COLOR + 1; i++) await unProducto(cat, false);
+    for (let i = 0; i < MIN_WITH_COLOR; i++) await unProducto(cat, true);
+    for (let i = 0; i < MIN_WITH_COLOR + 1; i++) await unProducto(cat, false);
     const unico = await unProducto(cat, false);
-    expect(await categoriaQueSeVendePorColor(unico)).toBeNull();
+    expect(await colorSoldCategory(unico)).toBeNull();
   });
 
   test("con pocos productos todavía, no: no hay con qué comparar", async () => {
     const cat = await unaCategoria();
-    for (let i = 0; i < MINIMO_CON_COLOR - 1; i++) await unProducto(cat, true);
+    for (let i = 0; i < MIN_WITH_COLOR - 1; i++) await unProducto(cat, true);
     const unico = await unProducto(cat, false);
-    expect(await categoriaQueSeVendePorColor(unico)).toBeNull();
+    expect(await colorSoldCategory(unico)).toBeNull();
   });
 
   test("un producto que no existe, tampoco", async () => {
-    expect(await categoriaQueSeVendePorColor(randomUUID())).toBeNull();
+    expect(await colorSoldCategory(randomUUID())).toBeNull();
   });
 });

@@ -39,17 +39,17 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 
-const { bloquearCuenta, ejecutarBajaDeCuenta, revertirBajaDeCuenta } =
-  await import("@/modules/users/panel/actions");
-const { contarBajasPendientes, pedirBaja, retirarBaja } =
-  await import("@/modules/users/baja/operaciones");
-const { leerUsuarioDelPanel, listarUsuarios } =
-  await import("@/modules/users/panel/queries");
-const { FILTROS_VACIOS } = await import("@/modules/users/panel/filtros");
-const { tieneElAccesoCortado } = await import("@/modules/users/acceso");
-const { ingresar } = await import("@/modules/users/actions");
-const { publicarFotoDePerfil } = await import("@/modules/media/subir");
-const { clave, TAMANOS_PERFIL } = await import("@/modules/media/tamanos");
+const { banAccount, executeAccountClosure, revertAccountClosure } =
+  await import("@/modules/users/admin/actions");
+const { countPendingClosures, requestAccountClosure, withdrawClosure } =
+  await import("@/modules/users/closure/operations");
+const { readAdminUser, listUsers } =
+  await import("@/modules/users/admin/queries");
+const { EMPTY_FILTERS } = await import("@/modules/users/admin/filters");
+const { isAccessBlocked } = await import("@/modules/users/access");
+const { signInUser } = await import("@/modules/users/actions");
+const { publishAvatar } = await import("@/modules/media/upload");
+const { fileKey, AVATAR_SIZES } = await import("@/modules/media/sizes");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -138,19 +138,19 @@ async function cerradoEnAuth(id: string): Promise<boolean> {
 describe("quién puede ejecutarla", () => {
   test("sin sesión y como comprador, no", async () => {
     const otro = await unComprador();
-    await pedirBaja(otro.userId, "Ya no compro por acá");
+    await requestAccountClosure(otro.userId, "Ya no compro por acá");
 
-    expect(await ejecutarBajaDeCuenta({ id: otro.userId })).toMatchObject({
+    expect(await executeAccountClosure({ id: otro.userId })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
 
     comoSesion(otro.userId, "customer");
-    expect(await ejecutarBajaDeCuenta({ id: otro.userId })).toMatchObject({
+    expect(await executeAccountClosure({ id: otro.userId })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
-    expect(await revertirBajaDeCuenta({ id: otro.userId })).toMatchObject({
+    expect(await revertAccountClosure({ id: otro.userId })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
@@ -166,7 +166,7 @@ describe("ejecutar la baja (RF-34)", () => {
     comoSesion(ana.userId, "admin");
 
     // Acá no se da de baja a nadie: para sacar a alguien está el bloqueo (RF-27).
-    expect(await ejecutarBajaDeCuenta({ id: otro.userId })).toMatchObject({
+    expect(await executeAccountClosure({ id: otro.userId })).toMatchObject({
       ok: false,
       code: "INVALID_ORDER_STATE",
     });
@@ -179,10 +179,10 @@ describe("ejecutar la baja (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Me mudé al exterior");
-    expect(await ejecutarBajaDeCuenta({ id: otro.userId })).toMatchObject({
+    await requestAccountClosure(otro.userId, "Me mudé al exterior");
+    expect(await executeAccountClosure({ id: otro.userId })).toMatchObject({
       ok: true,
-      data: { ejecutada: true },
+      data: { executed: true },
     });
 
     const baja = await laBaja(otro.userId);
@@ -205,15 +205,15 @@ describe("ejecutar la baja (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const { avatarKey } = await publicarFotoDePerfil({
+    const { avatarKey } = await publishAvatar({
       userId: otro.userId,
-      archivo: await jpeg(600, 800),
+      file: await jpeg(600, 800),
     });
-    const archivo = clave(avatarKey, TAMANOS_PERFIL[0].sufijo);
+    const archivo = fileKey(avatarKey, AVATAR_SIZES[0].suffix);
     expect(await existe(archivo)).toBe(true);
 
-    await pedirBaja(otro.userId, "Chau");
-    await ejecutarBajaDeCuenta({ id: otro.userId });
+    await requestAccountClosure(otro.userId, "Chau");
+    await executeAccountClosure({ id: otro.userId });
 
     const [fila] = await db.execute<{ foto: string | null }>(sql`
       SELECT avatar_key AS foto FROM user_profiles WHERE id = ${otro.userId}`);
@@ -221,7 +221,7 @@ describe("ejecutar la baja (RF-34)", () => {
     expect(await existe(archivo)).toBe(false);
 
     // Revertir no la trae de vuelta: vuelve con su blobatar.
-    await revertirBajaDeCuenta({ id: otro.userId });
+    await revertAccountClosure({ id: otro.userId });
     const [despues] = await db.execute<{ foto: string | null }>(sql`
       SELECT avatar_key AS foto FROM user_profiles WHERE id = ${otro.userId}`);
     expect(despues.foto).toBeNull();
@@ -232,12 +232,12 @@ describe("ejecutar la baja (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Chau");
-    await ejecutarBajaDeCuenta({ id: otro.userId });
-    const r = await ejecutarBajaDeCuenta({ id: otro.userId });
+    await requestAccountClosure(otro.userId, "Chau");
+    await executeAccountClosure({ id: otro.userId });
+    const r = await executeAccountClosure({ id: otro.userId });
 
     // El doble clic y las dos pestañas, igual que en el bloqueo.
-    expect(r).toMatchObject({ ok: true, data: { ejecutada: false } });
+    expect(r).toMatchObject({ ok: true, data: { executed: false } });
     expect(await elHistorial(otro.userId)).toHaveLength(1);
   });
 
@@ -246,14 +246,14 @@ describe("ejecutar la baja (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const antes = await contarBajasPendientes();
-    await pedirBaja(otro.userId, "Chau");
-    expect(await contarBajasPendientes()).toBe(antes + 1);
+    const antes = await countPendingClosures();
+    await requestAccountClosure(otro.userId, "Chau");
+    expect(await countPendingClosures()).toBe(antes + 1);
 
     // Ejecutada deja de ser trabajo por hacer: si siguiera contándose, el
     // inicio del panel avisaría para siempre de algo ya resuelto.
-    await ejecutarBajaDeCuenta({ id: otro.userId });
-    expect(await contarBajasPendientes()).toBe(antes);
+    await executeAccountClosure({ id: otro.userId });
+    expect(await countPendingClosures()).toBe(antes);
   });
 
   test("una cuenta dada de baja no se bloquea encima", async () => {
@@ -261,13 +261,13 @@ describe("ejecutar la baja (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Chau");
-    await ejecutarBajaDeCuenta({ id: otro.userId });
+    await requestAccountClosure(otro.userId, "Chau");
+    await executeAccountClosure({ id: otro.userId });
 
     // Las dos marcas juntas dejarían a la pantalla de ingreso eligiendo cuál
     // de los dos mensajes da (RN-13). Que no se crucen es más barato.
     expect(
-      await bloquearCuenta({ id: otro.userId, motivo: "Por las dudas" }),
+      await banAccount({ id: otro.userId, reason: "Por las dudas" }),
     ).toMatchObject({ ok: false, code: "VALIDATION" });
   });
 });
@@ -278,13 +278,13 @@ describe("el comprador ya no la deshace (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Chau");
-    await ejecutarBajaDeCuenta({ id: otro.userId });
+    await requestAccountClosure(otro.userId, "Chau");
+    await executeAccountClosure({ id: otro.userId });
 
     // Sin la condición del `WHERE`, quien fue dado de baja se reabriría la
     // cuenta solo: es la única acción de comprador que el envoltorio deja
     // pasar con la baja puesta. Volver se le pide a la administradora.
-    expect(await retirarBaja(otro.userId)).toEqual({ retirada: false });
+    expect(await withdrawClosure(otro.userId)).toEqual({ withdrawn: false });
     expect((await laBaja(otro.userId)).ejecutadaEl).not.toBeNull();
   });
 });
@@ -295,11 +295,11 @@ describe("revertirla (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Me mudé al exterior");
-    await ejecutarBajaDeCuenta({ id: otro.userId });
-    expect(await revertirBajaDeCuenta({ id: otro.userId })).toMatchObject({
+    await requestAccountClosure(otro.userId, "Me mudé al exterior");
+    await executeAccountClosure({ id: otro.userId });
+    expect(await revertAccountClosure({ id: otro.userId })).toMatchObject({
       ok: true,
-      data: { revertida: true },
+      data: { reverted: true },
     });
 
     // Vuelve entera: dejarle el pedido puesto la devolvería a solo lectura,
@@ -327,9 +327,9 @@ describe("revertirla (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Chau");
-    await ejecutarBajaDeCuenta({ id: otro.userId });
-    await revertirBajaDeCuenta({ id: otro.userId });
+    await requestAccountClosure(otro.userId, "Chau");
+    await executeAccountClosure({ id: otro.userId });
+    await revertAccountClosure({ id: otro.userId });
 
     // RF-34: «vuelve con su historial, sus direcciones y sus favoritos
     // intactos». La baja es una marca, y sacarla alcanza (§5.6).
@@ -349,9 +349,9 @@ describe("revertirla (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    expect(await revertirBajaDeCuenta({ id: otro.userId })).toMatchObject({
+    expect(await revertAccountClosure({ id: otro.userId })).toMatchObject({
       ok: true,
-      data: { revertida: false },
+      data: { reverted: false },
     });
     expect(await elHistorial(otro.userId)).toHaveLength(0);
   });
@@ -363,15 +363,15 @@ describe("las dos capas quedan sincronizadas (§13.5b)", () => {
     const cuenta = await unaCuentaDeVerdad();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(cuenta.id, "Chau");
+    await requestAccountClosure(cuenta.id, "Chau");
     expect(await cerradoEnAuth(cuenta.id)).toBe(false);
 
-    const r = await ejecutarBajaDeCuenta({ id: cuenta.id });
-    expect(r).toMatchObject({ ok: true, data: { errorDeAuth: null } });
+    const r = await executeAccountClosure({ id: cuenta.id });
+    expect(r).toMatchObject({ ok: true, data: { authError: null } });
     expect(await cerradoEnAuth(cuenta.id)).toBe(true);
 
-    const v = await revertirBajaDeCuenta({ id: cuenta.id });
-    expect(v).toMatchObject({ ok: true, data: { errorDeAuth: null } });
+    const v = await revertAccountClosure({ id: cuenta.id });
+    expect(v).toMatchObject({ ok: true, data: { authError: null } });
     expect(await cerradoEnAuth(cuenta.id)).toBe(false);
   });
 
@@ -381,20 +381,20 @@ describe("las dos capas quedan sincronizadas (§13.5b)", () => {
     comoSesion(ana.userId, "admin");
 
     expect(
-      await ingresar({
+      await signInUser({
         email: cuenta.email,
         password: CONTRASENA,
         captcha: CAPTCHA_DE_PRUEBA,
       }),
     ).toMatchObject({ ok: true });
 
-    await pedirBaja(cuenta.id, "Ya no compro por acá");
-    await ejecutarBajaDeCuenta({ id: cuenta.id });
+    await requestAccountClosure(cuenta.id, "Ya no compro por acá");
+    await executeAccountClosure({ id: cuenta.id });
 
     // Para GoTrue esto es `user_banned`, el MISMO código que un bloqueo: quién
     // es cada uno lo decide nuestra capa mirando el perfil. Sin eso, a quien
     // se fue por su cuenta le diríamos que lo bloquearon.
-    const r = await ingresar({
+    const r = await signInUser({
       email: cuenta.email,
       password: CONTRASENA,
       captcha: CAPTCHA_DE_PRUEBA,
@@ -403,16 +403,16 @@ describe("las dos capas quedan sincronizadas (§13.5b)", () => {
     expect(r.ok === false && r.code).not.toBe("USER_BANNED");
     // La fecha de la baja, solo con la contraseña correcta.
     expect(
-      await ingresar({
+      await signInUser({
         email: cuenta.email,
         password: "otra-cosa",
         captcha: CAPTCHA_DE_PRUEBA,
       }),
     ).toMatchObject({ ok: false, code: "VALIDATION" });
 
-    await revertirBajaDeCuenta({ id: cuenta.id });
+    await revertAccountClosure({ id: cuenta.id });
     expect(
-      await ingresar({
+      await signInUser({
         email: cuenta.email,
         password: CONTRASENA,
         captcha: CAPTCHA_DE_PRUEBA,
@@ -425,16 +425,16 @@ describe("las dos capas quedan sincronizadas (§13.5b)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Chau");
+    await requestAccountClosure(otro.userId, "Chau");
     // Con la baja sólo pedida sigue entrando: la cuenta es de solo lectura,
     // no está cerrada.
-    expect(await tieneElAccesoCortado(otro.userId)).toBe(false);
+    expect(await isAccessBlocked(otro.userId)).toBe(false);
 
-    await ejecutarBajaDeCuenta({ id: otro.userId });
-    expect(await tieneElAccesoCortado(otro.userId)).toBe(true);
+    await executeAccountClosure({ id: otro.userId });
+    expect(await isAccessBlocked(otro.userId)).toBe(true);
 
-    await revertirBajaDeCuenta({ id: otro.userId });
-    expect(await tieneElAccesoCortado(otro.userId)).toBe(false);
+    await revertAccountClosure({ id: otro.userId });
+    expect(await isAccessBlocked(otro.userId)).toBe(false);
   });
 });
 
@@ -444,23 +444,21 @@ describe("lo que el panel lee (RF-26)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(otro.userId, "Me mudé al exterior");
-    const pedida = await leerUsuarioDelPanel(otro.userId);
+    await requestAccountClosure(otro.userId, "Me mudé al exterior");
+    const pedida = await readAdminUser(otro.userId);
     expect(pedida).toMatchObject({
-      bajaPedida: true,
-      dadoDeBaja: false,
-      motivoDeLaBaja: "Me mudé al exterior",
-      dadoDeBajaEn: null,
+      closureRequested: true,
+      closed: false,
+      closureReason: "Me mudé al exterior",
+      closedAt: null,
     });
 
-    await ejecutarBajaDeCuenta({ id: otro.userId });
-    const ejecutada = await leerUsuarioDelPanel(otro.userId);
+    await executeAccountClosure({ id: otro.userId });
+    const ejecutada = await readAdminUser(otro.userId);
     // Las dos etiquetas no se muestran juntas.
-    expect(ejecutada).toMatchObject({ bajaPedida: false, dadoDeBaja: true });
-    expect(ejecutada?.dadoDeBajaEn).not.toBeNull();
-    expect(ejecutada?.dadoDeBajaPor).toBe(
-      (await leerUsuarioDelPanel(ana.userId))?.nombre,
-    );
+    expect(ejecutada).toMatchObject({ closureRequested: false, closed: true });
+    expect(ejecutada?.closedAt).not.toBeNull();
+    expect(ejecutada?.closedBy).toBe((await readAdminUser(ana.userId))?.name);
   });
 
   test("el filtro por estado separa los tres, y el pendiente aparte", async () => {
@@ -469,12 +467,12 @@ describe("lo que el panel lee (RF-26)", () => {
     const seFue = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await pedirBaja(pide.userId, "Chau");
-    await pedirBaja(seFue.userId, "Chau");
-    await ejecutarBajaDeCuenta({ id: seFue.userId });
+    await requestAccountClosure(pide.userId, "Chau");
+    await requestAccountClosure(seFue.userId, "Chau");
+    await executeAccountClosure({ id: seFue.userId });
 
     const ids = async (estado: "activos" | "baja-pedida" | "dados-de-baja") =>
-      (await listarUsuarios({ ...FILTROS_VACIOS, estado })).usuarios.map(
+      (await listUsers({ ...EMPTY_FILTERS, status: estado })).users.map(
         (u) => u.id,
       );
 

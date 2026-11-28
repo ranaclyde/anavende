@@ -3,20 +3,20 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { urlDeImagen } from "@/modules/media/subir";
+import { imageUrlFor } from "@/modules/media/upload";
 
-export type ImagenDeVariante = {
+export type VariantImage = {
   id: string;
   url: string;
   /** La versión `detail`, para el visor. */
-  grande: string;
+  large: string;
   altText: string | null;
   sortOrder: number;
   width: number;
   height: number;
 };
 
-export type VarianteDelPanel = {
+export type AdminVariant = {
   id: string;
   /** `null` = variante única. */
   colorId: string | null;
@@ -30,26 +30,26 @@ export type VarianteDelPanel = {
   stockTotal: number;
   reservedStock: number;
   /** Puede ser negativo (RF-24). */
-  disponible: number;
+  available: number;
   isActive: boolean;
   /** De qué variante reutiliza las imágenes; `null` = usa las propias. */
   imagesSourceId: string | null;
-  fuenteColorName: string | null;
+  sourceColorName: string | null;
   /** Cuántas reutilizan las de esta. Si es > 0, borrarla las deja sin. */
-  prestadaA: number;
+  lentTo: number;
   /** Estén o no a la vista. Decide si puede pasar a reutilizar. */
-  propias: number;
+  ownImages: number;
   /** Si hay alguna, borrar la desactiva (RN-11). */
-  ordenes: number;
+  orders: number;
   /** Si hay alguno, borrar también la desactiva. */
-  carritos: number;
+  carts: number;
   /** Las propias, o las de la fuente. */
-  imagenes: ImagenDeVariante[];
+  images: VariantImage[];
 };
 
-type FilaDeVariante = Omit<VarianteDelPanel, "imagenes">;
+type VariantRow = Omit<AdminVariant, "images">;
 
-type FilaDeImagen = {
+type ImageRow = {
   id: string;
   variantId: string;
   storageKey: string;
@@ -59,11 +59,11 @@ type FilaDeImagen = {
   height: number;
 };
 
-export async function variantesDelProducto(
+export async function productVariants(
   productId: string,
-): Promise<VarianteDelPanel[]> {
-  const [variantes, imagenes] = await Promise.all([
-    db.execute<FilaDeVariante>(sql`
+): Promise<AdminVariant[]> {
+  const [variants, images] = await Promise.all([
+    db.execute<VariantRow>(sql`
       SELECT v.id,
              v.color_id          AS "colorId",
              v.secondary_color_id AS "secondaryColorId",
@@ -73,18 +73,18 @@ export async function variantesDelProducto(
              c.is_active         AS "colorIsActive",
              v.stock_total       AS "stockTotal",
              v.reserved_stock    AS "reservedStock",
-             v.stock_total - v.reserved_stock AS "disponible",
+             v.stock_total - v.reserved_stock AS available,
              v.is_active         AS "isActive",
              v.images_source_id  AS "imagesSourceId",
-             cf.name             AS "fuenteColorName",
+             cf.name             AS "sourceColorName",
              (SELECT count(*) FROM product_variants o
-               WHERE o.images_source_id = v.id)::int        AS "prestadaA",
+               WHERE o.images_source_id = v.id)::int        AS "lentTo",
              (SELECT count(*) FROM variant_images i
-               WHERE i.variant_id = v.id)::int              AS propias,
+               WHERE i.variant_id = v.id)::int              AS "ownImages",
              (SELECT count(DISTINCT oi.order_id) FROM order_items oi
-               WHERE oi.variant_id = v.id)::int             AS ordenes,
+               WHERE oi.variant_id = v.id)::int             AS orders,
              (SELECT count(*) FROM cart_items ci
-               WHERE ci.variant_id = v.id)::int             AS carritos
+               WHERE ci.variant_id = v.id)::int             AS carts
         FROM product_variants v
         LEFT JOIN variant_colors c   ON c.variant_id = v.id
         LEFT JOIN product_variants f ON f.id = v.images_source_id
@@ -95,7 +95,7 @@ export async function variantesDelProducto(
        ORDER BY v.sort_order,
                 immutable_unaccent(lower(coalesce(c.name, '')))`),
 
-    db.execute<FilaDeImagen>(sql`
+    db.execute<ImageRow>(sql`
       SELECT i.id,
              i.variant_id  AS "variantId",
              i.storage_key AS "storageKey",
@@ -108,29 +108,29 @@ export async function variantesDelProducto(
        ORDER BY i.sort_order, i.created_at`),
   ]);
 
-  const porVariante = new Map<string, ImagenDeVariante[]>();
-  for (const i of imagenes) {
-    const lista = porVariante.get(i.variantId) ?? [];
-    lista.push({
+  const byVariant = new Map<string, VariantImage[]>();
+  for (const i of images) {
+    const list = byVariant.get(i.variantId) ?? [];
+    list.push({
       id: i.id,
-      url: urlDeImagen(i.storageKey, "thumb"),
-      grande: urlDeImagen(i.storageKey, "detail"),
+      url: imageUrlFor(i.storageKey, "thumb"),
+      large: imageUrlFor(i.storageKey, "detail"),
       altText: i.altText,
       sortOrder: i.sortOrder,
       width: i.width,
       height: i.height,
     });
-    porVariante.set(i.variantId, lista);
+    byVariant.set(i.variantId, list);
   }
 
-  return variantes.map((v) => ({
+  return variants.map((v) => ({
     ...v,
     // Un solo salto, sin cadenas (TECHNICAL-SPEC §9.5).
-    imagenes: porVariante.get(v.imagesSourceId ?? v.id) ?? [],
+    images: byVariant.get(v.imagesSourceId ?? v.id) ?? [],
   }));
 }
 
-export type VarianteParaReponer = {
+export type RestockVariant = {
   id: string;
   /** `null` = variante única. */
   colorName: string | null;
@@ -139,24 +139,24 @@ export type VarianteParaReponer = {
   stockTotal: number;
   reservedStock: number;
   /** Puede ser negativo (RF-24). */
-  disponible: number;
+  available: number;
 };
 
 /**
  * Para el globo de «Reponer», que se lee al abrirlo. Van también las inactivas:
  * cuentan en el total del listado, y sin ellas el globo no sumaría lo de la fila.
  */
-export async function variantesParaReponer(
+export async function restockVariants(
   productId: string,
-): Promise<VarianteParaReponer[]> {
-  const filas = await db.execute<VarianteParaReponer>(sql`
+): Promise<RestockVariant[]> {
+  const rows = await db.execute<RestockVariant>(sql`
     SELECT v.id,
            c.name  AS "colorName",
            c.hex_code AS "colorHex",
            c.hex_code_2 AS "colorHex2",
            v.stock_total    AS "stockTotal",
            v.reserved_stock AS "reservedStock",
-           (v.stock_total - v.reserved_stock) AS disponible
+           (v.stock_total - v.reserved_stock) AS available
       FROM product_variants v
       LEFT JOIN variant_colors c ON c.variant_id = v.id
      WHERE v.product_id = ${productId}
@@ -164,10 +164,10 @@ export async function variantesParaReponer(
      -- —sin color— primero, que es la que está sola cuando está.
      ORDER BY c.name NULLS FIRST, v.id`);
 
-  return [...filas];
+  return [...rows];
 }
 
-export type OpcionDeColor = {
+export type ColorOption = {
   id: string;
   name: string;
   hexCode: string;
@@ -178,32 +178,32 @@ export type OpcionDeColor = {
  * Todos, con su estado: una variante inactiva puede tener un color inactivo, y
  * sin él el selector quedaría en blanco y guardar se lo cambiaría.
  */
-export async function opcionesDeColor(): Promise<OpcionDeColor[]> {
-  return db.execute<OpcionDeColor>(sql`
+export async function colorOptions(): Promise<ColorOption[]> {
+  return db.execute<ColorOption>(sql`
     SELECT id, name, hex_code AS "hexCode", is_active AS "isActive"
       FROM colors
      ORDER BY is_active DESC, immutable_unaccent(lower(name))`);
 }
 
-export const MINIMO_CON_COLOR = 3;
+export const MIN_WITH_COLOR = 3;
 
 /**
  * El nombre de la categoría si la mayoría de sus otros productos activos, y al
- * menos `MINIMO_CON_COLOR`, tienen alguna variante con color; si no, `null`.
+ * menos `MIN_WITH_COLOR`, tienen alguna variante con color; si no, `null`.
  */
-export async function categoriaQueSeVendePorColor(
+export async function colorSoldCategory(
   productId: string,
 ): Promise<string | null> {
-  const [fila] = await db.execute<{
-    nombre: string;
-    conColor: number;
+  const [row] = await db.execute<{
+    name: string;
+    withColor: number;
     total: number;
   }>(sql`
-    SELECT c.name AS nombre,
+    SELECT c.name AS name,
            count(p.id) FILTER (WHERE EXISTS (
              SELECT 1 FROM product_variants v
               WHERE v.product_id = p.id AND v.is_active
-                AND v.color_id IS NOT NULL))::int AS "conColor",
+                AND v.color_id IS NOT NULL))::int AS "withColor",
            count(p.id)::int AS total
       FROM products yo
       JOIN categories c ON c.id = yo.category_id
@@ -214,8 +214,8 @@ export async function categoriaQueSeVendePorColor(
      WHERE yo.id = ${productId}
      GROUP BY c.name`);
 
-  if (!fila) return null;
-  return fila.conColor >= MINIMO_CON_COLOR && fila.conColor * 2 > fila.total
-    ? fila.nombre
+  if (!row) return null;
+  return row.withColor >= MIN_WITH_COLOR && row.withColor * 2 > row.total
+    ? row.name
     : null;
 }

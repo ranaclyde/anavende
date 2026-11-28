@@ -4,10 +4,10 @@ import { ImageUp, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { CapaGuardable } from "@/components/admin/marca-de-agua/tipos";
-import type { FotoDeMuestra } from "@/modules/marca-de-agua/queries";
+import type { SamplePhoto } from "@/modules/watermark/queries";
 import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
 import { Button } from "@/components/ui/button";
-import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
+import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /** Cuánto se espera a que se deje de mover un control antes de pedir. */
 const ESPERA_MS = 300;
@@ -41,7 +41,7 @@ export function VistaPrevia({
   muestra,
 }: {
   capas: CapaGuardable[];
-  muestra: FotoDeMuestra | null;
+  muestra: SamplePhoto | null;
 }) {
   const campo = useRef<HTMLInputElement>(null);
   const [foto, setFoto] = useState<Blob | null>(null);
@@ -104,7 +104,7 @@ export function VistaPrevia({
   );
 
   async function elegir(archivo: File) {
-    if (!archivo.type.startsWith("image/") || archivo.size > TAMANO_MAXIMO) {
+    if (!archivo.type.startsWith("image/") || archivo.size > MAX_FILE_SIZE) {
       setError("Elegí una foto JPG, PNG o WEBP de hasta 10 MB.");
       return;
     }
@@ -123,7 +123,7 @@ export function VistaPrevia({
         foto
           ? "Así queda en la ficha del producto, con la foto que elegiste. No se guarda."
           : muestra
-            ? `Así queda en la ficha del producto, con la última foto que subiste: «${muestra.producto}».`
+            ? `Así queda en la ficha del producto, con la última foto que subiste: «${muestra.product}».`
             : "Así queda en la ficha del producto. Probala con una foto tuya: no se guarda."
       }
       acciones={

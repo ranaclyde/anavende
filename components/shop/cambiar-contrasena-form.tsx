@@ -9,9 +9,9 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { cambiarContrasena } from "@/modules/users/actions";
+import { changePassword } from "@/modules/users/actions";
 
-type Campo = "actual" | "nueva" | "repetida";
+type Campo = "current" | "newPassword" | "repeated";
 
 /**
  * Cambiar la contraseña, dando la actual, o definirla si se entró solo con un
@@ -38,7 +38,7 @@ export function CambiarContrasenaForm({
   const noCoinciden = repetida.length > 0 && nueva !== repetida;
   const errorRepetida = noCoinciden
     ? "Las dos contraseñas tienen que ser iguales."
-    : errores.fields.repetida;
+    : errores.fields.repeated;
 
   const enviar = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -48,10 +48,12 @@ export function CambiarContrasenaForm({
     setListo(null);
 
     iniciar(async () => {
-      const r = await cambiarContrasena({
-        actual: tieneContrasena ? String(datos.get("actual") ?? "") : undefined,
-        nueva,
-        repetida,
+      const r = await changePassword({
+        current: tieneContrasena
+          ? String(datos.get("actual") ?? "")
+          : undefined,
+        newPassword: nueva,
+        repeated: repetida,
       });
 
       if (!r.ok) {
@@ -97,9 +99,9 @@ export function CambiarContrasenaForm({
               type="password"
               autoComplete="current-password"
               required
-              aria-invalid={!!errores.fields.actual || undefined}
+              aria-invalid={!!errores.fields.current || undefined}
             />
-            <FieldError>{errores.fields.actual}</FieldError>
+            <FieldError>{errores.fields.current}</FieldError>
           </div>
         )}
 
@@ -114,13 +116,15 @@ export function CambiarContrasenaForm({
             autoComplete="new-password"
             minLength={8}
             required
-            aria-invalid={!!errores.fields.nueva || undefined}
+            aria-invalid={!!errores.fields.newPassword || undefined}
             aria-describedby="nueva-ayuda"
             value={nueva}
             onChange={(e) => setNueva(e.target.value)}
           />
-          {errores.fields.nueva ? (
-            <FieldError id="nueva-ayuda">{errores.fields.nueva}</FieldError>
+          {errores.fields.newPassword ? (
+            <FieldError id="nueva-ayuda">
+              {errores.fields.newPassword}
+            </FieldError>
           ) : (
             <FieldHint id="nueva-ayuda">Al menos 8 caracteres.</FieldHint>
           )}

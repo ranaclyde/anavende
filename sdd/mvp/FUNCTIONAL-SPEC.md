@@ -1,12 +1,12 @@
 # AnaVende — Especificación Funcional (MVP)
 
-| Campo | Valor |
-|---|---|
-| Producto | AnaVende — e-commerce de reventa de productos informáticos |
-| Versión | 1.0 (MVP) |
-| Fecha | 2026-08-30 |
-| Estado | Aprobado para especificación técnica |
-| Documento fuente | `sdd/PROVISIONAL.md` |
+| Campo               | Valor                                                             |
+| ------------------- | ----------------------------------------------------------------- |
+| Producto            | AnaVende — e-commerce de reventa de productos informáticos        |
+| Versión             | 1.0 (MVP)                                                         |
+| Fecha               | 2026-08-30                                                        |
+| Estado              | Aprobado para especificación técnica                              |
+| Documento fuente    | `sdd/PROVISIONAL.md`                                              |
 | Documentos hermanos | `TECHNICAL-SPEC.md`, `DESIGN-REFERENCE.md`, `DEVELOPMENT-PLAN.md` |
 
 ---
@@ -24,12 +24,12 @@ El MVP **no procesa pagos online**. La web funciona como catálogo, carrito y ge
 
 ### 1.1 Objetivos del MVP
 
-| # | Objetivo | Métrica de éxito |
-|---|---|---|
-| O1 | Publicar y mantener el catálogo sin intervención técnica | La vendedora carga un producto completo con imágenes en < 5 min sin ayuda |
-| O2 | Que el stock del sistema refleje la realidad | Diferencia entre stock del sistema y stock físico = 0 en un control semanal |
-| O3 | Canalizar la venta hacia WhatsApp con contexto completo | Toda orden/consulta llega a WhatsApp con producto, color, cantidad y precio |
-| O4 | Reducir la carga administrativa de la vendedora | Las órdenes de la web no requieren recarga manual de datos |
+| #   | Objetivo                                                 | Métrica de éxito                                                            |
+| --- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| O1  | Publicar y mantener el catálogo sin intervención técnica | La vendedora carga un producto completo con imágenes en < 5 min sin ayuda   |
+| O2  | Que el stock del sistema refleje la realidad             | Diferencia entre stock del sistema y stock físico = 0 en un control semanal |
+| O3  | Canalizar la venta hacia WhatsApp con contexto completo  | Toda orden/consulta llega a WhatsApp con producto, color, cantidad y precio |
+| O4  | Reducir la carga administrativa de la vendedora          | Las órdenes de la web no requieren recarga manual de datos                  |
 
 ### 1.2 No-objetivos del MVP
 
@@ -39,12 +39,12 @@ Ver detalle en §12 (Fuera de alcance).
 
 ## 2. Actores
 
-| Actor | Descripción | Autenticación |
-|---|---|---|
-| **Visitante** | Persona no autenticada. Navega el catálogo completo y puede consultar/comprar por WhatsApp. **No puede armar carrito**, ni tiene favoritos ni órdenes. | No |
-| **Comprador** | Usuario registrado y verificado. Tiene carrito persistente, favoritos, libreta de direcciones, historial de órdenes. | Sí, rol `customer` |
-| **Administrador (vendedora)** | Gestiona catálogo, stock, órdenes, devoluciones, usuarios, configuración y reportes. Puede existir más de una cuenta con este rol. | Sí, rol `admin` |
-| **Sistema** | Procesos automáticos: optimización de imágenes, envío de emails, recálculo de stock disponible. | — |
+| Actor                         | Descripción                                                                                                                                            | Autenticación      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| **Visitante**                 | Persona no autenticada. Navega el catálogo completo y puede consultar/comprar por WhatsApp. **No puede armar carrito**, ni tiene favoritos ni órdenes. | No                 |
+| **Comprador**                 | Usuario registrado y verificado. Tiene carrito persistente, favoritos, libreta de direcciones, historial de órdenes.                                   | Sí, rol `customer` |
+| **Administrador (vendedora)** | Gestiona catálogo, stock, órdenes, devoluciones, usuarios, configuración y reportes. Puede existir más de una cuenta con este rol.                     | Sí, rol `admin`    |
+| **Sistema**                   | Procesos automáticos: optimización de imágenes, envío de emails, recálculo de stock disponible.                                                        | —                  |
 
 > **Decisión:** solo existen dos roles (`admin`, `customer`). No hay rol operador en el MVP.
 
@@ -52,41 +52,41 @@ Ver detalle en §12 (Fuera de alcance).
 
 ## 3. Glosario
 
-| Término | Definición |
-|---|---|
-| **Producto** | Artículo del catálogo. Tiene nombre, descripción **con formato** (RF-15), marca, categoría, precio y descuento (monto absoluto; `0` = sin oferta). |
-| **Variante** | Combinación producto + color. Es la unidad que tiene stock e imágenes propias. Un producto tiene 1..N variantes. |
-| **Variante única** | Variante de un producto sin color relevante (ej.: pasta térmica). Se modela igual que cualquier variante, con color nulo/«Único». |
-| **Stock total** | Unidades físicas de una variante. |
-| **Stock reservado** | Unidades comprometidas por órdenes en estado `activa`. |
-| **Stock disponible** | `stock_total − stock_reservado`. Es el número que ve el comprador. |
-| **Orden** | Registro de una intención de compra generada en la web (por un comprador) o cargada a mano por la administradora. |
-| **Orden manual** | Orden creada por la administradora para registrar una venta ocurrida fuera de la web. |
-| **Devolución** | Registro de la restitución de uno o más ítems de una orden finalizada. |
-| **Medio de pago** | Ítem informativo (nombre + logo) que se muestra al comprador. El MVP no cobra online. |
+| Término              | Definición                                                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Producto**         | Artículo del catálogo. Tiene nombre, descripción **con formato** (RF-15), marca, categoría, precio y descuento (monto absoluto; `0` = sin oferta). |
+| **Variante**         | Combinación producto + color. Es la unidad que tiene stock e imágenes propias. Un producto tiene 1..N variantes.                                   |
+| **Variante única**   | Variante de un producto sin color relevante (ej.: pasta térmica). Se modela igual que cualquier variante, con color nulo/«Único».                  |
+| **Stock total**      | Unidades físicas de una variante.                                                                                                                  |
+| **Stock reservado**  | Unidades comprometidas por órdenes en estado `activa`.                                                                                             |
+| **Stock disponible** | `stock_total − stock_reservado`. Es el número que ve el comprador.                                                                                 |
+| **Orden**            | Registro de una intención de compra generada en la web (por un comprador) o cargada a mano por la administradora.                                  |
+| **Orden manual**     | Orden creada por la administradora para registrar una venta ocurrida fuera de la web.                                                              |
+| **Devolución**       | Registro de la restitución de uno o más ítems de una orden finalizada.                                                                             |
+| **Medio de pago**    | Ítem informativo (nombre + logo) que se muestra al comprador. El MVP no cobra online.                                                              |
 
 ---
 
 ## 4. Reglas de negocio transversales
 
-| ID | Regla |
-|---|---|
-| **RN-01** | El MVP no procesa pagos online. Ninguna pantalla debe pedir datos de tarjeta ni prometer cobro automático. |
-| **RN-02** | Los precios se expresan en **pesos argentinos (ARS)**, con decimales, formato `$ 12.500,50` (locale `es-AR`). El precio ya incluye IVA y **no se discrimina ni se aclara** en la interfaz. |
-| **RN-03** | Toda la interfaz (comprador y panel) está en **español rioplatense**. |
-| **RN-04** | El precio y el descuento viven a nivel **producto**. El **stock y las imágenes** viven a nivel **variante (color)**. |
-| **RN-04b** | El **descuento es un monto absoluto en ARS**, no un porcentaje. Si el descuento es `0`, no hay oferta y se muestra sólo el precio. Si es mayor que `0`, el **precio final = precio − descuento**, y se muestra el precio original tachado junto al precio final. El descuento nunca puede ser mayor o igual al precio. |
-| **RN-04c** | Una oferta se comunica con **dos números y nunca con tres**: el precio original tachado y el precio final. **En ninguna pantalla se enuncia el monto ahorrado** («Ahorrás $ X») ni el porcentaje. El tachado ya dice cuánto bajó; el tercer número repite la misma oferta y obliga a leer de más. Vale para tarjeta, ficha, carrito y orden. |
-| **RN-05** | Un producto es visible en el sitio público únicamente si `isActive = true`. Un producto activo se muestra **siempre**, aunque no tenga stock disponible. |
-| **RN-06** | Una variante sin stock disponible se muestra, señalizada como «Sin stock» y no seleccionable para compra. |
-| **RN-07** | Una orden en estado `activa` **reserva stock**. La reserva se libera únicamente cuando la orden pasa a `finalizada` (descuenta stock real) o `cancelada` (libera sin descontar). **No existe expiración automática.** |
-| **RN-08** | El Visitante no genera órdenes ni reserva stock. Su compra sale exclusivamente como mensaje de WhatsApp. |
-| **RN-09** | El carrito refleja siempre el **precio vigente** del producto. Los cambios de precio, stock o disponibilidad respecto de la última vista se comunican explícitamente al comprador. |
-| **RN-10** | La tienda **entrega sólo en Viedma, Carmen de Patagones y alrededores** (los pueblos a menos de ~30 km). Hay dos formas: **envío a domicilio**, hoy con mensajería en moto, y **retiro en el punto de entrega**. El costo del envío no se calcula ni se cobra en la web: se coordina por WhatsApp. **La web no nombra a la empresa de mensajería**: puede cambiar, y lo que le sirve a quien compra es hasta dónde llegamos. |
-| **RN-11** | Nunca se elimina físicamente un producto, marca, categoría o color que esté referenciado por una orden. Se desactiva (borrado lógico). **Lo mismo vale para un producto o una variante que esté en algún carrito** (2026-09-12): borrarlo se lo llevaría del carrito sin aviso, y RF-08 exige que el comprador lo vea apartado. |
-| **RN-11b** | **Ningún producto activo puede pertenecer a una marca o categoría inactiva, ni tener variantes activas de un color inactivo.** No se puede desactivar una marca, categoría o color que esté en uso por algo activo: primero se desactiva lo que la usa. Tampoco se puede activar un producto cuya marca o categoría esté inactiva. |
-| **RN-12** | Las órdenes conservan una copia del nombre y precio del producto al momento de crearse (snapshot), para que cambios posteriores del catálogo no alteren el historial. |
-| **RN-13** | **Un usuario dado de baja (RF-34) no es un usuario bloqueado (RF-27).** Comparten el efecto —no puede entrar, no se borra nada, se revierte— y no comparten ni el significado ni el mensaje. Ninguno de los dos elimina datos: los usuarios no se eliminan (§5.6). **La única excepción es la foto de perfil, que la baja ejecutada borra** (2026-10-26): no es historial, y no hay motivo para guardar la cara de quien pidió irse. |
+| ID         | Regla                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **RN-01**  | El MVP no procesa pagos online. Ninguna pantalla debe pedir datos de tarjeta ni prometer cobro automático.                                                                                                                                                                                                                                                                                                                           |
+| **RN-02**  | Los precios se expresan en **pesos argentinos (ARS)**, con decimales, formato `$ 12.500,50` (locale `es-AR`). El precio ya incluye IVA y **no se discrimina ni se aclara** en la interfaz.                                                                                                                                                                                                                                           |
+| **RN-03**  | Toda la interfaz (comprador y panel) está en **español rioplatense**.                                                                                                                                                                                                                                                                                                                                                                |
+| **RN-04**  | El precio y el descuento viven a nivel **producto**. El **stock y las imágenes** viven a nivel **variante (color)**.                                                                                                                                                                                                                                                                                                                 |
+| **RN-04b** | El **descuento es un monto absoluto en ARS**, no un porcentaje. Si el descuento es `0`, no hay oferta y se muestra sólo el precio. Si es mayor que `0`, el **precio final = precio − descuento**, y se muestra el precio original tachado junto al precio final. El descuento nunca puede ser mayor o igual al precio.                                                                                                               |
+| **RN-04c** | Una oferta se comunica con **dos números y nunca con tres**: el precio original tachado y el precio final. **En ninguna pantalla se enuncia el monto ahorrado** («Ahorrás $ X») ni el porcentaje. El tachado ya dice cuánto bajó; el tercer número repite la misma oferta y obliga a leer de más. Vale para tarjeta, ficha, carrito y orden.                                                                                         |
+| **RN-05**  | Un producto es visible en el sitio público únicamente si `isActive = true`. Un producto activo se muestra **siempre**, aunque no tenga stock disponible.                                                                                                                                                                                                                                                                             |
+| **RN-06**  | Una variante sin stock disponible se muestra, señalizada como «Sin stock» y no seleccionable para compra.                                                                                                                                                                                                                                                                                                                            |
+| **RN-07**  | Una orden en estado `activa` **reserva stock**. La reserva se libera únicamente cuando la orden pasa a `finalizada` (descuenta stock real) o `cancelada` (libera sin descontar). **No existe expiración automática.**                                                                                                                                                                                                                |
+| **RN-08**  | El Visitante no genera órdenes ni reserva stock. Su compra sale exclusivamente como mensaje de WhatsApp.                                                                                                                                                                                                                                                                                                                             |
+| **RN-09**  | El carrito refleja siempre el **precio vigente** del producto. Los cambios de precio, stock o disponibilidad respecto de la última vista se comunican explícitamente al comprador.                                                                                                                                                                                                                                                   |
+| **RN-10**  | La tienda **entrega sólo en Viedma, Carmen de Patagones y alrededores** (los pueblos a menos de ~30 km). Hay dos formas: **envío a domicilio**, hoy con mensajería en moto, y **retiro en el punto de entrega**. El costo del envío no se calcula ni se cobra en la web: se coordina por WhatsApp. **La web no nombra a la empresa de mensajería**: puede cambiar, y lo que le sirve a quien compra es hasta dónde llegamos.         |
+| **RN-11**  | Nunca se elimina físicamente un producto, marca, categoría o color que esté referenciado por una orden. Se desactiva (borrado lógico). **Lo mismo vale para un producto o una variante que esté en algún carrito** (2026-09-12): borrarlo se lo llevaría del carrito sin aviso, y RF-08 exige que el comprador lo vea apartado.                                                                                                      |
+| **RN-11b** | **Ningún producto activo puede pertenecer a una marca o categoría inactiva, ni tener variantes activas de un color inactivo.** No se puede desactivar una marca, categoría o color que esté en uso por algo activo: primero se desactiva lo que la usa. Tampoco se puede activar un producto cuya marca o categoría esté inactiva.                                                                                                   |
+| **RN-12**  | Las órdenes conservan una copia del nombre y precio del producto al momento de crearse (snapshot), para que cambios posteriores del catálogo no alteren el historial.                                                                                                                                                                                                                                                                |
+| **RN-13**  | **Un usuario dado de baja (RF-34) no es un usuario bloqueado (RF-27).** Comparten el efecto —no puede entrar, no se borra nada, se revierte— y no comparten ni el significado ni el mensaje. Ninguno de los dos elimina datos: los usuarios no se eliminan (§5.6). **La única excepción es la foto de perfil, que la baja ejecutada borra** (2026-10-26): no es historial, y no hay motivo para guardar la cara de quien pidió irse. |
 
 ---
 
@@ -110,11 +110,13 @@ Ver detalle en §12 (Fuera de alcance).
 10. ~~**Franja de servicio técnico**~~ — **fuera del MVP desde el 2026-11-18, con RF-42 (FA-24)**; lo que sigue queda para cuando se haga. (RF-42, 2026-11-17): una línea —«¿Tu PC o tu notebook necesita una mano?»— y el enlace a `/servicio-tecnico`. El lugar exacto en la home se ajusta en el repaso de diseño de F3.12; lo que no cambia es que es una franja y no una sección con productos.
 
 **Lo que no entra, y por qué:**
+
 - **«Vistos recientemente»** es RF-33 y se construye en F8.4. Su lugar en la pantalla está previsto en §7.1; hasta entonces no se dibuja.
 - **«Ver todas» nació deshabilitado, con el motivo al lado** (RNF-08), porque la pantalla de listado de categorías no existía. Desde el 2026-10-21 la describe RF-35 (F3.10), y el botón se enciende cuando se construya.
 - **«Más categorías» va en tarjetas con imagen y nombre** desde el 2026-10-05 (F2.9). La imagen es un campo propio de la categoría (FA-21), opcional: la que no tiene muestra su inicial en el mismo recuadro, así que la fila se ve prolija con categorías sin imagen mezcladas.
 
 **Criterios de aceptación:**
+
 - [ ] La home carga sin productos cargados (estado vacío controlado, sin errores), y **cada bloque desaparece solo** cuando no tiene qué mostrar: sin destacados no hay sección de destacados, sin ofertas no hay ofertas, sin medios de pago con logo no hay franja, y **sin categorías con productos activos el hero queda en marca, eslogan y buscador**.
 - [ ] Todos los bloques enlazan a listados filtrados del catálogo.
 - [ ] Sólo se muestran productos con `isActive = true`.
@@ -137,20 +139,22 @@ Ver detalle en §12 (Fuera de alcance).
 **Descripción:** Página `/productos` (y variantes filtradas) que lista el catálogo.
 
 **Búsqueda:**
+
 - Campo de texto libre que busca en nombre y descripción del producto, y en el nombre de la marca. De la descripción se busca **el texto, no las marcas de formato**: que una palabra esté en negrita no cambia si se encuentra.
 - Insensible a mayúsculas y acentos.
 - Muestra la cantidad de resultados y el término buscado, con opción de limpiar.
 
 **Filtros (combinables entre sí y con la búsqueda):**
 
-| Filtro | Tipo | Comportamiento |
-|---|---|---|
-| Categoría | Multiselección | Muestra sólo categorías activas y con al menos un producto, con las **destacadas primero** |
-| Marca | Multiselección | Ídem |
-| Color | Multiselección | Muestra el producto si **alguna** de sus variantes tiene ese color, **como primero o como segundo** (una variante «Negro/Rojo» aparece buscando negro y buscando rojo). El filtro ofrece los colores sueltos, nunca las combinaciones |
-| Rango de precio | Mín/Máx | Sobre el precio final (`precio − descuento`) |
+| Filtro          | Tipo           | Comportamiento                                                                                                                                                                                                                        |
+| --------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Categoría       | Multiselección | Muestra sólo categorías activas y con al menos un producto, con las **destacadas primero**                                                                                                                                            |
+| Marca           | Multiselección | Ídem                                                                                                                                                                                                                                  |
+| Color           | Multiselección | Muestra el producto si **alguna** de sus variantes tiene ese color, **como primero o como segundo** (una variante «Negro/Rojo» aparece buscando negro y buscando rojo). El filtro ofrece los colores sueltos, nunca las combinaciones |
+| Rango de precio | Mín/Máx        | Sobre el precio final (`precio − descuento`)                                                                                                                                                                                          |
 
 **Ordenamiento:**
+
 - Relevancia (por defecto; si hay búsqueda activa prioriza coincidencia, si no, destacados/novedad).
 - Precio: menor a mayor.
 - Precio: mayor a menor.
@@ -159,6 +163,7 @@ Ver detalle en §12 (Fuera de alcance).
 **Paginación:** paginado clásico con tamaño de página fijo (por defecto 24 productos).
 
 **Criterios de aceptación:**
+
 - [ ] Los filtros, búsqueda, orden y página se reflejan en la URL (compartible y navegable con atrás/adelante del browser).
 - [ ] Los filtros aplicados se muestran como chips removibles, con acción «Limpiar todo».
 - [ ] Los productos sin stock aparecen en el listado, marcados «Sin stock».
@@ -174,6 +179,7 @@ Ver detalle en §12 (Fuera de alcance).
 **Descripción:** Página de detalle `/productos/[slug]`.
 
 **Contenido:**
+
 - Galería de imágenes de la variante seleccionada (hasta 5), con miniaturas y vista ampliada.
 - Nombre, marca, categoría.
 - Precio final; si el descuento es mayor que cero: precio original tachado, y nada más (RN-04c).
@@ -189,15 +195,16 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Acciones:**
 
-| Acción | Visitante | Comprador |
-|---|---|---|
-| Agregar al carrito | Botón «Iniciá sesión para comprar» → login y vuelve a la acción | Sí |
-| Comprar ahora | Abre WhatsApp con el detalle del producto | Va al checkout con ese único ítem |
-| Consultar por WhatsApp | Sí | Sí |
-| **Consultar disponibilidad** (sólo sin stock) | Sí | Sí |
-| Agregar a favoritos | Invita a iniciar sesión | Sí |
+| Acción                                        | Visitante                                                       | Comprador                         |
+| --------------------------------------------- | --------------------------------------------------------------- | --------------------------------- |
+| Agregar al carrito                            | Botón «Iniciá sesión para comprar» → login y vuelve a la acción | Sí                                |
+| Comprar ahora                                 | Abre WhatsApp con el detalle del producto                       | Va al checkout con ese único ítem |
+| Consultar por WhatsApp                        | Sí                                                              | Sí                                |
+| **Consultar disponibilidad** (sólo sin stock) | Sí                                                              | Sí                                |
+| Agregar a favoritos                           | Invita a iniciar sesión                                         | Sí                                |
 
 **Criterios de aceptación:**
+
 - [ ] Al cambiar de color, cambian imágenes, stock y disponibilidad sin recargar la página, y la URL refleja la variante.
 - [ ] Si una variante no tiene imágenes propias, se muestran las imágenes designadas como respaldo (ver RF-16).
 - [ ] Si la variante no tiene stock disponible, la ficha **lo dice con palabras** —no sólo con un color o un botón apagado—, las acciones de compra quedan deshabilitadas y el botón **principal** pasa a ser **«Consultar disponibilidad»**, que abre WhatsApp con el mensaje de consulta de disponibilidad (RF-04). Es la única acción que le queda a quien llegó hasta acá, así que no puede ser la secundaria.
@@ -214,6 +221,7 @@ Ver detalle en §12 (Fuera de alcance).
 **Descripción:** Camino de compra para quien no quiere registrarse.
 
 **Comportamiento:**
+
 - Desde la ficha de producto, «Comprar por WhatsApp» abre `wa.me` con un mensaje prellenado.
 - El mensaje incluye: nombre del producto, color, cantidad, precio unitario y enlace a la ficha.
 - **No se crea orden. No se reserva ni descuenta stock.** (RN-08)
@@ -221,14 +229,15 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Los mensajes prellenados son dos, y dicen cosas distintas:**
 
-| Mensaje | Cuándo | Qué lleva |
-|---|---|---|
-| **Compra** | La variante tiene stock | Producto, color, cantidad, precio unitario y enlace a la ficha |
+| Mensaje                        | Cuándo                                 | Qué lleva                                                                                                                                                                                                                      |
+| ------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Compra**                     | La variante tiene stock                | Producto, color, cantidad, precio unitario y enlace a la ficha                                                                                                                                                                 |
 | **Consulta de disponibilidad** | La variante **no** tiene stock (RF-03) | Producto, color y enlace a la ficha. **Sin cantidad ni precio**: no se está comprando, se está preguntando si va a haber, y un precio en un mensaje sobre algo que todavía no existe es un precio que después hay que desdecir |
 
 Los dos salen de la misma función y del mismo número de configuración (RF-20): lo que cambia es el texto, no la tubería.
 
 **Criterios de aceptación:**
+
 - [ ] El número de WhatsApp de destino es configurable desde el panel, no está hardcodeado.
 - [ ] El mensaje se genera correctamente codificado (acentos, saltos de línea, símbolo `$`).
 - [ ] La pantalla aclara al visitante que el stock no queda reservado y que puede registrarse para reservarlo.
@@ -250,6 +259,7 @@ Los dos salen de la misma función y del mismo número de configuración (RF-20)
 5. **Cierre para hablar con la vendedora**: «¿No encontrás lo que buscás?», con el botón de WhatsApp.
 
 **Comportamiento:**
+
 - Sólo se muestran categorías **activas** (RN-11b) **con al menos un producto activo**, ordenadas por nombre sin distinguir acentos ni mayúsculas, como en el resto de la tienda.
 - **La cantidad** son los productos **activos** de la categoría, con o sin stock: es lo que el catálogo muestra al filtrar por ella (RN-05). «1 producto», «14 productos».
 - **Cada tarjeta con productos lleva al catálogo filtrado por esa categoría** (RF-02), no a una pantalla propia.
@@ -259,12 +269,13 @@ Los dos salen de la misma función y del mismo número de configuración (RF-20)
 
 **Los mensajes prellenados son dos**, con la misma tubería que RF-04:
 
-| Mensaje | Cuándo | Qué dice |
-|---|---|---|
+| Mensaje                     | Cuándo                                           | Qué dice                                                                                      |
+| --------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | **Búsqueda sin resultados** | El cierre, con una búsqueda que no encontró nada | _¡Hola! Busqué «sillas» entre las categorías y no lo encontré. ¿Lo tienen o piensan traerlo?_ |
-| **Consulta general** | El cierre, sin búsqueda o con resultados | _¡Hola! Quería consultar por algo que no encontré entre las categorías de la tienda._ |
+| **Consulta general**        | El cierre, sin búsqueda o con resultados         | _¡Hola! Quería consultar por algo que no encontré entre las categorías de la tienda._         |
 
 **Criterios de aceptación:**
+
 - [ ] La página se alcanza desde «Ver todas» de la home y desde «Tienda» → «Categorías» en el pie.
 - [ ] Las categorías salen ordenadas por nombre, sin distinguir acentos ni mayúsculas, y sólo las activas.
 - [ ] Cada tarjeta muestra la cantidad de productos activos, con o sin stock, y lleva al catálogo filtrado por esa categoría.
@@ -297,16 +308,16 @@ escriba.
 
 **Los servicios**, con las palabras de Ana:
 
-| Servicio | Qué incluye |
-|---|---|
-| **Armado de PC desde cero** | Básica o gamer |
-| **Equipo nuevo listo para usar** | Configuración inicial y programas básicos |
-| **Formateo e instalación del sistema** | Con o sin copia de seguridad de lo que tiene el equipo |
-| **Licencias originales de Windows y Office** | Instaladas en el equipo, como parte del servicio |
-| **Cambio de componentes y piezas** | Mejoras de hardware; en notebooks, también teclado y pantalla |
-| **Batería y cargador de notebook** | Originales |
-| **Limpieza y cambio de pasta térmica** | PC y notebook |
-| **Diagnóstico y revisión** | Sin cargo; ver abajo |
+| Servicio                                     | Qué incluye                                                   |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| **Armado de PC desde cero**                  | Básica o gamer                                                |
+| **Equipo nuevo listo para usar**             | Configuración inicial y programas básicos                     |
+| **Formateo e instalación del sistema**       | Con o sin copia de seguridad de lo que tiene el equipo        |
+| **Licencias originales de Windows y Office** | Instaladas en el equipo, como parte del servicio              |
+| **Cambio de componentes y piezas**           | Mejoras de hardware; en notebooks, también teclado y pantalla |
+| **Batería y cargador de notebook**           | Originales                                                    |
+| **Limpieza y cambio de pasta térmica**       | PC y notebook                                                 |
+| **Diagnóstico y revisión**                   | Sin cargo; ver abajo                                          |
 
 **Contenido**, en este orden (la composición y el movimiento están en `DESIGN-REFERENCE.md` §7.7):
 
@@ -330,18 +341,19 @@ no se usan los logos de Microsoft.
 **La consulta** es un formulario corto que **arma el mensaje y abre WhatsApp**.
 No guarda nada en la base, no manda emails y no exige cuenta.
 
-| Campo | Obligatorio | Opciones |
-|---|---|---|
-| Equipo | Sí | PC de escritorio · Notebook |
-| Qué necesitás | Sí | Los servicios de la tabla, más «No sé, que lo revisen» |
-| Contanos qué le pasa | No | Texto libre, con tope |
-| Tu nombre | No | — |
+| Campo                | Obligatorio | Opciones                                               |
+| -------------------- | ----------- | ------------------------------------------------------ |
+| Equipo               | Sí          | PC de escritorio · Notebook                            |
+| Qué necesitás        | Sí          | Los servicios de la tabla, más «No sé, que lo revisen» |
+| Contanos qué le pasa | No          | Texto libre, con tope                                  |
+| Tu nombre            | No          | —                                                      |
 
 El mensaje dice el equipo, el servicio y, si están, el detalle y el nombre.
 Sale del mismo número de la configuración (RF-20) y de la misma tubería que los
 de la tienda (RF-04).
 
 **Cómo se llega:**
+
 - **Una franja en la home** (RF-01): «¿Tu PC o tu notebook necesita una mano?» con el enlace.
 - **Un enlace en el pie**, en todas las pantallas de la tienda.
 - **«¿Querés que te lo instalemos?» en la ficha** (RF-03) de los productos cuya categoría lo tiene prendido (RF-18). Lleva a la consulta con «Cambio de componentes y piezas» ya elegido y el nombre del producto en el detalle.
@@ -353,6 +365,7 @@ tienda cerrada: el encabezado queda en el logo, sin navegación, buscador,
 cuenta ni carrito, y el pie sin los enlaces de la tienda.
 
 **Criterios de aceptación:**
+
 - [ ] `/servicio-tecnico` muestra los ocho servicios, los tres pasos, el taller, el traslado, la garantía y la consulta, y no muestra ningún precio.
 - [ ] El formulario no deja abrir WhatsApp sin equipo y servicio, y lo dice junto al campo (RNF-08).
 - [ ] El mensaje sale bien codificado (acentos, saltos de línea) y lleva el equipo, el servicio y, si se cargaron, el detalle y el nombre.
@@ -365,6 +378,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 - [ ] Con `prefers-reduced-motion` no se mueve nada, y todo el contenido se lee igual.
 
 **Lo que no entra:**
+
 - **Turnos, seguimiento de una reparación o precios por servicio.** Todo eso se habla por WhatsApp (FA-22).
 - **Las preguntas frecuentes, por ahora.** Queda como idea: falta decidir si van. Si van, la primera versión puede salir con preguntas y respuestas escritas a partir de esta especificación, revisadas por Ana antes de publicarse.
 
@@ -379,6 +393,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 **Campos:** nombre y apellido, email, contraseña, **teléfono (obligatorio)**.
 
 **Comportamiento:**
+
 - Al registrarse se envía un **email de verificación** (ver RF-30).
 - **Hasta verificar el email no se puede iniciar sesión.** Tras el alta se muestra la pantalla «Revisá tu email»; quien intente entrar antes de abrir el enlace recibe un mensaje que lo explica y ofrece **«Reenviar verificación»**.
 
@@ -389,6 +404,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 > **Consecuencia asumida:** si el registro empezó desde una acción de compra, esa acción se retoma después de verificar, no inmediatamente.
 
 **Criterios de aceptación:**
+
 - [ ] Email único; mensaje de error claro si ya existe.
 - [ ] Requisitos mínimos de contraseña visibles antes de enviar el formulario.
 - [ ] El enlace de verificación expira y puede reenviarse.
@@ -403,13 +419,14 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 
 **Métodos de inicio de sesión soportados:**
 
-| Método | Detalle |
-|---|---|
-| Email + contraseña | Requiere email verificado para confirmar órdenes (RF-05) |
-| **Google** | OAuth. El email que devuelve el proveedor se considera verificado |
-| ~~**Facebook**~~ | **Fuera del MVP desde el 2026-11-18** (FA-23): con Google alcanza. Si se suma, el proveedor puede no devolver email, y se lo pide antes de completar el alta |
+| Método             | Detalle                                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Email + contraseña | Requiere email verificado para confirmar órdenes (RF-05)                                                                                                     |
+| **Google**         | OAuth. El email que devuelve el proveedor se considera verificado                                                                                            |
+| ~~**Facebook**~~   | **Fuera del MVP desde el 2026-11-18** (FA-23): con Google alcanza. Si se suma, el proveedor puede no devolver email, y se lo pide antes de completar el alta |
 
 **Criterios de aceptación:**
+
 - [ ] Login con email + contraseña y con **Google**, disponibles tanto en la pantalla de registro como en la de inicio de sesión.
 - [ ] Si alguien se registra con email/contraseña y luego entra con Google usando **el mismo email**, se vincula el proveedor a la cuenta existente en lugar de crear una cuenta duplicada.
 - [ ] La vinculación automática ocurre **solo si el email de la cuenta original está verificado**. Si no lo está, el ingreso social se rechaza con un mensaje que pide verificar primero el email. Es una protección deliberada: sin ella, alguien podría registrarse con el email de otra persona y quedarse con su cuenta cuando esa persona entre con Google.
@@ -426,15 +443,16 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 
 **Descripción:** Área privada `/mi-cuenta` con las siguientes secciones:
 
-| Sección | Contenido |
-|---|---|
-| **Mis datos** | Nombre, email, teléfono. **Foto de perfil, opcional** (2026-10-26, F5.9): se sube, se cambia o se quita desde acá, y no se pide en el alta. Sin foto, la cuenta se ve con un avatar generado a partir de ella, siempre el mismo. La foto se ve en «Mi cuenta», en el encabezado de la tienda y en el panel; no la ve ningún otro comprador. Cambio de contraseña. Acceso visible para **pedir la baja de la cuenta** (RF-34). |
-| **Mis direcciones** | Libreta de direcciones (RF-09). |
-| **Mis compras** | Listado de órdenes con estado, fecha, total y detalle. |
-| **Favoritos** | Productos marcados como favoritos. |
-| **Mi carrito** | Acceso al carrito actual. |
+| Sección             | Contenido                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mis datos**       | Nombre, email, teléfono. **Foto de perfil, opcional** (2026-10-26, F5.9): se sube, se cambia o se quita desde acá, y no se pide en el alta. Sin foto, la cuenta se ve con un avatar generado a partir de ella, siempre el mismo. La foto se ve en «Mi cuenta», en el encabezado de la tienda y en el panel; no la ve ningún otro comprador. Cambio de contraseña. Acceso visible para **pedir la baja de la cuenta** (RF-34). |
+| **Mis direcciones** | Libreta de direcciones (RF-09).                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Mis compras**     | Listado de órdenes con estado, fecha, total y detalle.                                                                                                                                                                                                                                                                                                                                                                        |
+| **Favoritos**       | Productos marcados como favoritos.                                                                                                                                                                                                                                                                                                                                                                                            |
+| **Mi carrito**      | Acceso al carrito actual.                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 **Criterios de aceptación:**
+
 - [ ] Rutas protegidas: un no autenticado es redirigido al login y vuelve a la ruta pedida tras loguearse.
 - [ ] El detalle de una orden muestra los ítems con el precio al que se generó la orden (snapshot, RN-12), el estado y los datos de envío.
 - [ ] **El renglón de un pedido no lleva foto.** Sale del snapshot (RN-12), que no guarda imágenes, y traerla del producto de hoy pondría la foto actual al lado del precio de ayer: en una compra vieja, puede ser directamente otro producto.
@@ -453,18 +471,20 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 **El carrito requiere sesión iniciada.** Un visitante no autenticado **no puede armar un carrito**: en su lugar, la acción de compra se presenta como **«Iniciá sesión para comprar»**, que lo lleva al login/registro y, al volver, ejecuta la acción pendiente. Su alternativa sin registrarse es siempre **«Comprar por WhatsApp»** (RF-04).
 
 **Comportamiento:**
+
 - Ítem del carrito = variante (producto + color) + cantidad.
 - El carrito **no reserva stock**. La reserva ocurre recién al confirmar la orden.
 - Al abrir el carrito se **revalida** contra el catálogo y se informa al comprador de forma explícita y no destructiva:
 
-| Situación detectada | Mensaje y acción |
-|---|---|
-| El precio cambió | «El precio de *X* pasó de $A a $B». El ítem queda al **precio vigente** (RN-09). |
-| El stock disponible es menor a la cantidad pedida | «Quedan N unidades de *X*». Se ajusta la cantidad a N con aviso. |
-| La variante quedó sin stock | El ítem se marca «Sin stock», permanece en el carrito, **no suma al total** y no se incluye al confirmar. El comprador puede quitarlo o dejarlo guardado. |
-| El producto o la variante se desactivó | El ítem **se aparta** en una sección «Ya no disponible»: sigue a la vista, fuera del total y de lo que se confirma, con la acción «Quitar». **Queda ahí hasta que el comprador lo quite**, así que el aviso no se pierde aunque no lo vea en esa visita (cambio del 2026-09-12: antes se eliminaba solo, con un aviso guardado aparte). |
+| Situación detectada                               | Mensaje y acción                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| El precio cambió                                  | «El precio de _X_ pasó de $A a $B». El ítem queda al **precio vigente** (RN-09).                                                                                                                                                                                                                                                        |
+| El stock disponible es menor a la cantidad pedida | «Quedan N unidades de _X_». Se ajusta la cantidad a N con aviso.                                                                                                                                                                                                                                                                        |
+| La variante quedó sin stock                       | El ítem se marca «Sin stock», permanece en el carrito, **no suma al total** y no se incluye al confirmar. El comprador puede quitarlo o dejarlo guardado.                                                                                                                                                                               |
+| El producto o la variante se desactivó            | El ítem **se aparta** en una sección «Ya no disponible»: sigue a la vista, fuera del total y de lo que se confirma, con la acción «Quitar». **Queda ahí hasta que el comprador lo quite**, así que el aviso no se pierde aunque no lo vea en esa visita (cambio del 2026-09-12: antes se eliminaba solo, con un aviso guardado aparte). |
 
 **Criterios de aceptación:**
+
 - [ ] Agregar, quitar y cambiar cantidad de ítems; vaciar carrito.
 - [ ] El resumen muestra subtotal por ítem y total, más la leyenda de la zona de entrega y del retiro (RN-10).
 - [ ] Debajo del resumen se muestra el bloque «Completá tu setup» con complementos de lo que hay en el carrito (RF-32).
@@ -486,6 +506,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 **La localidad se elige de una lista** (decisión del 2026-09-13): Viedma, Carmen de Patagones, San Javier, El Cóndor u **«Otra localidad cercana»**, porque se entrega en Viedma, Carmen de Patagones y alrededores (RN-10). **La provincia y el código postal no se preguntan: se deducen de la localidad.** «Otra localidad cercana» pide el nombre y la provincia, Río Negro o Buenos Aires, y queda sin código postal: la entrega se coordina igual por WhatsApp.
 
 **Criterios de aceptación:**
+
 - [ ] Crear, editar y eliminar direcciones; marcar una como predeterminada.
 - [ ] **Hasta 3 direcciones por comprador**: la predeterminada y dos más, para poder elegir otra en el checkout (decisión del 2026-09-13). Con 3, «Agregar» se muestra deshabilitado y con el motivo; en el checkout, la dirección nueva se puede usar para esa orden sin guardarla.
 - [ ] Si hay direcciones, una es la predeterminada: la primera lo es sola, y al eliminar la predeterminada pasa a serlo la más antigua de las que quedan.
@@ -497,6 +518,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 ### RF-10 — Favoritos
 
 **Criterios de aceptación:**
+
 - [ ] Marcar/desmarcar favorito desde la tarjeta del catálogo y desde la ficha.
 - [ ] El corazón está **siempre a la vista** en las dos, y no aparece al pasar el mouse: en un teléfono no hay hover, y ahí quedaría inalcanzable.
 - [ ] **Contorno** cuando no está marcado, **relleno** cuando sí. El relleno usa el burdeos de la marca (DR §6.1); no entra un color nuevo al sistema por un solo ícono.
@@ -514,13 +536,15 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 **Descripción:** Confirmación de la compra en un flujo de una sola página con secciones.
 
 **Contenido:**
+
 1. **Tus datos** — nombre, email, teléfono (editable, requerido).
-2. **Entrega** — **dos opciones** (2026-09-14): *que me lo envíen* o *lo retiro*. El retiro no muestra dónde: la vendedora pasa el domicilio por WhatsApp al coordinar. Sólo el envío pide **dirección** —la predeterminada preseleccionada, con opción de elegir otra o cargar una nueva—, y la pide **para coordinar el envío**, no para calcularlo. Aviso: *«Entregamos en Viedma, Carmen de Patagones y alrededores. El costo del envío se coordina y abona junto con el pago por WhatsApp.»*
+2. **Entrega** — **dos opciones** (2026-09-14): _que me lo envíen_ o _lo retiro_. El retiro no muestra dónde: la vendedora pasa el domicilio por WhatsApp al coordinar. Sólo el envío pide **dirección** —la predeterminada preseleccionada, con opción de elegir otra o cargar una nueva—, y la pide **para coordinar el envío**, no para calcularlo. Aviso: _«Entregamos en Viedma, Carmen de Patagones y alrededores. El costo del envío se coordina y abona junto con el pago por WhatsApp.»_
 3. **Resumen** — ítems con color, cantidad, precio unitario y subtotal; total de productos.
 4. **Medios de pago** — informativos, según configuración del panel.
 5. **Confirmación** — botón «Confirmar pedido» + leyenda de que el pago se coordina por WhatsApp.
 
 **Criterios de aceptación:**
+
 - [ ] El total del checkout **no incluye costo de envío** (RN-10).
 - [ ] Antes de confirmar se revalida stock y precio; si algo cambió, se avisa y se pide reconfirmar en vez de crear la orden silenciosamente.
 - [ ] Un email no verificado impide confirmar, con acción para reenviar la verificación.
@@ -532,6 +556,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 ### RF-12 — Confirmación de la orden
 
 **Comportamiento al confirmar:**
+
 1. Se crea la orden en estado **`activa`** con snapshot de ítems, precios y dirección (RN-12).
 2. Se **reserva stock** de cada variante (RN-07).
 3. Se vacía el carrito.
@@ -541,6 +566,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 > **Decisión:** el comprador **no recibe email** de confirmación en el MVP. Su comprobante es la pantalla de éxito y la orden en «Mis compras».
 
 **Pantalla de confirmación:**
+
 - Número de orden.
 - Detalle de ítems y total.
 - Botón destacado **«Coordinar pago por WhatsApp»**, que abre `wa.me` con el número de orden, el nombre del pedido, qué se compró y el total.
@@ -558,6 +584,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 > snapshot y el producto pudo cambiar desde entonces.
 
 **Criterios de aceptación:**
+
 - [ ] La operación es atómica: si falla la reserva de stock, no se crea la orden y se informa el motivo.
 - [ ] Si el envío del email a la administradora falla, la orden **igual se crea** (el email no bloquea la operación) y el fallo queda registrado.
 - [ ] Recargar la pantalla de confirmación no duplica la orden.
@@ -581,13 +608,14 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
         └──────────────┘ └──────────────┘
 ```
 
-| Estado | Significado | Efecto sobre stock | Transiciones permitidas |
-|---|---|---|---|
-| `activa` | Pedido generado, pago/envío en coordinación | Reserva | → `finalizada`, → `cancelada` |
-| `finalizada` | Venta concretada y entregada | Descuenta stock total y libera la reserva | Ninguna (sólo admite devoluciones) |
-| `cancelada` | No se concretó | Libera la reserva sin descontar | Ninguna |
+| Estado       | Significado                                 | Efecto sobre stock                        | Transiciones permitidas            |
+| ------------ | ------------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| `activa`     | Pedido generado, pago/envío en coordinación | Reserva                                   | → `finalizada`, → `cancelada`      |
+| `finalizada` | Venta concretada y entregada                | Descuenta stock total y libera la reserva | Ninguna (sólo admite devoluciones) |
+| `cancelada`  | No se concretó                              | Libera la reserva sin descontar           | Ninguna                            |
 
 **Criterios de aceptación:**
+
 - [ ] Los estados `finalizada` y `cancelada` son terminales; no se puede reabrir una orden.
 - [ ] Toda transición registra quién la hizo y cuándo.
 - [ ] No existen otros estados en el MVP.
@@ -605,14 +633,15 @@ El detalle —los textos, lo que se probó de la librería y por qué— está e
 **Descripción:** Un recorrido corto, con Driver.js, que oscurece la página,
 resalta un elemento y lo explica en un globo. Hay uno por pantalla:
 
-| Pantalla | Qué explica |
-|---|---|
-| Ficha de producto | Elegir el color; el carrito (o ingresar para comprar, sin sesión); WhatsApp como la otra forma de comprar; que acá no se paga |
-| Checkout | Envío o retiro; los medios de pago, que se usan después; qué hace confirmar |
-| «Mis compras» | Qué se hace desde un pedido (escribir o cancelar) y qué dice su estado |
-| Detalle de un pedido en preparación | Seguir por WhatsApp; cancelar |
+| Pantalla                            | Qué explica                                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Ficha de producto                   | Elegir el color; el carrito (o ingresar para comprar, sin sesión); WhatsApp como la otra forma de comprar; que acá no se paga |
+| Checkout                            | Envío o retiro; los medios de pago, que se usan después; qué hace confirmar                                                   |
+| «Mis compras»                       | Qué se hace desde un pedido (escribir o cancelar) y qué dice su estado                                                        |
+| Detalle de un pedido en preparación | Seguir por WhatsApp; cancelar                                                                                                 |
 
 **Criterios de aceptación:**
+
 - [ ] Cada guía **aparece sola la primera vez** que se entra a su pantalla, y no vuelve a aparecer sola. Lo visto se anota en el navegador, así que vale para visitantes y compradores por igual.
 - [ ] **Se reabre** con «Ayuda», a la vista en cada pantalla que tiene una.
 - [ ] Se cierra en cualquier paso: «Listo», la cruz, Esc o un toque afuera.
@@ -630,6 +659,7 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 ### RF-14 — Dashboard del panel
 
 **Criterios de aceptación:**
+
 - [ ] Muestra: órdenes activas pendientes, ventas del mes, productos con stock bajo o en cero, cantidad de productos activos.
 - [ ] Cada indicador enlaza al listado filtrado correspondiente.
 - [ ] **Dice qué hay pendiente de hacer al entrar** (2026-09-14): bajas de
@@ -649,6 +679,7 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 **Campos del producto:** nombre, SKU (opcional y único dentro de la marca; la ficha lo muestra entre el nombre y el precio con un botón para copiarlo, y lo encuentran la búsqueda del panel y la de la tienda), slug (autogenerado y editable), descripción **con formato**, marca, categoría, **precio**, **descuento** (monto absoluto en ARS; `0` = sin oferta), destacado (sí/no), activo (`isActive`).
 
 **Criterios de aceptación:**
+
 - [ ] Listado con búsqueda, filtro por categoría/marca/estado, y orden por nombre, precio, stock y fecha.
 - [ ] El listado muestra el stock total (suma de variantes) y advierte visualmente el stock en cero.
 - [ ] El listado muestra los **tres** números de stock por producto —total, reservado y disponible—, y el que manda es el **disponible**: es el único que responde si el producto se puede vender hoy.
@@ -664,17 +695,18 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 
 **La descripción se escribe con formato.** La vendedora la edita en un editor visual —ve el resultado, no la sintaxis— con este subconjunto y ningún otro:
 
-| Se puede | No se puede, y por qué |
-|---|---|
-| Párrafos y saltos de línea | **Imágenes**: las fotos del producto son las de RF-16, con su canalización, sus tamaños y su orden. Una imagen suelta en la descripción se saltea todo eso |
-| **Negrita** y *cursiva* | **Enlaces**: nada dentro del MVP los necesita, y son la puerta de entrada de todo lo que hay que sanitizar. Se suman el día que haga falta, no antes |
-| Listas con viñetas y numeradas | **Tablas**: no sobreviven a un teléfono, que es donde se lee la ficha |
-| Un nivel de subtítulo | **HTML crudo**, tipografías, colores y tamaños: el formato lo pone el sistema de diseño, no quien escribe |
+| Se puede                       | No se puede, y por qué                                                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Párrafos y saltos de línea     | **Imágenes**: las fotos del producto son las de RF-16, con su canalización, sus tamaños y su orden. Una imagen suelta en la descripción se saltea todo eso |
+| **Negrita** y _cursiva_        | **Enlaces**: nada dentro del MVP los necesita, y son la puerta de entrada de todo lo que hay que sanitizar. Se suman el día que haga falta, no antes       |
+| Listas con viñetas y numeradas | **Tablas**: no sobreviven a un teléfono, que es donde se lee la ficha                                                                                      |
+| Un nivel de subtítulo          | **HTML crudo**, tipografías, colores y tamaños: el formato lo pone el sistema de diseño, no quien escribe                                                  |
 
 **Criterios de aceptación de la descripción:**
+
 - [ ] El editor es visual: la vendedora no escribe ni ve sintaxis de formato en ningún momento.
 - [ ] Pegar texto con formato desde Word, Google Docs o una página web **conserva lo que está en la lista de arriba y descarta el resto**, en silencio y sin romper el resto del texto.
-- [ ] Pegar **texto plano con Markdown escrito** —`**negrita**`, `*cursiva*` o `_cursiva_`, renglones que empiezan con `- ` o `1. `, un `#` de título— lo convierte a esos mismos formatos, y la sintaxis no queda a la vista. Un texto sin esas marcas se pega como viene, cada renglón por su lado. *(Agregado el 2026-10-22.)*
+- [ ] Pegar **texto plano con Markdown escrito** —`**negrita**`, `*cursiva*` o `_cursiva_`, renglones que empiezan con `- ` o `1. `, un `#` de título— lo convierte a esos mismos formatos, y la sintaxis no queda a la vista. Un texto sin esas marcas se pega como viene, cada renglón por su lado. _(Agregado el 2026-10-22.)_
 - [ ] Lo que se descarta se descarta en el **servidor** al guardar, no solo en el editor.
 - [ ] La descripción admite hasta 5.000 caracteres de texto; el editor muestra cuántos quedan cuando se está cerca del límite.
 - [ ] Una descripción vacía es válida: no todo producto necesita una.
@@ -686,6 +718,7 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 **Descripción:** Cada producto tiene una o más variantes; una variante es la unidad con stock e imágenes.
 
 **Criterios de aceptación:**
+
 - [ ] Se pueden agregar, editar y quitar variantes de color; el color se elige del catálogo de colores (RF-18).
 - [ ] **Una variante puede ser de dos colores** («Negro/Rojo»), nunca de más (2026-10-05). El segundo se elige al cargar la variante, del mismo catálogo, sin tener que crear la combinación antes. «Negro/Rojo» y «Rojo/Negro» son la misma variante: un producto no puede tener las dos. El orden de carga decide cómo se escribe el nombre y qué mitad de la muestra ocupa cada color, que en la tienda y en el panel se ve **partida en diagonal**.
 - [ ] Cada variante tiene su propio **stock total** editable.
@@ -706,16 +739,17 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 
 **Reglas:**
 
-| Regla | Valor |
-|---|---|
-| Formatos aceptados en la subida | JPG, PNG, WEBP |
-| Tamaño máximo por archivo (entrada) | 10 MB |
-| Máximo de imágenes por variante | 5 |
-| Formato de salida | WEBP |
-| Variantes generadas | Miniatura, tarjeta de catálogo y detalle (tamaños definidos en `TECHNICAL-SPEC.md`) |
-| Objetivo de peso | Reducción sustancial respecto del original, priorizando calidad visual del producto |
+| Regla                               | Valor                                                                               |
+| ----------------------------------- | ----------------------------------------------------------------------------------- |
+| Formatos aceptados en la subida     | JPG, PNG, WEBP                                                                      |
+| Tamaño máximo por archivo (entrada) | 10 MB                                                                               |
+| Máximo de imágenes por variante     | 5                                                                                   |
+| Formato de salida                   | WEBP                                                                                |
+| Variantes generadas                 | Miniatura, tarjeta de catálogo y detalle (tamaños definidos en `TECHNICAL-SPEC.md`) |
+| Objetivo de peso                    | Reducción sustancial respecto del original, priorizando calidad visual del producto |
 
 **Criterios de aceptación:**
+
 - [ ] Subida por selección o arrastre, con vista previa y progreso.
 - [ ] Un archivo mayor a 10 MB o de formato no aceptado se rechaza con mensaje claro **antes** de subirse.
 - [ ] El resultado publicado siempre es WEBP; el original no se sirve al público.
@@ -743,17 +777,18 @@ lo que ya estaba subido no cambia.
 
 **Reglas:**
 
-| Regla | Valor |
-|---|---|
-| A qué fotos se aplica | Solo a las de productos (RF-16). Logos de marca y de medio de pago, imágenes de categoría y fotos de perfil, nunca |
-| A qué tamaños | Tarjeta y detalle. La miniatura queda limpia: a 200px la marca es una mancha |
-| Formatos aceptados para la marca | PNG o WEBP, que son los que guardan la transparencia. Un JPG se rechaza: saldría un recuadro blanco tapando la foto |
-| Cuántas capas | Hasta 4 |
-| Formas de ubicar una capa | **En una posición** (nueve: las cuatro esquinas, el centro de cada borde y el centro), con tamaño y margen como porcentaje del ancho de la foto; **cubrir** (tapa toda la foto, recortando lo que sobra); **estirar** (se deforma hasta ocupar la foto exacta); **mosaico** (se repite como patrón, con el tamaño de cada repetición como porcentaje del ancho) |
-| Opacidad | Por capa, del 5 al 100% |
-| Activa por defecto | No |
+| Regla                            | Valor                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A qué fotos se aplica            | Solo a las de productos (RF-16). Logos de marca y de medio de pago, imágenes de categoría y fotos de perfil, nunca                                                                                                                                                                                                                                              |
+| A qué tamaños                    | Tarjeta y detalle. La miniatura queda limpia: a 200px la marca es una mancha                                                                                                                                                                                                                                                                                    |
+| Formatos aceptados para la marca | PNG o WEBP, que son los que guardan la transparencia. Un JPG se rechaza: saldría un recuadro blanco tapando la foto                                                                                                                                                                                                                                             |
+| Cuántas capas                    | Hasta 4                                                                                                                                                                                                                                                                                                                                                         |
+| Formas de ubicar una capa        | **En una posición** (nueve: las cuatro esquinas, el centro de cada borde y el centro), con tamaño y margen como porcentaje del ancho de la foto; **cubrir** (tapa toda la foto, recortando lo que sobra); **estirar** (se deforma hasta ocupar la foto exacta); **mosaico** (se repite como patrón, con el tamaño de cada repetición como porcentaje del ancho) |
+| Opacidad                         | Por capa, del 5 al 100%                                                                                                                                                                                                                                                                                                                                         |
+| Activa por defecto               | No                                                                                                                                                                                                                                                                                                                                                              |
 
 **Criterios de aceptación:**
+
 - [ ] Se suben imágenes a una **biblioteca de marcas de agua**, que queda guardada hasta que se borran a mano. Activar o desactivar no borra ninguna ni cambia cómo está armada la marca.
 - [ ] La marca se arma con **capas**: cada una se arma desde una imagen de la biblioteca y queda ligada a ella (para cambiarla se quita y se arma otra), y elige su forma de ubicarse, su tamaño y su opacidad. Borrar de la biblioteca una imagen que usa una capa avisa antes y se lleva la capa.
 - [ ] Una **vista previa** muestra cómo queda sobre la última foto de producto subida sin marca, o sobre una que se elige del equipo —que no se guarda—, y la arma **la misma función que se usa al subir**: lo que se ve es lo que va a quedar.
@@ -770,6 +805,7 @@ lo que ya estaba subido no cambia.
 **Descripción:** Desde el panel, las fotos de un producto se bajan todas juntas en un zip, para usarlas fuera de la tienda: publicarlas, mandarlas por WhatsApp o subirlas a otro lado.
 
 **Criterios de aceptación:**
+
 - [ ] En «Colores y stock» hay un botón **«Descargar fotos»**, solo si el producto tiene alguna foto propia.
 - [ ] El zip trae **una carpeta por color** (`negro/1.jpg`, `negro/2.jpg`, `rojo/1.jpg`…), con las fotos en el orden del panel: la `1` es la principal. Las de un producto que no se vende por color van sueltas.
 - [ ] Van **todas, tengan o no marca de agua, tal como están**: la versión más grande que guarda la tienda (1400px de ancho), la misma que ve quien compra. El original no existe (RF-17), así que no hay forma de bajar una foto sin la marca que ya tiene.
@@ -783,6 +819,7 @@ lo que ya estaba subido no cambia.
 ### RF-18 — Gestión de categorías, marcas y colores
 
 **Criterios de aceptación:**
+
 - [ ] ABM de **categorías** (nombre, slug, activa, **destacada**, **categorías relacionadas** — ver RF-31) — enlazadas a productos.
 - [ ] ABM de **marcas** (nombre, slug, logo opcional, activa).
 - [ ] El **logo de marca** se sube desde el mismo diálogo donde se carga el nombre, con las reglas de RF-17: JPG, PNG o WEBP, hasta 10 MB, y sale WEBP. Se muestra en el listado del panel, al lado del nombre.
@@ -820,6 +857,7 @@ lo que ya estaba subido no cambia.
 **Campos:** nombre, logo/ícono, descripción corta (ej. «10% off transfiriendo»), orden de aparición, activo.
 
 **Criterios de aceptación:**
+
 - [ ] Se muestran en catálogo, ficha de producto y checkout, respetando el orden configurado.
 - [ ] Ningún medio de pago desencadena un cobro: son puramente informativos (RN-01).
 - [ ] El orden se cambia moviendo cada uno **un lugar arriba o abajo**, contra la lista a la vista. No se escribe un número de posición: eso obligaría a renumerar a mano para meter uno en el medio.
@@ -836,6 +874,7 @@ lo que ya estaba subido no cambia.
 **Campos, por promoción:** medio de pago, plan opcional (cuando la promoción es de una tarjeta o un plan del medio y no del medio entero: «Plan Z»), cantidad de cuotas (2 o más), recargo en % (0 = sin interés), vigencia desde y hasta (fechas inclusive, día de Argentina; **sin fecha de fin no vence**, como el plan Z de Naranja X), monto mínimo opcional, activa.
 
 **Criterios de aceptación:**
+
 - [ ] Se cargan, editan, desactivan y borran desde el medio de pago en el panel. Un medio de pago puede tener varias, y el panel dice de cada una si está vigente, programada, vencida o desactivada.
 - [ ] Al cargarla, el panel muestra cómo se va a ver en la ficha, con la cuota calculada sobre el monto mínimo o, sin mínimo, sobre un precio de ejemplo.
 - [ ] **Solo se cargan recargos fijos**: el porcentaje es el que el medio de pago aplica siempre a ese plan. Un plan cuyo recargo depende de la tarjeta o del banco no se carga; el panel lo dice junto al campo.
@@ -853,6 +892,7 @@ lo que ya estaba subido no cambia.
 ### RF-20 — Configuración del sitio
 
 **Criterios de aceptación:**
+
 - [ ] Número de WhatsApp de contacto/ventas. Se escribe **como salga** —con o sin +54, con o sin 9, con espacios o guiones— y se guarda **normalizado a `+549…`**: es la misma regla que el teléfono del comprador (RF-05) y la misma implementación, para que el enlace `wa.me` se arme concatenando y no haya que adivinar en cada pantalla qué forma tenía el que se cargó.
 - [ ] Email de la administradora para avisos de órdenes. **Puede ser distinto del email con el que entra al panel**: atarlo a la identidad la obligaría a cambiar de cuenta para cambiar de casilla.
 - [ ] Datos de contacto y textos legales editables (RF-29). **No son de esta pantalla**: viven en `legal_pages`, con su propio editor de Markdown.
@@ -865,6 +905,7 @@ lo que ya estaba subido no cambia.
 ### RF-21 — Listado y detalle de órdenes
 
 **Criterios de aceptación:**
+
 - [ ] Solapas/filtros por estado: **activas**, **finalizadas**, **canceladas** (y «todas»). La solapa por omisión es **activas**: el listado se abre en lo que hay que preparar, no en el archivo histórico.
 - [ ] Filtros por rango de fechas, comprador y origen (web / manual). **El rango recorta por la fecha del estado que muestra la solapa** (2026-09-17): en «Finalizadas» por la de entrega, en «Canceladas» por la de cancelación, y en «Activas» y «Todas» por la de carga, que es la única que tienen en común. La pantalla dice cuál está usando.
 
@@ -888,6 +929,7 @@ lo que ya estaba subido no cambia.
 > **Nació sólo restando, y eso era un hueco** (2026-09-16). El requisito se escribió pensando en una sola situación —«me quedé sin uno de los tres, se lo aviso y le mando dos»— y por eso hablaba únicamente de quitar y reducir. Pero la coordinación por WhatsApp (RN-01) va en los dos sentidos: «¿me mandás otro igual?» y «ya que estás, sumame el cable» son tan frecuentes como la falta de stock, y hoy la única salida sería cancelar la orden y rehacerla, o cargar una segunda orden manual (RF-24) por el agregado — que parte una venta en dos y le arruina el historial al comprador. **Sumar entra al requisito**, y lo implementa **F7.2a**.
 
 **Criterios de aceptación — quitar y reducir** (F7.2):
+
 - [ ] Se pueden **quitar ítems** de una orden `activa`; el stock reservado de esos ítems se libera de inmediato.
 - [ ] Se puede **reducir la cantidad** de un ítem, ajustando la reserva.
 - [ ] El total se recalcula automáticamente y el cambio queda registrado en el historial de la orden.
@@ -898,6 +940,7 @@ lo que ya estaba subido no cambia.
 - [ ] **Ninguna se puede deshacer, y las dos lo avisan.** Volver a agregar no está en este requisito —habría que reservar de nuevo y puede no haber stock— y de `cancelada` no se sale (RF-13).
 
 **Criterios de aceptación — sumar** (F7.2a):
+
 - [ ] Se puede **aumentar la cantidad** de un ítem que ya está en la orden; la diferencia se reserva.
 - [ ] Se puede **agregar un producto que no estaba**, buscándolo por nombre, con su color y su cantidad; se reserva al agregarlo.
 - [ ] **Si no hay stock disponible, no se agrega**, y se dice cuánto hay. Es la diferencia de fondo con quitar: quitar siempre se puede y sumar puede no poderse.
@@ -923,12 +966,14 @@ lo que ya estaba subido no cambia.
 ### RF-23 — Finalizar y cancelar órdenes
 
 **Criterios de aceptación:**
+
 - [ ] **Finalizar** (sólo administradora): descuenta el stock real de cada ítem y libera la reserva. Pide confirmación mostrando el impacto en stock.
 - [ ] **Cancelar** (administradora **o** comprador desde su panel): libera la reserva sin descontar stock. La administradora puede registrar un motivo.
 - [ ] Ambas acciones registran autor, fecha y motivo en el historial.
 - [ ] **La cancelación por el comprador es el arrepentimiento** (RF-34, «El arrepentimiento no es esto»). Tiene que estar **a la vista** en el detalle de la orden y no detrás de un menú: es el mecanismo con el que el sitio cumple ese derecho, y su visibilidad es parte del requisito.
 
 > **A la vista quiere decir en el detalle, no en cada renglón del listado** (F6.5). Un botón destructivo al lado de cada compra de una lista es el que se toca sin querer; en el detalle está solo y con el pedido enfrente. **Y sin campo de motivo**: el motivo se lo pide RF-23 a la administradora, que cancela la orden de otro. A quien se arrepiente no se le pide explicación — un campo obligatorio ahí es fricción puesta justo donde el requisito quiere que no haya ninguna. Igual queda registrado **quién** canceló, que es lo que en el panel distingue un arrepentimiento de una cancelación de la vendedora.
+
 - [ ] **El comprador ve quién canceló su pedido, y el motivo si la administradora lo escribió.** Su detalle de compra dice «Cancelamos este pedido» cuando la canceló la tienda y «Cancelaste este pedido» cuando se arrepintió él, y en el primer caso muestra el motivo debajo.
 - [ ] Una orden ya finalizada o cancelada no admite nuevas transiciones (RF-13).
 
@@ -948,6 +993,7 @@ lo que ya estaba subido no cambia.
 **Descripción:** La administradora carga ventas hechas por WhatsApp o presencialmente para mantener el stock alineado.
 
 **Criterios de aceptación:**
+
 - [ ] Se pueden agregar productos y variantes buscándolos por nombre, con cantidad y precio unitario **editable** (para contemplar precios acordados).
 - [ ] Los datos del comprador son de texto libre (nombre y teléfono/email), sin necesidad de que exista una cuenta; opcionalmente se puede asociar a un comprador registrado.
 - [ ] La orden queda marcada con origen **manual** para distinguirla en los reportes (RF-28).
@@ -966,6 +1012,7 @@ lo que ya estaba subido no cambia.
 **Descripción:** La administradora registra devoluciones contra una orden finalizada.
 
 **Criterios de aceptación:**
+
 - [ ] La devolución se crea seleccionando una orden `finalizada` y uno o más de sus ítems, con la cantidad a devolver (nunca mayor a la vendida ni a lo ya devuelto).
 - [ ] Por cada ítem se define si **repone stock** (producto en condiciones) o **no repone** (producto defectuoso/descartado), con un motivo.
 - [ ] Al confirmarse, los ítems marcados como reponibles suman al stock total de su variante; los no reponibles no modifican stock.
@@ -978,6 +1025,7 @@ lo que ya estaba subido no cambia.
 ### RF-26 — Gestión de usuarios
 
 **Criterios de aceptación:**
+
 - [ ] Listado de usuarios con búsqueda por nombre/email y filtro por estado (activo/bloqueado) y rol.
 - [ ] **Crear** usuario (nombre, email, rol) enviándole un email para definir su contraseña.
 - [ ] **Modificar** datos y rol de un usuario.
@@ -993,6 +1041,7 @@ lo que ya estaba subido no cambia.
 ### RF-27 — Bloqueo de usuarios
 
 **Criterios de aceptación:**
+
 - [ ] Bloquear requiere ingresar una **razón obligatoria**, que queda registrada con fecha y autor.
 - [ ] Un usuario bloqueado **no puede iniciar sesión**; al intentarlo ve un mensaje con la razón del bloqueo y el canal de contacto (RF-06).
 - [ ] Las sesiones activas del usuario bloqueado se invalidan.
@@ -1007,15 +1056,16 @@ lo que ya estaba subido no cambia.
 
 **Contenido:**
 
-| Reporte | Detalle |
-|---|---|
-| **Totales del período** | Facturación total, cantidad de órdenes, unidades vendidas, ticket promedio. Comparación con el período anterior equivalente. |
-| **Productos más vendidos** | Ranking por unidades e ingresos, con desglose por color/variante. |
-| **Ventas por categoría** | Facturación y unidades agrupadas por categoría. |
-| **Ventas por marca** | Facturación y unidades agrupadas por marca. |
-| **Web vs. manual** | Comparativa de facturación y cantidad de órdenes según origen (web / carga manual). |
+| Reporte                    | Detalle                                                                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Totales del período**    | Facturación total, cantidad de órdenes, unidades vendidas, ticket promedio. Comparación con el período anterior equivalente. |
+| **Productos más vendidos** | Ranking por unidades e ingresos, con desglose por color/variante.                                                            |
+| **Ventas por categoría**   | Facturación y unidades agrupadas por categoría.                                                                              |
+| **Ventas por marca**       | Facturación y unidades agrupadas por marca.                                                                                  |
+| **Web vs. manual**         | Comparativa de facturación y cantidad de órdenes según origen (web / carga manual).                                          |
 
 **Criterios de aceptación:**
+
 - [ ] El rango de fechas tiene atajos: hoy, últimos 7 días, este mes, mes anterior, personalizado.
 - [ ] Las órdenes `activas` y `canceladas` **no** se computan como ventas.
 - [ ] Las devoluciones restan del período en que se registraron.
@@ -1039,14 +1089,15 @@ textos y lo que cambia respecto de la tienda— está en
 **Descripción:** El mismo recorrido de RF-36, en las pantallas del panel donde
 una acción mueve el stock o no se puede deshacer:
 
-| Pantalla | Qué explica |
-|---|---|
+| Pantalla                    | Qué explica                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Detalle de una orden activa | Ajustar los renglones; agregar un producto y a qué precio entra; que al comprador no le llega aviso; qué cambia al finalizar o cancelar |
-| Nueva orden manual | Que se puede cargar más de lo que figura en stock; cuándo dejarla activa |
-| Edición de un producto | Que manda el stock disponible; que el total se escribe con lo reservado incluido |
-| Devoluciones | Que se cargan desde la orden; que las dos clases restan de las ventas; que se anulan en vez de editarse |
+| Nueva orden manual          | Que se puede cargar más de lo que figura en stock; cuándo dejarla activa                                                                |
+| Edición de un producto      | Que manda el stock disponible; que el total se escribe con lo reservado incluido                                                        |
+| Devoluciones                | Que se cargan desde la orden; que las dos clases restan de las ventas; que se anulan en vez de editarse                                 |
 
 **Criterios de aceptación:**
+
 - [ ] Los de RF-36 —aparece sola la primera vez, se reabre con «Ayuda», se cierra en cualquier paso, foco, teclado y movimiento reducido— valen igual.
 - [ ] **Lo visto se anota en el navegador**, como en la tienda (decisión del 2026-10-23).
 - [ ] Una guía **no arranca si falta un elemento que necesita**: la de la orden, si no está activa; la del producto, sin colores; la de devoluciones, sin ninguna.
@@ -1059,6 +1110,7 @@ una acción mueve el stock o no se puede deshacer:
 ### RF-29 — Sección de legales
 
 **Criterios de aceptación:**
+
 - [ ] Páginas accesibles desde el pie de página: **Garantías y devoluciones**, **Términos y condiciones**, **Política de privacidad**, **Cómo comprar**.
 - [ ] «Garantías y devoluciones» explica plazos, condiciones, qué cubre la garantía y el procedimiento (coordinación por WhatsApp).
 - [ ] Explica también **cómo arrepentirse de una compra**: cancelar la orden desde «Mis compras» si todavía está activa (RF-23), o pedir la devolución si ya se finalizó (RF-25). Es donde el sitio deja por escrito cómo se ejerce ese derecho.
@@ -1183,13 +1235,14 @@ de la home cambia sus dibujos por los de la fecha y~~ el logo de la barra lleva
 un adorno. Se enciende y se apaga sin que nadie haga nada, y la vendedora
 puede **apagar cada fecha** desde la configuración (RF-20).
 
-| Fecha | Desde | Hasta (incluido) | Hero | Logo |
-|---|---|---|---|---|
-| Pascua | Domingo de Ramos | Domingo de Pascua | Auriculares con orejas de conejo, joystick en una canasta, mouse pintado como huevo, teclado con huevitos, un conejo y un huevo de chocolate | Dos orejas de conejo que asoman |
-| Halloween | 1 de octubre | 1 de noviembre | Auriculares en una calabaza, joystick con sombrero de bruja, mouse murciélago, teclado con arañas, un fantasma y un caramelo | Telaraña y una araña que baja |
-| Navidad | 1 de diciembre | 7 de enero | Auriculares con gorro, joystick con moño, mouse reno, teclado con guirnalda, una esfera y un bastón | Una guirnalda de luces |
+| Fecha     | Desde            | Hasta (incluido)  | Hero                                                                                                                                         | Logo                            |
+| --------- | ---------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Pascua    | Domingo de Ramos | Domingo de Pascua | Auriculares con orejas de conejo, joystick en una canasta, mouse pintado como huevo, teclado con huevitos, un conejo y un huevo de chocolate | Dos orejas de conejo que asoman |
+| Halloween | 1 de octubre     | 1 de noviembre    | Auriculares en una calabaza, joystick con sombrero de bruja, mouse murciélago, teclado con arañas, un fantasma y un caramelo                 | Telaraña y una araña que baja   |
+| Navidad   | 1 de diciembre   | 7 de enero        | Auriculares con gorro, joystick con moño, mouse reno, teclado con guirnalda, una esfera y un bastón                                          | Una guirnalda de luces          |
 
 **Criterios de aceptación:**
+
 - [ ] Cada escena se ve **solo en su período**, contado con la fecha de
       Argentina y no con la del servidor.
 - [ ] **Pascua se calcula para cada año**, sin una tabla de fechas que haya
@@ -1212,19 +1265,21 @@ puede **apagar cada fecha** desde la configuración (RF-20).
 
 ### RF-30 — Emails del MVP
 
-| # | Email | Destinatario | Disparador |
-|---|---|---|---|
-| E1 | Verificación de email | Comprador | Registro / reenvío manual |
-| E2 | Recuperación de contraseña | Comprador o admin | Solicitud de reset, o reset disparado por la administradora (RF-26) |
-| E3 | Definición de contraseña de cuenta nueva | Usuario creado por la administradora | Alta manual de usuario (RF-26) |
-| E4 | **Nueva orden recibida** | Administradora | Confirmación de una orden en la web (RF-12) |
-| ~~E5~~ | ~~Pedido de baja de cuenta~~ | — | **Descartado el 2026-09-14**: la baja pedida se ve como pendiente en el panel (RF-14, RF-34), sin email |
+| #      | Email                                    | Destinatario                         | Disparador                                                                                              |
+| ------ | ---------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| E1     | Verificación de email                    | Comprador                            | Registro / reenvío manual                                                                               |
+| E2     | Recuperación de contraseña               | Comprador o admin                    | Solicitud de reset, o reset disparado por la administradora (RF-26)                                     |
+| E3     | Definición de contraseña de cuenta nueva | Usuario creado por la administradora | Alta manual de usuario (RF-26)                                                                          |
+| E4     | **Nueva orden recibida**                 | Administradora                       | Confirmación de una orden en la web (RF-12)                                                             |
+| ~~E5~~ | ~~Pedido de baja de cuenta~~             | —                                    | **Descartado el 2026-09-14**: la baja pedida se ve como pendiente en el panel (RF-14, RF-34), sin email |
 
 **Criterios de aceptación:**
+
 - [ ] Todos los emails usan una plantilla común con la identidad visual de AnaVende.
 - [ ] E4 incluye número de orden, comprador, teléfono, ítems con color y cantidad, total y enlace directo al detalle en el panel.
 
 > **El enlace al detalle esperó a F7.1**, y llegó el mismo 2026-09-15. Mientras ese detalle no existía el botón llevaba al **inicio del panel**: una dirección inventada por adelantado habría dado 404 en todos los avisos de esa ventana. Hoy lleva a `/admin/ordenes/<numero>` —por número, que es la dirección del panel y la misma que dice el asunto—. **El email no depende de ese enlace para servir**: lleva el pedido entero —quién, qué, cuánto y cómo se entrega— justamente para que se pueda decidir si hay que hacer algo sin abrir nada. El enlace es para lo que el email no puede hacer, que es cambiar el estado del pedido.
+
 - [ ] Los enlaces con token (E1, E2, E3) son de un solo uso y expiran.
 - [ ] Un fallo de envío nunca revierte la operación de negocio asociada; queda registrado para diagnóstico.
 - [ ] **No** se envía email de confirmación de orden al comprador (decisión de alcance del MVP).
@@ -1236,22 +1291,24 @@ puede **apagar cada fecha** desde la configuración (RF-20).
 
 Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques separados**, nunca mezclados:
 
-| Bloque | Intención | Pregunta que responde |
-|---|---|---|
-| **«También te puede interesar»** | Cross-sell / complementos | *¿Qué otra cosa necesito junto con esto?* |
-| **«Productos similares»** | Alternativas | *¿Hay algo parecido que me convenga más?* |
+| Bloque                           | Intención                 | Pregunta que responde                     |
+| -------------------------------- | ------------------------- | ----------------------------------------- |
+| **«También te puede interesar»** | Cross-sell / complementos | _¿Qué otra cosa necesito junto con esto?_ |
+| **«Productos similares»**        | Alternativas              | _¿Hay algo parecido que me convenga más?_ |
 
 ### RF-31 — Categorías relacionadas
 
 **Descripción:** Extensión del ABM de categorías (RF-18) que define qué categorías se complementan entre sí, para alimentar los recomendados sin curar producto por producto.
 
 **Comportamiento:**
-- Al crear o editar una categoría se pueden seleccionar **una o varias categorías relacionadas** (ej.: *Teclados* → *Mouses*, *Auriculares*, *Pads*).
+
+- Al crear o editar una categoría se pueden seleccionar **una o varias categorías relacionadas** (ej.: _Teclados_ → _Mouses_, _Auriculares_, _Pads_).
 - La relación es **bidireccional por defecto**: cargar `Teclados → Pads` crea implícitamente `Pads → Teclados`, sin necesidad de repetir la carga.
-- Cada relación tiene una opción **«Recíproca»** activada por defecto que puede destildarse, dejando la relación dirigida en un solo sentido (ej.: *Notebooks* → *Fundas* sí, pero *Fundas* → *Notebooks* no).
+- Cada relación tiene una opción **«Recíproca»** activada por defecto que puede destildarse, dejando la relación dirigida en un solo sentido (ej.: _Notebooks_ → _Fundas_ sí, pero _Fundas_ → _Notebooks_ no).
 - Las categorías relacionadas admiten un **orden**, que define la prioridad al armar las recomendaciones.
 
 **Criterios de aceptación:**
+
 - [ ] El selector de categorías relacionadas es un multiselect que excluye la propia categoría y las inactivas.
 - [ ] Al guardar una relación recíproca, la categoría del otro extremo la refleja automáticamente en su propia ficha.
 - [ ] Al quitar una relación recíproca, se quita en ambos sentidos; al quitar una dirigida, sólo en el suyo.
@@ -1278,24 +1335,25 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 
 **Reglas comunes de selección:**
 
-| Regla | Detalle |
-|---|---|
-| Producto actual | Siempre excluido |
-| Estado | Sólo productos con `isActive = true` (RN-05) |
-| Stock | Los productos con stock disponible se priorizan; los agotados sólo se usan si no alcanza el cupo |
-| Duplicados | Un producto no aparece dos veces, ni dentro de un bloque ni entre los dos bloques de la misma pantalla |
-| Cupo | Entre 4 y 8 productos por bloque |
-| Orden | Determinístico y estable: destacados primero, luego con stock, luego más recientes. No aleatorio |
-| Bloque vacío | Si aun con la cascada no hay candidatos, el bloque **no se renderiza** (no se muestra un contenedor vacío) |
+| Regla           | Detalle                                                                                                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------- |
+| Producto actual | Siempre excluido                                                                                           |
+| Estado          | Sólo productos con `isActive = true` (RN-05)                                                               |
+| Stock           | Los productos con stock disponible se priorizan; los agotados sólo se usan si no alcanza el cupo           |
+| Duplicados      | Un producto no aparece dos veces, ni dentro de un bloque ni entre los dos bloques de la misma pantalla     |
+| Cupo            | Entre 4 y 8 productos por bloque                                                                           |
+| Orden           | Determinístico y estable: destacados primero, luego con stock, luego más recientes. No aleatorio           |
+| Bloque vacío    | Si aun con la cascada no hay candidatos, el bloque **no se renderiza** (no se muestra un contenedor vacío) |
 
 **Ubicaciones:**
 
-| Pantalla | Bloque | Base del cálculo |
-|---|---|---|
-| **Ficha de producto** (RF-03) | «También te puede interesar» + «Productos similares» | El producto que se está viendo |
-| **Carrito** (RF-08) | **«Completá tu setup»** | Las categorías de los productos que ya están en el carrito. Excluye lo que ya está en el carrito |
+| Pantalla                      | Bloque                                               | Base del cálculo                                                                                 |
+| ----------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Ficha de producto** (RF-03) | «También te puede interesar» + «Productos similares» | El producto que se está viendo                                                                   |
+| **Carrito** (RF-08)           | **«Completá tu setup»**                              | Las categorías de los productos que ya están en el carrito. Excluye lo que ya está en el carrito |
 
 **Criterios de aceptación:**
+
 - [ ] En la ficha, los dos bloques aparecen debajo de la descripción, claramente rotulados y visualmente diferenciados.
 - [ ] Las tarjetas de recomendados usan el mismo componente que el catálogo (imagen, marca, nombre, precio final y precio tachado si hay descuento).
 - [ ] En el carrito, «Completá tu setup» nunca sugiere un producto que ya está en el carrito.
@@ -1310,10 +1368,12 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 **Descripción:** Historial de navegación propio del visitante, sin necesidad de cuenta.
 
 **Comportamiento:**
+
 - Se registran los últimos **10** productos visitados, guardados en el navegador del propio usuario.
 - Se muestran en la **home** y en la **ficha de producto**, con el rótulo «Vistos recientemente».
 
 **Criterios de aceptación:**
+
 - [ ] Funciona para visitantes y compradores por igual, sin requerir sesión.
 - [ ] El producto que se está viendo se excluye del bloque en la ficha.
 - [ ] Los productos que quedaron inactivos se descartan del historial al mostrarlo.
@@ -1325,145 +1385,145 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 
 ## 12. Requisitos no funcionales (nivel funcional)
 
-| ID | Requisito |
-|---|---|
+| ID         | Requisito                                                                                                                                                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **RNF-01** | **Responsive**: la experiencia del comprador es plenamente usable en móvil (prioridad de diseño), tablet y escritorio. El panel de administración es usable en tablet y escritorio; en móvil se garantizan como mínimo las operaciones sobre órdenes. |
-| **RNF-02** | **Accesibilidad**: contraste suficiente, navegación por teclado, foco visible, textos alternativos en imágenes de producto, formularios con etiquetas asociadas. |
-| **RNF-03** | **Rendimiento percibido**: el catálogo con filtros responde de forma inmediata a la interacción; las imágenes se sirven optimizadas y con carga diferida. Objetivos numéricos en `TECHNICAL-SPEC.md`. |
-| **RNF-04** | **SEO**: URLs limpias y descriptivas, títulos y descripciones por producto, datos estructurados de producto, sitemap. |
-| **RNF-05** | **Consistencia de stock**: las operaciones que afectan stock son atómicas; dos confirmaciones simultáneas nunca pueden reservar más unidades de las disponibles. |
-| **RNF-06** | **Trazabilidad**: toda operación sensible (cambio de estado de orden, edición de orden, bloqueo de usuario, devolución, ajuste de stock) registra autor, fecha y motivo cuando aplica. |
-| **RNF-07** | **Seguridad**: contraseñas con hash, sesiones seguras, protección de rutas por rol, validación en servidor de toda entrada. |
-| **RNF-08** | **Mensajes de error accionables**: ningún error se muestra como texto técnico; siempre indica qué pasó y qué hacer. |
+| **RNF-02** | **Accesibilidad**: contraste suficiente, navegación por teclado, foco visible, textos alternativos en imágenes de producto, formularios con etiquetas asociadas.                                                                                      |
+| **RNF-03** | **Rendimiento percibido**: el catálogo con filtros responde de forma inmediata a la interacción; las imágenes se sirven optimizadas y con carga diferida. Objetivos numéricos en `TECHNICAL-SPEC.md`.                                                 |
+| **RNF-04** | **SEO**: URLs limpias y descriptivas, títulos y descripciones por producto, datos estructurados de producto, sitemap.                                                                                                                                 |
+| **RNF-05** | **Consistencia de stock**: las operaciones que afectan stock son atómicas; dos confirmaciones simultáneas nunca pueden reservar más unidades de las disponibles.                                                                                      |
+| **RNF-06** | **Trazabilidad**: toda operación sensible (cambio de estado de orden, edición de orden, bloqueo de usuario, devolución, ajuste de stock) registra autor, fecha y motivo cuando aplica.                                                                |
+| **RNF-07** | **Seguridad**: contraseñas con hash, sesiones seguras, protección de rutas por rol, validación en servidor de toda entrada.                                                                                                                           |
+| **RNF-08** | **Mensajes de error accionables**: ningún error se muestra como texto técnico; siempre indica qué pasó y qué hacer.                                                                                                                                   |
 
 ---
 
 ## 13. Fuera de alcance del MVP
 
-| # | Excluido | Nota |
-|---|---|---|
-| FA-01 | Pagos online (MercadoPago, tarjetas, etc.) | Se coordina por WhatsApp (RN-01) |
-| FA-02 | Cálculo, cotización o integración con la API de una empresa de mensajería | Sólo aviso informativo |
-| FA-03 | Seguimiento de envíos y estados logísticos | — |
-| FA-04 | Cuentas de invitado con orden o carrito persistido | El visitante no arma carrito; sólo usa WhatsApp (RN-08, RF-08) |
-| FA-05 | Expiración automática de reservas de stock | Liberación sólo manual (RN-07) |
-| FA-06 | Email de confirmación de orden al comprador | Decisión explícita (RF-12) |
-| FA-07 | Notificaciones por email de cambios de estado y de bloqueo | — |
-| FA-08 | Reseñas, valoraciones y preguntas de productos | — |
-| FA-09 | Cupones, promociones por volumen o combos | Sólo descuento por producto |
-| FA-10 | Login social más allá de Google (Apple, GitHub, etc.) | Google **sí** entra en el MVP (RF-06). Facebook, desde el 2026-11-18, es FA-23 |
-| FA-11 | Multi-idioma y multi-moneda | Sólo es-AR / ARS |
-| FA-12 | Rol operador y permisos granulares | Sólo `admin` y `customer` |
-| FA-13 | Importación/exportación masiva de catálogo | La exportación existe sólo en reportes (RF-28) |
-| FA-14 | Aplicación móvil nativa | — |
-| FA-15 | Devoluciones iniciadas por el comprador | Las registra la administradora (RF-25) |
-| FA-16 | Múltiples atributos de variante (talle, capacidad, etc.) | Sólo color (RN-04) |
-| FA-17 | Recomendaciones por co-compra / co-visitación («quienes compraron esto también compraron») | Requiere volumen de órdenes que el MVP no tiene (*cold start*). Candidato natural para la fase 2, reutilizando los bloques de RF-32 |
-| FA-18 | Relacionados curados manualmente producto a producto | Se resuelve por afinidad de categorías (RF-31). Es la capa a sumar antes que la co-compra si hace falta más precisión |
-| FA-19 | Recomendaciones personalizadas por perfil o historial de compras | Más allá de «Vistos recientemente» (RF-33) |
+| #     | Excluido                                                                                                                                                                                                                                          | Nota                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FA-01 | Pagos online (MercadoPago, tarjetas, etc.)                                                                                                                                                                                                        | Se coordina por WhatsApp (RN-01)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| FA-02 | Cálculo, cotización o integración con la API de una empresa de mensajería                                                                                                                                                                         | Sólo aviso informativo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| FA-03 | Seguimiento de envíos y estados logísticos                                                                                                                                                                                                        | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| FA-04 | Cuentas de invitado con orden o carrito persistido                                                                                                                                                                                                | El visitante no arma carrito; sólo usa WhatsApp (RN-08, RF-08)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| FA-05 | Expiración automática de reservas de stock                                                                                                                                                                                                        | Liberación sólo manual (RN-07)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| FA-06 | Email de confirmación de orden al comprador                                                                                                                                                                                                       | Decisión explícita (RF-12)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| FA-07 | Notificaciones por email de cambios de estado y de bloqueo                                                                                                                                                                                        | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| FA-08 | Reseñas, valoraciones y preguntas de productos                                                                                                                                                                                                    | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| FA-09 | Cupones, promociones por volumen o combos                                                                                                                                                                                                         | Sólo descuento por producto                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| FA-10 | Login social más allá de Google (Apple, GitHub, etc.)                                                                                                                                                                                             | Google **sí** entra en el MVP (RF-06). Facebook, desde el 2026-11-18, es FA-23                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| FA-11 | Multi-idioma y multi-moneda                                                                                                                                                                                                                       | Sólo es-AR / ARS                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| FA-12 | Rol operador y permisos granulares                                                                                                                                                                                                                | Sólo `admin` y `customer`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| FA-13 | Importación/exportación masiva de catálogo                                                                                                                                                                                                        | La exportación existe sólo en reportes (RF-28)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| FA-14 | Aplicación móvil nativa                                                                                                                                                                                                                           | —                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| FA-15 | Devoluciones iniciadas por el comprador                                                                                                                                                                                                           | Las registra la administradora (RF-25)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| FA-16 | Múltiples atributos de variante (talle, capacidad, etc.)                                                                                                                                                                                          | Sólo color (RN-04)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| FA-17 | Recomendaciones por co-compra / co-visitación («quienes compraron esto también compraron»)                                                                                                                                                        | Requiere volumen de órdenes que el MVP no tiene (_cold start_). Candidato natural para la fase 2, reutilizando los bloques de RF-32                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| FA-18 | Relacionados curados manualmente producto a producto                                                                                                                                                                                              | Se resuelve por afinidad de categorías (RF-31). Es la capa a sumar antes que la co-compra si hace falta más precisión                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| FA-19 | Recomendaciones personalizadas por perfil o historial de compras                                                                                                                                                                                  | Más allá de «Vistos recientemente» (RF-33)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | FA-21 | **Imagen de categoría**, chica, como referencia visual en un listado de categorías. **Entró al MVP el 2026-10-05 (F2.9)**: se carga en el panel y se ve en «Más categorías» de la home y, desde el 2026-10-21, en la página de categorías (RF-35) | Hoy la categoría es sólo texto en las tres superficies donde aparece —chips del encabezado, accesos de la portada, filtro del listado—. Una imagen chica al lado del nombre ayuda a reconocerla de un vistazo; **no** es una portada ni una cabecera, y por eso no necesita el tamaño `detail` de §9.2: con `thumb` y `card` alcanza. **Desde el 2026-11-20 (F10.7d) también es la foto de la categoría en el hero de la home**, en su versión `card` y recortada a 3:4: la vendedora la sube cuadrada y con el producto al centro, y en el hero se pierde un poco de los costados. Es **una** imagen por categoría, así que va en una columna de `categories` y no en una tabla aparte — `variant_images` existe porque un producto tiene hasta cinco y hay que ordenarlas. **La marca no lleva otra imagen**: su logo (RF-18) ya cubre lo que necesita. La condición para que esto se vea bien: el listado tiene que quedar prolijo **con categorías sin imagen mezcladas**, porque va a haberlas — el día que se agregue nadie va a cargar las diez de una sentada |
-| FA-22 | **Gestión del servicio técnico**: turnos, seguimiento del estado de una reparación, precios por servicio, venta de licencias sueltas | El servicio técnico de RF-42 es una página que lleva la consulta a WhatsApp, como la compra del visitante (RF-04). Lo demás se coordina por WhatsApp, y Ana prefiere ver el equipo antes de dar un precio |
-| FA-23 | **Login con Facebook** (2026-11-18) | Salió del MVP por decisión tuya: con Google y email alcanza. Estaba en RF-06 desde el 2026-08-30 y nunca se configuró. El código ya muestra solo los proveedores que GoTrue tiene prendidos (`modules/users/proveedores.ts`), así que sumarlo después es crear la app en Meta y prenderlo, sin tocar la tienda |
-| FA-24 | **Página de servicio técnico** (RF-42, 2026-11-18) | Salió del MVP por decisión tuya, el día después de especificarla y sin código escrito. RF-42, DR §7.7 y TS §12.1 quedan como están, para cuando se haga. Con ella salen la franja de la home, el enlace «¿Querés que te lo instalemos?» de la ficha y «Ofrece instalación» en las categorías |
-| FA-20 | **Etiquetas de producto** (*tags*) y filtro por etiqueta | Un producto pertenece a **una** categoría y `categories` no tiene jerarquía, así que hoy la única forma de subdividir una categoría grande —«Cables» en HDMI, VGA, USB-C, energía— es el nombre del producto, ayudado por la búsqueda tolerante de RF-02. Alcanza mientras la categoría entre en una página (24 productos). Cuando deje de entrar, la respuesta son etiquetas —muchas por producto, transversales a la categoría— y no partir la categoría en hermanas: seis «Cables …» al mismo nivel que «Teclados» arruinan la fila de categorías del encabezado, que es la navegación principal. **El 2026-11-24 la idea pasó a ser características agrupadas** («Conexión: inalámbrico», «Formato: in-ear»), como filtran las tiendas grandes, y quedó **anotada, sin especificar y opcional** en `sdd/caracteristicas/IDEA.md` |
+| FA-22 | **Gestión del servicio técnico**: turnos, seguimiento del estado de una reparación, precios por servicio, venta de licencias sueltas                                                                                                              | El servicio técnico de RF-42 es una página que lleva la consulta a WhatsApp, como la compra del visitante (RF-04). Lo demás se coordina por WhatsApp, y Ana prefiere ver el equipo antes de dar un precio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| FA-23 | **Login con Facebook** (2026-11-18)                                                                                                                                                                                                               | Salió del MVP por decisión tuya: con Google y email alcanza. Estaba en RF-06 desde el 2026-08-30 y nunca se configuró. El código ya muestra solo los proveedores que GoTrue tiene prendidos (`modules/users/providers.ts`), así que sumarlo después es crear la app en Meta y prenderlo, sin tocar la tienda                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| FA-24 | **Página de servicio técnico** (RF-42, 2026-11-18)                                                                                                                                                                                                | Salió del MVP por decisión tuya, el día después de especificarla y sin código escrito. RF-42, DR §7.7 y TS §12.1 quedan como están, para cuando se haga. Con ella salen la franja de la home, el enlace «¿Querés que te lo instalemos?» de la ficha y «Ofrece instalación» en las categorías                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| FA-20 | **Etiquetas de producto** (_tags_) y filtro por etiqueta                                                                                                                                                                                          | Un producto pertenece a **una** categoría y `categories` no tiene jerarquía, así que hoy la única forma de subdividir una categoría grande —«Cables» en HDMI, VGA, USB-C, energía— es el nombre del producto, ayudado por la búsqueda tolerante de RF-02. Alcanza mientras la categoría entre en una página (24 productos). Cuando deje de entrar, la respuesta son etiquetas —muchas por producto, transversales a la categoría— y no partir la categoría en hermanas: seis «Cables …» al mismo nivel que «Teclados» arruinan la fila de categorías del encabezado, que es la navegación principal. **El 2026-11-24 la idea pasó a ser características agrupadas** («Conexión: inalámbrico», «Formato: in-ear»), como filtran las tiendas grandes, y quedó **anotada, sin especificar y opcional** en `sdd/caracteristicas/IDEA.md`                                                                                                                                                                                                                                  |
 
 ---
 
 ## 14. Supuestos
 
-| # | Supuesto | Impacto si es incorrecto |
-|---|---|---|
-| S-01 | El límite de 5 imágenes es **por variante de color**, no por producto. | Cambia el modelo de datos y la UI de carga |
-| S-02 | Existe una sola vendedora/administradora operando el panel, con posibilidad de sumar otras cuentas admin. | — |
-| S-03 | El descuento es un **monto absoluto en ARS** que se resta al precio; `0` significa sin oferta. Confirmado por el negocio. | — |
-| S-04 | El número de WhatsApp de ventas es único para todo el sitio. | — |
+| #    | Supuesto                                                                                                                                           | Impacto si es incorrecto                      |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| S-01 | El límite de 5 imágenes es **por variante de color**, no por producto.                                                                             | Cambia el modelo de datos y la UI de carga    |
+| S-02 | Existe una sola vendedora/administradora operando el panel, con posibilidad de sumar otras cuentas admin.                                          | —                                             |
+| S-03 | El descuento es un **monto absoluto en ARS** que se resta al precio; `0` significa sin oferta. Confirmado por el negocio.                          | —                                             |
+| S-04 | El número de WhatsApp de ventas es único para todo el sitio.                                                                                       | —                                             |
 | S-05 | El volumen del MVP es bajo (cientos de productos, decenas de órdenes por mes), lo que permite paginación y reportes sin infraestructura analítica. | Reportes y listados necesitarían optimización |
-| S-06 | La verificación de email es requisito para confirmar órdenes, pero no para navegar ni armar el carrito. | — |
+| S-06 | La verificación de email es requisito para confirmar órdenes, pero no para navegar ni armar el carrito.                                            | —                                             |
 
 ---
 
 ## 15. Trazabilidad con `PROVISIONAL.md`
 
-| Requisito original (PROVISIONAL) | Cubierto por |
-|---|---|
-| Web similar a shop.app con sistema de diseño | `DESIGN-REFERENCE.md`, RF-01 |
-| Catálogo con buscador, paginación y filtros | RF-02 |
-| Mostrar medios de pago definidos por el vendedor | RF-02, RF-03, RF-19 |
-| Página de detalle del producto | RF-03 |
-| Dos formas de comprar (logueado / WhatsApp) | RF-04, RF-11, RF-12 |
-| Carrito persistente que actualiza precios e informa cambios | RF-08 |
-| Panel del comprador (datos, compras, favoritos, carrito) | RF-07, RF-09, RF-10 |
-| Checkout con elección de dirección + pantalla final + email | RF-11, RF-12, RF-30 (email → administradora) |
-| Aviso de zona de entrega y retiro | RN-10, RF-29 |
-| Sección de legales (garantías y devoluciones) | RF-29 |
-| Sin pago online, se maneja por WhatsApp | RN-01 |
-| Panel protegido de gestión | RF-14 a RF-28 |
-| ABM de productos con imágenes | RF-15, RF-16, RF-17 |
-| Máx. 5 imágenes, hasta 10 MB, conversión a WEBP | RF-17 |
-| Crear/modificar/resetear/bloquear usuarios con razón y aviso | RF-26, RF-27 |
-| Órdenes activas / finalizadas / canceladas | RF-13, RF-21 |
-| Completar orden parcialmente, quitar productos | RF-22 |
-| Órdenes activas reducen stock temporalmente | RN-07, RF-12, RF-23 |
-| Órdenes manuales por ventas fuera de la web | RF-24 |
-| Stock e imágenes por color, con reutilización de imágenes | RF-16 |
-| Devoluciones con o sin reposición de stock | RF-25 |
-| Reporte de ventas sin usuarios no registrados | RF-28 |
-| El vendedor mantiene el stock de ventas externas | RF-24, RF-25 |
+| Requisito original (PROVISIONAL)                             | Cubierto por                                 |
+| ------------------------------------------------------------ | -------------------------------------------- |
+| Web similar a shop.app con sistema de diseño                 | `DESIGN-REFERENCE.md`, RF-01                 |
+| Catálogo con buscador, paginación y filtros                  | RF-02                                        |
+| Mostrar medios de pago definidos por el vendedor             | RF-02, RF-03, RF-19                          |
+| Página de detalle del producto                               | RF-03                                        |
+| Dos formas de comprar (logueado / WhatsApp)                  | RF-04, RF-11, RF-12                          |
+| Carrito persistente que actualiza precios e informa cambios  | RF-08                                        |
+| Panel del comprador (datos, compras, favoritos, carrito)     | RF-07, RF-09, RF-10                          |
+| Checkout con elección de dirección + pantalla final + email  | RF-11, RF-12, RF-30 (email → administradora) |
+| Aviso de zona de entrega y retiro                            | RN-10, RF-29                                 |
+| Sección de legales (garantías y devoluciones)                | RF-29                                        |
+| Sin pago online, se maneja por WhatsApp                      | RN-01                                        |
+| Panel protegido de gestión                                   | RF-14 a RF-28                                |
+| ABM de productos con imágenes                                | RF-15, RF-16, RF-17                          |
+| Máx. 5 imágenes, hasta 10 MB, conversión a WEBP              | RF-17                                        |
+| Crear/modificar/resetear/bloquear usuarios con razón y aviso | RF-26, RF-27                                 |
+| Órdenes activas / finalizadas / canceladas                   | RF-13, RF-21                                 |
+| Completar orden parcialmente, quitar productos               | RF-22                                        |
+| Órdenes activas reducen stock temporalmente                  | RN-07, RF-12, RF-23                          |
+| Órdenes manuales por ventas fuera de la web                  | RF-24                                        |
+| Stock e imágenes por color, con reutilización de imágenes    | RF-16                                        |
+| Devoluciones con o sin reposición de stock                   | RF-25                                        |
+| Reporte de ventas sin usuarios no registrados                | RF-28                                        |
+| El vendedor mantiene el stock de ventas externas             | RF-24, RF-25                                 |
 
 **Alcance agregado que no figuraba en `PROVISIONAL.md`:**
 
-| Agregado | Cubierto por | Motivo |
-|---|---|---|
+| Agregado                                                | Cubierto por | Motivo                                                                   |
+| ------------------------------------------------------- | ------------ | ------------------------------------------------------------------------ |
 | Recomendaciones por categorías relacionadas y similares | RF-31, RF-32 | Pedido posterior. Sube el ticket promedio a bajo costo de implementación |
-| Vistos recientemente | RF-33 | Complemento barato de las recomendaciones |
-| Login con Google (Facebook salió el 2026-11-18, FA-23) | RF-06 | Reducir fricción de registro |
-| Configuración del sitio (WhatsApp, emails, textos) | RF-20 | Evitar valores fijos en el código |
-| Exportación de reportes a Excel | RF-28 | Control offline del negocio |
-| Página de servicio técnico (salió el 2026-11-18, FA-24) | RF-42 | Ana también arregla y arma equipos, y la tienda no lo decía |
+| Vistos recientemente                                    | RF-33        | Complemento barato de las recomendaciones                                |
+| Login con Google (Facebook salió el 2026-11-18, FA-23)  | RF-06        | Reducir fricción de registro                                             |
+| Configuración del sitio (WhatsApp, emails, textos)      | RF-20        | Evitar valores fijos en el código                                        |
+| Exportación de reportes a Excel                         | RF-28        | Control offline del negocio                                              |
+| Página de servicio técnico (salió el 2026-11-18, FA-24) | RF-42        | Ana también arregla y arma equipos, y la tienda no lo decía              |
 
 ---
 
 ## 16. Historial de decisiones
 
-| Fecha | Decisión | Motivo |
-|---|---|---|
-| 2026-08-30 | El visitante no genera orden ni reserva stock; sólo WhatsApp | Simplicidad del MVP y fidelidad al PROVISIONAL |
-| 2026-08-30 | Auto-registro con verificación de email | Evitar cuentas basura sin frenar la conversión |
-| 2026-08-30 | Precio en producto, stock e imágenes en variante de color | Refleja la operación real y simplifica la carga |
-| 2026-08-30 | Las reservas de stock no expiran automáticamente | La coordinación por WhatsApp puede demorar; la vendedora decide |
-| 2026-08-30 | Sin costo de envío en la web | La mensajería se coordina y abona aparte |
-| 2026-08-30 | Email de orden sólo a la administradora | Reduce alcance; el comprador tiene pantalla e historial |
-| 2026-08-30 | ARS con decimales, IVA incluido sin discriminar | Definición comercial |
-| 2026-08-30 | Dos roles: `admin` y `customer` | Un solo operador en el MVP |
-| 2026-08-30 | Reportes exportables a Excel | Pedido explícito para control offline |
-| 2026-09-08 | RN-10 pasa de nombrar a **PedidosYa** a nombrar la **zona**: Viedma, Carmen de Patagones y alrededores | La empresa de mensajería puede cambiar; lo que decide si alguien puede comprar acá es hasta dónde llegamos, no quién lleva el paquete |
-| 2026-09-08 | Se agrega el **retiro en el punto de entrega** como segunda forma de recibir | Es lo que ya se hace |
-| 2026-09-08 | El checkout (RF-11) elige entre **envío, retiro y coordinar**, y sólo el envío pide dirección | Pedido tuyo. La dirección deja de ser un paso obligatorio del checkout y pasa a ser un dato del envío: quien retira o quien prefiere hablarlo no tiene por qué cargar una calle para poder confirmar |
-| 2026-09-14 | El checkout (RF-11) queda en **envío o retiro**: «coordinar con la vendedora» se va | Pedido tuyo. Eran la misma cosa: el retiro ya se coordina con la vendedora, que pasa el domicilio por WhatsApp |
-| 2026-09-14 | La forma de entrega **se deduce de la dirección** de la orden: con dirección es envío, sin ella es retiro. Todo envío lleva dirección, también en las órdenes manuales (RF-24) | Pedido tuyo. Una columna aparte guardaría el mismo dato dos veces, y habría que cuidar que no se contradigan |
-| 2026-09-08 | **El catálogo no muestra medios de pago**: se saca ese criterio de RF-02 | Pedido tuyo. Una tira de logos sobre una grilla de productos no responde ninguna pregunta que alguien tenga mientras mira el catálogo, y RF-19 ya tiene dónde mostrarse |
-| 2026-09-08 | La ficha **no dibuja los logos de medios de pago**: los nombra | Una tira de logos en la pantalla de venta se lee como «pagá acá», y acá no se paga (RN-01, RN-08). Los logos siguen en el pie y en la home |
-| 2026-09-08 | La ficha declara que los productos son **nuevos y en su caja original** | No se venden reacondicionados. Es texto fijo y no un dato por producto: el día que eso cambie, cambia el modelo y no una frase |
-| 2026-09-02 | La vinculación de cuentas exige que el email original esté verificado | Protección contra apropiación previa de cuenta |
-| 2026-08-30 | El descuento es un monto absoluto en ARS, no un porcentaje | Así se piensa la oferta en el negocio |
-| 2026-08-30 | Teléfono obligatorio en el registro | Es el canal real de coordinación de la venta |
-| 2026-08-30 | Login con Google y Facebook además de email/contraseña | Reducir fricción de registro |
-| 2026-08-30 | El visitante no puede armar carrito | El carrito es una función de cuenta; el visitante compra por WhatsApp |
-| 2026-08-30 | Los ítems desactivados se eliminan del carrito, con aviso previo | Evitar carritos con ítems fantasma |
-| 2026-08-30 | Recomendados por afinidad de categorías + similares automáticos, en cascada | Barato de configurar, no depende de volumen de datos y nunca deja un bloque vacío |
-| 2026-08-30 | Las relaciones entre categorías son recíprocas por defecto | Evita cargar cada relación dos veces y que queden a medias |
-| 2026-08-30 | Co-compra queda fuera del MVP | Sin volumen de órdenes daría resultados vacíos o ruidosos |
-| 2026-10-21 | El pie deja el aviso de zona y lleva el eslogan (RN-10, RF-01) | Pedido tuyo. La zona sigue en la home, la ficha, el carrito y el checkout |
-| 2026-10-21 | Página de categorías (RF-35), sin las categorías vacías | «Ver todas» de la home no llevaba a ningún lado. Las vacías se probaron al final con una consulta por WhatsApp y rompían la lista: no se muestran, como en la home |
-| 2026-10-22 | Guías de uso en la ficha, el checkout y «Mis compras» (RF-36), en el MVP | Pedido tuyo: ayudan a entender cómo se compra en una tienda que no cobra online. Lo visto se anota en el navegador y no en la base, porque la ficha la usa sobre todo quien no tiene cuenta |
-| 2026-10-23 | Guías de uso en el panel (RF-37), en el MVP | Pedido tuyo: en la orden activa, la orden manual, el producto y las devoluciones, donde una acción mueve el stock o no tiene vuelta atrás. Lo visto se anota en el navegador, como en la tienda: guardarlo por usuario no vale un segundo mecanismo |
-| 2026-10-23 | Escenas por fecha (RF-38), en el MVP: Halloween y Navidad | Pedido tuyo. Se encienden solas y se apagan desde la configuración, una por una. Los períodos están en el código y no en el panel: cada fecha nueva trae sus dibujos, así que sumar una sin desplegar no tendría con qué verse |
-| 2026-10-23 | Pascua se suma a las escenas por fecha (RF-38): la Semana Santa | Pedido tuyo, en el mismo día. Va del Domingo de Ramos al de Pascua, y como se mueve se calcula cada año en vez de cargar una tabla |
-| 2026-11-11 | Marca de agua en las fotos de productos (RF-39), en el MVP | Pedido tuyo: copian las fotos de la tienda. Capas de imágenes subidas —no un generador de texto, que queda para si esto no alcanza—, solo en fotos nuevas, en tarjeta y detalle, y todo o nada |
-| 2026-11-16 | Promociones de cuotas (RF-40): plan opcional, renglón en verde sin interés y modal «Ver otras opciones» | Pedido tuyo, sobre el modal de MercadoLibre: filas con el monto de la cuota en vez de una grilla de logos, porque son pocos medios; ordenado por cantidad de cuotas; sin total con recargo; sin enlace con una sola promoción. El plan es por «Plan Z», de una tarjeta de NaranjaX |
-| 2026-11-16 | Descargar las fotos de un producto en un zip (RF-41), en el MVP | Pedido tuyo: usar las fotos fuera de la tienda. En JPG y con una carpeta por color, decisiones tuyas del mismo día; tal como están, con la marca de agua si la tienen |
-| 2026-11-13 | Promociones de cuotas por medio de pago (RF-40), en el MVP | Pedido tuyo: Go Cuotas y Naranja X ofrecen cuotas sin interés por temporada y la tienda no lo decía. No es FA-09: el precio no cambia. Solo recargos fijos, solo en la ficha y para todo producto que alcance el monto mínimo |
-| 2026-11-17 | Servicio técnico (RF-42), en el MVP: `/servicio-tecnico`, aparte del catálogo | Pedido tuyo. Solo presupuesto, con el diagnóstico sin cargo; la consulta es un formulario que arma el mensaje de WhatsApp y no guarda nada; el taller se nombra por la ciudad; el equipo se trae o se coordina el traslado; Windows y Office como instalación con licencia original, sin claves sueltas; 5 días de garantía. Sigue abierta con la tienda en mantenimiento. Se llega por una franja en la home, el pie y la ficha de las categorías que lo prenden. Las preguntas frecuentes quedan como idea |
-| 2026-11-18 | Login con Facebook, fuera del MVP (FA-23) | Decisión tuya: con Google y email alcanza. Nunca se configuró, y el código ya lo deja apagado mientras GoTrue no lo tenga prendido |
-| 2026-11-18 | Servicio técnico (RF-42), fuera del MVP (FA-24) | Decisión tuya, un día después de especificarlo y sin código escrito. La especificación queda para cuando se haga |
-| 2026-11-20 | Hero de columnas de categorías (RF-01, F10.7d); el hero deja de disfrazarse por fecha (RF-38) | Decisión tuya, después de comparar unas quince direcciones en la tienda. El hero muestra seis categorías por día, sorteadas entre todas las que tienen productos, con su foto y su cantidad: no se limita a las destacadas, que ya están en los chips y las secciones. El adorno del logo sigue |
+| Fecha      | Decisión                                                                                                                                                                       | Motivo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-08-30 | El visitante no genera orden ni reserva stock; sólo WhatsApp                                                                                                                   | Simplicidad del MVP y fidelidad al PROVISIONAL                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-08-30 | Auto-registro con verificación de email                                                                                                                                        | Evitar cuentas basura sin frenar la conversión                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-08-30 | Precio en producto, stock e imágenes en variante de color                                                                                                                      | Refleja la operación real y simplifica la carga                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 2026-08-30 | Las reservas de stock no expiran automáticamente                                                                                                                               | La coordinación por WhatsApp puede demorar; la vendedora decide                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 2026-08-30 | Sin costo de envío en la web                                                                                                                                                   | La mensajería se coordina y abona aparte                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2026-08-30 | Email de orden sólo a la administradora                                                                                                                                        | Reduce alcance; el comprador tiene pantalla e historial                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2026-08-30 | ARS con decimales, IVA incluido sin discriminar                                                                                                                                | Definición comercial                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 2026-08-30 | Dos roles: `admin` y `customer`                                                                                                                                                | Un solo operador en el MVP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-08-30 | Reportes exportables a Excel                                                                                                                                                   | Pedido explícito para control offline                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-09-08 | RN-10 pasa de nombrar a **PedidosYa** a nombrar la **zona**: Viedma, Carmen de Patagones y alrededores                                                                         | La empresa de mensajería puede cambiar; lo que decide si alguien puede comprar acá es hasta dónde llegamos, no quién lleva el paquete                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-09-08 | Se agrega el **retiro en el punto de entrega** como segunda forma de recibir                                                                                                   | Es lo que ya se hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 2026-09-08 | El checkout (RF-11) elige entre **envío, retiro y coordinar**, y sólo el envío pide dirección                                                                                  | Pedido tuyo. La dirección deja de ser un paso obligatorio del checkout y pasa a ser un dato del envío: quien retira o quien prefiere hablarlo no tiene por qué cargar una calle para poder confirmar                                                                                                                                                                                                                                                                                                         |
+| 2026-09-14 | El checkout (RF-11) queda en **envío o retiro**: «coordinar con la vendedora» se va                                                                                            | Pedido tuyo. Eran la misma cosa: el retiro ya se coordina con la vendedora, que pasa el domicilio por WhatsApp                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-09-14 | La forma de entrega **se deduce de la dirección** de la orden: con dirección es envío, sin ella es retiro. Todo envío lleva dirección, también en las órdenes manuales (RF-24) | Pedido tuyo. Una columna aparte guardaría el mismo dato dos veces, y habría que cuidar que no se contradigan                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-09-08 | **El catálogo no muestra medios de pago**: se saca ese criterio de RF-02                                                                                                       | Pedido tuyo. Una tira de logos sobre una grilla de productos no responde ninguna pregunta que alguien tenga mientras mira el catálogo, y RF-19 ya tiene dónde mostrarse                                                                                                                                                                                                                                                                                                                                      |
+| 2026-09-08 | La ficha **no dibuja los logos de medios de pago**: los nombra                                                                                                                 | Una tira de logos en la pantalla de venta se lee como «pagá acá», y acá no se paga (RN-01, RN-08). Los logos siguen en el pie y en la home                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-09-08 | La ficha declara que los productos son **nuevos y en su caja original**                                                                                                        | No se venden reacondicionados. Es texto fijo y no un dato por producto: el día que eso cambie, cambia el modelo y no una frase                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-09-02 | La vinculación de cuentas exige que el email original esté verificado                                                                                                          | Protección contra apropiación previa de cuenta                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2026-08-30 | El descuento es un monto absoluto en ARS, no un porcentaje                                                                                                                     | Así se piensa la oferta en el negocio                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-08-30 | Teléfono obligatorio en el registro                                                                                                                                            | Es el canal real de coordinación de la venta                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-08-30 | Login con Google y Facebook además de email/contraseña                                                                                                                         | Reducir fricción de registro                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 2026-08-30 | El visitante no puede armar carrito                                                                                                                                            | El carrito es una función de cuenta; el visitante compra por WhatsApp                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2026-08-30 | Los ítems desactivados se eliminan del carrito, con aviso previo                                                                                                               | Evitar carritos con ítems fantasma                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-08-30 | Recomendados por afinidad de categorías + similares automáticos, en cascada                                                                                                    | Barato de configurar, no depende de volumen de datos y nunca deja un bloque vacío                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 2026-08-30 | Las relaciones entre categorías son recíprocas por defecto                                                                                                                     | Evita cargar cada relación dos veces y que queden a medias                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 2026-08-30 | Co-compra queda fuera del MVP                                                                                                                                                  | Sin volumen de órdenes daría resultados vacíos o ruidosos                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-10-21 | El pie deja el aviso de zona y lleva el eslogan (RN-10, RF-01)                                                                                                                 | Pedido tuyo. La zona sigue en la home, la ficha, el carrito y el checkout                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 2026-10-21 | Página de categorías (RF-35), sin las categorías vacías                                                                                                                        | «Ver todas» de la home no llevaba a ningún lado. Las vacías se probaron al final con una consulta por WhatsApp y rompían la lista: no se muestran, como en la home                                                                                                                                                                                                                                                                                                                                           |
+| 2026-10-22 | Guías de uso en la ficha, el checkout y «Mis compras» (RF-36), en el MVP                                                                                                       | Pedido tuyo: ayudan a entender cómo se compra en una tienda que no cobra online. Lo visto se anota en el navegador y no en la base, porque la ficha la usa sobre todo quien no tiene cuenta                                                                                                                                                                                                                                                                                                                  |
+| 2026-10-23 | Guías de uso en el panel (RF-37), en el MVP                                                                                                                                    | Pedido tuyo: en la orden activa, la orden manual, el producto y las devoluciones, donde una acción mueve el stock o no tiene vuelta atrás. Lo visto se anota en el navegador, como en la tienda: guardarlo por usuario no vale un segundo mecanismo                                                                                                                                                                                                                                                          |
+| 2026-10-23 | Escenas por fecha (RF-38), en el MVP: Halloween y Navidad                                                                                                                      | Pedido tuyo. Se encienden solas y se apagan desde la configuración, una por una. Los períodos están en el código y no en el panel: cada fecha nueva trae sus dibujos, así que sumar una sin desplegar no tendría con qué verse                                                                                                                                                                                                                                                                               |
+| 2026-10-23 | Pascua se suma a las escenas por fecha (RF-38): la Semana Santa                                                                                                                | Pedido tuyo, en el mismo día. Va del Domingo de Ramos al de Pascua, y como se mueve se calcula cada año en vez de cargar una tabla                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-11-11 | Marca de agua en las fotos de productos (RF-39), en el MVP                                                                                                                     | Pedido tuyo: copian las fotos de la tienda. Capas de imágenes subidas —no un generador de texto, que queda para si esto no alcanza—, solo en fotos nuevas, en tarjeta y detalle, y todo o nada                                                                                                                                                                                                                                                                                                               |
+| 2026-11-16 | Promociones de cuotas (RF-40): plan opcional, renglón en verde sin interés y modal «Ver otras opciones»                                                                        | Pedido tuyo, sobre el modal de MercadoLibre: filas con el monto de la cuota en vez de una grilla de logos, porque son pocos medios; ordenado por cantidad de cuotas; sin total con recargo; sin enlace con una sola promoción. El plan es por «Plan Z», de una tarjeta de NaranjaX                                                                                                                                                                                                                           |
+| 2026-11-16 | Descargar las fotos de un producto en un zip (RF-41), en el MVP                                                                                                                | Pedido tuyo: usar las fotos fuera de la tienda. En JPG y con una carpeta por color, decisiones tuyas del mismo día; tal como están, con la marca de agua si la tienen                                                                                                                                                                                                                                                                                                                                        |
+| 2026-11-13 | Promociones de cuotas por medio de pago (RF-40), en el MVP                                                                                                                     | Pedido tuyo: Go Cuotas y Naranja X ofrecen cuotas sin interés por temporada y la tienda no lo decía. No es FA-09: el precio no cambia. Solo recargos fijos, solo en la ficha y para todo producto que alcance el monto mínimo                                                                                                                                                                                                                                                                                |
+| 2026-11-17 | Servicio técnico (RF-42), en el MVP: `/servicio-tecnico`, aparte del catálogo                                                                                                  | Pedido tuyo. Solo presupuesto, con el diagnóstico sin cargo; la consulta es un formulario que arma el mensaje de WhatsApp y no guarda nada; el taller se nombra por la ciudad; el equipo se trae o se coordina el traslado; Windows y Office como instalación con licencia original, sin claves sueltas; 5 días de garantía. Sigue abierta con la tienda en mantenimiento. Se llega por una franja en la home, el pie y la ficha de las categorías que lo prenden. Las preguntas frecuentes quedan como idea |
+| 2026-11-18 | Login con Facebook, fuera del MVP (FA-23)                                                                                                                                      | Decisión tuya: con Google y email alcanza. Nunca se configuró, y el código ya lo deja apagado mientras GoTrue no lo tenga prendido                                                                                                                                                                                                                                                                                                                                                                           |
+| 2026-11-18 | Servicio técnico (RF-42), fuera del MVP (FA-24)                                                                                                                                | Decisión tuya, un día después de especificarlo y sin código escrito. La especificación queda para cuando se haga                                                                                                                                                                                                                                                                                                                                                                                             |
+| 2026-11-20 | Hero de columnas de categorías (RF-01, F10.7d); el hero deja de disfrazarse por fecha (RF-38)                                                                                  | Decisión tuya, después de comparar unas quince direcciones en la tienda. El hero muestra seis categorías por día, sorteadas entre todas las que tienen productos, con su foto y su cantidad: no se limita a las destacadas, que ya están en los chips y las secciones. El adorno del logo sigue                                                                                                                                                                                                              |

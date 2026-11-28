@@ -14,9 +14,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  ejecutarBajaDeCuenta,
-  revertirBajaDeCuenta,
-} from "@/modules/users/panel/actions";
+  executeAccountClosure,
+  revertAccountClosure,
+} from "@/modules/users/admin/actions";
 
 /**
  * Ejecutar y revertir la baja de una cuenta — RF-34, RN-13, TS §13.5b. No hay
@@ -55,7 +55,7 @@ export function BajaDeLaCuenta({
   function ejecutar() {
     setError(null);
     iniciar(async () => {
-      const r = await ejecutarBajaDeCuenta({ id });
+      const r = await executeAccountClosure({ id });
 
       if (!r.ok) {
         setError(r.message);
@@ -67,7 +67,7 @@ export function BajaDeLaCuenta({
       avisar(`Diste de baja la cuenta de ${nombre}.`);
 
       setAviso(
-        r.data.errorDeAuth
+        r.data.authError
           ? "La cuenta quedó dada de baja y no va a poder hacer nada, pero " +
               "Supabase Auth no respondió: hasta que se resuelva, todavía " +
               "puede iniciar sesión. Ya quedó registrado para revisarlo."
@@ -80,7 +80,7 @@ export function BajaDeLaCuenta({
   function revertir() {
     setError(null);
     iniciar(async () => {
-      const r = await revertirBajaDeCuenta({ id });
+      const r = await revertAccountClosure({ id });
 
       if (!r.ok) {
         setError(r.message);
@@ -90,7 +90,7 @@ export function BajaDeLaCuenta({
       avisar(`Revertiste la baja de la cuenta de ${nombre}.`);
 
       setAviso(
-        r.data.errorDeAuth
+        r.data.authError
           ? "La cuenta volvió en la tienda, pero Supabase Auth no respondió: " +
               "hasta que se resuelva, puede que siga sin poder iniciar " +
               "sesión. Ya quedó registrado para revisarlo."

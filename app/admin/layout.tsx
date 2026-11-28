@@ -5,7 +5,7 @@ import { MarcoDeEscala } from "@/components/ui/escala";
 import { Toaster } from "@/components/ui/sonner";
 import { requireAdmin } from "@/lib/session";
 import { buildVersion } from "@/lib/version";
-import { caraDe } from "@/modules/users/avatar";
+import { faceFor } from "@/modules/users/avatar";
 
 /**
  * Segunda capa de autorización (TECHNICAL-SPEC §13.7): el proxy solo mira la
@@ -36,7 +36,7 @@ export default async function AdminLayout({
       >
         <AdminSidebar
           nombre={session.profile.fullName}
-          cara={caraDe(session.profile)}
+          cara={faceFor(session.profile)}
         />
         <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
 

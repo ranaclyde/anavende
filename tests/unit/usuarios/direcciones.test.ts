@@ -3,17 +3,17 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import {
-  agregarDireccion,
-  editarDireccion,
-  eliminarDireccion,
-  hacerPredeterminada,
-  leerDireccion,
-  type DatosDeDireccion,
-} from "@/modules/users/direcciones/operaciones";
+  addAddress,
+  editAddress,
+  deleteAddress,
+  setDefault,
+  readAddress,
+  type AddressData,
+} from "@/modules/users/addresses/operations";
 import {
-  aDatosDeDireccion,
-  direccionSchema,
-} from "@/modules/users/direcciones/schemas";
+  toAddressData,
+  addressSchema,
+} from "@/modules/users/addresses/schemas";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 import { dosCompitiendo } from "@/tests/apoyo/concurrencia";
 
@@ -24,7 +24,7 @@ import { dosCompitiendo } from "@/tests/apoyo/concurrencia";
 
 afterEach(limpiarCompradores);
 
-const datos = (label: string): DatosDeDireccion => ({
+const datos = (label: string): AddressData => ({
   label,
   recipientName: "Compradora de prueba",
   phone: "+5492920555555",
@@ -51,43 +51,41 @@ describe("cuántas y cuál es la predeterminada", () => {
     const { userId } = await unComprador();
     await db.execute(sql`DELETE FROM addresses WHERE user_id = ${userId}`);
 
-    expect(await agregarDireccion(userId, datos("Casa"))).toMatchObject({
-      predeterminada: true,
+    expect(await addAddress(userId, datos("Casa"))).toMatchObject({
+      isDefault: true,
     });
-    expect(await agregarDireccion(userId, datos("Trabajo"))).toMatchObject({
-      predeterminada: false,
+    expect(await addAddress(userId, datos("Trabajo"))).toMatchObject({
+      isDefault: false,
     });
   });
 
   test("con 3 direcciones, la cuarta no entra y lo dice", async () => {
     const { userId } = await unComprador();
-    await agregarDireccion(userId, datos("Trabajo"));
-    await agregarDireccion(userId, datos("Mamá"));
+    await addAddress(userId, datos("Trabajo"));
+    await addAddress(userId, datos("Mamá"));
 
-    await expect(agregarDireccion(userId, datos("Otra"))).rejects.toMatchObject(
-      {
-        code: "VALIDATION",
-        message:
-          "Podés guardar hasta 3 direcciones. Eliminá una para agregar otra.",
-      },
-    );
+    await expect(addAddress(userId, datos("Otra"))).rejects.toMatchObject({
+      code: "VALIDATION",
+      message:
+        "Podés guardar hasta 3 direcciones. Eliminá una para agregar otra.",
+    });
     expect(await libreta(userId)).toHaveLength(3);
   });
 
   test("las eliminadas no cuentan para el máximo", async () => {
     const { userId, addressId } = await unComprador();
-    await agregarDireccion(userId, datos("Trabajo"));
-    await agregarDireccion(userId, datos("Mamá"));
+    await addAddress(userId, datos("Trabajo"));
+    await addAddress(userId, datos("Mamá"));
 
-    await eliminarDireccion(userId, addressId);
-    await agregarDireccion(userId, datos("Otra"));
+    await deleteAddress(userId, addressId);
+    await addAddress(userId, datos("Otra"));
 
     expect(await libreta(userId)).toHaveLength(3);
   });
 
   test("dos pestañas guardando a la vez no llegan a la cuarta", async () => {
     const { userId } = await unComprador();
-    await agregarDireccion(userId, datos("Trabajo"));
+    await addAddress(userId, datos("Trabajo"));
 
     // Las dos leen «hay 2» si nadie las ordena. El bloqueo del comprador es lo
     // que hace que la segunda lea «hay 3» y se frene.
@@ -96,8 +94,8 @@ describe("cuántas y cuál es la predeterminada", () => {
         await tx.execute(sql`
           SELECT 1 FROM user_profiles WHERE id = ${userId} FOR NO KEY UPDATE`);
       },
-      () => agregarDireccion(userId, datos("Pestaña A")),
-      () => agregarDireccion(userId, datos("Pestaña B")),
+      () => addAddress(userId, datos("Pestaña A")),
+      () => addAddress(userId, datos("Pestaña B")),
     );
 
     const estados = [a.status, b.status].sort();
@@ -107,9 +105,9 @@ describe("cuántas y cuál es la predeterminada", () => {
 
   test("hacer predeterminada otra deja una sola", async () => {
     const { userId } = await unComprador();
-    const { id } = await agregarDireccion(userId, datos("Trabajo"));
+    const { id } = await addAddress(userId, datos("Trabajo"));
 
-    await hacerPredeterminada(userId, id);
+    await setDefault(userId, id);
 
     expect(await libreta(userId)).toEqual([
       { label: "Casa", isDefault: false },
@@ -119,10 +117,10 @@ describe("cuántas y cuál es la predeterminada", () => {
 
   test("eliminar la predeterminada le pasa el lugar a la más antigua que queda", async () => {
     const { userId, addressId } = await unComprador();
-    await agregarDireccion(userId, datos("Trabajo"));
-    await agregarDireccion(userId, datos("Mamá"));
+    await addAddress(userId, datos("Trabajo"));
+    await addAddress(userId, datos("Mamá"));
 
-    await eliminarDireccion(userId, addressId);
+    await deleteAddress(userId, addressId);
 
     expect(await libreta(userId)).toEqual([
       { label: "Trabajo", isDefault: true },
@@ -132,13 +130,13 @@ describe("cuántas y cuál es la predeterminada", () => {
 
   test("eliminar la única deja la libreta vacía, sin error", async () => {
     const { userId, addressId } = await unComprador();
-    await eliminarDireccion(userId, addressId);
+    await deleteAddress(userId, addressId);
     expect(await libreta(userId)).toEqual([]);
   });
 
   test("la baja es lógica: la fila sigue, marcada", async () => {
     const { userId, addressId } = await unComprador();
-    await eliminarDireccion(userId, addressId);
+    await deleteAddress(userId, addressId);
 
     const [fila] = await db.execute<{ deletedAt: Date | null }>(sql`
       SELECT deleted_at AS "deletedAt" FROM addresses WHERE id = ${addressId}`);
@@ -147,13 +145,13 @@ describe("cuántas y cuál es la predeterminada", () => {
 
   test("una dirección de «Otra localidad cercana» se guarda sin código postal", async () => {
     const { userId } = await unComprador();
-    const { id } = await agregarDireccion(userId, {
+    const { id } = await addAddress(userId, {
       ...datos("Campo"),
       city: "Guardia Mitre",
       postalCode: null,
     });
 
-    expect(await leerDireccion(userId, id)).toMatchObject({
+    expect(await readAddress(userId, id)).toMatchObject({
       city: "Guardia Mitre",
       postalCode: null,
     });
@@ -165,15 +163,15 @@ describe("la libreta de otro no se toca", () => {
     const duena = await unComprador();
     const otra = await unComprador();
 
-    expect(await leerDireccion(otra.userId, duena.addressId)).toBeNull();
+    expect(await readAddress(otra.userId, duena.addressId)).toBeNull();
     await expect(
-      editarDireccion(otra.userId, duena.addressId, datos("Robada")),
+      editAddress(otra.userId, duena.addressId, datos("Robada")),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(
-      hacerPredeterminada(otra.userId, duena.addressId),
+      setDefault(otra.userId, duena.addressId),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(
-      eliminarDireccion(otra.userId, duena.addressId),
+      deleteAddress(otra.userId, duena.addressId),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
 
     expect(await libreta(duena.userId)).toEqual([
@@ -190,14 +188,14 @@ describe("lo que llega del formulario", () => {
     street: "Belgrano",
     number: "123",
     apartment: "",
-    localidad: "Viedma",
-    otraLocalidad: "",
-    provinciaDeOtra: "",
+    locality: "Viedma",
+    otherLocality: "",
+    otherProvince: "",
     notes: "",
   };
 
   const guardado = (entrada: typeof valido) =>
-    aDatosDeDireccion(direccionSchema.parse(entrada));
+    toAddressData(addressSchema.parse(entrada));
 
   test("normaliza el teléfono y guarda lo opcional vacío como null", () => {
     const r = guardado(valido);
@@ -213,7 +211,7 @@ describe("lo que llega del formulario", () => {
       postalCode: "8500",
     });
     expect(
-      guardado({ ...valido, localidad: "Carmen de Patagones" }),
+      guardado({ ...valido, locality: "Carmen de Patagones" }),
     ).toMatchObject({
       city: "Carmen de Patagones",
       province: "Buenos Aires",
@@ -225,9 +223,9 @@ describe("lo que llega del formulario", () => {
     expect(
       guardado({
         ...valido,
-        localidad: "otra",
-        otraLocalidad: "Guardia Mitre",
-        provinciaDeOtra: "Río Negro",
+        locality: "otra",
+        otherLocality: "Guardia Mitre",
+        otherProvince: "Río Negro",
       }),
     ).toMatchObject({
       city: "Guardia Mitre",
@@ -237,28 +235,28 @@ describe("lo que llega del formulario", () => {
   });
 
   test("«Otra» sin nombre ni provincia no pasa, y cada error va en su campo", () => {
-    const r = direccionSchema.safeParse({ ...valido, localidad: "otra" });
+    const r = addressSchema.safeParse({ ...valido, locality: "otra" });
     expect(r.success).toBe(false);
     expect(r.error?.issues.map((i) => i.path[0]).sort()).toEqual([
-      "otraLocalidad",
-      "provinciaDeOtra",
+      "otherLocality",
+      "otherProvince",
     ]);
   });
 
   test("una localidad fuera de la zona no pasa, aunque se fuerce desde afuera", () => {
-    const r = direccionSchema.safeParse({ ...valido, localidad: "Rosario" });
+    const r = addressSchema.safeParse({ ...valido, locality: "Rosario" });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0].path).toEqual(["localidad"]);
+    expect(r.error?.issues[0].path).toEqual(["locality"]);
   });
 
   test("con «Otra», una provincia que no es de la zona no pasa", () => {
-    const r = direccionSchema.safeParse({
+    const r = addressSchema.safeParse({
       ...valido,
-      localidad: "otra",
-      otraLocalidad: "Rosario",
-      provinciaDeOtra: "Santa Fe",
+      locality: "otra",
+      otherLocality: "Rosario",
+      otherProvince: "Santa Fe",
     });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0].path).toEqual(["provinciaDeOtra"]);
+    expect(r.error?.issues[0].path).toEqual(["otherProvince"]);
   });
 });

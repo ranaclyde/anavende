@@ -182,8 +182,8 @@ test("no se cancela un pedido ajeno", async () => {
 
   await repetir(
     cancelacion,
-    `"numero":${a.orden.numero}`,
-    `"numero":${b.orden.numero}`,
+    `"orderNumber":${a.orden.numero}`,
+    `"orderNumber":${b.orden.numero}`,
   );
 
   expect(await estadoDeLaOrden(b.orden.id)).toBe("activa");

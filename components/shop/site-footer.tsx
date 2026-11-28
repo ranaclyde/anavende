@@ -2,16 +2,16 @@ import Link from "next/link";
 
 import { LogoHorizontal } from "@/components/shop/logo";
 import { IconoFacebook, IconoInstagram } from "@/components/ui/iconos-de-redes";
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
-import type { RedesSociales } from "@/modules/settings/queries";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
+import type { SocialLinks } from "@/modules/settings/queries";
 
 /** Pie de la tienda (DESIGN-REFERENCE §5.1). */
 
 export type MedioDePago = { id: string; name: string };
 
 const legal = (slug: string) => {
-  const p = PAGINAS_LEGALES.find((p) => p.slug === slug)!;
-  return { href: `/legales/${p.slug}`, titulo: p.titulo };
+  const p = LEGAL_PAGES.find((p) => p.slug === slug)!;
+  return { href: `/legales/${p.slug}`, titulo: p.title };
 };
 
 const GRUPOS = [
@@ -52,7 +52,7 @@ export function SiteFooter({
   redes = { facebook: null, instagram: null },
 }: {
   mediosDePago?: MedioDePago[];
-  redes?: RedesSociales;
+  redes?: SocialLinks;
 }) {
   const perfiles = [
     { red: "Instagram", href: redes.instagram, Icono: IconoInstagram },

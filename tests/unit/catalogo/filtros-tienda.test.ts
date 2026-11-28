@@ -3,21 +3,21 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
 import {
-  FILTROS_DE_TIENDA_VACIOS,
-  MAXIMO_POR_FILTRO,
-  alternar,
-  comoFiltroDeCategoria,
-  contarFiltrosDeTienda,
-  hayFiltrosDeTienda,
-  leerFiltrosDeTienda,
-  parametrosDeLaDireccion,
-  urlCambiando,
-  urlDeCategoria,
-  urlDePagina,
-  urlDeTienda,
-  urlSinFiltros,
-  type FiltrosDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
+  EMPTY_SHOP_FILTERS,
+  MAX_PER_FILTER,
+  toggle,
+  asCategoryFilter,
+  countShopFilters,
+  hasShopFilters,
+  readShopFilters,
+  searchParamsFromUrl,
+  urlWithChange,
+  categoryUrl,
+  pageUrl,
+  shopUrl,
+  urlWithoutFilters,
+  type ShopFilters,
+} from "@/modules/catalog/products/shop-filters";
 
 /**
  * La única fuente del estado del catálogo: lo que se lee de la dirección y lo
@@ -40,27 +40,27 @@ function params(url: string): Record<string, string | string[]> {
 
 describe("multiselección", () => {
   test("un parámetro repetido llega como lista, en orden", () => {
-    const f = leerFiltrosDeTienda({ marca: [A, B] });
-    expect(f.marca).toEqual([A, B]);
+    const f = readShopFilters({ marca: [A, B] });
+    expect(f.brand).toEqual([A, B]);
   });
 
   test("uno solo también, sin obligar a quien llama a envolverlo", () => {
-    expect(leerFiltrosDeTienda({ marca: A }).marca).toEqual([A]);
+    expect(readShopFilters({ marca: A }).brand).toEqual([A]);
   });
 
   test("los repetidos se descartan: dos veces la misma marca es una", () => {
-    expect(leerFiltrosDeTienda({ marca: [A, B, A] }).marca).toEqual([A, B]);
+    expect(readShopFilters({ marca: [A, B, A] }).brand).toEqual([A, B]);
   });
 
   test("los slugs se normalizan a minúsculas", () => {
     // El chip compara por igualdad: en mayúsculas el filtro quedaría aplicado
     // y sin chip que lo saque.
-    expect(leerFiltrosDeTienda({ color: A.toUpperCase() }).color).toEqual([A]);
+    expect(readShopFilters({ color: A.toUpperCase() }).color).toEqual([A]);
   });
 
   test("lo que no tiene forma de slug se descarta y no llega a la consulta", () => {
     // La forma de `slugify`: minúsculas, números y guiones simples, hasta 60.
-    const f = leerFiltrosDeTienda({
+    const f = readShopFilters({
       marca: [
         "cooler master",
         A,
@@ -70,106 +70,100 @@ describe("multiselección", () => {
         "x".repeat(61),
       ],
     });
-    expect(f.marca).toEqual([A]);
+    expect(f.brand).toEqual([A]);
   });
 
   test("hay un tope de valores por filtro", () => {
-    const muchos = Array.from({ length: MAXIMO_POR_FILTRO + 15 }, () =>
+    const muchos = Array.from({ length: MAX_PER_FILTER + 15 }, () =>
       randomUUID(),
     );
-    expect(leerFiltrosDeTienda({ marca: muchos }).marca).toHaveLength(
-      MAXIMO_POR_FILTRO,
+    expect(readShopFilters({ marca: muchos }).brand).toHaveLength(
+      MAX_PER_FILTER,
     );
   });
 
   test("`alternar` pone, saca, y respeta el tope", () => {
-    expect(alternar([], A)).toEqual([A]);
-    expect(alternar([A, B], C)).toEqual([A, B, C]);
-    expect(alternar([A, B], A)).toEqual([B]);
+    expect(toggle([], A)).toEqual([A]);
+    expect(toggle([A, B], C)).toEqual([A, B, C]);
+    expect(toggle([A, B], A)).toEqual([B]);
 
-    const lleno = Array.from({ length: MAXIMO_POR_FILTRO }, () => randomUUID());
-    expect(alternar(lleno, A)).toHaveLength(MAXIMO_POR_FILTRO);
-    expect(alternar(lleno, lleno[0])).toHaveLength(MAXIMO_POR_FILTRO - 1);
+    const lleno = Array.from({ length: MAX_PER_FILTER }, () => randomUUID());
+    expect(toggle(lleno, A)).toHaveLength(MAX_PER_FILTER);
+    expect(toggle(lleno, lleno[0])).toHaveLength(MAX_PER_FILTER - 1);
   });
 });
 
 describe("rango de precio", () => {
   test("se leen los dos bordes", () => {
-    const f = leerFiltrosDeTienda({ precioMin: "5000", precioMax: "20000" });
-    expect([f.precioMin, f.precioMax]).toEqual([5000, 20000]);
+    const f = readShopFilters({ precioMin: "5000", precioMax: "20000" });
+    expect([f.minPrice, f.maxPrice]).toEqual([5000, 20000]);
   });
 
   test("un borde solo es válido", () => {
-    expect(leerFiltrosDeTienda({ precioMin: "5000" }).precioMax).toBeNull();
-    expect(leerFiltrosDeTienda({ precioMax: "5000" }).precioMin).toBeNull();
+    expect(readShopFilters({ precioMin: "5000" }).maxPrice).toBeNull();
+    expect(readShopFilters({ precioMax: "5000" }).minPrice).toBeNull();
   });
 
   test("un rango al revés se da vuelta en vez de descartarse", () => {
-    const f = leerFiltrosDeTienda({ precioMin: "20000", precioMax: "5000" });
-    expect([f.precioMin, f.precioMax]).toEqual([5000, 20000]);
+    const f = readShopFilters({ precioMin: "20000", precioMax: "5000" });
+    expect([f.minPrice, f.maxPrice]).toEqual([5000, 20000]);
   });
 
   test("lo que no es un número se descarta", () => {
-    expect(
-      leerFiltrosDeTienda({ precioMin: "cinco mil" }).precioMin,
-    ).toBeNull();
-    expect(leerFiltrosDeTienda({ precioMin: "" }).precioMin).toBeNull();
-    expect(leerFiltrosDeTienda({ precioMin: "-100" }).precioMin).toBeNull();
+    expect(readShopFilters({ precioMin: "cinco mil" }).minPrice).toBeNull();
+    expect(readShopFilters({ precioMin: "" }).minPrice).toBeNull();
+    expect(readShopFilters({ precioMin: "-100" }).minPrice).toBeNull();
   });
 
   test("un número más grande que la columna se descarta", () => {
     // `formatMoney`, que pinta el chip, tira una excepción con once dígitos
     // enteros: sin este corte, la página se rompe en vez de no filtrar.
-    expect(leerFiltrosDeTienda({ precioMax: "9999999999" }).precioMax).toBe(
+    expect(readShopFilters({ precioMax: "9999999999" }).maxPrice).toBe(
       9_999_999_999,
     );
-    expect(
-      leerFiltrosDeTienda({ precioMax: "99999999999" }).precioMax,
-    ).toBeNull();
+    expect(readShopFilters({ precioMax: "99999999999" }).maxPrice).toBeNull();
   });
 });
 
 describe("la dirección", () => {
   test("un catálogo sin tocar es `/productos` a secas", () => {
-    expect(urlDeTienda({})).toBe("/productos");
+    expect(shopUrl({})).toBe("/productos");
   });
 
   test("los multivalor se escriben repetidos", () => {
-    const url = urlDeTienda({ marca: [A, B] });
+    const url = shopUrl({ brand: [A, B] });
     expect(params(url).marca).toEqual([A, B]);
   });
 
   test("ida y vuelta: lo que se escribe es lo que se lee", () => {
-    const original: FiltrosDeTienda = {
-      seccion: null,
+    const original: ShopFilters = {
+      section: null,
       q: "teclado mecánico",
-      categoria: [A],
-      marca: [B, C],
+      category: [A],
+      brand: [B, C],
       color: [A, C],
-      precioMin: 5000,
-      precioMax: 20000,
-      oferta: true,
-      orden: "precio-desc",
-      pagina: 3,
+      minPrice: 5000,
+      maxPrice: 20000,
+      onSale: true,
+      sort: "precio-desc",
+      page: 3,
     };
-    expect(leerFiltrosDeTienda(params(urlDeTienda(original)))).toEqual(
-      original,
-    );
+    expect(readShopFilters(params(shopUrl(original)))).toEqual(original);
   });
 
   test("cambiar un filtro vuelve a la página 1", () => {
-    const f = { ...FILTROS_DE_TIENDA_VACIOS, pagina: 4 };
-    expect(params(urlCambiando(f, { marca: [A] })).pagina).toBeUndefined();
+    const f = { ...EMPTY_SHOP_FILTERS, pagina: 4 };
+    expect(params(urlWithChange(f, { brand: [A] })).pagina).toBeUndefined();
   });
 
   test("cambiar de página conserva todo lo demás", () => {
-    const f: FiltrosDeTienda = {
-      ...FILTROS_DE_TIENDA_VACIOS,
-      marca: [A, B],
-      precioMax: 9000,
-      orden: "nombre",
+    const f: ShopFilters = {
+      ...EMPTY_SHOP_FILTERS,
+      brand: [A, B],
+      maxPrice: 9000,
+      sort: "nombre",
     };
-    const p = params(urlDePagina(f, 2));
+    const p = params(pageUrl(f, 2));
     expect(p.marca).toEqual([A, B]);
     expect(p.precioMax).toBe("9000");
     expect(p.orden).toBe("nombre");
@@ -178,32 +172,30 @@ describe("la dirección", () => {
 });
 
 describe("el contador del botón «Filtros»", () => {
-  const con = (cambio: Partial<FiltrosDeTienda>): FiltrosDeTienda => ({
-    ...FILTROS_DE_TIENDA_VACIOS,
+  const con = (cambio: Partial<ShopFilters>): ShopFilters => ({
+    ...EMPTY_SHOP_FILTERS,
     ...cambio,
   });
 
   test("cuenta valores y no grupos", () => {
     // Contando grupos, sacar una de dos marcas dejaría el número quieto.
-    expect(contarFiltrosDeTienda(con({ marca: [A, B] }))).toBe(2);
-    expect(contarFiltrosDeTienda(con({ marca: [A], color: [B, C] }))).toBe(3);
+    expect(countShopFilters(con({ brand: [A, B] }))).toBe(2);
+    expect(countShopFilters(con({ brand: [A], color: [B, C] }))).toBe(3);
   });
 
   test("la búsqueda no cuenta, porque tiene su propio campo a la vista", () => {
-    expect(contarFiltrosDeTienda(con({ q: "teclado" }))).toBe(0);
-    expect(hayFiltrosDeTienda(con({ q: "teclado" }))).toBe(true);
+    expect(countShopFilters(con({ q: "teclado" }))).toBe(0);
+    expect(hasShopFilters(con({ q: "teclado" }))).toBe(true);
   });
 
   test("el precio cuenta una vez, tenga uno o dos bordes", () => {
-    expect(contarFiltrosDeTienda(con({ precioMin: 100 }))).toBe(1);
-    expect(contarFiltrosDeTienda(con({ precioMin: 100, precioMax: 900 }))).toBe(
-      1,
-    );
+    expect(countShopFilters(con({ minPrice: 100 }))).toBe(1);
+    expect(countShopFilters(con({ minPrice: 100, maxPrice: 900 }))).toBe(1);
   });
 
   test("sin nada puesto no hay nada que limpiar", () => {
-    expect(hayFiltrosDeTienda(FILTROS_DE_TIENDA_VACIOS)).toBe(false);
-    expect(hayFiltrosDeTienda(con({ precioMax: 1 }))).toBe(true);
+    expect(hasShopFilters(EMPTY_SHOP_FILTERS)).toBe(false);
+    expect(hasShopFilters(con({ maxPrice: 1 }))).toBe(true);
   });
 });
 
@@ -214,47 +206,49 @@ describe("el contador del botón «Filtros»", () => {
  */
 describe("la página de una categoría", () => {
   test("todo lo que se arma desde ahí se queda en la categoría", () => {
-    const f = leerFiltrosDeTienda({ marca: A }, "auriculares");
-    expect(urlDeTienda(f)).toBe("/categorias/auriculares?marca=logitech");
-    expect(urlCambiando(f, { orden: "nombre" })).toBe(
+    const f = readShopFilters({ marca: A }, "auriculares");
+    expect(shopUrl(f)).toBe("/categorias/auriculares?marca=logitech");
+    expect(urlWithChange(f, { sort: "nombre" })).toBe(
       "/categorias/auriculares?marca=logitech&orden=nombre",
     );
-    expect(urlDePagina(f, 2)).toBe(
+    expect(pageUrl(f, 2)).toBe(
       "/categorias/auriculares?marca=logitech&pagina=2",
     );
   });
 
   test("la categoría no va en la dirección: la dice la ruta", () => {
-    expect(urlDeTienda({ seccion: "auriculares" })).toBe(
-      urlDeCategoria("auriculares"),
+    expect(shopUrl({ section: "auriculares" })).toBe(
+      categoryUrl("auriculares"),
     );
   });
 
   test("un ?categoria= en la dirección no se suma a la de la página", () => {
-    const f = leerFiltrosDeTienda({ categoria: "teclados" }, "auriculares");
-    expect(f.categoria).toEqual([]);
-    expect(f.seccion).toBe("auriculares");
+    const f = readShopFilters({ categoria: "teclados" }, "auriculares");
+    expect(f.category).toEqual([]);
+    expect(f.section).toBe("auriculares");
   });
 
   test("no cuenta como filtro, no hay nada que limpiar", () => {
-    const f = leerFiltrosDeTienda({}, "auriculares");
-    expect(contarFiltrosDeTienda(f)).toBe(0);
-    expect(hayFiltrosDeTienda(f)).toBe(false);
+    const f = readShopFilters({}, "auriculares");
+    expect(countShopFilters(f)).toBe(0);
+    expect(hasShopFilters(f)).toBe(false);
   });
 
   test("«Limpiar todo» deja en la categoría, con el orden elegido", () => {
-    const f = leerFiltrosDeTienda(
+    const f = readShopFilters(
       { marca: [A, B], q: "inalámbrico", orden: "precio-asc", pagina: "3" },
       "auriculares",
     );
-    expect(urlSinFiltros(f)).toBe("/categorias/auriculares?orden=precio-asc");
+    expect(urlWithoutFilters(f)).toBe(
+      "/categorias/auriculares?orden=precio-asc",
+    );
   });
 
   test("en /productos todo sigue como antes", () => {
-    const f = leerFiltrosDeTienda({ categoria: "teclados" });
-    expect(f.seccion).toBeNull();
-    expect(urlDeTienda(f)).toBe("/productos?categoria=teclados");
-    expect(urlSinFiltros(f)).toBe("/productos");
+    const f = readShopFilters({ categoria: "teclados" });
+    expect(f.section).toBeNull();
+    expect(shopUrl(f)).toBe("/productos?categoria=teclados");
+    expect(urlWithoutFilters(f)).toBe("/productos");
   });
 });
 
@@ -267,17 +261,17 @@ describe("leer la dirección del navegador", () => {
     const params = new URLSearchParams(
       "?categoria=teclados&categoria=mouses&marca=a&marca=b&color=negro&color=rojo&q=x",
     );
-    const f = leerFiltrosDeTienda(parametrosDeLaDireccion(params));
-    expect(f.categoria).toEqual(["teclados", "mouses"]);
-    expect(f.marca).toEqual(["a", "b"]);
+    const f = readShopFilters(searchParamsFromUrl(params));
+    expect(f.category).toEqual(["teclados", "mouses"]);
+    expect(f.brand).toEqual(["a", "b"]);
     expect(f.color).toEqual(["negro", "rojo"]);
     expect(f.q).toBe("x");
   });
 
   test("buscar conserva todos los filtros puestos", () => {
     const params = new URLSearchParams("?marca=a&marca=b&color=negro");
-    const f = leerFiltrosDeTienda(parametrosDeLaDireccion(params));
-    expect(urlCambiando(f, { q: "teclado" })).toBe(
+    const f = readShopFilters(searchParamsFromUrl(params));
+    expect(urlWithChange(f, { q: "teclado" })).toBe(
       "/productos?q=teclado&marca=a&marca=b&color=negro",
     );
   });
@@ -288,20 +282,20 @@ describe("leer la dirección del navegador", () => {
  * como en `/productos`, con la de la página como un chip marcado más.
  */
 describe("el grupo «Categoría» en la página de una categoría", () => {
-  const enAuriculares = leerFiltrosDeTienda(
+  const enAuriculares = readShopFilters(
     { marca: A, orden: "nombre", pagina: "2" },
     "auriculares",
   );
-  const base = comoFiltroDeCategoria(enAuriculares);
+  const base = asCategoryFilter(enAuriculares);
 
   test("la de la página es una categoría elegida, y se sale de la página", () => {
-    expect(base.seccion).toBeNull();
-    expect(base.categoria).toEqual(["auriculares"]);
+    expect(base.section).toBeNull();
+    expect(base.category).toEqual(["auriculares"]);
   });
 
   test("elegir otra la suma y lleva a /productos con todo lo demás", () => {
     expect(
-      urlCambiando(base, { categoria: alternar(base.categoria, "teclados") }),
+      urlWithChange(base, { category: toggle(base.category, "teclados") }),
     ).toBe(
       "/productos?categoria=auriculares&categoria=teclados&marca=logitech&orden=nombre",
     );
@@ -309,14 +303,14 @@ describe("el grupo «Categoría» en la página de una categoría", () => {
 
   test("destildar la de la página lleva a /productos con el resto", () => {
     expect(
-      urlCambiando(base, {
-        categoria: alternar(base.categoria, "auriculares"),
+      urlWithChange(base, {
+        category: toggle(base.category, "auriculares"),
       }),
     ).toBe("/productos?marca=logitech&orden=nombre");
   });
 
   test("en /productos no cambia nada", () => {
-    const f = leerFiltrosDeTienda({ categoria: "teclados" });
-    expect(comoFiltroDeCategoria(f)).toBe(f);
+    const f = readShopFilters({ categoria: "teclados" });
+    expect(asCategoryFilter(f)).toBe(f);
   });
 });

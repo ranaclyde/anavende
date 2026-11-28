@@ -12,9 +12,9 @@ import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
 import { formatMoney } from "@/lib/money";
 import { getIdentity, getSession } from "@/lib/session";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
-import { formaDeEntrega } from "@/modules/orders/entrega";
-import { leerOrdenDelComprador } from "@/modules/orders/queries";
-import { numeroDeWhatsApp } from "@/modules/settings/queries";
+import { deliveryMethod } from "@/modules/orders/delivery";
+import { readCustomerOrder } from "@/modules/orders/queries";
+import { readWhatsappNumber } from "@/modules/settings/queries";
 
 type Props = { params: Promise<{ numero: string }> };
 
@@ -61,14 +61,14 @@ export default async function DetalleDeLaCompra({ params }: Props) {
   const numero = Number.parseInt(crudo, 10);
 
   const [orden, whatsapp] = await Promise.all([
-    leerOrdenDelComprador(sesion.profile.id, numero),
-    numeroDeWhatsApp(),
+    readCustomerOrder(sesion.profile.id, numero),
+    readWhatsappNumber(),
   ]);
   if (!orden) notFound();
 
   const direccion = orden.shippingAddress;
   const total = formatMoney(orden.total);
-  const activa = orden.estado === "activa";
+  const activa = orden.status === "activa";
 
   return (
     <section aria-labelledby="titulo" className="flex flex-col gap-6">
@@ -91,28 +91,28 @@ export default async function DetalleDeLaCompra({ params }: Props) {
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="titulo" className="text-heading text-ink">
-          Pedido #{orden.numero}
+          Pedido #{orden.orderNumber}
         </h2>
-        <EstadoDeLaOrden estado={orden.estado} />
+        <EstadoDeLaOrden estado={orden.status} />
       </header>
 
       {/* Una cancelada dice que el stock volvió: si no, queda la duda de si
           sigue reservado. */}
       <div className="flex flex-col gap-1">
         <p className="text-body text-ink-secondary">
-          {orden.estado === "activa"
+          {orden.status === "activa"
             ? "Guardamos el stock hasta coordinar el pago y la entrega."
-            : orden.estado === "finalizada"
+            : orden.status === "finalizada"
               ? "Este pedido ya se entregó."
-              : orden.cancelacion?.porLaTienda
+              : orden.cancellation?.byShop
                 ? "Cancelamos este pedido y liberamos el stock. No se te cobró nada."
                 : "Cancelaste este pedido y liberamos el stock. No se cobró nada."}
         </p>
 
         {/* Solo hay motivo cuando canceló la tienda: el arrepentimiento no lleva. */}
-        {orden.cancelacion?.motivo ? (
+        {orden.cancellation?.reason ? (
           <p className="text-body-sm text-ink-secondary">
-            Motivo: {orden.cancelacion.motivo}
+            Motivo: {orden.cancellation.reason}
           </p>
         ) : null}
       </div>
@@ -128,7 +128,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
           <p className="text-body text-ink">
             Total{" "}
             <span className="text-body-sm text-ink-secondary">
-              ({orden.unidades} {orden.unidades === 1 ? "unidad" : "unidades"})
+              ({orden.units} {orden.units === 1 ? "unidad" : "unidades"})
             </span>
           </p>
           <p className="text-heading font-medium text-ink tabular-nums">
@@ -141,7 +141,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
           <Dato
             titulo="Entrega"
             valor={
-              formaDeEntrega(orden) === "envio" && direccion
+              deliveryMethod(orden) === "envio" && direccion
                 ? `Envío a ${direccion.street} ${direccion.number}${direccion.apartment ? `, ${direccion.apartment}` : ""}, ${direccion.city}, ${direccion.province}`
                 : "Lo retirás en el punto de entrega"
             }
@@ -159,7 +159,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
                 href={whatsappLink(
                   whatsapp,
                   orderMessage(
-                    orden.numero,
+                    orden.orderNumber,
                     orden.customerName,
                     orden.items,
                     total,
@@ -174,7 +174,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
             </Button>
           ) : null}
 
-          <CancelarLaOrden numero={orden.numero} total={total} />
+          <CancelarLaOrden numero={orden.orderNumber} total={total} />
         </div>
       ) : null}
     </section>

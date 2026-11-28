@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import { money, subtract } from "@/lib/money";
-import { comoVieneElMes, loQueHayParaHacer } from "@/modules/panel/tablero";
+import { readMonthSummary, readTodoCounts } from "@/modules/dashboard/queries";
 import { limpiar, unProducto, unaVariante } from "@/tests/apoyo/catalogo";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 import { limpiarOrdenes, unaOrdenActiva } from "@/tests/apoyo/ordenes";
@@ -100,7 +100,7 @@ async function unaDevolucion(
 
 describe("lo que hay para hacer (RF-14)", () => {
   test("cuenta las órdenes activas, y no las finalizadas ni las canceladas", async () => {
-    const antes = await loQueHayParaHacer(UMBRAL);
+    const antes = await readTodoCounts(UMBRAL);
     const { variantId } = await unaVariante({ total: 50 });
 
     await unaOrdenActiva([{ variantId, quantity: 1 }]);
@@ -110,12 +110,12 @@ describe("lo que hay para hacer (RF-14)", () => {
       UPDATE orders SET status = 'finalizada', finalized_at = now()
        WHERE id = ${finalizada.orderId}`);
 
-    const ahora = await loQueHayParaHacer(UMBRAL);
-    expect(ahora.ordenesActivas).toBe(antes.ordenesActivas + 2);
+    const ahora = await readTodoCounts(UMBRAL);
+    expect(ahora.activeOrders).toBe(antes.activeOrders + 2);
   });
 
   test("el stock se suma por producto, no por variante", async () => {
-    const antes = await loQueHayParaHacer(UMBRAL);
+    const antes = await readTodoCounts(UMBRAL);
 
     // Un color agotado y otro con diez: variante por variante aparecería
     // como sin stock.
@@ -125,77 +125,77 @@ describe("lo que hay para hacer (RF-14)", () => {
       VALUES (${productId}, ${await unColor()}, 0),
              (${productId}, ${await unColor()}, 10)`);
 
-    const ahora = await loQueHayParaHacer(UMBRAL);
-    expect(ahora.paraReponer).toBe(antes.paraReponer);
-    expect(ahora.sinStock).toBe(antes.sinStock);
+    const ahora = await readTodoCounts(UMBRAL);
+    expect(ahora.toRestock).toBe(antes.toRestock);
+    expect(ahora.outOfStock).toBe(antes.outOfStock);
   });
 
   test("lo reservado no está disponible: cuenta para reponer", async () => {
-    const antes = await loQueHayParaHacer(UMBRAL);
+    const antes = await readTodoCounts(UMBRAL);
 
     // Diez con nueve reservadas son una disponible: el tablero mira lo mismo
     // que el listado.
     await unaVariante({ total: 10, reservado: 9 });
 
-    const ahora = await loQueHayParaHacer(UMBRAL);
-    expect(ahora.paraReponer).toBe(antes.paraReponer + 1);
-    expect(ahora.sinStock).toBe(antes.sinStock);
+    const ahora = await readTodoCounts(UMBRAL);
+    expect(ahora.toRestock).toBe(antes.toRestock + 1);
+    expect(ahora.outOfStock).toBe(antes.outOfStock);
   });
 
   test("el que está en cero se cuenta en los dos números", async () => {
-    const antes = await loQueHayParaHacer(UMBRAL);
+    const antes = await readTodoCounts(UMBRAL);
     await unaVariante({ total: 0 });
 
     // «Sin stock» es un subconjunto de «para reponer», no otra lista.
-    const ahora = await loQueHayParaHacer(UMBRAL);
-    expect(ahora.paraReponer).toBe(antes.paraReponer + 1);
-    expect(ahora.sinStock).toBe(antes.sinStock + 1);
+    const ahora = await readTodoCounts(UMBRAL);
+    expect(ahora.toRestock).toBe(antes.toRestock + 1);
+    expect(ahora.outOfStock).toBe(antes.outOfStock + 1);
   });
 
   test("el que tiene de sobra no aparece", async () => {
-    const antes = await loQueHayParaHacer(UMBRAL);
+    const antes = await readTodoCounts(UMBRAL);
     await unaVariante({ total: UMBRAL + 1 });
 
-    const ahora = await loQueHayParaHacer(UMBRAL);
-    expect(ahora.paraReponer).toBe(antes.paraReponer);
+    const ahora = await readTodoCounts(UMBRAL);
+    expect(ahora.toRestock).toBe(antes.toRestock);
   });
 
   test("un producto apagado no es trabajo de hoy", async () => {
-    const antes = await loQueHayParaHacer(UMBRAL);
+    const antes = await readTodoCounts(UMBRAL);
     const { productId } = await unaVariante({ total: 0 });
     await db.execute(sql`
       UPDATE products SET is_active = false WHERE id = ${productId}`);
 
     // El enlace lleva al listado con este mismo filtro: el número y lo que se
     // abre tienen que coincidir.
-    const ahora = await loQueHayParaHacer(UMBRAL);
-    expect(ahora.paraReponer).toBe(antes.paraReponer);
-    expect(ahora.sinStock).toBe(antes.sinStock);
+    const ahora = await readTodoCounts(UMBRAL);
+    expect(ahora.toRestock).toBe(antes.toRestock);
+    expect(ahora.outOfStock).toBe(antes.outOfStock);
   });
 
   test("las bajas pedidas son las que nadie ejecutó", async () => {
-    const antes = await loQueHayParaHacer(UMBRAL);
+    const antes = await readTodoCounts(UMBRAL);
     const comprador = await unComprador();
     await db.execute(sql`
       UPDATE user_profiles
          SET closure_requested_at = now(), closure_reason = 'Chau'
        WHERE id = ${comprador.userId}`);
 
-    expect((await loQueHayParaHacer(UMBRAL)).bajasPedidas).toBe(
-      antes.bajasPedidas + 1,
+    expect((await readTodoCounts(UMBRAL)).closureRequests).toBe(
+      antes.closureRequests + 1,
     );
 
     await db.execute(sql`
       UPDATE user_profiles SET closed_at = now() WHERE id = ${comprador.userId}`);
-    expect((await loQueHayParaHacer(UMBRAL)).bajasPedidas).toBe(
-      antes.bajasPedidas,
+    expect((await readTodoCounts(UMBRAL)).closureRequests).toBe(
+      antes.closureRequests,
     );
   });
 });
 
 describe("cómo viene el mes (RF-14 sobre RF-28)", () => {
   test("suma las finalizadas del mes y nada más", async () => {
-    const antes = await comoVieneElMes();
+    const antes = await readMonthSummary();
     const { variantId } = await unaVariante({ total: 100 });
 
     await unaOrdenFinalizada({ variantId, cantidad: 2, precio: "1500.00" });
@@ -206,13 +206,13 @@ describe("cómo viene el mes (RF-14 sobre RF-28)", () => {
       UPDATE orders SET status = 'cancelada', cancelled_at = now()
        WHERE id = ${cancelada.orderId}`);
 
-    const ahora = await comoVieneElMes();
-    expect(subtract(ahora.vendido, antes.vendido)).toBe(money("3000.00"));
-    expect(ahora.ordenes).toBe(antes.ordenes + 1);
+    const ahora = await readMonthSummary();
+    expect(subtract(ahora.sold, antes.sold)).toBe(money("3000.00"));
+    expect(ahora.orders).toBe(antes.orders + 1);
   });
 
   test("lo finalizado el mes pasado no entra", async () => {
-    const antes = await comoVieneElMes();
+    const antes = await readMonthSummary();
     const { variantId } = await unaVariante({ total: 100 });
 
     await unaOrdenFinalizada({
@@ -223,13 +223,13 @@ describe("cómo viene el mes (RF-14 sobre RF-28)", () => {
     });
 
     // El corte es por `finalized_at`: la venta ocurre cuando se entrega.
-    const ahora = await comoVieneElMes();
-    expect(subtract(ahora.vendido, antes.vendido)).toBe(money("0"));
-    expect(ahora.ordenes).toBe(antes.ordenes);
+    const ahora = await readMonthSummary();
+    expect(subtract(ahora.sold, antes.sold)).toBe(money("0"));
+    expect(ahora.orders).toBe(antes.orders);
   });
 
   test("las devoluciones restan, y las anuladas no", async () => {
-    const antes = await comoVieneElMes();
+    const antes = await readMonthSummary();
     const { variantId } = await unaVariante({ total: 100 });
 
     const orden = await unaOrdenFinalizada({
@@ -242,14 +242,14 @@ describe("cómo viene el mes (RF-14 sobre RF-28)", () => {
 
     // La anulada es una devolución que no ocurrió: restarla descontaría dos
     // veces lo mismo.
-    const ahora = await comoVieneElMes();
-    expect(subtract(ahora.vendido, antes.vendido)).toBe(money("3000.00"));
+    const ahora = await readMonthSummary();
+    expect(subtract(ahora.sold, antes.sold)).toBe(money("3000.00"));
     // Restan del vendido, no de la cantidad de órdenes: la venta existió.
-    expect(ahora.ordenes).toBe(antes.ordenes + 1);
+    expect(ahora.orders).toBe(antes.orders + 1);
   });
 
   test("la devolución del mes pasado no resta de éste", async () => {
-    const antes = await comoVieneElMes();
+    const antes = await readMonthSummary();
     const { variantId } = await unaVariante({ total: 100 });
 
     const orden = await unaOrdenFinalizada({
@@ -260,32 +260,32 @@ describe("cómo viene el mes (RF-14 sobre RF-28)", () => {
     await unaDevolucion(orden, 1, { registradaEn: "el mes pasado" });
 
     // RF-28: restan en el período en que se registraron.
-    const ahora = await comoVieneElMes();
-    expect(subtract(ahora.vendido, antes.vendido)).toBe(money("2000.00"));
+    const ahora = await readMonthSummary();
+    expect(subtract(ahora.sold, antes.sold)).toBe(money("2000.00"));
   });
 
   test("cuenta los productos activos, y no los apagados", async () => {
-    const antes = await comoVieneElMes();
+    const antes = await readMonthSummary();
     await unaVariante({ total: 5 });
     const apagado = await unaVariante({ total: 5 });
     await db.execute(sql`
       UPDATE products SET is_active = false WHERE id = ${apagado.productId}`);
 
-    expect((await comoVieneElMes()).productosActivos).toBe(
-      antes.productosActivos + 1,
+    expect((await readMonthSummary()).activeProducts).toBe(
+      antes.activeProducts + 1,
     );
   });
 
   test("el `desde` del enlace es el 1° del mes, en la zona del negocio", async () => {
-    const { desde } = await comoVieneElMes();
+    const { from } = await readMonthSummary();
 
     // Es el `?desde=` del listado de órdenes: si no coincidiera con el corte
     // de la consulta, el tablero y el listado dirían números distintos.
-    expect(desde).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(from).toMatch(/^\d{4}-\d{2}-01$/);
 
     const [fila] = await db.execute<{ hoy: string }>(sql`
       SELECT to_char(now() AT TIME ZONE 'America/Argentina/Buenos_Aires',
                      'YYYY-MM') AS hoy`);
-    expect(desde.slice(0, 7)).toBe(fila.hoy);
+    expect(from.slice(0, 7)).toBe(fila.hoy);
   });
 });

@@ -1,4 +1,4 @@
-import type { TipoDeItem } from "@/modules/catalog/schemas";
+import type { ItemType } from "@/modules/catalog/schemas";
 
 /**
  * Las palabras de cada listado, en un solo lugar — DR §10: así marcas,
@@ -24,7 +24,7 @@ export type PalabrasDeItem = {
   elegido: string;
 };
 
-export const PALABRAS: Record<TipoDeItem, PalabrasDeItem> = {
+export const PALABRAS: Record<ItemType, PalabrasDeItem> = {
   marca: {
     singular: "marca",
     plural: "marcas",

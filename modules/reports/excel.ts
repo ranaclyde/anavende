@@ -10,294 +10,294 @@ import {
   percentChange,
   type Money,
 } from "@/lib/money";
-import type { Periodo, Rango } from "@/modules/reports/periodo";
+import type { ReportPeriod, DateRange } from "@/modules/reports/period";
 import type {
-  FilaAgrupada,
-  PorOrigen,
-  ProductoVendido,
-  PuntoDeVentas,
-  Totales,
+  GroupedRow,
+  ByOrigin,
+  SoldProduct,
+  SalesPoint,
+  Totals,
 } from "@/modules/reports/queries";
 
 // Los números van como números y el formato es de la celda (`numFmt`): un
 // texto «$ 12.500,00» no se suma ni se filtra. Las fechas van a la medianoche
 // UTC: Excel no tiene zonas, y así el día se lee igual en cualquier máquina.
 
-export type DatosDeLaPlanilla = {
-  periodo: Periodo;
-  totales: Totales;
-  anteriores: Totales;
-  serie: PuntoDeVentas[];
+export type SpreadsheetData = {
+  period: ReportPeriod;
+  totals: Totals;
+  previousTotals: Totals;
+  series: SalesPoint[];
   /** Todos, no solo los diez de la pantalla. */
-  productos: ProductoVendido[];
-  categorias: FilaAgrupada[];
-  marcas: FilaAgrupada[];
-  origenes: PorOrigen[];
+  products: SoldProduct[];
+  categories: GroupedRow[];
+  brands: GroupedRow[];
+  origins: ByOrigin[];
   /** Se pasa para poder probarlo. */
-  generada: Date;
+  generatedAt: Date;
 };
 
 /** Los negativos con signo, no entre paréntesis. */
-const MONEDA = '"$" #,##0.00;-"$" #,##0.00';
-const ENTERO = "#,##0";
-const PORCENTAJE = "0%";
-const DIA = "dd/mm/yyyy";
-const MES = "mmmm yyyy";
+const CURRENCY_FORMAT = '"$" #,##0.00;-"$" #,##0.00';
+const INTEGER_FORMAT = "#,##0";
+const PERCENT_FORMAT = "0%";
+const DAY_FORMAT = "dd/mm/yyyy";
+const MONTH_FORMAT = "mmmm yyyy";
 
-const NOMBRE_DEL_ORIGEN = { web: "Web", manual: "Carga manual" } as const;
+const ORIGIN_LABELS = { web: "Web", manual: "Carga manual" } as const;
 
-export function nombreDelArchivo({ desde, hasta }: Rango): string {
-  return desde === hasta
-    ? `reportes-de-ventas-${desde}.xlsx`
-    : `reportes-de-ventas-${desde}-a-${hasta}.xlsx`;
+export function fileName({ from, to }: DateRange): string {
+  return from === to
+    ? `reportes-de-ventas-${from}.xlsx`
+    : `reportes-de-ventas-${from}-a-${to}.xlsx`;
 }
 
-function aFecha(dia: string): Date {
-  return new Date(`${dia}T00:00:00Z`);
+function toDate(day: string): Date {
+  return new Date(`${day}T00:00:00Z`);
 }
 
-const DIA_LARGO = new Intl.DateTimeFormat("es-AR", {
+const LONG_DAY = new Intl.DateTimeFormat("es-AR", {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
 
-function nombreDelRango({ desde, hasta }: Rango): string {
-  return desde === hasta
-    ? DIA_LARGO.format(aFecha(desde))
-    : DIA_LARGO.formatRange(aFecha(desde), aFecha(hasta));
+function rangeName({ from, to }: DateRange): string {
+  return from === to
+    ? LONG_DAY.format(toDate(from))
+    : LONG_DAY.formatRange(toDate(from), toDate(to));
 }
 
 /** Anchos a mano: ExcelJS no los calcula, y un monto angosto sale «########». */
-function hojaConTabla(
-  libro: ExcelJS.Workbook,
-  nombre: string,
-  columnas: { titulo: string; ancho: number; formato?: string }[],
-  filas: (string | number | Date | null)[][],
+function sheetWithTable(
+  workbook: ExcelJS.Workbook,
+  name: string,
+  columns: { title: string; width: number; format?: string }[],
+  rows: (string | number | Date | null)[][],
 ): ExcelJS.Worksheet {
-  const hoja = libro.addWorksheet(nombre, {
+  const sheet = workbook.addWorksheet(name, {
     views: [{ state: "frozen", ySplit: 1 }],
   });
 
-  hoja.columns = columnas.map((c) => ({
-    header: c.titulo,
-    width: c.ancho,
-    style: c.formato ? { numFmt: c.formato } : {},
+  sheet.columns = columns.map((c) => ({
+    header: c.title,
+    width: c.width,
+    style: c.format ? { numFmt: c.format } : {},
   }));
 
-  const encabezado = hoja.getRow(1);
-  encabezado.font = { bold: true };
-  encabezado.fill = {
+  const header = sheet.getRow(1);
+  header.font = { bold: true };
+  header.fill = {
     type: "pattern",
     pattern: "solid",
     fgColor: { argb: "FFF2F4F5" },
   };
 
-  hoja.addRows(filas);
+  sheet.addRows(rows);
 
-  if (filas.length > 0) {
-    hoja.autoFilter = {
+  if (rows.length > 0) {
+    sheet.autoFilter = {
       from: { row: 1, column: 1 },
-      to: { row: 1, column: columnas.length },
+      to: { row: 1, column: columns.length },
     };
   }
 
-  return hoja;
+  return sheet;
 }
 
 /** Como fracción, para el formato `0%`. */
-function cambio(actual: number, anterior: number): number | null {
-  return anterior > 0 ? (actual - anterior) / anterior : null;
+function change(current: number, previous: number): number | null {
+  return previous > 0 ? (current - previous) / previous : null;
 }
 
-function cambioDeMonto(actual: Money, anterior: Money): number | null {
-  const v = percentChange(actual, anterior);
+function amountChange(current: Money, previous: Money): number | null {
+  const v = percentChange(current, previous);
   return v === null ? null : v / 100;
 }
 
-export async function armarPlanilla(datos: DatosDeLaPlanilla): Promise<Buffer> {
-  const { periodo, totales, anteriores } = datos;
-  const libro = new ExcelJS.Workbook();
-  libro.creator = "AnaVende";
-  libro.created = datos.generada;
+export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
+  const { period, totals, previousTotals } = data;
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "AnaVende";
+  workbook.created = data.generatedAt;
 
   // La primera hoja dice qué período es: quien lo abre después no tiene la URL.
-  const totalesHoja = libro.addWorksheet("Totales");
-  totalesHoja.columns = [
+  const totalsSheet = workbook.addWorksheet("Totales");
+  totalsSheet.columns = [
     { width: 26 },
     { width: 20 },
     { width: 20 },
     { width: 14 },
   ];
-  totalesHoja.addRows([
+  totalsSheet.addRows([
     ["Reportes de ventas — AnaVende"],
-    [`Período: del ${nombreDelRango(periodo)}`],
-    [`Comparado con: el ${nombreDelRango(periodo.anterior)}`],
-    [`Generado el ${dateWithTime(datos.generada.toISOString())}`],
+    [`Período: del ${rangeName(period)}`],
+    [`Comparado con: el ${rangeName(period.previous)}`],
+    [`Generado el ${dateWithTime(data.generatedAt.toISOString())}`],
     [
       "Órdenes finalizadas, menos lo devuelto. Las devoluciones restan el día en que se registran.",
     ],
     [],
   ]);
-  totalesHoja.getRow(1).font = { bold: true, size: 14 };
+  totalsSheet.getRow(1).font = { bold: true, size: 14 };
 
-  const filaDeTitulos = totalesHoja.addRow([
+  const headerRow = totalsSheet.addRow([
     "Indicador",
     "Período",
     "Período anterior",
     "Cambio",
   ]);
-  filaDeTitulos.font = { bold: true };
-  filaDeTitulos.fill = {
+  headerRow.font = { bold: true };
+  headerRow.fill = {
     type: "pattern",
     pattern: "solid",
     fgColor: { argb: "FFF2F4F5" },
   };
 
-  const conTicket = totales.ordenes > 0 && anteriores.ordenes > 0;
-  const indicadores: [string, number, number, number | null, string][] = [
+  const withTicket = totals.orders > 0 && previousTotals.orders > 0;
+  const indicators: [string, number, number, number | null, string][] = [
     [
       "Vendido",
-      toSpreadsheetNumber(totales.vendido),
-      toSpreadsheetNumber(anteriores.vendido),
-      cambioDeMonto(totales.vendido, anteriores.vendido),
-      MONEDA,
+      toSpreadsheetNumber(totals.sold),
+      toSpreadsheetNumber(previousTotals.sold),
+      amountChange(totals.sold, previousTotals.sold),
+      CURRENCY_FORMAT,
     ],
     [
       "Devoluciones restadas",
-      toSpreadsheetNumber(totales.devuelto),
-      toSpreadsheetNumber(anteriores.devuelto),
+      toSpreadsheetNumber(totals.returned),
+      toSpreadsheetNumber(previousTotals.returned),
       null,
-      MONEDA,
+      CURRENCY_FORMAT,
     ],
     [
       "Órdenes finalizadas",
-      totales.ordenes,
-      anteriores.ordenes,
-      cambio(totales.ordenes, anteriores.ordenes),
-      ENTERO,
+      totals.orders,
+      previousTotals.orders,
+      change(totals.orders, previousTotals.orders),
+      INTEGER_FORMAT,
     ],
     [
       "Unidades vendidas",
-      totales.unidades,
-      anteriores.unidades,
-      cambio(totales.unidades, anteriores.unidades),
-      ENTERO,
+      totals.units,
+      previousTotals.units,
+      change(totals.units, previousTotals.units),
+      INTEGER_FORMAT,
     ],
     [
       "Ticket promedio",
-      toSpreadsheetNumber(totales.ticket),
-      toSpreadsheetNumber(anteriores.ticket),
-      conTicket ? cambioDeMonto(totales.ticket, anteriores.ticket) : null,
-      MONEDA,
+      toSpreadsheetNumber(totals.ticket),
+      toSpreadsheetNumber(previousTotals.ticket),
+      withTicket ? amountChange(totals.ticket, previousTotals.ticket) : null,
+      CURRENCY_FORMAT,
     ],
   ];
-  for (const [nombre, actual, anterior, delta, formato] of indicadores) {
-    const fila = totalesHoja.addRow([nombre, actual, anterior, delta]);
-    fila.getCell(2).numFmt = formato;
-    fila.getCell(3).numFmt = formato;
-    fila.getCell(4).numFmt = PORCENTAJE;
+  for (const [name, current, previous, delta, format] of indicators) {
+    const row = totalsSheet.addRow([name, current, previous, delta]);
+    row.getCell(2).numFmt = format;
+    row.getCell(3).numFmt = format;
+    row.getCell(4).numFmt = PERCENT_FORMAT;
   }
 
-  const porDia = periodo.agrupado === "dia";
-  hojaConTabla(
-    libro,
-    porDia ? "Ventas por día" : "Ventas por mes",
+  const byDay = period.grouping === "dia";
+  sheetWithTable(
+    workbook,
+    byDay ? "Ventas por día" : "Ventas por mes",
     [
       {
-        titulo: porDia ? "Día" : "Mes",
-        ancho: 16,
-        formato: porDia ? DIA : MES,
+        title: byDay ? "Día" : "Mes",
+        width: 16,
+        format: byDay ? DAY_FORMAT : MONTH_FORMAT,
       },
-      { titulo: "Vendido", ancho: 18, formato: MONEDA },
-      { titulo: "Órdenes finalizadas", ancho: 20, formato: ENTERO },
+      { title: "Vendido", width: 18, format: CURRENCY_FORMAT },
+      { title: "Órdenes finalizadas", width: 20, format: INTEGER_FORMAT },
     ],
-    datos.serie.map((p) => [
-      aFecha(p.fecha),
-      toSpreadsheetNumber(p.vendido),
-      p.ordenes,
+    data.series.map((p) => [
+      toDate(p.date),
+      toSpreadsheetNumber(p.sold),
+      p.orders,
     ]),
   );
 
   // El desglose por color va en su propia hoja, para poder filtrarlo.
-  hojaConTabla(
-    libro,
+  sheetWithTable(
+    workbook,
     "Más vendidos",
     [
-      { titulo: "Puesto", ancho: 8, formato: ENTERO },
-      { titulo: "Producto", ancho: 40 },
-      { titulo: "Marca", ancho: 18 },
-      { titulo: "Unidades", ancho: 12, formato: ENTERO },
-      { titulo: "Vendido", ancho: 18, formato: MONEDA },
+      { title: "Puesto", width: 8, format: INTEGER_FORMAT },
+      { title: "Producto", width: 40 },
+      { title: "Marca", width: 18 },
+      { title: "Unidades", width: 12, format: INTEGER_FORMAT },
+      { title: "Vendido", width: 18, format: CURRENCY_FORMAT },
     ],
-    datos.productos.map((p, i) => [
+    data.products.map((p, i) => [
       i + 1,
-      p.nombre,
-      p.marca,
-      p.unidades,
-      toSpreadsheetNumber(p.vendido),
+      p.name,
+      p.brand,
+      p.units,
+      toSpreadsheetNumber(p.sold),
     ]),
   );
 
-  hojaConTabla(
-    libro,
+  sheetWithTable(
+    workbook,
     "Por color",
     [
-      { titulo: "Producto", ancho: 40 },
-      { titulo: "Marca", ancho: 18 },
-      { titulo: "Color", ancho: 16 },
-      { titulo: "Unidades", ancho: 12, formato: ENTERO },
-      { titulo: "Vendido", ancho: 18, formato: MONEDA },
+      { title: "Producto", width: 40 },
+      { title: "Marca", width: 18 },
+      { title: "Color", width: 16 },
+      { title: "Unidades", width: 12, format: INTEGER_FORMAT },
+      { title: "Vendido", width: 18, format: CURRENCY_FORMAT },
     ],
-    datos.productos.flatMap((p) =>
-      p.colores.map((c) => [
-        p.nombre,
-        p.marca,
+    data.products.flatMap((p) =>
+      p.colors.map((c) => [
+        p.name,
+        p.brand,
         c.color ?? "Sin color",
-        c.unidades,
-        toSpreadsheetNumber(c.vendido),
+        c.units,
+        toSpreadsheetNumber(c.sold),
       ]),
     ),
   );
 
-  for (const [nombre, columna, filas] of [
-    ["Por categoría", "Categoría", datos.categorias],
-    ["Por marca", "Marca", datos.marcas],
+  for (const [name, column, rows] of [
+    ["Por categoría", "Categoría", data.categories],
+    ["Por marca", "Marca", data.brands],
   ] as const) {
-    hojaConTabla(
-      libro,
-      nombre,
+    sheetWithTable(
+      workbook,
+      name,
       [
-        { titulo: columna, ancho: 26 },
-        { titulo: "Unidades", ancho: 12, formato: ENTERO },
-        { titulo: "Vendido", ancho: 18, formato: MONEDA },
+        { title: column, width: 26 },
+        { title: "Unidades", width: 12, format: INTEGER_FORMAT },
+        { title: "Vendido", width: 18, format: CURRENCY_FORMAT },
       ],
-      filas.map((f) => [f.nombre, f.unidades, toSpreadsheetNumber(f.vendido)]),
+      rows.map((f) => [f.name, f.units, toSpreadsheetNumber(f.sold)]),
     );
   }
 
   // `sum` es la suma exacta de `lib/money`.
-  const total = sum(datos.origenes.map((o) => o.vendido));
-  hojaConTabla(
-    libro,
+  const total = sum(data.origins.map((o) => o.sold));
+  sheetWithTable(
+    workbook,
     "Web y carga manual",
     [
-      { titulo: "Origen", ancho: 16 },
-      { titulo: "Vendido", ancho: 18, formato: MONEDA },
-      { titulo: "Órdenes finalizadas", ancho: 20, formato: ENTERO },
-      { titulo: "Parte de lo vendido", ancho: 20, formato: PORCENTAJE },
+      { title: "Origen", width: 16 },
+      { title: "Vendido", width: 18, format: CURRENCY_FORMAT },
+      { title: "Órdenes finalizadas", width: 20, format: INTEGER_FORMAT },
+      { title: "Parte de lo vendido", width: 20, format: PERCENT_FORMAT },
     ],
-    datos.origenes.map((o) => {
-      const parte = percentOf(o.vendido, total);
+    data.origins.map((o) => {
+      const part = percentOf(o.sold, total);
       return [
-        NOMBRE_DEL_ORIGEN[o.origen],
-        toSpreadsheetNumber(o.vendido),
-        o.ordenes,
-        parte === null ? null : parte / 100,
+        ORIGIN_LABELS[o.origin],
+        toSpreadsheetNumber(o.sold),
+        o.orders,
+        part === null ? null : part / 100,
       ];
     }),
   );
 
-  return Buffer.from(await libro.xlsx.writeBuffer());
+  return Buffer.from(await workbook.xlsx.writeBuffer());
 }

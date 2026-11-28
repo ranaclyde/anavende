@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { EncabezadoDePanel } from "@/components/admin/encabezado";
 import { FormularioDeProducto } from "@/components/admin/productos/formulario";
-import { opcionesDeProducto } from "@/modules/catalog/products/queries";
+import { productOptions } from "@/modules/catalog/products/queries";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Nuevo producto" };
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Nuevo producto" };
 export default async function NuevoProducto() {
   await requireAdmin();
 
-  const { marcas, categorias } = await opcionesDeProducto();
+  const { brands, categories } = await productOptions();
 
   // Sin marcas ni categorías se pinta igual: cada selector ofrece crear la
   // que falta.
@@ -24,8 +24,8 @@ export default async function NuevoProducto() {
 
       <FormularioDeProducto
         producto={null}
-        marcas={marcas}
-        categorias={categorias}
+        marcas={brands}
+        categorias={categories}
       />
     </div>
   );

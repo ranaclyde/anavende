@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { emailConfirmado } from "@/modules/users/verificacion";
+import { isEmailConfirmed } from "@/modules/users/verification";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
 /**
@@ -24,7 +24,7 @@ describe("emailConfirmado", () => {
              raw_user_meta_data = '{"email_verified": true}'::jsonb
        WHERE id = ${c.userId}`);
 
-    expect(await emailConfirmado(c.userId)).toBe(false);
+    expect(await isEmailConfirmed(c.userId)).toBe(false);
   });
 
   test("confirmado es sí", async () => {
@@ -32,11 +32,11 @@ describe("emailConfirmado", () => {
     await db.execute(sql`
       UPDATE auth.users SET email_confirmed_at = now() WHERE id = ${c.userId}`);
 
-    expect(await emailConfirmado(c.userId)).toBe(true);
+    expect(await isEmailConfirmed(c.userId)).toBe(true);
   });
 
   test("un id que no existe es no", async () => {
-    expect(await emailConfirmado("00000000-0000-0000-0000-000000000000")).toBe(
+    expect(await isEmailConfirmed("00000000-0000-0000-0000-000000000000")).toBe(
       false,
     );
   });

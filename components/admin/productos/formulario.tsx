@@ -46,13 +46,10 @@ import {
 } from "@/lib/money";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { slugify } from "@/lib/slug";
-import {
-  crearUnProducto,
-  editarUnProducto,
-} from "@/modules/catalog/products/actions";
+import { createProduct, editProduct } from "@/modules/catalog/products/actions";
 import type {
-  OpcionDeCatalogo,
-  ProductoParaEditar,
+  CatalogOption,
+  EditableProduct,
 } from "@/modules/catalog/products/queries";
 
 /** En el orden en que se ven: el foco va al primero con error. */
@@ -123,7 +120,7 @@ function calcularVista(precio: string, descuento: string): Vista {
  * cambiaría la marca a un producto de marca inactiva (RN-11b).
  */
 function opcionesDelSelector(
-  todas: OpcionDeCatalogo[],
+  todas: CatalogOption[],
   elegida: string,
 ): OpcionDelSelector[] {
   return todas
@@ -141,9 +138,9 @@ export function FormularioDeProducto({
   categorias,
 }: {
   /** `null` = alta. */
-  producto: ProductoParaEditar | null;
-  marcas: OpcionDeCatalogo[];
-  categorias: OpcionDeCatalogo[];
+  producto: EditableProduct | null;
+  marcas: CatalogOption[];
+  categorias: CatalogOption[];
 }) {
   const router = useRouter();
   const idBase = useId();
@@ -197,8 +194,8 @@ export function FormularioDeProducto({
     nombre: string;
   } | null>(null);
   const [creadas, setCreadas] = useState<{
-    marca: OpcionDeCatalogo[];
-    categoria: OpcionDeCatalogo[];
+    marca: CatalogOption[];
+    categoria: CatalogOption[];
   }>({ marca: [], categoria: [] });
 
   // La descripción no es estado de React: se lee del editor al enviar.
@@ -278,8 +275,8 @@ export function FormularioDeProducto({
       let resultado;
       try {
         resultado = producto
-          ? await editarUnProducto({ id: producto.id, ...datos })
-          : await crearUnProducto(datos);
+          ? await editProduct({ id: producto.id, ...datos })
+          : await createProduct(datos);
       } catch (error) {
         // Un despliegue con el formulario abierto deja acciones del build
         // anterior. Se ataja acá y no en la pantalla de error, que reemplaza
@@ -314,10 +311,7 @@ export function FormularioDeProducto({
   }
 
   /** Las recién creadas van arriba. */
-  const conCreadas = (
-    todas: OpcionDeCatalogo[],
-    tipo: "marca" | "categoria",
-  ) =>
+  const conCreadas = (todas: CatalogOption[], tipo: "marca" | "categoria") =>
     creadas[tipo].length
       ? [
           ...creadas[tipo].filter((c) => !todas.some((o) => o.id === c.id)),

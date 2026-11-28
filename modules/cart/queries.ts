@@ -7,56 +7,56 @@ import { ZERO, type Money } from "@/lib/money";
 
 // Sin RLS, el filtro por `carts.user_id` es la única barrera (§13.8).
 
-export type EstadoDelItem = "vigente" | "sin-stock" | "no-disponible";
+export type CartItemStatus = "vigente" | "sin-stock" | "no-disponible";
 
-export type ItemDelCarrito = {
+export type CartItem = {
   variantId: string;
   slug: string;
-  nombre: string;
-  marca: string;
-  colorNombre: string | null;
+  name: string;
+  brand: string;
+  colorName: string | null;
   /** Para volver a la ficha en el color que se agregó. */
   colorSlug: string | null;
   /** Vigentes (RN-09): el carrito guarda cantidades, nunca precios. */
-  precio: Money;
-  descuento: Money;
-  precioFinal: Money;
-  cantidad: number;
+  price: Money;
+  discount: Money;
+  finalPrice: Money;
+  quantity: number;
   /** `precio final × cantidad`, calculado en la base (§7.1). */
   subtotal: Money;
   /** `stock_total − reserved_stock`. Puede ser negativo (RF-24). */
-  disponible: number;
+  available: number;
   /** `sin-stock` y `no-disponible` quedan en el carrito, fuera del total. */
-  estado: EstadoDelItem;
+  status: CartItemStatus;
   /** La primera foto de la variante, o de la que le presta las suyas (§9.5). */
-  imagenKey: string | null;
+  imageKey: string | null;
 };
 
-export type Carrito = {
-  items: ItemDelCarrito[];
+export type Cart = {
+  items: CartItem[];
   /** Solo suma lo vigente: lo que no se va a poder pedir no entra. */
   total: Money;
   /** Unidades vigentes, no renglones: dos del mismo teclado son dos. */
-  unidades: number;
+  units: number;
 };
 
 /**
  * Una sola consulta, con el total como función de ventana: dos lecturas
  * podrían ver carritos distintos y el total no sería la suma de lo listado.
  */
-export async function leerCarrito(userId: string): Promise<Carrito> {
-  const filas = [
-    ...(await db.execute<ItemDelCarrito & { total: Money }>(sql`
+export async function readCart(userId: string): Promise<Cart> {
+  const rows = [
+    ...(await db.execute<CartItem & { total: Money }>(sql`
       SELECT ci.variant_id         AS "variantId",
              p.slug,
-             p.name                AS nombre,
-             b.name                AS marca,
-             co.name               AS "colorNombre",
+             p.name                AS name,
+             b.name                AS brand,
+             co.name               AS "colorName",
              co.slug               AS "colorSlug",
-             p.price               AS precio,
-             p.discount            AS descuento,
-             p.final_price         AS "precioFinal",
-             ci.quantity           AS cantidad,
+             p.price               AS price,
+             p.discount            AS discount,
+             p.final_price         AS "finalPrice",
+             ci.quantity           AS quantity,
              (p.final_price * ci.quantity)::numeric(12, 2) AS subtotal,
              (coalesce(
                sum(p.final_price * ci.quantity) FILTER (
@@ -64,13 +64,13 @@ export async function leerCarrito(userId: string): Promise<Carrito> {
                    AND v.stock_total - v.reserved_stock > 0
                ) OVER (),
                0))::numeric(12, 2) AS total,
-             (v.stock_total - v.reserved_stock)::int AS disponible,
+             (v.stock_total - v.reserved_stock)::int AS available,
              CASE
                WHEN NOT (v.is_active AND p.is_active)   THEN 'no-disponible'
                WHEN v.stock_total - v.reserved_stock <= 0 THEN 'sin-stock'
                ELSE 'vigente'
-             END AS estado,
-             img.storage_key       AS "imagenKey"
+             END AS status,
+             img.storage_key       AS "imageKey"
         FROM carts c
         JOIN cart_items ci      ON ci.cart_id = c.id
         JOIN product_variants v ON v.id = ci.variant_id
@@ -89,25 +89,25 @@ export async function leerCarrito(userId: string): Promise<Carrito> {
   ];
 
   return {
-    items: filas.map((f) => ({
+    items: rows.map((f) => ({
       variantId: f.variantId,
       slug: f.slug,
-      nombre: f.nombre,
-      marca: f.marca,
-      colorNombre: f.colorNombre,
+      name: f.name,
+      brand: f.brand,
+      colorName: f.colorName,
       colorSlug: f.colorSlug,
-      precio: f.precio,
-      descuento: f.descuento,
-      precioFinal: f.precioFinal,
-      cantidad: f.cantidad,
+      price: f.price,
+      discount: f.discount,
+      finalPrice: f.finalPrice,
+      quantity: f.quantity,
       subtotal: f.subtotal,
-      disponible: f.disponible,
-      estado: f.estado,
-      imagenKey: f.imagenKey,
+      available: f.available,
+      status: f.status,
+      imageKey: f.imageKey,
     })),
-    total: filas[0]?.total ?? ZERO,
-    unidades: filas.reduce(
-      (n, f) => (f.estado === "vigente" ? n + f.cantidad : n),
+    total: rows[0]?.total ?? ZERO,
+    units: rows.reduce(
+      (n, f) => (f.status === "vigente" ? n + f.quantity : n),
       0,
     ),
   };
@@ -116,10 +116,10 @@ export async function leerCarrito(userId: string): Promise<Carrito> {
 /**
  * Cuenta lo mismo que el resumen del carrito. El `least` no sobra: el
  * encabezado se arma a la vez que la página, y esto puede correr antes de que
- * `revisarCarrito` baje una cantidad al stock que queda.
+ * `reviewCart` baje una cantidad al stock que queda.
  */
-export async function contarUnidades(userId: string): Promise<number> {
-  const [fila] = await db.execute<{ n: number }>(sql`
+export async function countUnits(userId: string): Promise<number> {
+  const [row] = await db.execute<{ n: number }>(sql`
     SELECT coalesce(
              sum(least(ci.quantity, v.stock_total - v.reserved_stock)),
              0)::int AS n
@@ -130,5 +130,5 @@ export async function contarUnidades(userId: string): Promise<number> {
      WHERE c.user_id = ${userId}
        AND v.is_active AND p.is_active
        AND v.stock_total - v.reserved_stock > 0`);
-  return fila.n;
+  return row.n;
 }

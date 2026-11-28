@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { proveedoresDisponibles } from "@/modules/users/proveedores";
+import { availableProviders } from "@/modules/users/providers";
 
 /**
  * El primero va contra el GoTrue del stack local, que no tiene ningún
@@ -25,7 +25,7 @@ describe("proveedoresDisponibles", () => {
   test("el GoTrue local contesta y no tiene ninguno prendido", async () => {
     // Sin esto pasaría igual con GoTrue caído: los dos casos dan `[]`.
     const error = vi.spyOn(console, "error");
-    expect(await proveedoresDisponibles()).toEqual([]);
+    expect(await availableProviders()).toEqual([]);
     expect(error).not.toHaveBeenCalled();
   });
 
@@ -33,18 +33,18 @@ describe("proveedoresDisponibles", () => {
     responde({
       external: { facebook: true, github: true, google: true, email: true },
     });
-    expect(await proveedoresDisponibles()).toEqual(["google", "facebook"]);
+    expect(await availableProviders()).toEqual(["google", "facebook"]);
   });
 
   test("Google prendido y Facebook apagado: solo Google", async () => {
     responde({ external: { google: true, facebook: false } });
-    expect(await proveedoresDisponibles()).toEqual(["google"]);
+    expect(await availableProviders()).toEqual(["google"]);
   });
 
   test("si GoTrue responde con error, ninguno", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     responde({ msg: "Invalid API key" }, 401);
-    expect(await proveedoresDisponibles()).toEqual([]);
+    expect(await availableProviders()).toEqual([]);
   });
 
   test("si GoTrue no contesta, ninguno", async () => {
@@ -55,6 +55,6 @@ describe("proveedoresDisponibles", () => {
         throw new TypeError("fetch failed");
       }),
     );
-    expect(await proveedoresDisponibles()).toEqual([]);
+    expect(await availableProviders()).toEqual([]);
   });
 });

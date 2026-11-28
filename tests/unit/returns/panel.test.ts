@@ -34,12 +34,11 @@ vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 /** `refresh()` lanza fuera de una Server Action de verdad. */
 vi.mock("next/cache", () => ({ refresh: () => undefined }));
 
-const { anularUnaDevolucion, registrarUnaDevolucion } =
-  await import("@/modules/returns/actions");
-const { devolucionesDeLaOrden, devueltasPorRenglon, listarDevoluciones } =
+const { voidReturn, recordReturn } = await import("@/modules/returns/actions");
+const { orderReturns, returnedByItem, listReturns } =
   await import("@/modules/returns/queries");
-const { FILTROS_VACIOS } = await import("@/modules/returns/filtros");
-const { finalizarOrden } = await import("@/modules/orders/estados");
+const { EMPTY_FILTERS } = await import("@/modules/returns/filters");
+const { finalizeOrder } = await import("@/modules/orders/statuses");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -97,7 +96,7 @@ async function ordenVendida(
       quantity: renglones[i].cantidad,
     })),
   );
-  await db.transaction((tx) => finalizarOrden(tx, { orderId }));
+  await db.transaction((tx) => finalizeOrder(tx, { orderId }));
 
   const filas = await renglonesDeLaOrden(orderId);
   return {
@@ -117,11 +116,11 @@ describe("quién puede devolver", () => {
     const orden = await ordenVendida();
 
     expect(
-      await registrarUnaDevolucion({
-        numero: orden.numero,
-        motivo: "Se arrepintió",
+      await recordReturn({
+        orderNumber: orden.numero,
+        reason: "Se arrepintió",
         items: [
-          { itemId: orden.items[0].orderItemId, cantidad: 1, repone: true },
+          { itemId: orden.items[0].orderItemId, quantity: 1, restocks: true },
         ],
       }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
@@ -141,11 +140,11 @@ describe("quién puede devolver", () => {
 
     // FA-15: las registra la administradora; el comprador solo cancela (RF-23).
     expect(
-      await registrarUnaDevolucion({
-        numero: orden.numero,
-        motivo: "Se arrepintió",
+      await recordReturn({
+        orderNumber: orden.numero,
+        reason: "Se arrepintió",
         items: [
-          { itemId: orden.items[0].orderItemId, cantidad: 1, repone: true },
+          { itemId: orden.items[0].orderItemId, quantity: 1, restocks: true },
         ],
       }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
@@ -156,14 +155,14 @@ describe("quién puede devolver", () => {
     comoSesion(ana.userId, "admin");
 
     expect(
-      await registrarUnaDevolucion({
-        numero: 999_999_999,
-        motivo: "Se arrepintió",
+      await recordReturn({
+        orderNumber: 999_999_999,
+        reason: "Se arrepintió",
         items: [
           {
             itemId: "00000000-0000-0000-0000-000000000000",
-            cantidad: 1,
-            repone: true,
+            quantity: 1,
+            restocks: true,
           },
         ],
       }),
@@ -177,11 +176,11 @@ describe("registrar (RF-25)", () => {
     const orden = await ordenVendida();
 
     comoSesion(ana.userId, "admin");
-    const r = await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Le quedaba chico",
+    const r = await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Le quedaba chico",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 3, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 3, restocks: true },
       ],
     });
 
@@ -193,18 +192,18 @@ describe("registrar (RF-25)", () => {
       reservedStock: 0,
     });
 
-    const [devolucion] = await devolucionesDeLaOrden(orden.numero);
+    const [devolucion] = await orderReturns(orden.numero);
     expect(devolucion).toMatchObject({
-      estado: "registrada",
-      motivo: "Le quedaba chico",
-      unidades: 3,
+      status: "registrada",
+      reason: "Le quedaba chico",
+      units: 3,
       // 3 unidades al precio del renglón (`unaOrdenActiva` vende a 1000).
-      monto: "3000.00",
+      amount: "3000.00",
     });
     // RF-25 pide saber quién la registró: es el perfil de la sesión.
-    expect(devolucion.autor).not.toBeNull();
+    expect(devolucion.author).not.toBeNull();
     expect(devolucion.items).toEqual([
-      expect.objectContaining({ cantidad: 3, repone: true, motivo: null }),
+      expect.objectContaining({ quantity: 3, restocks: true, reason: null }),
     ]);
   });
 
@@ -213,15 +212,15 @@ describe("registrar (RF-25)", () => {
     const orden = await ordenVendida();
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Vino fallado",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Vino fallado",
       items: [
         {
           itemId: orden.items[0].orderItemId,
-          cantidad: 2,
-          repone: false,
-          motivo: "Llegó con la pantalla rota",
+          quantity: 2,
+          restocks: false,
+          reason: "Llegó con la pantalla rota",
         },
       ],
     });
@@ -233,10 +232,10 @@ describe("registrar (RF-25)", () => {
     });
     expect(await movimientos(orden.items[0].variantId)).toHaveLength(1);
 
-    const [devolucion] = await devolucionesDeLaOrden(orden.numero);
+    const [devolucion] = await orderReturns(orden.numero);
     expect(devolucion.items[0]).toMatchObject({
-      repone: false,
-      motivo: "Llegó con la pantalla rota",
+      restocks: false,
+      reason: "Llegó con la pantalla rota",
     });
   });
 
@@ -246,21 +245,21 @@ describe("registrar (RF-25)", () => {
 
     comoSesion(ana.userId, "admin");
     // La pantalla esconde el campo, pero el texto pudo quedar escrito de antes.
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Se arrepintió",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Se arrepintió",
       items: [
         {
           itemId: orden.items[0].orderItemId,
-          cantidad: 1,
-          repone: true,
-          motivo: "Llegó con la pantalla rota",
+          quantity: 1,
+          restocks: true,
+          reason: "Llegó con la pantalla rota",
         },
       ],
     });
 
-    const [devolucion] = await devolucionesDeLaOrden(orden.numero);
-    expect(devolucion.items[0]).toMatchObject({ repone: true, motivo: null });
+    const [devolucion] = await orderReturns(orden.numero);
+    expect(devolucion.items[0]).toMatchObject({ restocks: true, reason: null });
   });
 
   test("una devolución mezcla renglones que reponen y renglones que no", async () => {
@@ -271,12 +270,12 @@ describe("registrar (RF-25)", () => {
     ]);
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Devolvió las dos cosas",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Devolvió las dos cosas",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 2, repone: true },
-        { itemId: orden.items[1].orderItemId, cantidad: 1, repone: false },
+        { itemId: orden.items[0].orderItemId, quantity: 2, restocks: true },
+        { itemId: orden.items[1].orderItemId, quantity: 1, restocks: false },
       ],
     });
 
@@ -297,16 +296,16 @@ describe("registrar (RF-25)", () => {
 
     comoSesion(ana.userId, "admin");
     // Sin el esquema, el NOT NULL de `returns.reason` daría un error genérico.
-    const r = await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "   ",
+    const r = await recordReturn({
+      orderNumber: orden.numero,
+      reason: "   ",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 1, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 1, restocks: true },
       ],
     });
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
-    expect(await devolucionesDeLaOrden(orden.numero)).toHaveLength(0);
+    expect(await orderReturns(orden.numero)).toHaveLength(0);
   });
 
   test("sin ningún renglón elegido no hay devolución", async () => {
@@ -315,9 +314,9 @@ describe("registrar (RF-25)", () => {
 
     comoSesion(ana.userId, "admin");
     expect(
-      await registrarUnaDevolucion({
-        numero: orden.numero,
-        motivo: "Se arrepintió",
+      await recordReturn({
+        orderNumber: orden.numero,
+        reason: "Se arrepintió",
         items: [],
       }),
     ).toMatchObject({ ok: false, code: "VALIDATION" });
@@ -331,10 +330,10 @@ describe("registrar (RF-25)", () => {
 
     comoSesion(ana.userId, "admin");
     expect(
-      await registrarUnaDevolucion({
-        numero: await numeroDe(orderId),
-        motivo: "Se arrepintió",
-        items: [{ itemId: renglon.id, cantidad: 1, repone: true }],
+      await recordReturn({
+        orderNumber: await numeroDe(orderId),
+        reason: "Se arrepintió",
+        items: [{ itemId: renglon.id, quantity: 1, restocks: true }],
       }),
     ).toMatchObject({ ok: false, code: "INVALID_ORDER_STATE" });
   });
@@ -344,11 +343,11 @@ describe("registrar (RF-25)", () => {
     const orden = await ordenVendida([{ total: 10, cantidad: 4 }]);
 
     comoSesion(ana.userId, "admin");
-    const r = await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Devolvió de más",
+    const r = await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Devolvió de más",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 5, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 5, restocks: true },
       ],
     });
 
@@ -359,7 +358,7 @@ describe("registrar (RF-25)", () => {
       stockTotal: 6,
       reservedStock: 0,
     });
-    expect(await devolucionesDeLaOrden(orden.numero)).toHaveLength(0);
+    expect(await orderReturns(orden.numero)).toHaveLength(0);
   });
 
   test("dos devoluciones parciales suman contra el mismo tope", async () => {
@@ -368,10 +367,16 @@ describe("registrar (RF-25)", () => {
 
     comoSesion(ana.userId, "admin");
     const devolver = (cantidad: number) =>
-      registrarUnaDevolucion({
-        numero: orden.numero,
-        motivo: "De a poco",
-        items: [{ itemId: orden.items[0].orderItemId, cantidad, repone: true }],
+      recordReturn({
+        orderNumber: orden.numero,
+        reason: "De a poco",
+        items: [
+          {
+            itemId: orden.items[0].orderItemId,
+            quantity: cantidad,
+            restocks: true,
+          },
+        ],
       });
 
     expect(await devolver(3)).toMatchObject({ ok: true });
@@ -390,18 +395,18 @@ describe("anular (RF-25)", () => {
     const orden = await ordenVendida([{ total: 10, cantidad: 4 }]);
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Me confundí de producto",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Me confundí de producto",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 4, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 4, restocks: true },
       ],
     });
-    const [devolucion] = await devolucionesDeLaOrden(orden.numero);
+    const [devolucion] = await orderReturns(orden.numero);
 
-    const r = await anularUnaDevolucion({
+    const r = await voidReturn({
       returnId: devolucion.id,
-      motivo: "Era de otra orden",
+      reason: "Era de otra orden",
     });
     expect(r).toMatchObject({ ok: true });
 
@@ -411,20 +416,20 @@ describe("anular (RF-25)", () => {
       reservedStock: 0,
     });
 
-    const [anulada] = await devolucionesDeLaOrden(orden.numero);
+    const [anulada] = await orderReturns(orden.numero);
     expect(anulada).toMatchObject({
-      estado: "anulada",
-      motivoDeAnulacion: "Era de otra orden",
+      status: "anulada",
+      voidReason: "Era de otra orden",
     });
-    expect(anulada.anuladaEn).not.toBeNull();
+    expect(anulada.voidedAt).not.toBeNull();
 
     // El cupo quedó libre: RF-25, «se anula y se vuelve a cargar».
     expect(
-      await registrarUnaDevolucion({
-        numero: orden.numero,
-        motivo: "Ahora sí",
+      await recordReturn({
+        orderNumber: orden.numero,
+        reason: "Ahora sí",
         items: [
-          { itemId: orden.items[0].orderItemId, cantidad: 4, repone: true },
+          { itemId: orden.items[0].orderItemId, quantity: 4, restocks: true },
         ],
       }),
     ).toMatchObject({ ok: true });
@@ -435,22 +440,22 @@ describe("anular (RF-25)", () => {
     const orden = await ordenVendida();
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Se arrepintió",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Se arrepintió",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 1, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 1, restocks: true },
       ],
     });
-    const [devolucion] = await devolucionesDeLaOrden(orden.numero);
+    const [devolucion] = await orderReturns(orden.numero);
 
     expect(
-      await anularUnaDevolucion({ returnId: devolucion.id, motivo: "Error" }),
+      await voidReturn({ returnId: devolucion.id, reason: "Error" }),
     ).toMatchObject({ ok: true });
 
     // Dos pestañas abiertas, o dos clics: el stock no sale dos veces.
     expect(
-      await anularUnaDevolucion({ returnId: devolucion.id, motivo: "Error" }),
+      await voidReturn({ returnId: devolucion.id, reason: "Error" }),
     ).toMatchObject({ ok: false, code: "INVALID_ORDER_STATE" });
 
     expect(await contadores(orden.items[0].variantId)).toEqual({
@@ -464,28 +469,26 @@ describe("anular (RF-25)", () => {
     const orden = await ordenVendida();
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Se arrepintió",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Se arrepintió",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 1, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 1, restocks: true },
       ],
     });
-    const [devolucion] = await devolucionesDeLaOrden(orden.numero);
+    const [devolucion] = await orderReturns(orden.numero);
 
     expect(
-      await anularUnaDevolucion({ returnId: devolucion.id, motivo: "  " }),
+      await voidReturn({ returnId: devolucion.id, reason: "  " }),
     ).toMatchObject({ ok: false, code: "VALIDATION" });
 
     sesion.actual = null;
     expect(
-      await anularUnaDevolucion({ returnId: devolucion.id, motivo: "Error" }),
+      await voidReturn({ returnId: devolucion.id, reason: "Error" }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
 
     // Sigue registrada: ninguno de los dos rechazos la tocó.
-    expect((await devolucionesDeLaOrden(orden.numero))[0].estado).toBe(
-      "registrada",
-    );
+    expect((await orderReturns(orden.numero))[0].status).toBe("registrada");
   });
 });
 
@@ -496,29 +499,27 @@ describe("lo que la pantalla lee", () => {
     const itemId = orden.items[0].orderItemId;
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Una",
-      items: [{ itemId, cantidad: 1, repone: true }],
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Una",
+      items: [{ itemId, quantity: 1, restocks: true }],
     });
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Otra",
-      items: [{ itemId, cantidad: 2, repone: true }],
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Otra",
+      items: [{ itemId, quantity: 2, restocks: true }],
     });
 
-    const devoluciones = await devolucionesDeLaOrden(orden.numero);
-    expect(devueltasPorRenglon(devoluciones).get(itemId)).toBe(3);
+    const devoluciones = await orderReturns(orden.numero);
+    expect(returnedByItem(devoluciones).get(itemId)).toBe(3);
 
     // Mismo criterio que el dominio: solo cuenta `status = 'registrada'`.
-    const laDeDos = devoluciones.find((d) => d.unidades === 2)!;
-    await anularUnaDevolucion({ returnId: laDeDos.id, motivo: "Error" });
+    const laDeDos = devoluciones.find((d) => d.units === 2)!;
+    await voidReturn({ returnId: laDeDos.id, reason: "Error" });
 
-    expect(
-      devueltasPorRenglon(await devolucionesDeLaOrden(orden.numero)).get(
-        itemId,
-      ),
-    ).toBe(1);
+    expect(returnedByItem(await orderReturns(orden.numero)).get(itemId)).toBe(
+      1,
+    );
   });
 
   test("el listado filtra por reposición y por estado", async () => {
@@ -529,47 +530,45 @@ describe("lo que la pantalla lee", () => {
     ]);
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Vuelve al stock",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Vuelve al stock",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 1, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 1, restocks: true },
       ],
     });
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "Rota",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "Rota",
       items: [
-        { itemId: orden.items[1].orderItemId, cantidad: 1, repone: false },
+        { itemId: orden.items[1].orderItemId, quantity: 1, restocks: false },
       ],
     });
 
     // Solo las de esta orden: la base de pruebas arrastra devoluciones de
     // corridas anteriores.
-    const deEstaOrden = async (filtros: Partial<typeof FILTROS_VACIOS> = {}) =>
-      (await listarDevoluciones({ ...FILTROS_VACIOS, ...filtros })).devoluciones
-        .filter((d) => d.numero === orden.numero)
-        .map((d) => d.motivo);
+    const deEstaOrden = async (filtros: Partial<typeof EMPTY_FILTERS> = {}) =>
+      (await listReturns({ ...EMPTY_FILTERS, ...filtros })).returns
+        .filter((d) => d.orderNumber === orden.numero)
+        .map((d) => d.reason);
 
-    const todas = await listarDevoluciones(FILTROS_VACIOS);
-    const mias = todas.devoluciones.filter((d) => d.numero === orden.numero);
+    const todas = await listReturns(EMPTY_FILTERS);
+    const mias = todas.returns.filter((d) => d.orderNumber === orden.numero);
     expect(mias).toHaveLength(2);
     // RF-25 pide la orden y el comprador en el listado.
     expect(mias[0]).toMatchObject({
-      numero: orden.numero,
+      orderNumber: orden.numero,
       customerName: "Cliente de prueba",
     });
 
-    expect(await deEstaOrden({ reposicion: "con" })).toEqual([
-      "Vuelve al stock",
-    ]);
-    expect(await deEstaOrden({ reposicion: "sin" })).toEqual(["Rota"]);
+    expect(await deEstaOrden({ restock: "con" })).toEqual(["Vuelve al stock"]);
+    expect(await deEstaOrden({ restock: "sin" })).toEqual(["Rota"]);
 
-    const laQueRepone = mias.find((d) => d.motivo === "Vuelve al stock")!;
-    await anularUnaDevolucion({ returnId: laQueRepone.id, motivo: "Error" });
+    const laQueRepone = mias.find((d) => d.reason === "Vuelve al stock")!;
+    await voidReturn({ returnId: laQueRepone.id, reason: "Error" });
 
-    expect(await deEstaOrden({ estado: "registradas" })).toEqual(["Rota"]);
-    expect(await deEstaOrden({ estado: "anuladas" })).toEqual([
+    expect(await deEstaOrden({ status: "registradas" })).toEqual(["Rota"]);
+    expect(await deEstaOrden({ status: "anuladas" })).toEqual([
       "Vuelve al stock",
     ]);
   });
@@ -579,11 +578,11 @@ describe("lo que la pantalla lee", () => {
     const orden = await ordenVendida();
 
     comoSesion(ana.userId, "admin");
-    await registrarUnaDevolucion({
-      numero: orden.numero,
-      motivo: "De hoy",
+    await recordReturn({
+      orderNumber: orden.numero,
+      reason: "De hoy",
       items: [
-        { itemId: orden.items[0].orderItemId, cantidad: 1, repone: true },
+        { itemId: orden.items[0].orderItemId, quantity: 1, restocks: true },
       ],
     });
 
@@ -594,8 +593,8 @@ describe("lo que la pantalla lee", () => {
     }).format(new Date());
     const enElRango = async (desde: string, hasta: string) =>
       (
-        await listarDevoluciones({ ...FILTROS_VACIOS, desde, hasta })
-      ).devoluciones.filter((d) => d.numero === orden.numero);
+        await listReturns({ ...EMPTY_FILTERS, from: desde, to: hasta })
+      ).returns.filter((d) => d.orderNumber === orden.numero);
 
     // El día de `hasta` entra entero: sin eso, una devolución de las 22:00 se
     // perdería en su propio día.

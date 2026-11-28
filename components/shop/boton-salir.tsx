@@ -4,7 +4,7 @@ import { LogOut } from "lucide-react";
 import { useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { salir } from "@/modules/users/actions";
+import { signOut } from "@/modules/users/actions";
 
 export function BotonSalir() {
   const [saliendo, iniciar] = useTransition();
@@ -17,7 +17,7 @@ export function BotonSalir() {
       className="self-start"
       loading={saliendo}
       loadingLabel="Cerrando sesión"
-      onClick={() => iniciar(() => salir())}
+      onClick={() => iniciar(() => signOut())}
     >
       <LogOut aria-hidden />
       Cerrar sesión

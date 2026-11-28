@@ -10,12 +10,12 @@ import { ListadoDeUsuarios } from "@/components/admin/usuarios/listado";
 import { SolapasDeEstadoDeCuenta } from "@/components/admin/usuarios/solapas";
 import { Button } from "@/components/ui/button";
 import {
-  POR_PAGINA,
-  leerFiltros,
-  urlDeFiltros,
+  PAGE_SIZE,
+  readFilters,
+  filtersUrl,
   type SearchParamsRecord,
-} from "@/modules/users/panel/filtros";
-import { contarPorEstado, listarUsuarios } from "@/modules/users/panel/queries";
+} from "@/modules/users/admin/filters";
+import { countByStatus, listUsers } from "@/modules/users/admin/queries";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Usuarios" };
@@ -31,15 +31,15 @@ export default async function UsuariosDelPanel({
 }) {
   await requireAdmin();
 
-  const filtros = leerFiltros(await searchParams);
-  const [{ usuarios, total }, conteo] = await Promise.all([
-    listarUsuarios(filtros),
-    contarPorEstado(),
+  const filtros = readFilters(await searchParams);
+  const [{ users, total }, conteo] = await Promise.all([
+    listUsers(filtros),
+    countByStatus(),
   ]);
 
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  if (filtros.pagina > paginas) {
-    redirect(urlDeFiltros({ ...filtros, pagina: paginas }));
+  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (filtros.page > paginas) {
+    redirect(filtersUrl({ ...filtros, page: paginas }));
   }
 
   return (
@@ -58,12 +58,12 @@ export default async function UsuariosDelPanel({
       />
 
       <SolapasDeEstadoDeCuenta filtros={filtros} conteo={conteo} />
-      <BarraDeFiltros filtros={filtros} total={total} porPagina={POR_PAGINA} />
-      <ListadoDeUsuarios usuarios={usuarios} filtros={filtros} />
+      <BarraDeFiltros filtros={filtros} total={total} porPagina={PAGE_SIZE} />
+      <ListadoDeUsuarios usuarios={users} filtros={filtros} />
       <PaginacionDelPanel
-        pagina={filtros.pagina}
+        pagina={filtros.page}
         paginas={paginas}
-        href={(n) => urlDeFiltros({ ...filtros, pagina: n })}
+        href={(n) => filtersUrl({ ...filtros, page: n })}
       />
     </div>
   );

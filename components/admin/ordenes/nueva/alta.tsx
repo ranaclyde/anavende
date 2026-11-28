@@ -36,13 +36,13 @@ import {
   sum,
 } from "@/lib/money";
 import { localPhone } from "@/lib/phone";
-import { crearLaOrdenManualDelPanel } from "@/modules/orders/actions-manual";
+import { createManualOrder } from "@/modules/orders/actions-manual";
 import type {
-  CompradorParaLaOrden,
-  VarianteParaLaOrden,
+  CustomerForOrder,
+  VariantForOrder,
 } from "@/modules/orders/queries-manual";
-import { MAXIMO_DE_NOTAS } from "@/modules/orders/schemas-manual";
-import { OTRA_LOCALIDAD } from "@/modules/users/direcciones/constantes";
+import { MAX_NOTES_LENGTH } from "@/modules/orders/schemas-manual";
+import { OTHER_LOCALITY } from "@/modules/users/addresses/constants";
 
 /**
  * Pasarse del stock avisa y no bloquea (RF-24): una venta ya hecha se carga
@@ -54,7 +54,7 @@ type Renglon = {
   /** Propio del renglón: la misma variante puede entrar dos veces, a precios
    *  distintos, y la clave de React no puede ser la variante. */
   key: string;
-  variante: VarianteParaLaOrden;
+  variante: VariantForOrder;
   cantidad: number;
   /** Texto, no número: es plata y se valida como texto (§7.1). */
   precio: string;
@@ -62,14 +62,14 @@ type Renglon = {
 
 type CampoDelFormulario =
   | "items"
-  | "nombre"
-  | "telefono"
+  | "name"
+  | "phone"
   | "email"
-  | "entrega"
-  | "direccion"
-  | "notas"
-  | "estado"
-  | "fechaDeVenta";
+  | "delivery"
+  | "address"
+  | "notes"
+  | "status"
+  | "saleDate";
 
 export function AltaDeOrdenManual() {
   const router = useRouter();
@@ -82,7 +82,7 @@ export function AltaDeOrdenManual() {
   >({});
 
   const [renglones, setRenglones] = useState<Renglon[]>([]);
-  const [cuenta, setCuenta] = useState<CompradorParaLaOrden | null>(null);
+  const [cuenta, setCuenta] = useState<CustomerForOrder | null>(null);
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
   const [email, setEmail] = useState("");
@@ -109,25 +109,25 @@ export function AltaDeOrdenManual() {
     enLaOrden.set(id, (enLaOrden.get(id) ?? 0) + 1);
   }
 
-  function agregar(variante: VarianteParaLaOrden) {
+  function agregar(variante: VariantForOrder) {
     setRenglones((previos) => [
       ...previos,
       {
         key: `${variante.variantId}-${Date.now()}`,
         variante,
         cantidad: 1,
-        precio: variante.precio,
+        precio: variante.price,
       },
     ]);
   }
 
-  function elegirCuenta(comprador: CompradorParaLaOrden) {
+  function elegirCuenta(comprador: CustomerForOrder) {
     setCuenta(comprador);
     // Completa lo vacío sin pisar lo ya escrito.
-    setNombre((v) => v || comprador.nombre);
-    setTelefono((v) => v || localPhone(comprador.telefono));
+    setNombre((v) => v || comprador.name);
+    setTelefono((v) => v || localPhone(comprador.phone));
     setEmail((v) => v || comprador.email);
-    const primera = comprador.direcciones[0];
+    const primera = comprador.addresses[0];
     if (primera) setDireccionGuardada(primera.id);
   }
 
@@ -147,7 +147,7 @@ export function AltaDeOrdenManual() {
     const candidatos = [
       ...CAMPOS.filter((c) => nuevos.fields[c]).map((c) => `${idBase}-${c}`),
       ...CAMPOS_DE_DIRECCION.filter((c) => deLaDireccion[c]).map(
-        (c) => `${idBase}-direccion-${c}`,
+        (c) => `${idBase}-address-${c}`,
       ),
     ];
 
@@ -163,42 +163,42 @@ export function AltaDeOrdenManual() {
     setErrores(NO_ERRORS);
     setErroresDeDireccion({});
 
-    const elegida = cuenta?.direcciones.find((d) => d.id === direccionGuardada);
+    const elegida = cuenta?.addresses.find((d) => d.id === direccionGuardada);
     const datos = {
       items: renglones.map((r) => ({
         variantId: r.variante.variantId,
-        cantidad: r.cantidad,
-        precio: r.precio,
+        quantity: r.cantidad,
+        price: r.precio,
       })),
-      estado,
+      status: estado,
       // Con activa no viaja: la venta ocurre el día en que se finalice.
-      fechaDeVenta: estado === "finalizada" ? fechaDeVenta : undefined,
-      cuentaId: cuenta?.id,
-      nombre,
-      telefono,
+      saleDate: estado === "finalizada" ? fechaDeVenta : undefined,
+      accountId: cuenta?.id,
+      name: nombre,
+      phone: telefono,
       email,
-      entrega,
-      direccion:
+      delivery: entrega,
+      address:
         entrega === "envio"
           ? elegida
             ? deDireccionGuardada(elegida)
             : direccion
           : undefined,
-      notas,
+      notes: notas,
     };
 
     iniciar(async () => {
-      const r = await crearLaOrdenManualDelPanel(datos);
+      const r = await createManualOrder(datos);
       if (!r.ok) {
         const nuevos = readErrors<CampoDelFormulario>(r);
-        const deLaDireccion = sectionErrors(r, "direccion");
+        const deLaDireccion = sectionErrors(r, "address");
         setErrores(nuevos);
         setErroresDeDireccion(deLaDireccion);
         irAlPrimerError(nuevos, deLaDireccion);
         return;
       }
-      avisar(`Creaste la orden #${r.data.numero}.`);
-      router.push(`/admin/ordenes/${r.data.numero}`);
+      avisar(`Creaste la orden #${r.data.orderNumber}.`);
+      router.push(`/admin/ordenes/${r.data.orderNumber}`);
     });
   }
 
@@ -221,19 +221,19 @@ export function AltaDeOrdenManual() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo
-              id={`${idBase}-nombre`}
+              id={`${idBase}-name`}
               etiqueta="A nombre de"
               valor={nombre}
               alCambiar={setNombre}
-              error={e.nombre}
+              error={e.name}
               autoComplete="off"
             />
             <Campo
-              id={`${idBase}-telefono`}
+              id={`${idBase}-phone`}
               etiqueta="Teléfono"
               valor={telefono}
               alCambiar={setTelefono}
-              error={e.telefono}
+              error={e.phone}
               type="tel"
               ayuda="Con característica, por ejemplo 2920 55 5555."
             />
@@ -301,7 +301,7 @@ export function AltaDeOrdenManual() {
         <Apartado id="entrega" titulo="Entrega">
           <div className="grid gap-2 sm:grid-cols-2">
             <Opcion
-              id={`${idBase}-entrega`}
+              id={`${idBase}-delivery`}
               nombre="entrega"
               elegida={entrega === "retiro"}
               alElegir={() => setEntrega("retiro")}
@@ -319,9 +319,9 @@ export function AltaDeOrdenManual() {
 
           {entrega === "envio" ? (
             <div className="flex flex-col gap-3">
-              {cuenta && cuenta.direcciones.length > 0 ? (
+              {cuenta && cuenta.addresses.length > 0 ? (
                 <div className="flex flex-col gap-2">
-                  {cuenta.direcciones.map((d) => (
+                  {cuenta.addresses.map((d) => (
                     <Opcion
                       key={d.id}
                       nombre="direccion"
@@ -345,7 +345,7 @@ export function AltaDeOrdenManual() {
 
               {direccionGuardada === null ? (
                 <CamposDeDireccion
-                  idBase={`${idBase}-direccion`}
+                  idBase={`${idBase}-address`}
                   valores={direccion}
                   alCambiar={(cambios) =>
                     setDireccion((previa) => ({ ...previa, ...cambios }))
@@ -354,8 +354,8 @@ export function AltaDeOrdenManual() {
                 />
               ) : null}
 
-              <FieldError id={`${idBase}-direccion-error`}>
-                {e.direccion}
+              <FieldError id={`${idBase}-address-error`}>
+                {e.address}
               </FieldError>
             </div>
           ) : null}
@@ -369,7 +369,7 @@ export function AltaDeOrdenManual() {
         >
           <div className="grid gap-2 sm:grid-cols-2">
             <Opcion
-              id={`${idBase}-estado`}
+              id={`${idBase}-status`}
               nombre="estado"
               elegida={estado === "finalizada"}
               alElegir={() => setEstado("finalizada")}
@@ -384,20 +384,20 @@ export function AltaDeOrdenManual() {
               detalle="Falta entregarla: reserva el stock hasta que la finalices."
             />
           </div>
-          <FieldError id={`${idBase}-estado-error`}>{e.estado}</FieldError>
+          <FieldError id={`${idBase}-status-error`}>{e.status}</FieldError>
 
           {estado === "finalizada" ? (
             // Sin límite hacia atrás: una venta olvidada puede llegar tarde.
             <div className="sm:max-w-56">
               <Campo
-                id={`${idBase}-fechaDeVenta`}
+                id={`${idBase}-saleDate`}
                 etiqueta="Fecha de la venta"
                 type="date"
                 valor={fechaDeVenta}
                 alCambiar={setFechaDeVenta}
                 max={hoy}
                 required
-                error={e.fechaDeVenta}
+                error={e.saleDate}
               />
             </div>
           ) : null}
@@ -405,16 +405,16 @@ export function AltaDeOrdenManual() {
 
         <Apartado id="notas" titulo="Notas (opcional)">
           <Textarea
-            id={`${idBase}-notas`}
+            id={`${idBase}-notes`}
             value={notas}
-            aria-invalid={e.notas ? true : undefined}
-            aria-describedby={e.notas ? `${idBase}-notas-error` : undefined}
+            aria-invalid={e.notes ? true : undefined}
+            aria-describedby={e.notes ? `${idBase}-notes-error` : undefined}
             onChange={(ev) => setNotas(ev.target.value)}
-            maxLength={MAXIMO_DE_NOTAS}
+            maxLength={MAX_NOTES_LENGTH}
             className="min-h-16"
             placeholder="Lo que haga falta recordar de esta venta."
           />
-          <FieldError id={`${idBase}-notas-error`}>{e.notas}</FieldError>
+          <FieldError id={`${idBase}-notes-error`}>{e.notes}</FieldError>
         </Apartado>
 
         <div ref={errorGeneral} tabIndex={-1} className="outline-none">
@@ -442,15 +442,15 @@ export function AltaDeOrdenManual() {
 
 /** En el orden en que se leen: es el orden en que se corrigen. */
 const CAMPOS: CampoDelFormulario[] = [
-  "nombre",
-  "telefono",
+  "name",
+  "phone",
   "email",
   "items",
-  "entrega",
-  "direccion",
-  "estado",
-  "fechaDeVenta",
-  "notas",
+  "delivery",
+  "address",
+  "status",
+  "saleDate",
+  "notes",
 ];
 
 /** Cero mientras el precio no sea un monto. */
@@ -465,9 +465,9 @@ export const DIRECCION_VACIA = {
   street: "",
   number: "",
   apartment: "",
-  localidad: "Viedma",
-  otraLocalidad: "",
-  provinciaDeOtra: "",
+  locality: "Viedma",
+  otherLocality: "",
+  otherProvince: "",
   notes: "",
 };
 
@@ -490,9 +490,9 @@ function deDireccionGuardada(d: {
     street: d.street,
     number: d.number,
     apartment: d.apartment ?? "",
-    localidad: esConocida ? d.city : OTRA_LOCALIDAD,
-    otraLocalidad: esConocida ? "" : d.city,
-    provinciaDeOtra: esConocida ? "" : d.province,
+    locality: esConocida ? d.city : OTHER_LOCALITY,
+    otherLocality: esConocida ? "" : d.city,
+    otherProvince: esConocida ? "" : d.province,
     notes: d.notes ?? "",
   };
 }
@@ -513,7 +513,7 @@ function RenglonDeLaOrden({
   alQuitar: () => void;
 }) {
   const { variante, cantidad, precio } = renglon;
-  const contador = estado === "activa" ? variante.disponible : variante.stock;
+  const contador = estado === "activa" ? variante.available : variante.stock;
   const seExcede = cantidad > contador;
 
   return (
@@ -521,7 +521,7 @@ function RenglonDeLaOrden({
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 flex-col">
           <span className="text-body-sm font-medium text-ink">
-            {variante.nombre}
+            {variante.name}
             {variante.color ? (
               <span className="font-normal text-ink-secondary">
                 {" "}
@@ -530,8 +530,8 @@ function RenglonDeLaOrden({
             ) : null}
           </span>
           <span className="text-caption text-ink-secondary">
-            {variante.marca}
-            {variante.inactiva ? " · dado de baja" : ""}
+            {variante.brand}
+            {variante.inactive ? " · dado de baja" : ""}
           </span>
         </span>
 
@@ -542,7 +542,7 @@ function RenglonDeLaOrden({
           onClick={alQuitar}
         >
           <Trash2 aria-hidden />
-          <span className="sr-only">Quitar {variante.nombre}</span>
+          <span className="sr-only">Quitar {variante.name}</span>
         </Button>
       </div>
 

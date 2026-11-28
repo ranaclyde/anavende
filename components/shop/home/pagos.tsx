@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
-import type { MedioDePagoDeLaHome } from "@/modules/catalog/products/home";
+import type { HomePaymentMethod } from "@/modules/catalog/products/home";
 
 /**
  * Con `prefers-reduced-motion` la quieta la regla global de `globals.css`. El
@@ -13,7 +13,7 @@ import type { MedioDePagoDeLaHome } from "@/modules/catalog/products/home";
  * empalme sin hueco; la copia es `aria-hidden`. Solo llegan los medios con
  * logo: lo filtra la consulta.
  */
-export function HileraDePagos({ medios }: { medios: MedioDePagoDeLaHome[] }) {
+export function HileraDePagos({ medios }: { medios: HomePaymentMethod[] }) {
   const [detenido, setDetenido] = useState(false);
 
   if (medios.length === 0) return null;
@@ -67,7 +67,7 @@ export function HileraDePagos({ medios }: { medios: MedioDePagoDeLaHome[] }) {
               >
                 <Image
                   src={medio.logoUrl}
-                  alt={repetido ? "" : medio.nombre}
+                  alt={repetido ? "" : medio.name}
                   width={96}
                   height={48}
                   className="h-10 w-full object-contain"

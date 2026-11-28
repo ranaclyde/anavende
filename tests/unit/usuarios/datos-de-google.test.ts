@@ -17,13 +17,13 @@ import { jpeg } from "@/tests/apoyo/imagenes";
 vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 
 const {
-  anotarDatosDeGoogle,
-  esFotoDeGoogle,
-  importarFotoDeGoogle,
-  leerDeGoogle,
-  nombreDeGoogle,
-} = await import("@/modules/users/datos-de-google");
-const { quitarFotoDePerfil } = await import("@/modules/media/subir");
+  storeGoogleProfile,
+  isGooglePhoto,
+  importGooglePhoto,
+  readFromGoogle,
+  googleName,
+} = await import("@/modules/users/google-profile");
+const { removeAvatar } = await import("@/modules/media/upload");
 
 const FOTO = "https://lh3.googleusercontent.com/a/ACg8ocFoto=s100";
 const fetchReal = globalThis.fetch;
@@ -84,7 +84,7 @@ describe("esFotoDeGoogle", () => {
     ["https://otro.net/googleusercontent.com", false],
     ["no es una dirección", false],
   ])("%s → %s", (url, esperado) => {
-    expect(esFotoDeGoogle(url)).toBe(esperado);
+    expect(isGooglePhoto(url)).toBe(esperado);
   });
 });
 
@@ -103,10 +103,10 @@ describe("leerDeGoogle", () => {
       ],
       photos: [{ url: FOTO, metadata: { primary: true } }],
     });
-    expect(await leerDeGoogle("token")).toEqual({
-      foto: "https://lh3.googleusercontent.com/a/ACg8ocFoto=s512-c",
-      nombre: "Juan Pablo",
-      apellido: "Pérez",
+    expect(await readFromGoogle("token")).toEqual({
+      photo: "https://lh3.googleusercontent.com/a/ACg8ocFoto=s512-c",
+      name: "Juan Pablo",
+      lastName: "Pérez",
     });
   });
 
@@ -121,18 +121,18 @@ describe("leerDeGoogle", () => {
         },
       ],
     });
-    expect(await leerDeGoogle("token")).toMatchObject({
-      nombre: "María",
-      apellido: "Gómez",
+    expect(await readFromGoogle("token")).toMatchObject({
+      name: "María",
+      lastName: "Gómez",
     });
   });
 
   test("sin apellido, solo el nombre, y sin espacios de más", async () => {
     people({ names: [{ givenName: "  Ana  ", metadata: { primary: true } }] });
-    expect(await leerDeGoogle("token")).toEqual({
-      foto: null,
-      nombre: "Ana",
-      apellido: null,
+    expect(await readFromGoogle("token")).toEqual({
+      photo: null,
+      name: "Ana",
+      lastName: null,
     });
   });
 
@@ -140,15 +140,15 @@ describe("leerDeGoogle", () => {
     people({
       photos: [{ url: FOTO, default: true, metadata: { primary: true } }],
     });
-    expect((await leerDeGoogle("token")).foto).toBeNull();
+    expect((await readFromGoogle("token")).photo).toBeNull();
   });
 
   test("sin fotos ni nombres, nada", async () => {
     people({});
-    expect(await leerDeGoogle("token")).toEqual({
-      foto: null,
-      nombre: null,
-      apellido: null,
+    expect(await readFromGoogle("token")).toEqual({
+      photo: null,
+      name: null,
+      lastName: null,
     });
   });
 
@@ -158,16 +158,16 @@ describe("leerDeGoogle", () => {
         { url: "https://otro.net/foto.jpg", metadata: { primary: true } },
       ],
     });
-    expect((await leerDeGoogle("token")).foto).toBeNull();
+    expect((await readFromGoogle("token")).photo).toBeNull();
   });
 
   test("con la API de People apagada (403), nada", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     people({}, 403);
-    expect(await leerDeGoogle("token")).toEqual({
-      foto: null,
-      nombre: null,
-      apellido: null,
+    expect(await readFromGoogle("token")).toEqual({
+      photo: null,
+      name: null,
+      lastName: null,
     });
   });
 });
@@ -186,16 +186,16 @@ describe("anotar y leer el nombre", () => {
         ],
       }),
     );
-    await anotarDatosDeGoogle(yo.userId, "token");
-    expect(await nombreDeGoogle(yo.userId)).toEqual({
-      nombre: "Juan Pablo",
-      apellido: "Pérez",
+    await storeGoogleProfile(yo.userId, "token");
+    expect(await googleName(yo.userId)).toEqual({
+      name: "Juan Pablo",
+      lastName: "Pérez",
     });
   });
 
   test("sin nombre de Google, el formulario parte el nombre completo", async () => {
     const yo = await unaCuenta();
-    expect(await nombreDeGoogle(yo.userId)).toBeNull();
+    expect(await googleName(yo.userId)).toBeNull();
   });
 
   test("al completar el perfil, el nombre anotado también se va", async () => {
@@ -207,10 +207,10 @@ describe("anotar y leer el nombre", () => {
         ],
       }),
     );
-    await anotarDatosDeGoogle(yo.userId, "token");
+    await storeGoogleProfile(yo.userId, "token");
 
-    expect(await importarFotoDeGoogle(yo.userId)).toBe(false);
-    expect(await nombreDeGoogle(yo.userId)).toBeNull();
+    expect(await importGooglePhoto(yo.userId)).toBe(false);
+    expect(await googleName(yo.userId)).toBeNull();
   });
 });
 
@@ -239,13 +239,13 @@ describe("importarFotoDeGoogle", () => {
     const imagen = await jpeg(512, 512);
     google(() => new Response(new Uint8Array(imagen)));
 
-    expect(await importarFotoDeGoogle(yo.userId)).toBe(true);
+    expect(await importGooglePhoto(yo.userId)).toBe(true);
 
     const { clave, anotacion } = await estado(yo.userId);
     expect(clave?.startsWith(`usuarios/${yo.userId}/`)).toBe(true);
     expect(anotacion).toBeNull();
 
-    await quitarFotoDePerfil(yo.userId);
+    await removeAvatar(yo.userId);
   });
 
   test("si Google no devuelve una imagen, blobatar, y la anotación se va igual", async () => {
@@ -253,7 +253,7 @@ describe("importarFotoDeGoogle", () => {
     await anotada(yo.userId, FOTO);
     google(() => new Response("<html>no</html>"));
 
-    expect(await importarFotoDeGoogle(yo.userId)).toBe(false);
+    expect(await importGooglePhoto(yo.userId)).toBe(false);
     expect(await estado(yo.userId)).toEqual({ clave: null, anotacion: null });
   });
 
@@ -262,7 +262,7 @@ describe("importarFotoDeGoogle", () => {
     await anotada(yo.userId, FOTO);
     google(() => new Response(null, { status: 404 }));
 
-    expect(await importarFotoDeGoogle(yo.userId)).toBe(false);
+    expect(await importGooglePhoto(yo.userId)).toBe(false);
     expect(await estado(yo.userId)).toEqual({ clave: null, anotacion: null });
   });
 
@@ -272,7 +272,7 @@ describe("importarFotoDeGoogle", () => {
     const pedido = vi.fn(fetchReal);
     vi.stubGlobal("fetch", pedido);
 
-    expect(await importarFotoDeGoogle(yo.userId)).toBe(false);
+    expect(await importGooglePhoto(yo.userId)).toBe(false);
     expect(
       pedido.mock.calls.some(([u]) => String(u).includes("otro.net")),
     ).toBe(false);
@@ -281,7 +281,7 @@ describe("importarFotoDeGoogle", () => {
 
   test("sin anotación no hace nada", async () => {
     const yo = await unaCuenta();
-    expect(await importarFotoDeGoogle(yo.userId)).toBe(false);
+    expect(await importGooglePhoto(yo.userId)).toBe(false);
     expect((await estado(yo.userId)).clave).toBeNull();
   });
 });

@@ -19,7 +19,7 @@ export type VariantePrueba = {
 };
 
 /**
- * `reservedStock` se escribe directo, sin `reservar()`: armar el escenario con
+ * `reservedStock` se escribe directo, sin `reserve()`: armar el escenario con
  * la función que se prueba podría dar verde con una reserva rota.
  */
 export async function unaVariante(

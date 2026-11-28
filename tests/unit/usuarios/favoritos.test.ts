@@ -4,14 +4,14 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { desmarcar, marcar } from "@/modules/users/favoritos/operaciones";
-import { interpretar } from "@/modules/users/favoritos/pendiente";
-import { interpretarVista } from "@/modules/users/favoritos/vista";
+import { unmark, mark } from "@/modules/users/favorites/operations";
+import { parsePending } from "@/modules/users/favorites/pending";
+import { parseView } from "@/modules/users/favorites/view";
 import {
-  esFavorito,
-  idsDeFavoritos,
-  leerFavoritos,
-} from "@/modules/users/favoritos/queries";
+  isFavorite,
+  favoriteIds,
+  readFavorites,
+} from "@/modules/users/favorites/queries";
 import { limpiar, unaVariante, unProducto } from "@/tests/apoyo/catalogo";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
@@ -36,11 +36,11 @@ describe("guardar y quitar", () => {
     const { userId } = await unComprador();
     const productId = await unProducto();
 
-    await marcar(userId, productId);
-    await marcar(userId, productId);
+    await mark(userId, productId);
+    await mark(userId, productId);
 
-    expect(await idsDeFavoritos(userId)).toEqual([productId]);
-    expect(await esFavorito(userId, productId)).toBe(true);
+    expect(await favoriteIds(userId)).toEqual([productId]);
+    expect(await isFavorite(userId, productId)).toBe(true);
   });
 
   test("un producto desactivado o inexistente no se puede guardar", async () => {
@@ -49,31 +49,31 @@ describe("guardar y quitar", () => {
     await desactivar(productId);
 
     for (const id of [productId, randomUUID()]) {
-      await expect(marcar(userId, id)).rejects.toMatchObject({
+      await expect(mark(userId, id)).rejects.toMatchObject({
         code: "PRODUCT_UNAVAILABLE",
         message: "Ese producto ya no está disponible.",
       });
     }
-    expect(await idsDeFavoritos(userId)).toEqual([]);
+    expect(await favoriteIds(userId)).toEqual([]);
   });
 
   test("quitar, y quitar lo que no está no es un error", async () => {
     const { userId } = await unComprador();
     const productId = await unProducto();
-    await marcar(userId, productId);
+    await mark(userId, productId);
 
-    expect(await desmarcar(userId, productId)).toEqual({ quitado: true });
-    expect(await desmarcar(userId, productId)).toEqual({ quitado: false });
-    expect(await esFavorito(userId, productId)).toBe(false);
+    expect(await unmark(userId, productId)).toEqual({ removed: true });
+    expect(await unmark(userId, productId)).toEqual({ removed: false });
+    expect(await isFavorite(userId, productId)).toBe(false);
   });
 
   test("lo que se desactivó después se puede quitar igual", async () => {
     const { userId } = await unComprador();
     const productId = await unProducto();
-    await marcar(userId, productId);
+    await mark(userId, productId);
     await desactivar(productId);
 
-    expect(await desmarcar(userId, productId)).toEqual({ quitado: true });
+    expect(await unmark(userId, productId)).toEqual({ removed: true });
   });
 });
 
@@ -82,17 +82,17 @@ describe("aislamiento (§13.8)", () => {
     const ana = await unComprador();
     const otra = await unComprador();
     const productId = await unProducto();
-    await marcar(ana.userId, productId);
+    await mark(ana.userId, productId);
 
-    expect(await desmarcar(otra.userId, productId)).toEqual({ quitado: false });
-    expect(await idsDeFavoritos(otra.userId)).toEqual([]);
-    expect(await esFavorito(otra.userId, productId)).toBe(false);
-    expect(await leerFavoritos(otra.userId)).toEqual({
-      favoritos: [],
+    expect(await unmark(otra.userId, productId)).toEqual({ removed: false });
+    expect(await favoriteIds(otra.userId)).toEqual([]);
+    expect(await isFavorite(otra.userId, productId)).toBe(false);
+    expect(await readFavorites(otra.userId)).toEqual({
+      favorites: [],
       total: 0,
     });
 
-    expect(await esFavorito(ana.userId, productId)).toBe(true);
+    expect(await isFavorite(ana.userId, productId)).toBe(true);
   });
 });
 
@@ -102,8 +102,8 @@ describe("la lista", () => {
     const viejo = await unaVariante({ total: 3 });
     const nuevo = await unaVariante({ total: 0 });
 
-    await marcar(userId, viejo.productId);
-    await marcar(userId, nuevo.productId);
+    await mark(userId, viejo.productId);
+    await mark(userId, nuevo.productId);
     // Las dos altas pueden caer en el mismo instante; el orden no puede
     // depender de eso.
     await db.execute(sql`
@@ -114,26 +114,26 @@ describe("la lista", () => {
     await db.execute(sql`
       UPDATE products SET price = '2500.00' WHERE id = ${viejo.productId}`);
 
-    const { favoritos: lista, total } = await leerFavoritos(userId);
+    const { favorites: lista, total } = await readFavorites(userId);
 
     expect(total).toBe(2);
     expect(lista.map((f) => f.id)).toEqual([nuevo.productId, viejo.productId]);
     expect(lista[1]).toMatchObject({
       precio: "2500.00",
       disponible: 3,
-      activo: true,
+      isActive: true,
     });
-    expect(lista[0]).toMatchObject({ disponible: 0, activo: true });
+    expect(lista[0]).toMatchObject({ disponible: 0, isActive: true });
   });
 
   test("lo desactivado sigue en la lista, marcado como no activo", async () => {
     const { userId } = await unComprador();
     const productId = await unProducto();
-    await marcar(userId, productId);
+    await mark(userId, productId);
     await desactivar(productId);
 
-    expect((await leerFavoritos(userId)).favoritos).toMatchObject([
-      { id: productId, activo: false },
+    expect((await readFavorites(userId)).favorites).toMatchObject([
+      { id: productId, isActive: false },
     ]);
   });
 
@@ -141,7 +141,7 @@ describe("la lista", () => {
     const { userId } = await unComprador();
     const ids = [await unProducto(), await unProducto(), await unProducto()];
     for (const [i, id] of ids.entries()) {
-      await marcar(userId, id);
+      await mark(userId, id);
       // El primero es el más viejo: el orden no depende de que las altas
       // caigan en instantes distintos.
       await db.execute(sql`
@@ -149,23 +149,23 @@ describe("la lista", () => {
          WHERE user_id = ${userId} AND product_id = ${id}`);
     }
 
-    const primera = await leerFavoritos(userId, { pagina: 1, porPagina: 2 });
-    const segunda = await leerFavoritos(userId, { pagina: 2, porPagina: 2 });
-    const tercera = await leerFavoritos(userId, { pagina: 3, porPagina: 2 });
+    const primera = await readFavorites(userId, { page: 1, perPage: 2 });
+    const segunda = await readFavorites(userId, { page: 2, perPage: 2 });
+    const tercera = await readFavorites(userId, { page: 3, perPage: 2 });
 
-    expect(primera.favoritos.map((f) => f.id)).toEqual([ids[2], ids[1]]);
-    expect(segunda.favoritos.map((f) => f.id)).toEqual([ids[0]]);
-    expect(tercera).toEqual({ favoritos: [], total: 3 });
+    expect(primera.favorites.map((f) => f.id)).toEqual([ids[2], ids[1]]);
+    expect(segunda.favorites.map((f) => f.id)).toEqual([ids[0]]);
+    expect(tercera).toEqual({ favorites: [], total: 3 });
     expect(primera.total).toBe(3);
   });
 });
 
 describe("la vista (lista o tarjetas)", () => {
   test("lista por omisión, y lo que no es una vista conocida también", () => {
-    expect(interpretarVista(undefined)).toBe("lista");
-    expect(interpretarVista("cualquier-cosa")).toBe("lista");
-    expect(interpretarVista("lista")).toBe("lista");
-    expect(interpretarVista("tarjetas")).toBe("tarjetas");
+    expect(parseView(undefined)).toBe("lista");
+    expect(parseView("cualquier-cosa")).toBe("lista");
+    expect(parseView("lista")).toBe("lista");
+    expect(parseView("tarjetas")).toBe("tarjetas");
   });
 });
 
@@ -173,10 +173,10 @@ describe("favorito pendiente (RF-05)", () => {
   test("de la cookie solo vale un uuid; lo demás se ignora", () => {
     const id = randomUUID();
 
-    expect(interpretar(id)).toBe(id);
-    expect(interpretar(undefined)).toBeNull();
-    expect(interpretar("")).toBeNull();
-    expect(interpretar("no-es-un-uuid")).toBeNull();
-    expect(interpretar(JSON.stringify({ productId: id }))).toBeNull();
+    expect(parsePending(id)).toBe(id);
+    expect(parsePending(undefined)).toBeNull();
+    expect(parsePending("")).toBeNull();
+    expect(parsePending("no-es-un-uuid")).toBeNull();
+    expect(parsePending(JSON.stringify({ productId: id }))).toBeNull();
   });
 });

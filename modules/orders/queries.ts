@@ -3,10 +3,10 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { POR_PAGINA } from "@/modules/catalog/products/filtros-tienda";
+import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import type { ShippingAddressSnapshot } from "@/db/schema/orders";
 import type { Money } from "@/lib/money";
-import type { EstadoOrden } from "@/modules/orders/estados";
+import type { OrderStatus } from "@/modules/orders/statuses";
 
 /**
  * Lado del comprador: todas filtran por `user_id` de la sesión, que sin RLS es
@@ -14,49 +14,49 @@ import type { EstadoOrden } from "@/modules/orders/estados";
  */
 
 /** El snapshot de `order_items` (RN-12), no el producto vivo: por eso no hay foto. */
-export type ItemDeLaOrden = {
+export type OrderItem = {
   id: string;
-  nombre: string;
-  marca: string;
+  name: string;
+  brand: string;
   color: string | null;
-  cantidad: number;
-  precioUnitario: Money;
+  quantity: number;
+  unitPrice: Money;
   subtotal: Money;
 };
 
 /**
- * `porLaTienda` compara el autor con el dueño de la orden, no el rol. Un autor
+ * `byShop` compara el autor con el dueño de la orden, no el rol. Un autor
  * en blanco cuenta como la tienda: el comprador siempre queda registrado.
  */
-export type CancelacionDeLaOrden = {
-  porLaTienda: boolean;
+export type OrderCancellation = {
+  byShop: boolean;
   /** Sólo el que escribe la vendedora. */
-  motivo: string | null;
+  reason: string | null;
 };
 
-export type OrdenDelComprador = {
-  numero: number;
-  estado: EstadoOrden;
+export type CustomerOrder = {
+  orderNumber: number;
+  status: OrderStatus;
   /** ISO, como la devuelve el driver con SQL crudo. */
-  creadaEn: string;
+  createdAt: string;
   total: Money;
-  unidades: number;
+  units: number;
   /** El del pedido, no el de la cuenta. */
   customerName: string;
-  items: ItemDeLaOrden[];
+  items: OrderItem[];
   shippingAddress: ShippingAddressSnapshot | null;
   /** `null` mientras no esté cancelada. */
-  cancelacion: CancelacionDeLaOrden | null;
+  cancellation: OrderCancellation | null;
 };
 
-export async function leerOrdenDelComprador(
+export async function readCustomerOrder(
   userId: string,
-  numero: number,
-): Promise<OrdenDelComprador | null> {
-  const [fila] = await db.execute<Omit<OrdenDelComprador, "unidades">>(sql`
-    SELECT o.order_number     AS numero,
-           o.status           AS estado,
-           o.created_at       AS "creadaEn",
+  orderNumber: number,
+): Promise<CustomerOrder | null> {
+  const [row] = await db.execute<Omit<CustomerOrder, "units">>(sql`
+    SELECT o.order_number     AS "orderNumber",
+           o.status           AS status,
+           o.created_at       AS "createdAt",
            o.total,
            o.customer_name    AS "customerName",
            o.shipping_address AS "shippingAddress",
@@ -64,11 +64,11 @@ export async function leerOrdenDelComprador(
                      json_agg(
                        json_build_object(
                          'id',             i.id,
-                         'nombre',         i.product_name,
-                         'marca',          i.brand_name,
+                         'name',         i.product_name,
+                         'brand',          i.brand_name,
                          'color',          i.color_name,
-                         'cantidad',       i.quantity,
-                         'precioUnitario', i.unit_price::text,
+                         'quantity',       i.quantity,
+                         'unitPrice', i.unit_price::text,
                          'subtotal',       i.subtotal::text
                        )
                        ORDER BY i.product_name, i.color_name
@@ -81,73 +81,70 @@ export async function leerOrdenDelComprador(
            -- día que eso deje de ser cierto.
            CASE WHEN o.status = 'cancelada' THEN (
              SELECT json_build_object(
-                      'porLaTienda', h.actor_user_id IS DISTINCT FROM o.user_id,
-                      'motivo',      h.reason)
+                      'byShop', h.actor_user_id IS DISTINCT FROM o.user_id,
+                      'reason',      h.reason)
                FROM order_status_history h
               WHERE h.order_id = o.id
                 AND h.to_status = 'cancelada'
               ORDER BY h.created_at DESC, h.id DESC
               LIMIT 1
-           ) END AS cancelacion
+           ) END AS cancellation
       FROM orders o
-     WHERE o.order_number = ${numero}
+     WHERE o.order_number = ${orderNumber}
        AND o.user_id = ${userId}`);
 
-  if (!fila) return null;
+  if (!row) return null;
 
-  const unidades = fila.items.reduce((suma, item) => suma + item.cantidad, 0);
-  return { ...fila, unidades };
+  const units = row.items.reduce((sum, item) => sum + item.quantity, 0);
+  return { ...row, units };
 }
 
-export type CompraDelHistorial = {
-  numero: number;
-  estado: EstadoOrden;
-  creadaEn: string;
+export type PurchaseSummary = {
+  orderNumber: number;
+  status: OrderStatus;
+  createdAt: string;
   total: Money;
-  unidades: number;
+  units: number;
   /** «Auricular Cloud II y 1 más». */
-  resumen: string;
+  summary: string;
 };
 
-export async function leerMisCompras(
+export async function readMyPurchases(
   userId: string,
-  {
-    pagina = 1,
-    porPagina = POR_PAGINA,
-  }: { pagina?: number; porPagina?: number } = {},
-): Promise<{ compras: CompraDelHistorial[]; total: number }> {
-  const [filas, [conteo]] = await Promise.all([
-    db.execute<CompraDelHistorial>(sql`
-      SELECT o.order_number AS numero,
-             o.status       AS estado,
-             o.created_at   AS "creadaEn",
+  { page = 1, perPage = PAGE_SIZE }: { page?: number; perPage?: number } = {},
+): Promise<{ purchases: PurchaseSummary[]; total: number }> {
+  const [rows, [countRow]] = await Promise.all([
+    db.execute<PurchaseSummary>(sql`
+      SELECT o.order_number AS "orderNumber",
+             o.status       AS status,
+             o.created_at   AS "createdAt",
              o.total,
              (SELECT coalesce(sum(i.quantity), 0)::int
-                FROM order_items i WHERE i.order_id = o.id) AS unidades,
+                FROM order_items i WHERE i.order_id = o.id) AS units,
              (SELECT CASE
                        WHEN count(*) <= 1 THEN min(i.product_name)
                        ELSE min(i.product_name) || ' y ' ||
                             (count(*) - 1)::text || ' más'
                      END
-                FROM order_items i WHERE i.order_id = o.id) AS resumen
+                FROM order_items i WHERE i.order_id = o.id) AS summary
         FROM orders o
        WHERE o.user_id = ${userId}
        ORDER BY o.created_at DESC, o.order_number DESC
-       LIMIT ${porPagina} OFFSET ${(pagina - 1) * porPagina}`),
+       LIMIT ${perPage} OFFSET ${(page - 1) * perPage}`),
     db.execute<{ total: number }>(sql`
       SELECT count(*)::int AS total FROM orders WHERE user_id = ${userId}`),
   ]);
 
-  return { compras: [...filas], total: conteo.total };
+  return { purchases: [...rows], total: countRow.total };
 }
 
 /** `null` para la orden de otro, igual que si no existiera: el número es adivinable. */
-export async function idDeMiOrden(
+export async function myOrderId(
   userId: string,
-  numero: number,
+  orderNumber: number,
 ): Promise<string | null> {
-  const [fila] = await db.execute<{ id: string }>(sql`
+  const [row] = await db.execute<{ id: string }>(sql`
     SELECT id FROM orders
-     WHERE order_number = ${numero} AND user_id = ${userId}`);
-  return fila?.id ?? null;
+     WHERE order_number = ${orderNumber} AND user_id = ${userId}`);
+  return row?.id ?? null;
 }

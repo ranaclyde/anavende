@@ -1,18 +1,18 @@
 import { SolapasDelPanel } from "@/components/admin/solapas";
-import type { EstadoOrden } from "@/modules/orders/estados";
+import type { OrderStatus } from "@/modules/orders/statuses";
 import {
-  SOLAPAS,
-  urlDeFiltros,
-  type FiltrosDeOrdenes,
-} from "@/modules/orders/filtros-panel";
+  TABS,
+  filtersUrl,
+  type OrderFilters,
+} from "@/modules/orders/filters-admin";
 
 /** El conteo es del total, no del filtro puesto (DR §6.9). */
 export function SolapasDeEstado({
   filtros,
   conteo,
 }: {
-  filtros: FiltrosDeOrdenes;
-  conteo: Record<EstadoOrden, number>;
+  filtros: OrderFilters;
+  conteo: Record<OrderStatus, number>;
 }) {
   const total = conteo.activa + conteo.finalizada + conteo.cancelada;
 
@@ -21,11 +21,11 @@ export function SolapasDeEstado({
       etiqueta="Filtrar por estado"
       variante="segmentado"
       nombraElConteo={(n) => (n === 1 ? "1 orden" : `${n} órdenes`)}
-      solapas={SOLAPAS.map(({ valor, etiqueta, estado }) => ({
-        href: urlDeFiltros({ ...filtros, solapa: valor, pagina: 1 }),
-        etiqueta,
-        activa: filtros.solapa === valor,
-        cuantos: estado === null ? total : conteo[estado],
+      solapas={TABS.map(({ value, label, status }) => ({
+        href: filtersUrl({ ...filtros, tab: value, page: 1 }),
+        etiqueta: label,
+        activa: filtros.tab === value,
+        cuantos: status === null ? total : conteo[status],
       }))}
     />
   );

@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 
 export type FotoDelVisor = {
   /** La versión `detail` (1400px, §9.2): el zoom 1:1 mira este archivo. */
-  grande: string;
+  large: string;
   /** La versión `thumb` (200px), para la tira de miniaturas. */
-  miniatura: string;
+  thumbnail: string;
   /** Lo que escribió la vendedora, o `null`: el visor completa el resto. */
   alt: string | null;
 };
@@ -50,7 +50,7 @@ export function Miniaturas({
       )}
     >
       {imagenes.map((img, i) => (
-        <li key={img.grande}>
+        <li key={img.large}>
           <button
             type="button"
             onClick={() => onElegir(i)}
@@ -67,7 +67,7 @@ export function Miniaturas({
             )}
           >
             <Image
-              src={img.miniatura}
+              src={img.thumbnail}
               alt=""
               fill
               sizes={compacta ? "48px" : "64px"}
@@ -246,7 +246,7 @@ export function Visor({
             {/* `<img>` a propósito: ver el comentario del componente. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={img.grande}
+              src={img.large}
               alt={img.alt ?? descripcion}
               onLoad={(e) => {
                 setNatural({

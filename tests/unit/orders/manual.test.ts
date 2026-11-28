@@ -3,8 +3,8 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import { isDomainError } from "@/lib/errors";
-import { crearOrdenManual } from "@/modules/orders/manual";
-import { leerOrdenDelPanel } from "@/modules/orders/queries-panel";
+import { insertManualOrder } from "@/modules/orders/manual";
+import { readAdminOrder } from "@/modules/orders/queries-admin";
 import {
   contadores,
   limpiar,
@@ -29,8 +29,8 @@ import {
  */
 const creadas: string[] = [];
 
-async function crear(datos: Parameters<typeof crearOrdenManual>[0]) {
-  const orden = await crearOrdenManual(datos);
+async function crear(datos: Parameters<typeof insertManualOrder>[0]) {
+  const orden = await insertManualOrder(datos);
   creadas.push(orden.orderId);
   return orden;
 }
@@ -45,16 +45,16 @@ afterEach(async () => {
 });
 
 /** Lo mínimo que pide una orden manual, para no repetirlo en cada test. */
-function datosBase(items: Parameters<typeof crearOrdenManual>[0]["items"]) {
+function datosBase(items: Parameters<typeof insertManualOrder>[0]["items"]) {
   return {
-    creadaPor: null as unknown as string,
+    createdBy: null as unknown as string,
     userId: null,
-    estado: "finalizada" as const,
+    status: "finalizada" as const,
     customerName: "Rosa Pereyra",
     customerEmail: null,
     customerPhone: "+5492920111111",
-    direccion: null,
-    notas: null,
+    address: null,
+    notes: null,
     items,
   };
 }
@@ -66,8 +66,8 @@ describe("cómo nace la orden (RF-24, §8.1)", () => {
 
     const orden = await crear({
       ...datosBase([{ variantId, quantity: 3, unitPrice: "1500.00" }]),
-      creadaPor: ana.userId,
-      estado: "finalizada",
+      createdBy: ana.userId,
+      status: "finalizada",
     });
 
     // La venta ya ocurrió: el stock baja y no hay reserva de por medio.
@@ -92,8 +92,8 @@ describe("cómo nace la orden (RF-24, §8.1)", () => {
 
     const orden = await crear({
       ...datosBase([{ variantId, quantity: 4, unitPrice: "1500.00" }]),
-      creadaPor: ana.userId,
-      estado: "activa",
+      createdBy: ana.userId,
+      status: "activa",
     });
 
     expect(await contadores(variantId)).toEqual({
@@ -112,8 +112,8 @@ describe("cómo nace la orden (RF-24, §8.1)", () => {
 
     const orden = await crear({
       ...datosBase([{ variantId, quantity: 1, unitPrice: "1000.00" }]),
-      creadaPor: ana.userId,
-      estado: "finalizada",
+      createdBy: ana.userId,
+      status: "finalizada",
     });
 
     // Una sola fila: la manual finalizada NUNCA estuvo activa, y escribir
@@ -141,17 +141,17 @@ describe("lo que la vendedora escribe (RF-24)", () => {
         // Bonificado: RF-24 no pide un mínimo.
         { variantId: otro.variantId, quantity: 1, unitPrice: "0.00" },
       ]),
-      creadaPor: ana.userId,
+      createdBy: ana.userId,
     });
 
-    const quedo = (await leerOrdenDelPanel(orden.orderNumber))!;
+    const quedo = (await readAdminOrder(orden.orderNumber))!;
     expect(quedo.total).toBe("3001.00");
-    expect(quedo.items.map((i) => i.precioUnitario).sort()).toEqual([
+    expect(quedo.items.map((i) => i.unitPrice).sort()).toEqual([
       "0.00",
       "1500.50",
     ]);
     // Y el snapshot del catálogo sí se copia: nombre, marca y color (RN-12).
-    expect(quedo.items.every((i) => i.nombre.length > 0)).toBe(true);
+    expect(quedo.items.every((i) => i.name.length > 0)).toBe(true);
   });
 
   test("la orden queda marcada como manual, con quién la cargó y sin cuenta", async () => {
@@ -160,7 +160,7 @@ describe("lo que la vendedora escribe (RF-24)", () => {
 
     const orden = await crear({
       ...datosBase([{ variantId, quantity: 1, unitPrice: "1000.00" }]),
-      creadaPor: ana.userId,
+      createdBy: ana.userId,
       customerName: "Alguien de la calle",
       customerEmail: null,
       customerPhone: "+5492920999999",
@@ -184,9 +184,9 @@ describe("lo que la vendedora escribe (RF-24)", () => {
       email: null,
     });
 
-    const quedo = (await leerOrdenDelPanel(orden.orderNumber))!;
-    expect(quedo.origen).toBe("manual");
-    expect(quedo.cuenta).toBeNull();
+    const quedo = (await readAdminOrder(orden.orderNumber))!;
+    expect(quedo.origin).toBe("manual");
+    expect(quedo.account).toBeNull();
   });
 
   test("con cuenta asociada, la orden es del comprador", async () => {
@@ -196,12 +196,12 @@ describe("lo que la vendedora escribe (RF-24)", () => {
 
     const orden = await crear({
       ...datosBase([{ variantId, quantity: 1, unitPrice: "1000.00" }]),
-      creadaPor: ana.userId,
+      createdBy: ana.userId,
       userId: rosa.userId,
     });
 
-    const quedo = (await leerOrdenDelPanel(orden.orderNumber))!;
-    expect(quedo.cuenta?.id).toBe(rosa.userId);
+    const quedo = (await readAdminOrder(orden.orderNumber))!;
+    expect(quedo.account?.id).toBe(rosa.userId);
   });
 
   test("el envío guarda la dirección y el retiro la deja en nulo", async () => {
@@ -213,8 +213,8 @@ describe("lo que la vendedora escribe (RF-24)", () => {
       ...datosBase([
         { variantId: uno.variantId, quantity: 1, unitPrice: "1000.00" },
       ]),
-      creadaPor: ana.userId,
-      direccion: {
+      createdBy: ana.userId,
+      address: {
         recipientName: "Rosa Pereyra",
         phone: "+5492920111111",
         street: "Av. Siempreviva",
@@ -231,13 +231,13 @@ describe("lo que la vendedora escribe (RF-24)", () => {
       ...datosBase([
         { variantId: otro.variantId, quantity: 1, unitPrice: "1000.00" },
       ]),
-      creadaPor: ana.userId,
+      createdBy: ana.userId,
     });
 
     // Sin columna de forma de entrega: la dirección ES el dato (§5.6).
-    const envio = (await leerOrdenDelPanel(conEnvio.orderNumber))!;
+    const envio = (await readAdminOrder(conEnvio.orderNumber))!;
     expect(envio.shippingAddress?.city).toBe("Viedma");
-    const retiro = (await leerOrdenDelPanel(conRetiro.orderNumber))!;
+    const retiro = (await readAdminOrder(conRetiro.orderNumber))!;
     expect(retiro.shippingAddress).toBeNull();
   });
 });
@@ -251,15 +251,15 @@ describe("el stock que no alcanza (RF-24, §5.4)", () => {
     // señal que el panel destaca.
     const orden = await crear({
       ...datosBase([{ variantId, quantity: 5, unitPrice: "1000.00" }]),
-      creadaPor: ana.userId,
-      estado: "finalizada",
+      createdBy: ana.userId,
+      status: "finalizada",
     });
 
     expect(await contadores(variantId)).toEqual({
       stockTotal: -3,
       reservedStock: 0,
     });
-    expect((await leerOrdenDelPanel(orden.orderNumber))!.estado).toBe(
+    expect((await readAdminOrder(orden.orderNumber))!.status).toBe(
       "finalizada",
     );
   });
@@ -268,10 +268,10 @@ describe("el stock que no alcanza (RF-24, §5.4)", () => {
     const ana = await unComprador();
     const { variantId } = await unaVariante({ total: 2 });
 
-    const error = await crearOrdenManual({
+    const error = await insertManualOrder({
       ...datosBase([{ variantId, quantity: 5, unitPrice: "1000.00" }]),
-      creadaPor: ana.userId,
-      estado: "activa",
+      createdBy: ana.userId,
+      status: "activa",
     }).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("INSUFFICIENT_STOCK");
@@ -297,10 +297,10 @@ describe("el stock que no alcanza (RF-24, §5.4)", () => {
     // prohíbe mientras el total no sea negativo (§5.4).
     const { variantId } = await unaVariante({ total: 5, reservado: 3 });
 
-    const error = await crearOrdenManual({
+    const error = await insertManualOrder({
       ...datosBase([{ variantId, quantity: 3, unitPrice: "1000.00" }]),
-      creadaPor: ana.userId,
-      estado: "finalizada",
+      createdBy: ana.userId,
+      status: "finalizada",
     }).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("INSUFFICIENT_STOCK");
@@ -315,9 +315,9 @@ describe("el stock que no alcanza (RF-24, §5.4)", () => {
 describe("lo que no se puede cargar", () => {
   test("sin renglones no hay orden", async () => {
     const ana = await unComprador();
-    const error = await crearOrdenManual({
+    const error = await insertManualOrder({
       ...datosBase([]),
-      creadaPor: ana.userId,
+      createdBy: ana.userId,
     }).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("VALIDATION");
@@ -327,7 +327,7 @@ describe("lo que no se puede cargar", () => {
     const ana = await unComprador();
     const { variantId } = await unaVariante({ total: 10 });
 
-    const error = await crearOrdenManual({
+    const error = await insertManualOrder({
       ...datosBase([
         { variantId, quantity: 1, unitPrice: "1000.00" },
         {
@@ -336,7 +336,7 @@ describe("lo que no se puede cargar", () => {
           unitPrice: "1000.00",
         },
       ]),
-      creadaPor: ana.userId,
+      createdBy: ana.userId,
     }).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("NOT_FOUND");

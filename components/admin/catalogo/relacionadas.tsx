@@ -13,8 +13,8 @@ import { Label } from "@/components/ui/label";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { normalizeText } from "@/lib/text";
 import type {
-  CategoriaRelacionable,
-  CategoriaRelacionada,
+  RelatableCategory,
+  RelatedCategory,
 } from "@/modules/catalog/queries";
 
 /**
@@ -40,11 +40,11 @@ export function ListaDeRelacionadas({
   id: string;
   /** El nombre como está escrito ahora, para los avisos. */
   nombre: string;
-  lista: CategoriaRelacionada[];
+  lista: RelatedCategory[];
   /** Cómo estaba guardada: de acá salen los avisos sobre el otro lado. */
-  originales: CategoriaRelacionada[];
+  originales: RelatedCategory[];
   hayParaElegir: boolean;
-  alCambiar: (lista: CategoriaRelacionada[]) => void;
+  alCambiar: (lista: RelatedCategory[]) => void;
   alElegir: () => void;
   deshabilitado: boolean;
   /** Para devolverle el foco a «Elegir» al volver del paso de elegir. */
@@ -52,10 +52,12 @@ export function ListaDeRelacionadas({
 }) {
   const esta = nombre.trim() || "esta categoría";
   const elegidas = new Set(lista.map((r) => r.id));
-  const eraReciproca = new Map(originales.map((r) => [r.id, r.reciproca]));
+  const eraReciproca = new Map(originales.map((r) => [r.id, r.reciprocal]));
   // Las recíprocas que se sacaron de la lista: al guardar se van también del
   // otro lado, y ese renglón ya no está para avisarlo.
-  const quitadas = originales.filter((r) => r.reciproca && !elegidas.has(r.id));
+  const quitadas = originales.filter(
+    (r) => r.reciprocal && !elegidas.has(r.id),
+  );
 
   const mover = (desde: number, hacia: number) => {
     const nueva = [...lista];
@@ -108,23 +110,25 @@ export function ListaDeRelacionadas({
                     </span>
                     <span
                       className={
-                        r.activos === 0
+                        r.activeCount === 0
                           ? "text-caption text-warning"
                           : "text-caption text-ink-secondary"
                       }
                     >
-                      {RELACIONADAS.aporta(r.activos)}
+                      {RELACIONADAS.aporta(r.activeCount)}
                     </span>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
                     <Checkbox
                       id={`${id}-${r.id}`}
-                      checked={r.reciproca}
+                      checked={r.reciprocal}
                       onCheckedChange={(v) =>
                         alCambiar(
                           lista.map((x) =>
-                            x.id === r.id ? { ...x, reciproca: v === true } : x,
+                            x.id === r.id
+                              ? { ...x, reciprocal: v === true }
+                              : x,
                           ),
                         )
                       }
@@ -181,7 +185,7 @@ export function ListaDeRelacionadas({
                 </div>
               </div>
 
-              {eraReciproca.get(r.id) === true && !r.reciproca ? (
+              {eraReciproca.get(r.id) === true && !r.reciprocal ? (
                 <p className="text-caption text-warning">
                   {RELACIONADAS.dejaDeRecomendar(r.name, esta)}
                 </p>
@@ -212,7 +216,7 @@ export function EleccionDeRelacionadas({
 }: {
   id: string;
   /** Las activas, sin la propia. */
-  disponibles: CategoriaRelacionable[];
+  disponibles: RelatableCategory[];
   /** Las que ya están en la lista, para arrancar con su casilla marcada. */
   elegidas: string[];
   /** Los ids marcados, en el orden en que se marcaron. */
@@ -277,12 +281,12 @@ export function EleccionDeRelacionadas({
                   </span>
                   <span
                     className={
-                      c.activos === 0
+                      c.activeCount === 0
                         ? "shrink-0 text-caption text-warning"
                         : "shrink-0 text-caption text-ink-secondary tabular-nums"
                     }
                   >
-                    {RELACIONADAS.productos(c.activos)}
+                    {RELACIONADAS.productos(c.activeCount)}
                   </span>
                 </label>
               </li>

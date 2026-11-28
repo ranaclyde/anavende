@@ -88,7 +88,7 @@ volver a desplegar; cambiarla en Coolify sin reconstruir no hace nada.
   stack (`GOOGLE_CLIENT_ID`, `GOOGLE_SECRET`) y las cuatro
   `GOTRUE_EXTERNAL_GOOGLE_*` en `docker-compose.override.yml`. La tienda no
   guarda ninguna lista: le pregunta a GoTrue qué proveedores tiene prendidos
-  (`modules/users/proveedores.ts`, recordado cinco minutos), así que prender o
+  (`modules/users/providers.ts`, recordado cinco minutos), así que prender o
   apagar uno allá alcanza. El proyecto de Google Cloud es de la cuenta
   `admin@anavende.com.ar`, y tiene que tener prendida la **API de People**
   (Google Cloud → APIs y servicios → Biblioteca): con ella se sabe si la foto

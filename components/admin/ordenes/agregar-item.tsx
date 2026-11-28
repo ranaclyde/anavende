@@ -19,13 +19,13 @@ import {
 } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import { formatMoney } from "@/lib/money";
-import { agregarItemALaOrden } from "@/modules/orders/actions-panel";
-import type { VarianteParaLaOrden } from "@/modules/orders/queries-manual";
+import { addOrderItem } from "@/modules/orders/actions-admin";
+import type { VariantForOrder } from "@/modules/orders/queries-manual";
 
 /** Un diálogo con dos pasos: buscar la variante, y después cuántas. */
 export function AgregarALaOrden({ numero }: { numero: number }) {
   const [abierto, setAbierto] = useState(false);
-  const [elegida, setElegida] = useState<VarianteParaLaOrden | null>(null);
+  const [elegida, setElegida] = useState<VariantForOrder | null>(null);
   const campo = useId();
 
   function cambiarApertura(v: boolean) {
@@ -99,7 +99,7 @@ function PasoDeCantidad({
   alAgregar,
 }: {
   numero: number;
-  variante: VarianteParaLaOrden;
+  variante: VariantForOrder;
   volver: () => void;
   alAgregar: () => void;
 }) {
@@ -107,15 +107,15 @@ function PasoDeCantidad({
   const [error, setError] = useState<string | null>(null);
   const [cantidad, setCantidad] = useState(1);
 
-  const hay = variante.disponible;
+  const hay = variante.available;
 
   function agregar() {
     setError(null);
     iniciar(async () => {
-      const r = await agregarItemALaOrden({
-        numero,
+      const r = await addOrderItem({
+        orderNumber: numero,
         variantId: variante.variantId,
-        cantidad,
+        quantity: cantidad,
       });
       if (!r.ok) {
         setError(r.message);
@@ -123,7 +123,7 @@ function PasoDeCantidad({
       }
       // Avisa porque mueve el stock, que no se ve desde acá.
       avisar(
-        `Agregaste ${cantidad === 1 ? "1 unidad" : `${cantidad} unidades`} de ${variante.nombre}${
+        `Agregaste ${cantidad === 1 ? "1 unidad" : `${cantidad} unidades`} de ${variante.name}${
           variante.color ? ` (${variante.color.toLowerCase()})` : ""
         } a la orden #${numero}.`,
       );
@@ -135,14 +135,14 @@ function PasoDeCantidad({
     <>
       <DialogHeader>
         <DialogTitle>
-          Agregar {variante.nombre}
+          Agregar {variante.name}
           {variante.color ? ` (${variante.color.toLowerCase()})` : ""} a la
           orden #{numero}
         </DialogTitle>
         <DialogDescription>
           {hay === 0
             ? "No queda stock disponible de ese color, así que no se puede agregar. Cargá stock y volvé a intentar."
-            : `Entra al precio vigente del catálogo, ${formatMoney(variante.precio)} por unidad, y queda congelado en la orden. Si ese producto ya está en la orden, las unidades se suman a su renglón y van al precio de esa línea.`}
+            : `Entra al precio vigente del catálogo, ${formatMoney(variante.price)} por unidad, y queda congelado en la orden. Si ese producto ya está en la orden, las unidades se suman a su renglón y van al precio de esa línea.`}
         </DialogDescription>
       </DialogHeader>
 

@@ -14,15 +14,15 @@ export type RateLimitResult =
 
 export function consume(
   key: string,
-  { tope, ventanaMs }: { tope: number; ventanaMs: number },
+  { max, windowMs }: { max: number; windowMs: number },
   now: number = Date.now(),
 ): RateLimitResult {
-  const since = now - ventanaMs;
+  const since = now - windowMs;
   const recent = (requests.get(key) ?? []).filter((t) => t > since);
 
-  if (recent.length >= tope) {
+  if (recent.length >= max) {
     requests.set(key, recent);
-    const waitMs = recent[0] + ventanaMs - now;
+    const waitMs = recent[0] + windowMs - now;
     return {
       allowed: false,
       retryAfterSeconds: Math.max(1, Math.ceil(waitMs / 1000)),
@@ -72,7 +72,7 @@ function waitText(seconds: number): string {
  */
 export async function rateLimitOrThrow(
   actionName: string,
-  quota: { tope: number; ventanaMs: number },
+  quota: { max: number; windowMs: number },
 ): Promise<void> {
   const requester = await requesterIp();
   if (requester === null) return;

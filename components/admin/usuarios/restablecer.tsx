@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { mandarRestablecerContrasena } from "@/modules/users/panel/actions";
+import { sendPasswordReset } from "@/modules/users/admin/actions";
 
 /**
  * Restablecer la contraseña — RF-26. Manda el mismo email que «¿Olvidaste tu
@@ -36,7 +36,7 @@ export function RestablecerContrasena({
   function mandar() {
     setError(null);
     iniciar(async () => {
-      const r = await mandarRestablecerContrasena({ id });
+      const r = await sendPasswordReset({ id });
       if (!r.ok) {
         setError(r.message);
         return;

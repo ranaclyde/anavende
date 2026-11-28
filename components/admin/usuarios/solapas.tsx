@@ -1,10 +1,10 @@
 import { SolapasDelPanel } from "@/components/admin/solapas";
 import {
-  ESTADOS,
-  urlDeFiltros,
-  type FiltroDeEstado,
-  type FiltrosDeUsuarios,
-} from "@/modules/users/panel/filtros";
+  STATUSES,
+  filtersUrl,
+  type StatusFilter,
+  type UserFilters,
+} from "@/modules/users/admin/filters";
 
 /**
  * Las solapas por estado de las cuentas — RF-26, RF-34, DR §6.9. El conteo
@@ -15,19 +15,19 @@ export function SolapasDeEstadoDeCuenta({
   filtros,
   conteo,
 }: {
-  filtros: FiltrosDeUsuarios;
-  conteo: Record<FiltroDeEstado, number>;
+  filtros: UserFilters;
+  conteo: Record<StatusFilter, number>;
 }) {
   return (
     <SolapasDelPanel
       etiqueta="Filtrar por estado de la cuenta"
       variante="segmentado"
       nombraElConteo={(n) => (n === 1 ? "1 cuenta" : `${n} cuentas`)}
-      solapas={ESTADOS.map(({ valor, etiqueta }) => ({
-        href: urlDeFiltros({ ...filtros, estado: valor, pagina: 1 }),
-        etiqueta,
-        activa: filtros.estado === valor,
-        cuantos: conteo[valor],
+      solapas={STATUSES.map(({ value, label }) => ({
+        href: filtersUrl({ ...filtros, status: value, page: 1 }),
+        etiqueta: label,
+        activa: filtros.status === value,
+        cuantos: conteo[value],
       }))}
     />
   );

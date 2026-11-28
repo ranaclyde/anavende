@@ -29,9 +29,9 @@ vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
  */
 vi.mock("next/cache", () => ({ refresh: () => undefined }));
 
-const { cancelarMiOrden } = await import("@/modules/orders/actions");
-const { crearOrdenDesdeCarrito } = await import("@/modules/orders/crear");
-const { leerMisCompras, leerOrdenDelComprador } =
+const { cancelMyOrder } = await import("@/modules/orders/actions");
+const { createOrderFromCart } = await import("@/modules/orders/create");
+const { readMyPurchases, readCustomerOrder } =
   await import("@/modules/orders/queries");
 
 function comoSesionDe(userId: string) {
@@ -61,14 +61,14 @@ async function ordenDe(
   cantidad: number,
 ): Promise<{ orderId: string; numero: number }> {
   await agregarAlCarrito(comprador.cartId, variantId, cantidad);
-  const { orderId, orderNumber } = await crearOrdenDesdeCarrito({
+  const { orderId, orderNumber } = await createOrderFromCart({
     userId: comprador.userId,
     idempotencyKey: randomUUID(),
-    entrega: { tipo: "envio", addressId: comprador.addressId },
+    delivery: { kind: "envio", addressId: comprador.addressId },
     customerName: "Rosa Pereyra",
     customerEmail: "rosa@ejemplo.test",
     customerPhone: "+5492920111111",
-    esperado: [{ variantId, unitPrice: "1000.00", quantity: cantidad }],
+    expected: [{ variantId, unitPrice: "1000.00", quantity: cantidad }],
   });
   return { orderId, numero: orderNumber };
 }
@@ -87,16 +87,16 @@ describe("el historial", () => {
       2,
     );
 
-    const { compras, total } = await leerMisCompras(comprador.userId);
+    const { purchases, total } = await readMyPurchases(comprador.userId);
 
     expect(total).toBe(2);
-    expect(compras.map((c) => c.numero)).toEqual([
+    expect(purchases.map((c) => c.orderNumber)).toEqual([
       segunda.numero,
       primera.numero,
     ]);
-    expect(compras[0]).toMatchObject({ estado: "activa", unidades: 2 });
+    expect(purchases[0]).toMatchObject({ status: "activa", units: 2 });
     // El precio del snapshot, no el del catálogo de hoy.
-    expect(compras[0].total).toBe("2000.00");
+    expect(purchases[0].total).toBe("2000.00");
   });
 
   test("el resumen dice qué se compró y cuántos más hay", async () => {
@@ -105,27 +105,27 @@ describe("el historial", () => {
     const otro = await unaVariante({ total: 10 });
     await agregarAlCarrito(comprador.cartId, uno.variantId, 1);
     await agregarAlCarrito(comprador.cartId, otro.variantId, 1);
-    await crearOrdenDesdeCarrito({
+    await createOrderFromCart({
       userId: comprador.userId,
       idempotencyKey: randomUUID(),
-      entrega: { tipo: "retiro" },
+      delivery: { kind: "retiro" },
       customerName: "Rosa Pereyra",
       customerEmail: null,
       customerPhone: "+5492920111111",
-      esperado: [
+      expected: [
         { variantId: uno.variantId, unitPrice: "1000.00", quantity: 1 },
         { variantId: otro.variantId, unitPrice: "1000.00", quantity: 1 },
       ],
     });
 
-    const { compras } = await leerMisCompras(comprador.userId);
-    expect(compras[0].resumen).toMatch(/ y 1 más$/);
+    const { purchases } = await readMyPurchases(comprador.userId);
+    expect(purchases[0].summary).toMatch(/ y 1 más$/);
 
     // Con un solo renglón no dice «y 0 más».
     const solo = await unComprador();
     await ordenDe(solo, (await unaVariante({ total: 5 })).variantId, 1);
-    const otras = await leerMisCompras(solo.userId);
-    expect(otras.compras[0].resumen).not.toMatch(/más/);
+    const otras = await readMyPurchases(solo.userId);
+    expect(otras.purchases[0].summary).not.toMatch(/más/);
   });
 
   test("no trae las compras de otro", async () => {
@@ -133,7 +133,7 @@ describe("el historial", () => {
     const ajeno = await unComprador();
     await ordenDe(comprador, (await unaVariante({ total: 5 })).variantId, 1);
 
-    expect((await leerMisCompras(ajeno.userId)).total).toBe(0);
+    expect((await readMyPurchases(ajeno.userId)).total).toBe(0);
   });
 
   test("pagina, y la segunda página no repite la primera", async () => {
@@ -142,19 +142,21 @@ describe("el historial", () => {
       await ordenDe(comprador, (await unaVariante({ total: 5 })).variantId, 1);
     }
 
-    const p1 = await leerMisCompras(comprador.userId, {
-      pagina: 1,
-      porPagina: 2,
+    const p1 = await readMyPurchases(comprador.userId, {
+      page: 1,
+      perPage: 2,
     });
-    const p2 = await leerMisCompras(comprador.userId, {
-      pagina: 2,
-      porPagina: 2,
+    const p2 = await readMyPurchases(comprador.userId, {
+      page: 2,
+      perPage: 2,
     });
 
     expect(p1.total).toBe(3);
-    expect(p1.compras).toHaveLength(2);
-    expect(p2.compras).toHaveLength(1);
-    expect(p1.compras.map((c) => c.numero)).not.toContain(p2.compras[0].numero);
+    expect(p1.purchases).toHaveLength(2);
+    expect(p2.purchases).toHaveLength(1);
+    expect(p1.purchases.map((c) => c.orderNumber)).not.toContain(
+      p2.purchases[0].orderNumber,
+    );
   });
 
   test("el detalle trae el estado y la fecha (RF-07)", async () => {
@@ -165,9 +167,9 @@ describe("el historial", () => {
       1,
     );
 
-    const orden = await leerOrdenDelComprador(comprador.userId, numero);
-    expect(orden!.estado).toBe("activa");
-    expect(Number.isNaN(Date.parse(orden!.creadaEn))).toBe(false);
+    const orden = await readCustomerOrder(comprador.userId, numero);
+    expect(orden!.status).toBe("activa");
+    expect(Number.isNaN(Date.parse(orden!.createdAt))).toBe(false);
   });
 });
 
@@ -183,9 +185,9 @@ describe("el arrepentimiento (RF-23, RF-34)", () => {
     });
 
     comoSesionDe(comprador.userId);
-    const r = await cancelarMiOrden({ numero });
+    const r = await cancelMyOrder({ orderNumber: numero });
 
-    expect(r).toEqual({ ok: true, data: { cancelada: numero } });
+    expect(r).toEqual({ ok: true, data: { cancelled: numero } });
     // La reserva vuelve; el stock real nunca se descontó (§8.1).
     expect(await contadores(variantId)).toEqual({
       stockTotal: 10,
@@ -207,7 +209,7 @@ describe("el arrepentimiento (RF-23, RF-34)", () => {
     );
 
     comoSesionDe(comprador.userId);
-    await cancelarMiOrden({ numero });
+    await cancelMyOrder({ orderNumber: numero });
 
     // El autor distingue un arrepentimiento de una cancelación del panel
     // (RF-23).
@@ -228,7 +230,7 @@ describe("el arrepentimiento (RF-23, RF-34)", () => {
     const { numero } = await ordenDe(comprador, variantId, 2);
 
     comoSesionDe(ajeno.userId);
-    const r = await cancelarMiOrden({ numero });
+    const r = await cancelMyOrder({ orderNumber: numero });
 
     expect(r.ok).toBe(false);
     expect(r).toMatchObject({ code: "NOT_FOUND" });
@@ -236,7 +238,7 @@ describe("el arrepentimiento (RF-23, RF-34)", () => {
 
     // Un número que no existe da exactamente lo mismo: no se puede distinguir
     // «no es tuya» de «no existe».
-    const inventada = await cancelarMiOrden({ numero: 999_999 });
+    const inventada = await cancelMyOrder({ orderNumber: 999_999 });
     expect(inventada).toMatchObject({ ok: false, code: "NOT_FOUND" });
   });
 
@@ -246,9 +248,9 @@ describe("el arrepentimiento (RF-23, RF-34)", () => {
     const { numero } = await ordenDe(comprador, variantId, 2);
 
     comoSesionDe(comprador.userId);
-    expect((await cancelarMiOrden({ numero })).ok).toBe(true);
+    expect((await cancelMyOrder({ orderNumber: numero })).ok).toBe(true);
 
-    const segunda = await cancelarMiOrden({ numero });
+    const segunda = await cancelMyOrder({ orderNumber: numero });
     expect(segunda).toMatchObject({ ok: false, code: "INVALID_ORDER_STATE" });
     // Lo que importa: la reserva volvió UNA vez, no dos.
     expect(await contadores(variantId)).toEqual({

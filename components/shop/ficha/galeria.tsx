@@ -7,12 +7,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { llegadaDeLaFoto } from "@/components/shop/foto-viajera";
 import { Miniaturas, Visor } from "@/components/ui/visor-de-fotos";
 import { cn } from "@/lib/utils";
-import type { VarianteDeFicha } from "@/modules/catalog/products/ficha";
+import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 
 // Las miniaturas se dibujan siempre, aun con una sola foto: si la columna
 // apareciera y desapareciera al cambiar de color, la foto se correría.
 
-type Imagenes = VarianteDeFicha["imagenes"];
+type Imagenes = DetailVariant["images"];
 
 /**
  * La regla de `prefers-reduced-motion` de `globals.css` apaga `scroll-behavior`
@@ -90,7 +90,7 @@ export function Galeria({
             const foto = (
               <div className="relative aspect-square overflow-hidden rounded-card">
                 <Image
-                  src={img.grande}
+                  src={img.large}
                   alt={
                     img.alt ?? `${descripcion} (${i + 1} de ${imagenes.length})`
                   }
@@ -106,7 +106,7 @@ export function Galeria({
               </div>
             );
             return (
-              <li key={img.grande} className="w-full shrink-0 snap-center">
+              <li key={img.large} className="w-full shrink-0 snap-center">
                 {i === 0 ? (
                   <div {...llegadaDeLaFoto(transicion)}>{foto}</div>
                 ) : (
@@ -152,7 +152,7 @@ export function Galeria({
           {imagenes.length > 1
             ? imagenes.map((img, i) => (
                 <span
-                  key={img.grande}
+                  key={img.large}
                   className={cn(
                     "size-1.5 rounded-full transition-colors duration-150",
                     i === actual ? "bg-brand" : "bg-border-strong",

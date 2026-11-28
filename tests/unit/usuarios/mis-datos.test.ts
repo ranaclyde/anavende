@@ -2,11 +2,8 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { actualizarDatos } from "@/modules/users/perfil";
-import {
-  cambioDeContrasenaSchema,
-  misDatosSchema,
-} from "@/modules/users/schemas";
+import { updateProfile } from "@/modules/users/profile";
+import { changePasswordSchema, myProfileSchema } from "@/modules/users/schemas";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
 /**
@@ -37,7 +34,7 @@ describe("guardar los datos", () => {
     const { userId } = await unComprador();
     const { email } = await perfil(userId);
 
-    await actualizarDatos(userId, {
+    await updateProfile(userId, {
       firstName: "Ana",
       lastName: "Pérez Gómez",
       phone: "+5493415551234",
@@ -57,7 +54,7 @@ describe("guardar los datos", () => {
     const otra = await unComprador();
     const antes = await perfil(otra.userId);
 
-    await actualizarDatos(una.userId, {
+    await updateProfile(una.userId, {
       firstName: "Ana",
       lastName: "Pérez",
       phone: "+5493415551234",
@@ -71,7 +68,7 @@ describe("lo que llega del formulario", () => {
   test("el teléfono precargado vuelve igual si no se lo toca", () => {
     // La página lo muestra sin el +549: guardar sin cambiarlo no puede
     // convertirlo en otro número.
-    const r = misDatosSchema.parse({
+    const r = myProfileSchema.parse({
       firstName: "Ana",
       lastName: "Pérez",
       phone: "1155550000",
@@ -80,7 +77,7 @@ describe("lo que llega del formulario", () => {
   });
 
   test("el teléfono no puede quedar vacío (RF-05)", () => {
-    const r = misDatosSchema.safeParse({
+    const r = myProfileSchema.safeParse({
       firstName: "Ana",
       lastName: "Pérez",
       phone: "   ",
@@ -89,7 +86,7 @@ describe("lo que llega del formulario", () => {
   });
 
   test("un email que se cuele en la entrada se descarta", () => {
-    const r = misDatosSchema.parse({
+    const r = myProfileSchema.parse({
       firstName: "Ana",
       lastName: "Pérez",
       phone: "1155550000",
@@ -101,30 +98,30 @@ describe("lo que llega del formulario", () => {
 
 describe("la contraseña nueva", () => {
   test("las dos tienen que coincidir, y el error va en la segunda", () => {
-    const r = cambioDeContrasenaSchema.safeParse({
-      actual: "la-de-antes",
-      nueva: "una-clave-larga",
-      repetida: "otra-clave-larga",
+    const r = changePasswordSchema.safeParse({
+      current: "la-de-antes",
+      newPassword: "una-clave-larga",
+      repeated: "otra-clave-larga",
     });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0].path).toEqual(["repetida"]);
+    expect(r.error?.issues[0].path).toEqual(["repeated"]);
   });
 
   test("con menos de 8 caracteres no pasa", () => {
-    const r = cambioDeContrasenaSchema.safeParse({
-      actual: "la-de-antes",
-      nueva: "corta",
-      repetida: "corta",
+    const r = changePasswordSchema.safeParse({
+      current: "la-de-antes",
+      newPassword: "corta",
+      repeated: "corta",
     });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0].path).toEqual(["nueva"]);
+    expect(r.error?.issues[0].path).toEqual(["newPassword"]);
   });
 
   test("quien no tiene contraseña puede no mandar la actual", () => {
     // Si hace falta o no lo decide la acción, con la sesión (RF-06).
-    const r = cambioDeContrasenaSchema.safeParse({
-      nueva: "una-clave-larga",
-      repetida: "una-clave-larga",
+    const r = changePasswordSchema.safeParse({
+      newPassword: "una-clave-larga",
+      repeated: "una-clave-larga",
     });
     expect(r.success).toBe(true);
   });

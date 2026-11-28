@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
 
 import { absoluteUrl } from "@/lib/seo";
-import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
+import { categoryUrl } from "@/modules/catalog/products/shop-filters";
 import {
-  categoriasDelMapa,
-  productosDelMapa,
-} from "@/modules/catalog/products/mapa-del-sitio";
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
+  sitemapCategories,
+  sitemapProducts,
+} from "@/modules/catalog/products/sitemap";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 
 /**
- * Solo lo que se indexa: los filtros salen `noindex` (`catalogoIndexable`) y
+ * Solo lo que se indexa: los filtros salen `noindex` (`isCatalogIndexable`) y
  * no entran. Sin `priority` ni `changeFrequency`, que Google ignora.
  */
 
@@ -19,27 +19,27 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [productos, categorias] = await Promise.all([
-    productosDelMapa(),
-    categoriasDelMapa(),
+    sitemapProducts(),
+    sitemapCategories(),
   ]);
 
   // Viene ordenada por `updated_at DESC`: el primero es el último cambio.
-  const ultimoCambio = productos[0]?.actualizado;
+  const ultimoCambio = productos[0]?.updatedAt;
 
   return [
     { url: absoluteUrl("/"), lastModified: ultimoCambio },
     { url: absoluteUrl("/productos"), lastModified: ultimoCambio },
     { url: absoluteUrl("/categorias"), lastModified: ultimoCambio },
     ...categorias.map((c) => ({
-      url: absoluteUrl(urlDeCategoria(c.slug)),
-      lastModified: c.actualizado,
+      url: absoluteUrl(categoryUrl(c.slug)),
+      lastModified: c.updatedAt,
     })),
     ...productos.map((p) => ({
       url: absoluteUrl(`/productos/${p.slug}`),
-      lastModified: p.actualizado,
+      lastModified: p.updatedAt,
     })),
     // Sin fecha: sería una consulta más para un dato que nadie usa.
-    ...PAGINAS_LEGALES.map((p) => ({
+    ...LEGAL_PAGES.map((p) => ({
       url: absoluteUrl(`/legales/${p.slug}`),
     })),
     { url: absoluteUrl("/contacto") },

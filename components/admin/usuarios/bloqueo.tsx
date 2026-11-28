@@ -17,11 +17,8 @@ import { FieldError } from "@/components/ui/field-error";
 import { Textarea } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors } from "@/lib/form";
-import {
-  bloquearCuenta,
-  desbloquearCuenta,
-} from "@/modules/users/panel/actions";
-import { MAXIMO_DEL_MOTIVO } from "@/modules/users/panel/schemas";
+import { banAccount, unbanAccount } from "@/modules/users/admin/actions";
+import { MAX_REASON_LENGTH } from "@/modules/users/admin/schemas";
 
 /**
  * Bloquear y desbloquear una cuenta — RF-27, TS §13.5. El motivo se pide en
@@ -80,12 +77,12 @@ export function BloqueoDeLaCuenta({
 
     setError(null);
     iniciar(async () => {
-      const r = await bloquearCuenta({ id, motivo });
+      const r = await banAccount({ id, reason: motivo });
 
       if (!r.ok) {
         // El motivo vacío vuelve como error del campo; la regla de la última
         // administradora, como mensaje del diálogo. Los dos son VALIDATION.
-        const delCampo = readErrors<"motivo">(r).fields.motivo;
+        const delCampo = readErrors<"reason">(r).fields.reason;
         if (delCampo) setErrorDelMotivo(delCampo);
         else setError(r.message);
         return;
@@ -96,7 +93,7 @@ export function BloqueoDeLaCuenta({
       avisar(`Bloqueaste la cuenta de ${nombre}.`);
 
       setAviso(
-        r.data.errorDeAuth
+        r.data.authError
           ? "Quedó bloqueada en la tienda y no va a poder hacer nada, pero " +
               "Supabase Auth no respondió: hasta que se resuelva, todavía " +
               "puede iniciar sesión. Ya quedó registrado para revisarlo."
@@ -109,7 +106,7 @@ export function BloqueoDeLaCuenta({
   function desbloquear() {
     setError(null);
     iniciar(async () => {
-      const r = await desbloquearCuenta({ id });
+      const r = await unbanAccount({ id });
 
       if (!r.ok) {
         setError(r.message);
@@ -119,7 +116,7 @@ export function BloqueoDeLaCuenta({
       avisar(`Desbloqueaste la cuenta de ${nombre}.`);
 
       setAviso(
-        r.data.errorDeAuth
+        r.data.authError
           ? "Quedó desbloqueada en la tienda, pero Supabase Auth no " +
               "respondió: hasta que se resuelva, puede que siga sin poder " +
               "iniciar sesión. Ya quedó registrado para revisarlo."
@@ -210,7 +207,7 @@ export function BloqueoDeLaCuenta({
                 id="motivo-del-bloqueo"
                 name="motivo"
                 rows={3}
-                maxLength={MAXIMO_DEL_MOTIVO}
+                maxLength={MAX_REASON_LENGTH}
                 required
                 value={motivo}
                 onChange={(e) => {
@@ -227,7 +224,7 @@ export function BloqueoDeLaCuenta({
               ) : (
                 <FieldHint id="motivo-del-bloqueo-ayuda">
                   Lo va a leer {nombre} al intentar entrar. Hasta{" "}
-                  {MAXIMO_DEL_MOTIVO} caracteres.
+                  {MAX_REASON_LENGTH} caracteres.
                 </FieldHint>
               )}
             </div>

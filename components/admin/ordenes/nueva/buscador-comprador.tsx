@@ -17,12 +17,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { buscarCompradores } from "@/modules/orders/actions-manual";
-import type { CompradorParaLaOrden } from "@/modules/orders/queries-manual";
+import { searchCustomers } from "@/modules/orders/actions-manual";
+import type { CustomerForOrder } from "@/modules/orders/queries-manual";
 
 async function buscar(q: string) {
-  const r = await buscarCompradores({ q });
-  return r.ok ? r.data.resultados : [];
+  const r = await searchCustomers({ q });
+  return r.ok ? r.data.results : [];
 }
 
 /**
@@ -34,8 +34,8 @@ export function BuscadorDeComprador({
   alElegir,
   alQuitar,
 }: {
-  elegido: CompradorParaLaOrden | null;
-  alElegir: (comprador: CompradorParaLaOrden) => void;
+  elegido: CustomerForOrder | null;
+  alElegir: (comprador: CustomerForOrder) => void;
   alQuitar: () => void;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -45,7 +45,7 @@ export function BuscadorDeComprador({
       <div className="flex items-center justify-between gap-3 rounded-panel-card border border-border bg-surface-sunken px-3 py-2">
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-body-sm font-medium text-ink">
-            {elegido.nombre}
+            {elegido.name}
           </span>
           <span className="truncate text-caption text-ink-secondary">
             {elegido.email}
@@ -98,7 +98,7 @@ export function BuscadorDeComprador({
 function Resultados({
   alElegir,
 }: {
-  alElegir: (comprador: CompradorParaLaOrden) => void;
+  alElegir: (comprador: CustomerForOrder) => void;
 }) {
   const [termino, setTermino] = useState("");
   const { resultados, buscando } = useBusqueda(termino, buscar);
@@ -124,7 +124,7 @@ function Resultados({
             className={RENGLON_DE_RESULTADO}
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-body-sm text-ink">{c.nombre}</span>
+              <span className="truncate text-body-sm text-ink">{c.name}</span>
               <span className="truncate text-caption text-ink-secondary">
                 {c.email}
               </span>

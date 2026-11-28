@@ -7,81 +7,81 @@ import type { ShippingAddressSnapshot } from "@/db/schema/orders";
 import type { Money } from "@/lib/money";
 
 /** Sin esto, buscar «50%» traería todo y «USB_C» encontraría cualquier cosa. */
-function escaparComodines(termino: string): string {
-  return termino.replace(/[\\%_]/g, "\\$&");
+function escapeWildcards(term: string): string {
+  return term.replace(/[\\%_]/g, "\\$&");
 }
 
-const TOPE = 12;
+const MAX_RESULTS = 12;
 
-export type VarianteParaLaOrden = {
+export type VariantForOrder = {
   variantId: string;
-  nombre: string;
-  marca: string;
+  name: string;
+  brand: string;
   color: string | null;
   /** El vigente, con descuento aplicado. */
-  precio: Money;
-  disponible: number;
+  price: Money;
+  available: number;
   /** El stock real: es lo que baja si la orden nace finalizada. */
   stock: number;
   /** Dados de baja se muestran igual: la venta manual puede ser la del último que quedaba. */
-  inactiva: boolean;
+  inactive: boolean;
 };
 
 /** Por nombre de producto o de marca; devuelve variantes, no productos. */
-export async function buscarVariantesParaLaOrden(
+export async function findVariantsForOrder(
   q: string,
-): Promise<VarianteParaLaOrden[]> {
-  const termino = q.trim();
-  if (termino.length < 2) return [];
+): Promise<VariantForOrder[]> {
+  const term = q.trim();
+  if (term.length < 2) return [];
 
-  const patron = sql`immutable_unaccent(lower(${escaparComodines(termino)}))`;
+  const pattern = sql`immutable_unaccent(lower(${escapeWildcards(term)}))`;
 
   return [
-    ...(await db.execute<VarianteParaLaOrden>(sql`
+    ...(await db.execute<VariantForOrder>(sql`
       SELECT v.id            AS "variantId",
-             p.name          AS nombre,
-             b.name          AS marca,
+             p.name          AS name,
+             b.name          AS brand,
              c.name          AS color,
-             p.final_price   AS precio,
-             v.stock_total - v.reserved_stock AS disponible,
+             p.final_price   AS price,
+             v.stock_total - v.reserved_stock AS available,
              v.stock_total   AS stock,
-             NOT (p.is_active AND v.is_active) AS inactiva
+             NOT (p.is_active AND v.is_active) AS inactive
         FROM product_variants v
         JOIN products p    ON p.id = v.product_id
         JOIN brands b      ON b.id = p.brand_id
         LEFT JOIN variant_colors c ON c.variant_id = v.id
-       WHERE immutable_unaccent(lower(p.name)) ILIKE '%' || ${patron} || '%'
-          OR immutable_unaccent(lower(b.name)) ILIKE '%' || ${patron} || '%'
+       WHERE immutable_unaccent(lower(p.name)) ILIKE '%' || ${pattern} || '%'
+          OR immutable_unaccent(lower(b.name)) ILIKE '%' || ${pattern} || '%'
        -- Lo vendible primero, y después por nombre: buscando «teclado», lo
        -- que no se puede entregar no tiene por qué encabezar la lista.
        ORDER BY (p.is_active AND v.is_active) DESC, p.name, c.name
-       LIMIT ${TOPE}`)),
+       LIMIT ${MAX_RESULTS}`)),
   ];
 }
 
-export type CompradorParaLaOrden = {
+export type CustomerForOrder = {
   id: string;
-  nombre: string;
+  name: string;
   email: string;
-  telefono: string;
-  direcciones: (ShippingAddressSnapshot & { id: string; label: string })[];
+  phone: string;
+  addresses: (ShippingAddressSnapshot & { id: string; label: string })[];
 };
 
 /** Por nombre o email. Excluye bloqueados y cuentas con baja pedida. */
-export async function buscarCompradoresParaLaOrden(
+export async function findCustomersForOrder(
   q: string,
-): Promise<CompradorParaLaOrden[]> {
-  const termino = q.trim();
-  if (termino.length < 2) return [];
+): Promise<CustomerForOrder[]> {
+  const term = q.trim();
+  if (term.length < 2) return [];
 
-  const patron = sql`immutable_unaccent(lower(${escaparComodines(termino)}))`;
+  const pattern = sql`immutable_unaccent(lower(${escapeWildcards(term)}))`;
 
   return [
-    ...(await db.execute<CompradorParaLaOrden>(sql`
+    ...(await db.execute<CustomerForOrder>(sql`
       SELECT u.id,
-             u.full_name AS nombre,
+             u.full_name AS name,
              u.email,
-             u.phone     AS telefono,
+             u.phone     AS phone,
              (SELECT coalesce(
                        json_agg(
                          json_build_object(
@@ -101,13 +101,13 @@ export async function buscarCompradoresParaLaOrden(
                        ),
                        '[]'::json)
                 FROM addresses a
-               WHERE a.user_id = u.id) AS direcciones
+               WHERE a.user_id = u.id) AS addresses
         FROM user_profiles u
        WHERE NOT u.is_banned
          AND u.closure_requested_at IS NULL
-         AND (immutable_unaccent(lower(u.full_name)) ILIKE '%' || ${patron} || '%'
-              OR immutable_unaccent(lower(u.email))  ILIKE '%' || ${patron} || '%')
+         AND (immutable_unaccent(lower(u.full_name)) ILIKE '%' || ${pattern} || '%'
+              OR immutable_unaccent(lower(u.email))  ILIKE '%' || ${pattern} || '%')
        ORDER BY u.full_name
-       LIMIT ${TOPE}`)),
+       LIMIT ${MAX_RESULTS}`)),
   ];
 }

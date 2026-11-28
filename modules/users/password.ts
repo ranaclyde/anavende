@@ -1,0 +1,25 @@
+import "server-only";
+
+import { sql } from "drizzle-orm";
+
+import { db } from "@/db";
+
+/**
+ * Se compara contra el hash de `auth.users` con `crypt()` y no ingresando en
+ * GoTrue: con el captcha prendido el ingreso exige un token de Turnstile, y a
+ * una cuenta bloqueada la rechaza antes de mirar la contraseña. Se pierde su
+ * límite de intentos: quien llama pone el suyo (`rateLimitOrThrow`).
+ */
+export async function passwordMatches(
+  email: string,
+  password: string,
+): Promise<boolean> {
+  const [row] = await db.execute<{ matches: boolean }>(sql`
+    SELECT encrypted_password <> ''
+           AND encrypted_password =
+               extensions.crypt(${password}, encrypted_password) AS matches
+      FROM auth.users
+     WHERE lower(email) = lower(${email})
+     LIMIT 1`);
+  return row?.matches === true;
+}

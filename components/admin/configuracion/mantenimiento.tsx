@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cambiarElModoMantenimiento } from "@/modules/settings/actions";
+import { setMaintenanceMode } from "@/modules/settings/actions";
 
 /**
  * Modo mantenimiento. El estado sale de la página y no de un `useState`: la
@@ -133,7 +133,7 @@ function InterruptorDeLaTienda({ activo }: { activo: boolean | null }) {
     setConfirmando(false);
     setError(null);
     iniciar(async () => {
-      const r = await cambiarElModoMantenimiento({ activo: siguiente });
+      const r = await setMaintenanceMode({ enabled: siguiente });
       if (!r.ok) setError(r.message);
     });
   };

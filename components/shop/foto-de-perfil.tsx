@@ -11,12 +11,12 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { FieldHint } from "@/components/ui/label";
 import {
-  motivoDeRechazo,
-  subirImagen,
-  type Progreso,
-} from "@/modules/media/cliente";
-import { TIPOS_ACEPTADOS } from "@/modules/media/tamanos";
-import { quitarMiFoto } from "@/modules/users/actions";
+  rejectionReason,
+  uploadImage,
+  type UploadProgress,
+} from "@/modules/media/client";
+import { ACCEPTED_TYPES } from "@/modules/media/sizes";
+import { removeMyAvatar } from "@/modules/users/actions";
 
 /**
  * La foto de perfil, en «Mis datos» (RF-07). Se guarda al elegirla, sin pasar
@@ -37,7 +37,7 @@ export function FotoDePerfil({
   const campoDeArchivo = useRef<HTMLInputElement>(null);
 
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
-  const [progreso, setProgreso] = useState<Progreso | null>(null);
+  const [progreso, setProgreso] = useState<UploadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [listo, setListo] = useState<string | null>(null);
   const [quitando, iniciarQuitar] = useTransition();
@@ -58,16 +58,16 @@ export function FotoDePerfil({
     setError(null);
     setListo(null);
 
-    const motivo = motivoDeRechazo(archivo);
+    const motivo = rejectionReason(archivo);
     if (motivo) {
       setError(motivo);
       return;
     }
 
     setVistaPrevia(URL.createObjectURL(archivo));
-    setProgreso({ fase: "subiendo", porcentaje: 0 });
+    setProgreso({ phase: "subiendo", percent: 0 });
 
-    const r = await subirImagen(
+    const r = await uploadImage(
       {},
       archivo,
       setProgreso,
@@ -97,7 +97,7 @@ export function FotoDePerfil({
     setError(null);
     setListo(null);
     iniciarQuitar(async () => {
-      const r = await quitarMiFoto({});
+      const r = await removeMyAvatar({});
       if (!r.ok) {
         setError(r.message);
         return;
@@ -107,9 +107,9 @@ export function FotoDePerfil({
   };
 
   const etiquetaDeCarga =
-    progreso?.fase === "optimizando"
+    progreso?.phase === "optimizando"
       ? "Preparando la foto"
-      : `Subiendo, ${progreso?.porcentaje ?? 0}%`;
+      : `Subiendo, ${progreso?.percent ?? 0}%`;
 
   return (
     <div className="flex flex-col gap-3">
@@ -169,7 +169,7 @@ export function FotoDePerfil({
       <input
         ref={campoDeArchivo}
         type="file"
-        accept={TIPOS_ACEPTADOS.join(",")}
+        accept={ACCEPTED_TYPES.join(",")}
         tabIndex={-1}
         aria-hidden
         className="sr-only"

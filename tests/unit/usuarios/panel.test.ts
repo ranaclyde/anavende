@@ -24,15 +24,11 @@ vi.mock("@/lib/session", () => ({
 vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 vi.mock("next/cache", () => ({ refresh: () => undefined }));
 
-const {
-  cambiarRol,
-  darDeAltaUsuario,
-  guardarDatosDelUsuario,
-  mandarRestablecerContrasena,
-} = await import("@/modules/users/panel/actions");
-const { contarAdministradoras, leerUsuarioDelPanel, listarUsuarios } =
-  await import("@/modules/users/panel/queries");
-const { FILTROS_VACIOS } = await import("@/modules/users/panel/filtros");
+const { changeRole, createUser, saveUserData, sendPasswordReset } =
+  await import("@/modules/users/admin/actions");
+const { countAdmins, readAdminUser, listUsers } =
+  await import("@/modules/users/admin/queries");
+const { EMPTY_FILTERS } = await import("@/modules/users/admin/filters");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -76,17 +72,17 @@ const DATOS_DE_ALTA: {
   firstName: string;
   lastName: string;
   phone: string;
-  rol: "customer" | "admin";
+  role: "customer" | "admin";
 } = {
   firstName: "Rosa",
   lastName: "Pereyra",
   phone: "11 5555 5555",
-  rol: "customer",
+  role: "customer",
 };
 
 async function invitar(extra: Partial<typeof DATOS_DE_ALTA> = {}) {
   const email = unEmail();
-  const r = await darDeAltaUsuario({ ...DATOS_DE_ALTA, ...extra, email });
+  const r = await createUser({ ...DATOS_DE_ALTA, ...extra, email });
   if (r.ok) invitados.push(r.data.id);
   return { r, email };
 }
@@ -108,11 +104,11 @@ describe("quién puede administrar cuentas", () => {
     const otro = await unComprador();
 
     expect(
-      await darDeAltaUsuario({ ...DATOS_DE_ALTA, email: unEmail() }),
+      await createUser({ ...DATOS_DE_ALTA, email: unEmail() }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
 
     expect(
-      await guardarDatosDelUsuario({
+      await saveUserData({
         id: otro.userId,
         firstName: "Otra",
         lastName: "Persona",
@@ -120,14 +116,15 @@ describe("quién puede administrar cuentas", () => {
       }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
 
-    expect(await cambiarRol({ id: otro.userId, rol: "admin" })).toMatchObject({
+    expect(await changeRole({ id: otro.userId, role: "admin" })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
 
-    expect(
-      await mandarRestablecerContrasena({ id: otro.userId }),
-    ).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(await sendPasswordReset({ id: otro.userId })).toMatchObject({
+      ok: false,
+      code: "FORBIDDEN",
+    });
   });
 
   test("un comprador tampoco, ni sobre su propia cuenta", async () => {
@@ -135,7 +132,7 @@ describe("quién puede administrar cuentas", () => {
     comoSesion(comprador.userId, "customer");
 
     expect(
-      await guardarDatosDelUsuario({
+      await saveUserData({
         id: comprador.userId,
         firstName: "Yo",
         lastName: "Mismo",
@@ -145,7 +142,7 @@ describe("quién puede administrar cuentas", () => {
 
     // Para sus propios datos está «Mis datos», que filtra por sesión.
     expect(
-      await cambiarRol({ id: comprador.userId, rol: "admin" }),
+      await changeRole({ id: comprador.userId, role: "admin" }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
   });
 });
@@ -181,7 +178,7 @@ describe("alta por invitación (RF-26)", () => {
     const ana = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const { r } = await invitar({ rol: "admin" });
+    const { r } = await invitar({ role: "admin" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
 
@@ -193,7 +190,7 @@ describe("alta por invitación (RF-26)", () => {
     comoSesion(ana.userId, "admin");
 
     const { email } = await invitar();
-    const r = await darDeAltaUsuario({ ...DATOS_DE_ALTA, email });
+    const r = await createUser({ ...DATOS_DE_ALTA, email });
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
     if (r.ok) return;
@@ -211,7 +208,7 @@ describe("alta por invitación (RF-26)", () => {
     comoSesion(ana.userId, "admin");
 
     const email = unEmail();
-    const r = await darDeAltaUsuario({
+    const r = await createUser({
       ...DATOS_DE_ALTA,
       email,
       phone: "123",
@@ -233,7 +230,7 @@ describe("editar datos (RF-26)", () => {
     comoSesion(ana.userId, "admin");
 
     expect(
-      await guardarDatosDelUsuario({
+      await saveUserData({
         id: otro.userId,
         firstName: "María",
         lastName: "Gómez Paz",
@@ -252,7 +249,7 @@ describe("editar datos (RF-26)", () => {
     comoSesion(ana.userId, "admin");
 
     expect(
-      await guardarDatosDelUsuario({
+      await saveUserData({
         id: randomUUID(),
         firstName: "Nadie",
         lastName: "Acá",
@@ -270,15 +267,15 @@ describe("cambiar el rol (RF-26)", () => {
       UPDATE user_profiles SET role = 'admin' WHERE id = ${ana.userId}`);
     comoSesion(ana.userId, "admin");
 
-    expect(await cambiarRol({ id: otro.userId, rol: "admin" })).toMatchObject({
+    expect(await changeRole({ id: otro.userId, role: "admin" })).toMatchObject({
       ok: true,
-      data: { cambiado: true },
+      data: { changed: true },
     });
     expect((await perfilDe(otro.userId)).role).toBe("admin");
 
     expect(
-      await cambiarRol({ id: otro.userId, rol: "customer" }),
-    ).toMatchObject({ ok: true, data: { cambiado: true } });
+      await changeRole({ id: otro.userId, role: "customer" }),
+    ).toMatchObject({ ok: true, data: { changed: true } });
     expect((await perfilDe(otro.userId)).role).toBe("customer");
   });
 
@@ -288,8 +285,8 @@ describe("cambiar el rol (RF-26)", () => {
     comoSesion(ana.userId, "admin");
 
     expect(
-      await cambiarRol({ id: otro.userId, rol: "customer" }),
-    ).toMatchObject({ ok: true, data: { cambiado: false } });
+      await changeRole({ id: otro.userId, role: "customer" }),
+    ).toMatchObject({ ok: true, data: { changed: false } });
   });
 
   test("no se lo puede cambiar a sí misma", async () => {
@@ -300,7 +297,7 @@ describe("cambiar el rol (RF-26)", () => {
 
     // Es la regla que RF-26 pide, y la que evita el clic distraído que deja
     // a quien lo hizo sin panel en la pantalla siguiente.
-    const r = await cambiarRol({ id: ana.userId, rol: "customer" });
+    const r = await changeRole({ id: ana.userId, role: "customer" });
     expect(r).toMatchObject({ ok: false, code: "FORBIDDEN" });
     expect((await perfilDe(ana.userId)).role).toBe("admin");
   });
@@ -321,9 +318,9 @@ describe("cambiar el rol (RF-26)", () => {
         UPDATE user_profiles SET role = 'admin' WHERE id = ${unica.userId}`);
       comoSesion(ana.userId, "admin");
 
-      expect(await contarAdministradoras()).toBe(1);
+      expect(await countAdmins()).toBe(1);
 
-      const r = await cambiarRol({ id: unica.userId, rol: "customer" });
+      const r = await changeRole({ id: unica.userId, role: "customer" });
       expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
       expect(r).toMatchObject({ message: expect.stringContaining("única") });
       expect((await perfilDe(unica.userId)).role).toBe("admin");
@@ -345,7 +342,7 @@ describe("restablecer la contraseña (RF-26)", () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
 
-    const envio = await mandarRestablecerContrasena({ id: r.data.id });
+    const envio = await sendPasswordReset({ id: r.data.id });
     expect(envio).toMatchObject({ ok: true });
     if (!envio.ok) return;
     // La pantalla dice a qué dirección salió, así que la acción la devuelve.
@@ -361,18 +358,20 @@ describe("restablecer la contraseña (RF-26)", () => {
        WHERE id = ${otro.userId}`);
     comoSesion(ana.userId, "admin");
 
-    expect(
-      await mandarRestablecerContrasena({ id: otro.userId }),
-    ).toMatchObject({ ok: false, code: "VALIDATION" });
+    expect(await sendPasswordReset({ id: otro.userId })).toMatchObject({
+      ok: false,
+      code: "VALIDATION",
+    });
   });
 
   test("un id que no existe no encuentra nada", async () => {
     const ana = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    expect(
-      await mandarRestablecerContrasena({ id: randomUUID() }),
-    ).toMatchObject({ ok: false, code: "NOT_FOUND" });
+    expect(await sendPasswordReset({ id: randomUUID() })).toMatchObject({
+      ok: false,
+      code: "NOT_FOUND",
+    });
   });
 });
 
@@ -387,56 +386,56 @@ describe("lo que la pantalla lee", () => {
     });
     if (!r.ok) return;
 
-    const porNombre = await listarUsuarios({ ...FILTROS_VACIOS, q: "gomez" });
-    expect(porNombre.usuarios.map((u) => u.id)).toContain(r.data.id);
+    const porNombre = await listUsers({ ...EMPTY_FILTERS, q: "gomez" });
+    expect(porNombre.users.map((u) => u.id)).toContain(r.data.id);
 
-    const porEmail = await listarUsuarios({
-      ...FILTROS_VACIOS,
+    const porEmail = await listUsers({
+      ...EMPTY_FILTERS,
       q: email.split("@")[0],
     });
-    expect(porEmail.usuarios.map((u) => u.id)).toContain(r.data.id);
+    expect(porEmail.users.map((u) => u.id)).toContain(r.data.id);
 
-    const otro = await listarUsuarios({
-      ...FILTROS_VACIOS,
+    const otro = await listUsers({
+      ...EMPTY_FILTERS,
       q: "zzzz-no-existe",
     });
-    expect(otro.usuarios).toHaveLength(0);
+    expect(otro.users).toHaveLength(0);
   });
 
   test("filtra por rol y por estado", async () => {
     const ana = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const { r } = await invitar({ rol: "admin" });
+    const { r } = await invitar({ role: "admin" });
     if (!r.ok) return;
 
-    const admins = await listarUsuarios({ ...FILTROS_VACIOS, rol: "admin" });
-    expect(admins.usuarios.map((u) => u.id)).toContain(r.data.id);
-    expect(admins.usuarios.every((u) => u.rol === "admin")).toBe(true);
+    const admins = await listUsers({ ...EMPTY_FILTERS, role: "admin" });
+    expect(admins.users.map((u) => u.id)).toContain(r.data.id);
+    expect(admins.users.every((u) => u.role === "admin")).toBe(true);
 
-    const compradores = await listarUsuarios({
-      ...FILTROS_VACIOS,
-      rol: "customer",
+    const compradores = await listUsers({
+      ...EMPTY_FILTERS,
+      role: "customer",
     });
-    expect(compradores.usuarios.map((u) => u.id)).not.toContain(r.data.id);
+    expect(compradores.users.map((u) => u.id)).not.toContain(r.data.id);
 
     await db.execute(sql`
       UPDATE user_profiles
          SET is_banned = true, ban_reason = 'Prueba', banned_at = now()
        WHERE id = ${r.data.id}`);
 
-    const bloqueados = await listarUsuarios({
-      ...FILTROS_VACIOS,
-      estado: "bloqueados",
+    const bloqueados = await listUsers({
+      ...EMPTY_FILTERS,
+      status: "bloqueados",
     });
-    expect(bloqueados.usuarios.map((u) => u.id)).toContain(r.data.id);
-    expect(bloqueados.usuarios.every((u) => u.bloqueado)).toBe(true);
+    expect(bloqueados.users.map((u) => u.id)).toContain(r.data.id);
+    expect(bloqueados.users.every((u) => u.banned)).toBe(true);
 
-    const activos = await listarUsuarios({
-      ...FILTROS_VACIOS,
-      estado: "activos",
+    const activos = await listUsers({
+      ...EMPTY_FILTERS,
+      status: "activos",
     });
-    expect(activos.usuarios.map((u) => u.id)).not.toContain(r.data.id);
+    expect(activos.users.map((u) => u.id)).not.toContain(r.data.id);
   });
 
   test("la ficha trae sus últimas órdenes y cuántas tiene en total", async () => {
@@ -456,26 +455,26 @@ describe("lo que la pantalla lee", () => {
       numeros.push(fila.numero);
     }
 
-    const ficha = await leerUsuarioDelPanel(comprador.userId);
+    const ficha = await readAdminUser(comprador.userId);
     expect(ficha).not.toBeNull();
-    expect(ficha!.ordenes).toBe(6);
-    expect(ficha!.ultimasOrdenes).toHaveLength(5);
+    expect(ficha!.orders).toBe(6);
+    expect(ficha!.recentOrders).toHaveLength(5);
     // De la más nueva a la más vieja: la primera de las seis queda afuera.
-    expect(ficha!.ultimasOrdenes.map((o) => o.numero)).not.toContain(
+    expect(ficha!.recentOrders.map((o) => o.orderNumber)).not.toContain(
       numeros[0],
     );
-    expect(ficha!.ultimasOrdenes[0].unidades).toBe(1);
+    expect(ficha!.recentOrders[0].units).toBe(1);
 
     // Y el listado cuenta lo mismo sin traer las órdenes.
-    const listado = await listarUsuarios({
-      ...FILTROS_VACIOS,
+    const listado = await listUsers({
+      ...EMPTY_FILTERS,
       q: comprador.userId.slice(0, 0) || "Compradora",
     });
-    const fila = listado.usuarios.find((u) => u.id === comprador.userId);
-    expect(fila?.ordenes).toBe(6);
+    const fila = listado.users.find((u) => u.id === comprador.userId);
+    expect(fila?.orders).toBe(6);
   });
 
   test("un id que no existe no devuelve ficha", async () => {
-    expect(await leerUsuarioDelPanel(randomUUID())).toBeNull();
+    expect(await readAdminUser(randomUUID())).toBeNull();
   });
 });

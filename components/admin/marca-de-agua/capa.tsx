@@ -18,15 +18,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import type { ImagenDeLaBiblioteca } from "@/modules/marca-de-agua/queries";
-import { ANCLAS, type Ancla, type Modo } from "@/modules/media/capas-de-marca";
+import type { LibraryImage } from "@/modules/watermark/queries";
+import {
+  ANCHORS,
+  type Anchor,
+  type Mode,
+} from "@/modules/media/watermark-layers";
 
 /**
  * Los controles que no aplican a la forma elegida no se muestran, en vez de
  * quedar apagados.
  */
 
-const FORMAS: { modo: Modo; titulo: string; detalle: string }[] = [
+const FORMAS: { modo: Mode; titulo: string; detalle: string }[] = [
   {
     modo: "posicion",
     titulo: "En un lugar",
@@ -49,7 +53,7 @@ const FORMAS: { modo: Modo; titulo: string; detalle: string }[] = [
   },
 ];
 
-const NOMBRE_DEL_LUGAR: Record<Ancla, string> = {
+const NOMBRE_DEL_LUGAR: Record<Anchor, string> = {
   "arriba-izquierda": "Arriba a la izquierda",
   arriba: "Arriba al centro",
   "arriba-derecha": "Arriba a la derecha",
@@ -62,7 +66,7 @@ const NOMBRE_DEL_LUGAR: Record<Ancla, string> = {
 };
 
 /** Dónde va el puntito dentro de cada casilla de la grilla. */
-const PUNTO: Record<Ancla, string> = {
+const PUNTO: Record<Anchor, string> = {
   "arriba-izquierda": "items-start justify-start",
   arriba: "items-start justify-center",
   "arriba-derecha": "items-start justify-end",
@@ -87,7 +91,7 @@ export function EditorDeCapa({
   capa: CapaEnPantalla;
   numero: number;
   total: number;
-  biblioteca: ImagenDeLaBiblioteca[];
+  biblioteca: LibraryImage[];
   /** Con dos capas o más, cada una se pliega y se abre de a una. */
   plegable: boolean;
   alCambiar: (cambios: Partial<CapaEnPantalla>) => void;
@@ -164,13 +168,13 @@ function Identidad({
   capa: CapaEnPantalla;
   numero: number;
   total: number;
-  imagen: ImagenDeLaBiblioteca | undefined;
+  imagen: LibraryImage | undefined;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden
-        title={imagen?.nombre}
+        title={imagen?.name}
         className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-panel-control border border-border p-0.5"
         style={CUADRICULA}
       >
@@ -178,8 +182,8 @@ function Identidad({
           <Image
             src={imagen.url}
             alt=""
-            width={imagen.ancho}
-            height={imagen.alto}
+            width={imagen.width}
+            height={imagen.height}
             sizes="40px"
             className="max-h-full w-auto object-contain"
           />
@@ -294,7 +298,7 @@ function Cuerpo({
           </legend>
           {/* Nueve casillas de 44px, el área táctil de §9; los nombres, para el lector. */}
           <div className="grid w-fit grid-cols-3 gap-1 rounded-panel-control border border-border bg-surface-sunken p-1">
-            {ANCLAS.map((ancla) => (
+            {ANCHORS.map((ancla) => (
               <label
                 key={ancla}
                 title={NOMBRE_DEL_LUGAR[ancla]}

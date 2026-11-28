@@ -1,17 +1,17 @@
 import { describe, expect, test } from "vitest";
 
 import {
-  cuantasPaginas,
-  leerPaginaDeCatalogo,
-  POR_PAGINA,
-  urlDePagina,
-} from "@/modules/catalog/filtros-panel";
+  pageCountFor,
+  readCatalogPage,
+  PAGE_SIZE,
+  pageUrl,
+} from "@/modules/catalog/pagination";
 import {
-  listarCategorias,
-  listarColores,
-  listarMarcas,
+  listCategories,
+  listColors,
+  listBrands,
 } from "@/modules/catalog/queries";
-import { listarMediosDePago } from "@/modules/settings/queries";
+import { listPaymentMethods } from "@/modules/settings/queries";
 
 /**
  * Con 3 o 4 filas y un tope de 40 no hay segunda página: se prueba que el
@@ -19,38 +19,36 @@ import { listarMediosDePago } from "@/modules/settings/queries";
  */
 
 const LISTADOS = [
-  ["marcas", listarMarcas],
-  ["categorías", listarCategorias],
-  ["colores", listarColores],
-  ["medios de pago", listarMediosDePago],
+  ["marcas", listBrands],
+  ["categorías", listCategories],
+  ["colores", listColors],
+  ["medios de pago", listPaymentMethods],
 ] as const;
 
 describe("la URL de una página", () => {
   test("la primera no se escribe: el listado sin tocar es la ruta a secas", () => {
-    expect(urlDePagina("/admin/catalogo/marcas", 1)).toBe(
-      "/admin/catalogo/marcas",
-    );
-    expect(urlDePagina("/admin/catalogo/marcas", 3)).toBe(
+    expect(pageUrl("/admin/catalogo/marcas", 1)).toBe("/admin/catalogo/marcas");
+    expect(pageUrl("/admin/catalogo/marcas", 3)).toBe(
       "/admin/catalogo/marcas?pagina=3",
     );
   });
 
   test("lo que no es una página se descarta en vez de romper la pantalla", () => {
-    expect(leerPaginaDeCatalogo({})).toBe(1);
-    expect(leerPaginaDeCatalogo({ pagina: "0" })).toBe(1);
-    expect(leerPaginaDeCatalogo({ pagina: "-4" })).toBe(1);
-    expect(leerPaginaDeCatalogo({ pagina: "hola" })).toBe(1);
+    expect(readCatalogPage({})).toBe(1);
+    expect(readCatalogPage({ pagina: "0" })).toBe(1);
+    expect(readCatalogPage({ pagina: "-4" })).toBe(1);
+    expect(readCatalogPage({ pagina: "hola" })).toBe(1);
     // Un decimal se trunca, no se descarta: `parseInt` corta en el punto.
-    expect(leerPaginaDeCatalogo({ pagina: "2.5" })).toBe(2);
+    expect(readCatalogPage({ pagina: "2.5" })).toBe(2);
     // Un parámetro repetido llega como arreglo y se toma el primero.
-    expect(leerPaginaDeCatalogo({ pagina: ["7", "9"] })).toBe(7);
+    expect(readCatalogPage({ pagina: ["7", "9"] })).toBe(7);
   });
 
   test("sin filas hay una página, no cero", () => {
     // Con cero, «Página 1 de 0» y el guardia de la pantalla mandaría a la 0.
-    expect(cuantasPaginas(0)).toBe(1);
-    expect(cuantasPaginas(POR_PAGINA)).toBe(1);
-    expect(cuantasPaginas(POR_PAGINA + 1)).toBe(2);
+    expect(pageCountFor(0)).toBe(1);
+    expect(pageCountFor(PAGE_SIZE)).toBe(1);
+    expect(pageCountFor(PAGE_SIZE + 1)).toBe(2);
   });
 });
 
@@ -59,7 +57,7 @@ describe.each(LISTADOS)("el listado de %s", (_nombre, listar) => {
     const { items, total } = await listar(1);
     expect(typeof total).toBe("number");
     expect(total).toBeGreaterThanOrEqual(items.length);
-    expect(items.length).toBeLessThanOrEqual(POR_PAGINA);
+    expect(items.length).toBeLessThanOrEqual(PAGE_SIZE);
   });
 
   test("una página que no existe da vacío, y el total no cambia", async () => {

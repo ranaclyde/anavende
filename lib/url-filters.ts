@@ -12,11 +12,11 @@ export function paramText(value: string | string[] | undefined): string {
 /** El valor, si es uno de los de la lista; si no, el de siempre. */
 export function oneOf<T extends string>(
   value: string | string[] | undefined,
-  options: readonly { valor: T }[],
+  options: readonly { value: T }[],
   fallback: T,
 ): T {
   const v = paramText(value);
-  return options.some((o) => o.valor === v) ? (v as T) : fallback;
+  return options.some((o) => o.value === v) ? (v as T) : fallback;
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

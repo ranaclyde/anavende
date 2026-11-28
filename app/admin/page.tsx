@@ -10,16 +10,13 @@ import { EncabezadoDePanel } from "@/components/admin/encabezado";
 import { Button } from "@/components/ui/button";
 import { currentMonth } from "@/lib/dates";
 import { formatMoney, isZero } from "@/lib/money";
-import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
-import { comoVieneElMes, loQueHayParaHacer } from "@/modules/panel/tablero";
-import { elMesEntero, hoyEnLaZona } from "@/modules/reports/periodo";
+import { isWatermarkEnabled } from "@/modules/watermark/queries";
+import { readMonthSummary, readTodoCounts } from "@/modules/dashboard/queries";
+import { wholeMonth, todayInZone } from "@/modules/reports/period";
+import { salesOverTime, type SalesPoint } from "@/modules/reports/queries";
 import {
-  ventasEnElTiempo,
-  type PuntoDeVentas,
-} from "@/modules/reports/queries";
-import {
-  elModoMantenimiento,
-  umbralDeStockBajo,
+  readMaintenanceMode,
+  readLowStockThreshold,
 } from "@/modules/settings/queries";
 import { requireAdmin } from "@/lib/session";
 
@@ -27,7 +24,7 @@ export const metadata: Metadata = { title: "Panel" };
 
 /**
  * Inicio del panel (RF-14, DR §6.9). Cada número enlaza al listado que lo
- * produjo con la misma fecha de corte (`modules/panel/tablero.ts`), así el
+ * produjo con la misma fecha de corte (`modules/dashboard/queries.ts`), así el
  * tablero y el listado no pueden decir cosas distintas.
  */
 export default async function PanelInicio() {
@@ -37,14 +34,14 @@ export default async function PanelInicio() {
   // detrás de otro `await` queda sin manejar si ese otro falla primero (pasa
   // en el build, que pinta esta página sin base). El modo mantenimiento se lee
   // de la base, no de la memoria del proxy, para mostrar lo recién guardado.
-  const hoy = hoyEnLaZona();
+  const hoy = todayInZone();
   const [paraHacer, mes, mantenimiento, porDia, marcaDeAgua] =
     await Promise.all([
-      umbralDeStockBajo().then(loQueHayParaHacer),
-      comoVieneElMes(),
-      elModoMantenimiento(),
-      ventasEnElTiempo(elMesEntero(hoy), "dia"),
-      laMarcaDeAguaEstaActiva(),
+      readLowStockThreshold().then(readTodoCounts),
+      readMonthSummary(),
+      readMaintenanceMode(),
+      salesOverTime(wholeMonth(hoy), "dia"),
+      isWatermarkEnabled(),
     ]);
 
   return (
@@ -66,49 +63,49 @@ export default async function PanelInicio() {
 function ParaHacer({
   datos,
 }: {
-  datos: Awaited<ReturnType<typeof loQueHayParaHacer>>;
+  datos: Awaited<ReturnType<typeof readTodoCounts>>;
 }) {
-  const { ordenesActivas, paraReponer, sinStock, bajasPedidas } = datos;
-  const hayAlgo = ordenesActivas + paraReponer + bajasPedidas > 0;
+  const { activeOrders, toRestock, outOfStock, closureRequests } = datos;
+  const hayAlgo = activeOrders + toRestock + closureRequests > 0;
 
   return (
     <TarjetaDeSeccion id="para-hacer" titulo="Para hacer">
       {hayAlgo ? (
         <ul className="flex flex-col divide-y divide-border">
           <Pendiente
-            cuantos={ordenesActivas}
+            cuantos={activeOrders}
             // Sin parámetros: el listado ya abre en «Activas».
             href="/admin/ordenes"
             accion="Ver las órdenes"
           >
-            {ordenesActivas === 1
+            {activeOrders === 1
               ? "1 orden activa esperando que la prepares"
-              : `${ordenesActivas} órdenes activas esperando que las prepares`}
+              : `${activeOrders} órdenes activas esperando que las prepares`}
           </Pendiente>
 
           <Pendiente
-            cuantos={paraReponer}
+            cuantos={toRestock}
             href="/admin/productos?estado=activos&stock=reponer"
             accion="Ver los productos"
           >
             {/* Sin stock se nombra aparte (RF-20); si todos están en cero, se
                 dice una sola vez. */}
-            {sinStock === paraReponer ? (
+            {outOfStock === toRestock ? (
               <span className="text-danger">
-                {paraReponer === 1
+                {toRestock === 1
                   ? "1 producto sin stock"
-                  : `${paraReponer} productos sin stock`}
+                  : `${toRestock} productos sin stock`}
               </span>
             ) : (
               <>
-                {paraReponer === 1
+                {toRestock === 1
                   ? "1 producto para reponer"
-                  : `${paraReponer} productos para reponer`}
-                {sinStock > 0 ? (
+                  : `${toRestock} productos para reponer`}
+                {outOfStock > 0 ? (
                   <span className="text-danger">
-                    {sinStock === 1
+                    {outOfStock === 1
                       ? ", 1 sin stock"
-                      : `, ${sinStock} sin stock`}
+                      : `, ${outOfStock} sin stock`}
                   </span>
                 ) : null}
               </>
@@ -116,13 +113,13 @@ function ParaHacer({
           </Pendiente>
 
           <Pendiente
-            cuantos={bajasPedidas}
+            cuantos={closureRequests}
             href="/admin/usuarios?estado=baja-pedida"
             accion="Ver en Usuarios"
           >
-            {bajasPedidas === 1
+            {closureRequests === 1
               ? "1 comprador pidió la baja de su cuenta"
-              : `${bajasPedidas} compradores pidieron la baja de su cuenta`}
+              : `${closureRequests} compradores pidieron la baja de su cuenta`}
           </Pendiente>
         </ul>
       ) : (
@@ -175,11 +172,11 @@ function EsteMes({
   porDia,
   hoy,
 }: {
-  datos: Awaited<ReturnType<typeof comoVieneElMes>>;
-  porDia: PuntoDeVentas[];
+  datos: Awaited<ReturnType<typeof readMonthSummary>>;
+  porDia: SalesPoint[];
   hoy: string;
 }) {
-  const huboVentas = porDia.some((p) => !isZero(p.vendido));
+  const huboVentas = porDia.some((p) => !isZero(p.sold));
 
   return (
     <TarjetaDeSeccion
@@ -205,21 +202,21 @@ function EsteMes({
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Numero
           titulo="Vendido"
-          valor={formatMoney(datos.vendido)}
-          href={`/admin/ordenes?estado=finalizadas&desde=${datos.desde}`}
+          valor={formatMoney(datos.sold)}
+          href={`/admin/ordenes?estado=finalizadas&desde=${datos.from}`}
           ayuda="Órdenes finalizadas, menos las devoluciones del mes"
         />
         <Numero
           titulo={
-            datos.ordenes === 1 ? "Orden finalizada" : "Órdenes finalizadas"
+            datos.orders === 1 ? "Orden finalizada" : "Órdenes finalizadas"
           }
-          valor={String(datos.ordenes)}
-          href={`/admin/ordenes?estado=finalizadas&desde=${datos.desde}`}
+          valor={String(datos.orders)}
+          href={`/admin/ordenes?estado=finalizadas&desde=${datos.from}`}
           ayuda="Entregadas y cobradas"
         />
         <Numero
           titulo="Productos activos"
-          valor={String(datos.productosActivos)}
+          valor={String(datos.activeProducts)}
           href="/admin/productos?estado=activos"
           ayuda="Lo que hoy se puede comprar en la tienda"
         />

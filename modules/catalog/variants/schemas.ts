@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { MAXIMO_POR_VARIANTE } from "@/modules/media/tamanos";
+import { MAX_PER_VARIANT } from "@/modules/media/sizes";
 
 // No es `server-only`: el formulario lo usa para avisar antes de enviar.
 
@@ -28,7 +28,7 @@ const secondaryColorId = z
   .default(null);
 
 /** Lo mismo que el CHECK `secondary_color_valid`, con un mensaje. */
-function segundoValido<
+function validSecondColor<
   T extends { colorId: string | null; secondaryColorId: string | null },
 >(v: T, ctx: z.RefinementCtx) {
   if (!v.secondaryColorId) return;
@@ -47,7 +47,7 @@ function segundoValido<
   }
 }
 
-export const crearVariante = z
+export const createVariantInput = z
   .object({
     productId: z.uuid(),
     colorId,
@@ -55,9 +55,9 @@ export const crearVariante = z
     stockTotal: stock,
     isActive: z.boolean().default(true),
   })
-  .superRefine(segundoValido);
+  .superRefine(validSecondColor);
 
-export const editarVariante = z
+export const editVariantInput = z
   .object({
     id: z.uuid(),
     colorId,
@@ -65,37 +65,37 @@ export const editarVariante = z
     stockTotal: stock,
     isActive: z.boolean().default(true),
   })
-  .superRefine(segundoValido);
+  .superRefine(validSecondColor);
 
-export const soloVariante = z.object({ id: z.uuid() });
+export const variantIdInput = z.object({ id: z.uuid() });
 
-export const soloProducto = z.object({ productId: z.uuid() });
+export const productIdInput = z.object({ productId: z.uuid() });
 
 /**
- * Manda todas las variantes, no solo las que cambiaron: `ajustar()` no asienta
+ * Manda todas las variantes, no solo las que cambiaron: `adjust()` no asienta
  * movimiento cuando la diferencia es cero.
  */
-export const reposicion = z.object({
+export const restock = z.object({
   productId: z.uuid(),
-  ajustes: z
-    .array(z.object({ variantId: z.uuid(), nuevoTotal: stock }))
+  adjustments: z
+    .array(z.object({ variantId: z.uuid(), newTotal: stock }))
     .min(1, "No hay ningún color al que ponerle stock.")
     .max(50),
 });
 
 /** `sourceId: null` = volver a las imágenes propias. */
-export const fuenteDeImagenes = z.object({
+export const imageSourceInput = z.object({
   id: z.uuid(),
   sourceId: z.uuid().nullable(),
 });
 
 /** El orden completo, no un movimiento: si no coincide con la base, se rechaza. */
-export const ordenDeImagenes = z.object({
+export const imageOrderInput = z.object({
   variantId: z.uuid(),
-  ids: z.array(z.uuid()).min(1).max(MAXIMO_POR_VARIANTE),
+  ids: z.array(z.uuid()).min(1).max(MAX_PER_VARIANT),
 });
 
-export const soloImagen = z.object({ id: z.uuid() });
+export const imageIdInput = z.object({ id: z.uuid() });
 
-export type CrearVariante = z.infer<typeof crearVariante>;
-export type EditarVariante = z.infer<typeof editarVariante>;
+export type CreateVariantInput = z.infer<typeof createVariantInput>;
+export type EditVariantInput = z.infer<typeof editVariantInput>;

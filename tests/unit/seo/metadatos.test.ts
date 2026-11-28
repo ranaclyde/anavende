@@ -9,42 +9,42 @@ import {
 } from "@/lib/structured-data";
 import { metaDescription, absoluteUrl } from "@/lib/seo";
 import {
-  catalogoIndexable,
-  FILTROS_DE_TIENDA_VACIOS,
-  urlDeCategoria,
-  urlDeTienda,
-  type FiltrosDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
-import type { Ficha } from "@/modules/catalog/products/ficha";
+  isCatalogIndexable,
+  EMPTY_SHOP_FILTERS,
+  categoryUrl,
+  shopUrl,
+  type ShopFilters,
+} from "@/modules/catalog/products/shop-filters";
+import type { ProductDetail } from "@/modules/catalog/products/product-detail";
 
 /**
  * RNF-04. Todo lo de este archivo falla en silencio: un `canonical` de más, un
  * `noindex` donde no va o un JSON-LD mal armado no se ven mirando el sitio.
  */
 
-function unaFicha(cambios: Partial<Ficha> = {}): Ficha {
+function unaFicha(cambios: Partial<ProductDetail> = {}): ProductDetail {
   return {
     id: "11111111-1111-4111-8111-111111111111",
     slug: "teclado-mecanico",
-    nombre: "Teclado mecánico",
-    descripcion: "Un **teclado** mecánico.",
-    descripcionTexto: "Un teclado mecánico.",
-    marca: "Logitech",
+    name: "Teclado mecánico",
+    description: "Un **teclado** mecánico.",
+    descriptionText: "Un teclado mecánico.",
+    brand: "Logitech",
     sku: null,
-    categoria: "Teclados",
-    categoriaSlug: "teclados",
-    precio: "50000.00",
-    descuento: "5000.00",
-    precioFinal: "45000.00",
-    variantes: [
+    category: "Teclados",
+    categorySlug: "teclados",
+    price: "50000.00",
+    discount: "5000.00",
+    finalPrice: "45000.00",
+    variants: [
       {
         id: "33333333-3333-4333-8333-333333333333",
         colorSlug: "negro",
-        colorNombre: "Negro",
+        colorName: "Negro",
         colorHex: "#000000",
         colorHex2: null,
-        disponible: 3,
-        imagenes: [],
+        available: 3,
+        images: [],
       },
     ],
     ...cambios,
@@ -99,44 +99,44 @@ describe("absoluteUrl", () => {
 });
 
 describe("catalogoIndexable", () => {
-  const con = (cambios: Partial<FiltrosDeTienda>): FiltrosDeTienda => ({
-    ...FILTROS_DE_TIENDA_VACIOS,
+  const con = (cambios: Partial<ShopFilters>): ShopFilters => ({
+    ...EMPTY_SHOP_FILTERS,
     ...cambios,
   });
 
   test("el catálogo sin tocar sí", () => {
-    expect(catalogoIndexable(FILTROS_DE_TIENDA_VACIOS)).toBe(true);
+    expect(isCatalogIndexable(EMPTY_SHOP_FILTERS)).toBe(true);
   });
 
   test("la página 3 también: es contenido que no está en ninguna otra parte", () => {
-    expect(catalogoIndexable(con({ pagina: 3 }))).toBe(true);
+    expect(isCatalogIndexable(con({ page: 3 }))).toBe(true);
   });
 
   test("una búsqueda no", () => {
-    expect(catalogoIndexable(con({ q: "teclado" }))).toBe(false);
+    expect(isCatalogIndexable(con({ q: "teclado" }))).toBe(false);
   });
 
   test("ningún filtro puesto, ni el que no se ve en los chips", () => {
-    expect(catalogoIndexable(con({ categoria: ["x"] }))).toBe(false);
-    expect(catalogoIndexable(con({ marca: ["x"] }))).toBe(false);
-    expect(catalogoIndexable(con({ color: ["x"] }))).toBe(false);
-    expect(catalogoIndexable(con({ oferta: true }))).toBe(false);
-    expect(catalogoIndexable(con({ precioMin: 1000 }))).toBe(false);
-    expect(catalogoIndexable(con({ precioMax: 1000 }))).toBe(false);
+    expect(isCatalogIndexable(con({ category: ["x"] }))).toBe(false);
+    expect(isCatalogIndexable(con({ brand: ["x"] }))).toBe(false);
+    expect(isCatalogIndexable(con({ color: ["x"] }))).toBe(false);
+    expect(isCatalogIndexable(con({ onSale: true }))).toBe(false);
+    expect(isCatalogIndexable(con({ minPrice: 1000 }))).toBe(false);
+    expect(isCatalogIndexable(con({ maxPrice: 1000 }))).toBe(false);
   });
 
   test("otro orden tampoco: son los mismos productos dados vuelta", () => {
-    expect(catalogoIndexable(con({ orden: "precio-asc" }))).toBe(false);
+    expect(isCatalogIndexable(con({ sort: "precio-asc" }))).toBe(false);
   });
 
   // La categoría de la página no es un filtro.
   test("la página de una categoría sin filtrar sí; con un filtro, no", () => {
-    expect(catalogoIndexable(con({ seccion: "teclados" }))).toBe(true);
-    expect(catalogoIndexable(con({ seccion: "teclados", pagina: 2 }))).toBe(
+    expect(isCatalogIndexable(con({ section: "teclados" }))).toBe(true);
+    expect(isCatalogIndexable(con({ section: "teclados", page: 2 }))).toBe(
       true,
     );
     expect(
-      catalogoIndexable(con({ seccion: "teclados", marca: ["logitech"] })),
+      isCatalogIndexable(con({ section: "teclados", brand: ["logitech"] })),
     ).toBe(false);
   });
 });
@@ -167,7 +167,7 @@ describe("datos estructurados del producto", () => {
     const datos = productJsonLd(
       {
         ...ficha,
-        variantes: [{ ...ficha.variantes[0], disponible: -2 }],
+        variants: [{ ...ficha.variants[0], available: -2 }],
       },
       [],
     ) as { offers: { availability: string } };
@@ -180,9 +180,9 @@ describe("datos estructurados del producto", () => {
     const datos = productJsonLd(
       {
         ...ficha,
-        variantes: [
-          { ...ficha.variantes[0], disponible: 0 },
-          { ...ficha.variantes[0], id: "otra", disponible: 4 },
+        variants: [
+          { ...ficha.variants[0], available: 0 },
+          { ...ficha.variants[0], id: "otra", available: 4 },
         ],
       },
       [],
@@ -197,7 +197,7 @@ describe("datos estructurados del producto", () => {
   });
 
   test("sin descripción no se declara la clave `description`", () => {
-    const datos = productJsonLd(unaFicha({ descripcionTexto: "  " }), []);
+    const datos = productJsonLd(unaFicha({ descriptionText: "  " }), []);
     expect(datos).not.toHaveProperty("description");
   });
 });
@@ -223,7 +223,7 @@ describe("breadcrumbsJsonLd", () => {
     };
 
     expect(datos.itemListElement[1].item).toBe(
-      absoluteUrl(urlDeCategoria(ficha.categoriaSlug)),
+      absoluteUrl(categoryUrl(ficha.categorySlug)),
     );
   });
 });
@@ -237,7 +237,7 @@ describe("datos estructurados del sitio", () => {
     expect(datos.potentialAction.target.urlTemplate).toBe(
       absoluteUrl("/productos?q={search_term_string}"),
     );
-    expect(urlDeTienda({ q: "algo" })).toContain("q=algo");
+    expect(shopUrl({ q: "algo" })).toContain("q=algo");
   });
 
   test("la organización dice dónde entrega", () => {
@@ -255,7 +255,7 @@ describe("serializeJsonLd", () => {
     // descripción. Sin el escape, todo lo que sigue deja de ser datos.
     const json = serializeJsonLd(
       productJsonLd(
-        unaFicha({ nombre: "Teclado </script><img src=x onerror=alert(1)>" }),
+        unaFicha({ name: "Teclado </script><img src=x onerror=alert(1)>" }),
         [],
       ),
     );

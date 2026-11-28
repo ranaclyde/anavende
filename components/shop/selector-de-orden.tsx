@@ -7,14 +7,14 @@ import { useAvisarFiltrando } from "@/components/shop/filtrando";
 import { Select } from "@/components/ui/select";
 import { FILTER_TYPE } from "@/lib/transitions";
 import {
-  ORDENES_DE_TIENDA,
-  urlCambiando,
-  type FiltrosDeTienda,
-  type OrdenDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
+  SHOP_SORTS,
+  urlWithChange,
+  type ShopFilters,
+  type ShopSort,
+} from "@/modules/catalog/products/shop-filters";
 
 /** El orden del catálogo. Es cliente porque un `<select>` no navega solo. */
-export function SelectorDeOrden({ filtros }: { filtros: FiltrosDeTienda }) {
+export function SelectorDeOrden({ filtros }: { filtros: ShopFilters }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
   useAvisarFiltrando(pendiente);
@@ -23,13 +23,13 @@ export function SelectorDeOrden({ filtros }: { filtros: FiltrosDeTienda }) {
     <label className="flex items-center gap-2 text-body-sm text-ink-secondary">
       <span className="shrink-0">Ordenar por</span>
       <Select
-        value={filtros.orden}
+        value={filtros.sort}
         disabled={pendiente}
         onChange={(e) => {
           // La transición deja la lista vieja en pantalla mientras llega la nueva.
           iniciar(() => {
             router.push(
-              urlCambiando(filtros, { orden: e.target.value as OrdenDeTienda }),
+              urlWithChange(filtros, { sort: e.target.value as ShopSort }),
               { transitionTypes: FILTER_TYPE },
             );
           });
@@ -38,9 +38,9 @@ export function SelectorDeOrden({ filtros }: { filtros: FiltrosDeTienda }) {
         // teléfono: iOS amplía la página al abrir un `select` chico.
         className="h-12 w-[186px] text-body-sm max-md:text-body"
       >
-        {ORDENES_DE_TIENDA.map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.etiqueta}
+        {SHOP_SORTS.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
           </option>
         ))}
       </Select>

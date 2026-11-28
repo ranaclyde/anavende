@@ -20,10 +20,10 @@ import { Button } from "@/components/ui/button";
 import { formatMoney, type Money } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
 import { getIdentity, getSession } from "@/lib/session";
-import { leerCarrito, type ItemDelCarrito } from "@/modules/cart/queries";
-import { revisarCarrito } from "@/modules/cart/revision";
-import { TOPE_POR_ITEM } from "@/modules/cart/schemas";
-import { urlDeImagen } from "@/modules/media/subir";
+import { readCart, type CartItem } from "@/modules/cart/queries";
+import { reviewCart } from "@/modules/cart/review";
+import { MAX_PER_ITEM } from "@/modules/cart/schemas";
+import { imageUrlFor } from "@/modules/media/upload";
 
 export const metadata: Metadata = {
   title: "Tu carrito",
@@ -41,13 +41,13 @@ export default async function PaginaDelCarrito() {
 
   // La revisión primero y la lectura después, no en paralelo: lo que se
   // muestra tiene que ser el carrito ya ajustado.
-  const avisos = await revisarCarrito(sesion.profile.id);
-  const carrito = await leerCarrito(sesion.profile.id);
+  const avisos = await reviewCart(sesion.profile.id);
+  const carrito = await readCart(sesion.profile.id);
 
-  const enElPedido: ItemDelCarrito[] = [];
-  const apartados: ItemDelCarrito[] = [];
+  const enElPedido: CartItem[] = [];
+  const apartados: CartItem[] = [];
   for (const item of carrito.items) {
-    (item.estado === "no-disponible" ? apartados : enElPedido).push(item);
+    (item.status === "no-disponible" ? apartados : enElPedido).push(item);
   }
 
   // La orden es todo o nada (TS §8.3): con algo sin stock o que no se vende
@@ -56,7 +56,7 @@ export default async function PaginaDelCarrito() {
     sesion.profile.closureRequestedAt != null
       ? "pausa"
       : carrito.items.length > 0 &&
-          carrito.items.every((i) => i.estado === "vigente")
+          carrito.items.every((i) => i.status === "vigente")
         ? "si"
         : "quitar";
 
@@ -90,7 +90,7 @@ export default async function PaginaDelCarrito() {
 
           <Resumen
             total={carrito.total}
-            unidades={carrito.unidades}
+            unidades={carrito.units}
             renglones={carrito.items.length}
             continuar={continuar}
           />
@@ -114,32 +114,32 @@ export default async function PaginaDelCarrito() {
  * `<ViewTransition>` anima la salida al quitarlo (`globals.css`, `.renglon`):
  * lo dispara la acción, que refresca la página dentro de una transición.
  */
-function Renglon({ item }: { item: ItemDelCarrito }) {
-  const vigente = item.estado === "vigente";
-  const seVende = item.estado !== "no-disponible";
+function Renglon({ item }: { item: CartItem }) {
+  const vigente = item.status === "vigente";
+  const seVende = item.status !== "no-disponible";
 
   const ruta = item.colorSlug
     ? `/productos/${item.slug}?color=${item.colorSlug}`
     : `/productos/${item.slug}`;
 
   const alt =
-    `${item.nombre} ${item.marca}` +
-    (item.colorNombre ? `, ${item.colorNombre.toLowerCase()}` : "");
+    `${item.name} ${item.brand}` +
+    (item.colorName ? `, ${item.colorName.toLowerCase()}` : "");
 
   // Nunca por debajo de lo que ya está en el carrito: el stock puede caer
   // entre la revisión y el clic, y el número quedaría imposible de mover.
   const maximo = Math.max(
-    item.cantidad,
-    Math.min(Math.max(0, item.disponible), TOPE_POR_ITEM),
+    item.quantity,
+    Math.min(Math.max(0, item.available), MAX_PER_ITEM),
   );
 
   return (
     <ViewTransition default="none" update="renglon" exit="renglon-sale">
       <li className="flex gap-4 rounded-card bg-surface p-3 shadow-md sm:p-4">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
-          {item.imagenKey ? (
+          {item.imageKey ? (
             <Image
-              src={urlDeImagen(item.imagenKey, "thumb")}
+              src={imageUrlFor(item.imageKey, "thumb")}
               alt={alt}
               fill
               sizes="80px"
@@ -152,7 +152,7 @@ function Renglon({ item }: { item: ItemDelCarrito }) {
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="text-caption font-medium tracking-wide text-ink-secondary uppercase">
-            {item.marca}
+            {item.brand}
           </p>
           <h3 className="text-body-sm font-medium text-ink">
             {seVende ? (
@@ -160,15 +160,15 @@ function Renglon({ item }: { item: ItemDelCarrito }) {
                 href={ruta}
                 className="rounded-pill underline-offset-4 hover:underline"
               >
-                {item.nombre}
+                {item.name}
               </Link>
             ) : (
-              item.nombre
+              item.name
             )}
           </h3>
-          {item.colorNombre ? (
+          {item.colorName ? (
             <p className="text-caption text-ink-secondary">
-              Color: {item.colorNombre}
+              Color: {item.colorName}
             </p>
           ) : null}
 
@@ -176,9 +176,9 @@ function Renglon({ item }: { item: ItemDelCarrito }) {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <div className="flex items-end gap-1.5">
                 <Precio
-                  precio={item.precio}
-                  descuento={item.descuento}
-                  precioFinal={item.precioFinal}
+                  precio={item.price}
+                  descuento={item.discount}
+                  precioFinal={item.finalPrice}
                 />
                 <span className="text-caption text-ink-secondary">c/u</span>
               </div>
@@ -189,8 +189,8 @@ function Renglon({ item }: { item: ItemDelCarrito }) {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <ControlesDelItem
               variantId={item.variantId}
-              nombre={item.nombre}
-              cantidad={item.cantidad}
+              nombre={item.name}
+              cantidad={item.quantity}
               maximo={maximo}
               soloQuitar={!vigente}
             />
@@ -212,7 +212,7 @@ function Renglon({ item }: { item: ItemDelCarrito }) {
 }
 
 /** No se borra solo: este renglón es el aviso persistente (RF-08). */
-function YaNoDisponible({ items }: { items: ItemDelCarrito[] }) {
+function YaNoDisponible({ items }: { items: CartItem[] }) {
   return (
     <section
       aria-labelledby="no-disponible-titulo"

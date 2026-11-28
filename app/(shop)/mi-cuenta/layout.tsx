@@ -3,7 +3,7 @@ import { MenuDeLaCuenta } from "@/components/shop/menu-de-la-cuenta";
 import type { Metadata } from "next";
 
 import { Avatar } from "@/components/ui/avatar";
-import { caraDe } from "@/modules/users/avatar";
+import { faceFor } from "@/modules/users/avatar";
 import { getSession } from "@/lib/session";
 import { NO_INDEX } from "@/lib/seo";
 
@@ -29,7 +29,7 @@ export default async function LayoutDeLaCuenta({
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* En todas las secciones, no solo en «Mis datos». */}
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar src={caraDe(sesion.profile)} tamano={40} arriba />
+          <Avatar src={faceFor(sesion.profile)} tamano={40} arriba />
           <h1 className="text-title text-ink">
             Hola, {sesion.profile.fullName}
           </h1>

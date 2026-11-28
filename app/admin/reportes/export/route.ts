@@ -1,14 +1,14 @@
 import type { NextRequest } from "next/server";
 
 import { getSession } from "@/lib/session";
-import { armarPlanilla, nombreDelArchivo } from "@/modules/reports/excel";
-import { leerPeriodo } from "@/modules/reports/periodo";
+import { buildSpreadsheet, fileName } from "@/modules/reports/excel";
+import { readPeriod } from "@/modules/reports/period";
 import {
-  masVendidos,
-  totalesDelPeriodo,
-  ventasAgrupadas,
-  ventasEnElTiempo,
-  webContraManual,
+  bestSellers,
+  periodTotals,
+  groupedSales,
+  salesOverTime,
+  webVersusManual,
 } from "@/modules/reports/queries";
 
 /**
@@ -24,39 +24,39 @@ export async function GET(request: NextRequest) {
     return new Response("No encontrado.", { status: 404 });
   }
 
-  const periodo = leerPeriodo(
+  const periodo = readPeriod(
     Object.fromEntries(request.nextUrl.searchParams.entries()),
   );
 
   const [totales, anteriores, serie, productos, categorias, marcas, origenes] =
     await Promise.all([
-      totalesDelPeriodo(periodo),
-      totalesDelPeriodo(periodo.anterior),
-      ventasEnElTiempo(periodo, periodo.agrupado),
-      // Todos, no los diez de la pantalla: ver `armarPlanilla`.
-      masVendidos(periodo, periodo.ranking, null),
-      ventasAgrupadas(periodo, "categoria"),
-      ventasAgrupadas(periodo, "marca"),
-      webContraManual(periodo),
+      periodTotals(periodo),
+      periodTotals(periodo.previous),
+      salesOverTime(periodo, periodo.grouping),
+      // Todos, no los diez de la pantalla: ver `buildSpreadsheet`.
+      bestSellers(periodo, periodo.ranking, null),
+      groupedSales(periodo, "categoria"),
+      groupedSales(periodo, "marca"),
+      webVersusManual(periodo),
     ]);
 
-  const archivo = await armarPlanilla({
-    periodo,
-    totales,
-    anteriores,
-    serie,
-    productos,
-    categorias,
-    marcas,
-    origenes,
-    generada: new Date(),
+  const archivo = await buildSpreadsheet({
+    period: periodo,
+    totals: totales,
+    previousTotals: anteriores,
+    series: serie,
+    products: productos,
+    categories: categorias,
+    brands: marcas,
+    origins: origenes,
+    generatedAt: new Date(),
   });
 
   return new Response(new Uint8Array(archivo), {
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${nombreDelArchivo(periodo)}"`,
+      "Content-Disposition": `attachment; filename="${fileName(periodo)}"`,
       // Que no quede copia de las ventas en ningún intermedio.
       "Cache-Control": "private, no-store",
     },

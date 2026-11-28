@@ -4,15 +4,15 @@ import { z } from "zod";
 
 import { normalizeAmount, compare, isMoney, money } from "@/lib/money";
 import {
-  LIMITE_DE_TEXTO,
-  longitudDeTexto,
-  sanitizarMarkdown,
+  TEXT_LIMIT,
+  textLength,
+  sanitizeMarkdown,
 } from "@/modules/content/markdown";
 
 // `server-only` a propósito: la validación sanitiza, y el formulario no tiene
 // que poder importarla.
 
-const nombre = z
+const name = z
   .string()
   .trim()
   .min(2, "El nombre necesita al menos 2 caracteres.")
@@ -22,30 +22,30 @@ const nombre = z
  * Se sanitiza en la validación, no en el handler, para que no se olvide. El
  * límite se mide después de sanitizar y sobre el texto, no sobre el Markdown.
  */
-const descripcion = z
+const description = z
   .string()
   .default("")
-  .transform(sanitizarMarkdown)
-  .refine((md) => longitudDeTexto(md) <= LIMITE_DE_TEXTO, {
-    message: `La descripción no puede pasar de ${LIMITE_DE_TEXTO.toLocaleString("es-AR")} caracteres.`,
+  .transform(sanitizeMarkdown)
+  .refine((md) => textLength(md) <= TEXT_LIMIT, {
+    message: `La descripción no puede pasar de ${TEXT_LIMIT.toLocaleString("es-AR")} caracteres.`,
   });
 
 /** Se valida como texto: pasarlo a `number` pierde precisión (TECHNICAL-SPEC §7.1). */
-const monto = (mensaje: string) =>
+const amount = (message: string) =>
   z
     .string()
     .trim()
     // Acepta coma decimal y punto de miles.
     .transform(normalizeAmount)
-    .refine(isMoney, { message: mensaje })
+    .refine(isMoney, { message: message })
     .transform(money);
 
-const precio = monto("Poné un precio, con hasta dos decimales.").refine(
+const price = amount("Poné un precio, con hasta dos decimales.").refine(
   (v) => compare(v, "0.00") > 0,
   { message: "El precio tiene que ser mayor que cero." },
 );
 
-const descuento = monto("Poné un descuento, con hasta dos decimales.").refine(
+const discount = amount("Poné un descuento, con hasta dos decimales.").refine(
   (v) => compare(v, "0.00") >= 0,
   { message: "El descuento no puede ser negativo." },
 );
@@ -58,29 +58,29 @@ const sku = z
   .default("")
   .transform((v) => v || null);
 
-const campos = {
-  name: nombre,
+const fields = {
+  name: name,
   sku,
-  description: descripcion,
+  description: description,
   brandId: z.uuid("Elegí una marca."),
   categoryId: z.uuid("Elegí una categoría."),
-  price: precio,
+  price: price,
   // Un monto, no un porcentaje (RN-04b). `0` = sin oferta.
-  discount: descuento.default("0.00"),
+  discount: discount.default("0.00"),
   isFeatured: z.boolean().default(false),
   isActive: z.boolean().default(true),
 };
 
 /** RN-04b. El error va en `discount` para que el formulario lo muestre ahí. */
-const reglaDelDescuento = (
-  valor: { price: string; discount: string },
+const discountRule = (
+  value: { price: string; discount: string },
   ctx: z.RefinementCtx,
 ) => {
   // Zod corre esto aunque un campo ya haya fallado, con el texto crudo:
   // `compare` lanzaría y saldría como INTERNAL en vez de un error de tipeo.
-  if (!isMoney(valor.price) || !isMoney(valor.discount)) return;
+  if (!isMoney(value.price) || !isMoney(value.discount)) return;
 
-  if (compare(valor.discount, valor.price) >= 0) {
+  if (compare(value.discount, value.price) >= 0) {
     ctx.addIssue({
       code: "custom",
       path: ["discount"],
@@ -89,25 +89,25 @@ const reglaDelDescuento = (
   }
 };
 
-export const crearProducto = z.object(campos).superRefine(reglaDelDescuento);
+export const createProductInput = z.object(fields).superRefine(discountRule);
 
-export const editarProducto = z
-  .object({ id: z.uuid(), ...campos })
-  .superRefine(reglaDelDescuento);
+export const editProductInput = z
+  .object({ id: z.uuid(), ...fields })
+  .superRefine(discountRule);
 
-export const soloProducto = z.object({ id: z.uuid() });
+export const productIdInput = z.object({ id: z.uuid() });
 
-export const cambioDeEstadoDeProducto = z.object({
+export const productStatusInput = z.object({
   id: z.uuid(),
-  activo: z.boolean(),
+  isActive: z.boolean(),
 });
 
-export const cambioDeDestacadoDeProducto = z.object({
+export const productFeaturedInput = z.object({
   id: z.uuid(),
-  destacado: z.boolean(),
+  isFeatured: z.boolean(),
 });
 
-export type CrearProducto = z.infer<typeof crearProducto>;
-export type EditarProducto = z.infer<typeof editarProducto>;
+export type CreateProductInput = z.infer<typeof createProductInput>;
+export type EditProductInput = z.infer<typeof editProductInput>;
 
-export type CampoDeProducto = keyof typeof campos;
+export type ProductField = keyof typeof fields;

@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 import { requireAdmin } from "@/lib/session";
 
 /** El menú lleva acá; la sección empieza en la primera página. */
 export default async function Legales() {
   await requireAdmin();
 
-  redirect(`/admin/legales/${PAGINAS_LEGALES[0].slug}`);
+  redirect(`/admin/legales/${LEGAL_PAGES[0].slug}`);
 }

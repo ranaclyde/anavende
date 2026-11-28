@@ -5,8 +5,8 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
-import { crearOrdenDesdeCarrito } from "@/modules/orders/crear";
-import { leerOrdenDelComprador } from "@/modules/orders/queries";
+import { createOrderFromCart } from "@/modules/orders/create";
+import { readCustomerOrder } from "@/modules/orders/queries";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import {
   agregarAlCarrito,
@@ -31,14 +31,14 @@ async function ordenDe(
   comprador: Comprador,
   items: { variantId: string; unitPrice: string; quantity: number }[],
 ): Promise<number> {
-  const { orderNumber } = await crearOrdenDesdeCarrito({
+  const { orderNumber } = await createOrderFromCart({
     userId: comprador.userId,
     idempotencyKey: randomUUID(),
-    entrega: { tipo: "envio", addressId: comprador.addressId },
+    delivery: { kind: "envio", addressId: comprador.addressId },
     customerName: "Rosa Pereyra",
     customerEmail: "rosa@ejemplo.test",
     customerPhone: "+5491155550000",
-    esperado: items,
+    expected: items,
   });
   return orderNumber;
 }
@@ -64,36 +64,36 @@ describe("lo que la pantalla necesita leer", () => {
       { variantId: otro.variantId, unitPrice: "2000.00", quantity: 1 },
     ]);
 
-    const orden = await leerOrdenDelComprador(comprador.userId, numero);
+    const orden = await readCustomerOrder(comprador.userId, numero);
 
     expect(orden).not.toBeNull();
-    expect(orden!.numero).toBe(numero);
+    expect(orden!.orderNumber).toBe(numero);
     expect(orden!.total).toBe("6500.00");
     // Cuatro unidades en dos renglones: el contador cuenta unidades, no
     // renglones, igual que el resumen del checkout.
-    expect(orden!.unidades).toBe(4);
+    expect(orden!.units).toBe(4);
     // El del pedido, que puede no ser el de la cuenta.
     expect(orden!.customerName).toBe("Rosa Pereyra");
 
     expect(orden!.items).toHaveLength(2);
     const porPrecio = [...orden!.items].sort((a, b) =>
-      a.precioUnitario.localeCompare(b.precioUnitario),
+      a.unitPrice.localeCompare(b.unitPrice),
     );
     expect(porPrecio[0]).toMatchObject({
-      cantidad: 3,
-      precioUnitario: "1500.00",
+      quantity: 3,
+      unitPrice: "1500.00",
       subtotal: "4500.00",
     });
     expect(porPrecio[1]).toMatchObject({
-      cantidad: 1,
-      precioUnitario: "2000.00",
+      quantity: 1,
+      unitPrice: "2000.00",
       subtotal: "2000.00",
     });
     // Como texto y no como número: `Money` es string en todo el sistema, y
     // un `json_build_object` sin el `::text` los devolvería con la precisión
     // de un float.
     for (const item of orden!.items) {
-      expect(typeof item.precioUnitario).toBe("string");
+      expect(typeof item.unitPrice).toBe("string");
       expect(typeof item.subtotal).toBe("string");
     }
   });
@@ -110,8 +110,8 @@ describe("lo que la pantalla necesita leer", () => {
 
     await ponerPrecio(variantId, "9999.00");
 
-    const orden = await leerOrdenDelComprador(comprador.userId, numero);
-    expect(orden!.items[0].precioUnitario).toBe("1000.00");
+    const orden = await readCustomerOrder(comprador.userId, numero);
+    expect(orden!.items[0].unitPrice).toBe("1000.00");
     expect(orden!.total).toBe("2000.00");
   });
 
@@ -124,15 +124,15 @@ describe("lo que la pantalla necesita leer", () => {
       { variantId, unitPrice: "1000.00", quantity: 1 },
     ]);
 
-    expect(await leerOrdenDelComprador(ajeno.userId, numero)).toBeNull();
-    expect(await leerOrdenDelComprador(comprador.userId, 999_999)).toBeNull();
+    expect(await readCustomerOrder(ajeno.userId, numero)).toBeNull();
+    expect(await readCustomerOrder(comprador.userId, 999_999)).toBeNull();
   });
 });
 
 describe("el mensaje de WhatsApp del pedido", () => {
   const items = [
-    { nombre: "Teclado K120", marca: "Logitech", color: "Negro", cantidad: 2 },
-    { nombre: "Mouse M170", marca: "Logitech", color: null, cantidad: 1 },
+    { name: "Teclado K120", brand: "Logitech", color: "Negro", quantity: 2 },
+    { name: "Mouse M170", brand: "Logitech", color: null, quantity: 1 },
   ];
 
   test("lleva el número, el nombre, qué se compró y el total", () => {

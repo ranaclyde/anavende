@@ -40,11 +40,11 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 
-const { bloquearCuenta, desbloquearCuenta } =
-  await import("@/modules/users/panel/actions");
-const { leerUsuarioDelPanel } = await import("@/modules/users/panel/queries");
-const { tieneElAccesoCortado } = await import("@/modules/users/acceso");
-const { ingresar } = await import("@/modules/users/actions");
+const { banAccount, unbanAccount } =
+  await import("@/modules/users/admin/actions");
+const { readAdminUser } = await import("@/modules/users/admin/queries");
+const { isAccessBlocked } = await import("@/modules/users/access");
+const { signInUser } = await import("@/modules/users/actions");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -138,14 +138,14 @@ describe("quién puede bloquear", () => {
     const otro = await unComprador();
 
     expect(
-      await bloquearCuenta({ id: otro.userId, motivo: "Probando" }),
+      await banAccount({ id: otro.userId, reason: "Probando" }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
 
     comoSesion(otro.userId, "customer");
     expect(
-      await bloquearCuenta({ id: otro.userId, motivo: "Probando" }),
+      await banAccount({ id: otro.userId, reason: "Probando" }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
-    expect(await desbloquearCuenta({ id: otro.userId })).toMatchObject({
+    expect(await unbanAccount({ id: otro.userId })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
@@ -157,7 +157,7 @@ describe("quién puede bloquear", () => {
 
     // Es el clic que la deja afuera del panel en la pantalla siguiente.
     expect(
-      await bloquearCuenta({ id: ana.userId, motivo: "Me voy" }),
+      await banAccount({ id: ana.userId, reason: "Me voy" }),
     ).toMatchObject({ ok: false, code: "FORBIDDEN" });
     expect((await elBloqueo(ana.userId)).bloqueado).toBe(false);
   });
@@ -178,7 +178,7 @@ describe("quién puede bloquear", () => {
         UPDATE user_profiles SET role = 'admin' WHERE id = ${unica.userId}`);
       comoSesion(ana.userId, "admin");
 
-      const r = await bloquearCuenta({ id: unica.userId, motivo: "Probando" });
+      const r = await banAccount({ id: unica.userId, reason: "Probando" });
       expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
       expect(r).toMatchObject({ message: expect.stringContaining("única") });
       expect((await elBloqueo(unica.userId)).bloqueado).toBe(false);
@@ -195,9 +195,9 @@ describe("quién puede bloquear", () => {
     comoSesion(ana.userId, "admin");
 
     expect(
-      await bloquearCuenta({ id: randomUUID(), motivo: "Probando" }),
+      await banAccount({ id: randomUUID(), reason: "Probando" }),
     ).toMatchObject({ ok: false, code: "NOT_FOUND" });
-    expect(await desbloquearCuenta({ id: randomUUID() })).toMatchObject({
+    expect(await unbanAccount({ id: randomUUID() })).toMatchObject({
       ok: false,
       code: "NOT_FOUND",
     });
@@ -211,11 +211,11 @@ describe("el motivo es obligatorio (RF-27)", () => {
     comoSesion(ana.userId, "admin");
 
     for (const motivo of ["", "   "]) {
-      const r = await bloquearCuenta({ id: otro.userId, motivo });
+      const r = await banAccount({ id: otro.userId, reason: motivo });
       expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
       // Va al campo y no como un fallo general: es lo que la pantalla marca.
       expect(
-        r.ok === false && readErrors<"motivo">(r).fields.motivo,
+        r.ok === false && readErrors<"reason">(r).fields.reason,
       ).toBeTruthy();
     }
 
@@ -227,7 +227,7 @@ describe("el motivo es obligatorio (RF-27)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await bloquearCuenta({ id: otro.userId, motivo: "  Pagos rebotados  " });
+    await banAccount({ id: otro.userId, reason: "  Pagos rebotados  " });
     expect((await elBloqueo(otro.userId)).motivo).toBe("Pagos rebotados");
   });
 });
@@ -238,11 +238,11 @@ describe("bloquear (RF-27)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const r = await bloquearCuenta({
+    const r = await banAccount({
       id: otro.userId,
-      motivo: "Se llevó mercadería sin pagar",
+      reason: "Se llevó mercadería sin pagar",
     });
-    expect(r).toMatchObject({ ok: true, data: { bloqueado: true } });
+    expect(r).toMatchObject({ ok: true, data: { banned: true } });
 
     const perfil = await elBloqueo(otro.userId);
     expect(perfil.bloqueado).toBe(true);
@@ -265,12 +265,12 @@ describe("bloquear (RF-27)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await bloquearCuenta({ id: otro.userId, motivo: "El primero" });
-    const r = await bloquearCuenta({ id: otro.userId, motivo: "El segundo" });
+    await banAccount({ id: otro.userId, reason: "El primero" });
+    const r = await banAccount({ id: otro.userId, reason: "El segundo" });
 
     // El doble clic y las dos pestañas. Una segunda fila contaría un bloqueo
     // que no ocurrió, y el motivo que vale es el primero.
-    expect(r).toMatchObject({ ok: true, data: { bloqueado: false } });
+    expect(r).toMatchObject({ ok: true, data: { banned: false } });
     expect(await elHistorial(otro.userId)).toHaveLength(1);
     expect((await elBloqueo(otro.userId)).motivo).toBe("El primero");
   });
@@ -285,7 +285,7 @@ describe("bloquear (RF-27)", () => {
     await db.execute(sql`
       UPDATE orders SET user_id = ${comprador.userId} WHERE id = ${orderId}`);
 
-    await bloquearCuenta({ id: comprador.userId, motivo: "Probando" });
+    await banAccount({ id: comprador.userId, reason: "Probando" });
 
     // RF-27: «el bloqueo no elimina ni altera sus órdenes; las activas siguen
     // su curso normal». Lo que se le debe entregar, se le entrega.
@@ -301,10 +301,10 @@ describe("desbloquear (RF-27)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await bloquearCuenta({ id: otro.userId, motivo: "Un malentendido" });
-    expect(await desbloquearCuenta({ id: otro.userId })).toMatchObject({
+    await banAccount({ id: otro.userId, reason: "Un malentendido" });
+    expect(await unbanAccount({ id: otro.userId })).toMatchObject({
       ok: true,
-      data: { desbloqueado: true },
+      data: { unbanned: true },
     });
 
     expect(await elBloqueo(otro.userId)).toEqual({
@@ -330,9 +330,9 @@ describe("desbloquear (RF-27)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    expect(await desbloquearCuenta({ id: otro.userId })).toMatchObject({
+    expect(await unbanAccount({ id: otro.userId })).toMatchObject({
       ok: true,
-      data: { desbloqueado: false },
+      data: { unbanned: false },
     });
     expect(await elHistorial(otro.userId)).toHaveLength(0);
   });
@@ -346,12 +346,12 @@ describe("las dos capas quedan sincronizadas (§13.5)", () => {
 
     expect(await bloqueadoEnAuth(cuenta.id)).toBe(false);
 
-    const r = await bloquearCuenta({ id: cuenta.id, motivo: "Probando" });
-    expect(r).toMatchObject({ ok: true, data: { errorDeAuth: null } });
+    const r = await banAccount({ id: cuenta.id, reason: "Probando" });
+    expect(r).toMatchObject({ ok: true, data: { authError: null } });
     expect(await bloqueadoEnAuth(cuenta.id)).toBe(true);
 
-    const d = await desbloquearCuenta({ id: cuenta.id });
-    expect(d).toMatchObject({ ok: true, data: { errorDeAuth: null } });
+    const d = await unbanAccount({ id: cuenta.id });
+    expect(d).toMatchObject({ ok: true, data: { authError: null } });
     expect(await bloqueadoEnAuth(cuenta.id)).toBe(false);
   });
 
@@ -363,16 +363,16 @@ describe("las dos capas quedan sincronizadas (§13.5)", () => {
     // Antes del bloqueo entra sin problema: si no, lo de abajo no probaría
     // nada sobre el bloqueo.
     expect(
-      await ingresar({
+      await signInUser({
         email: cuenta.email,
         password: CONTRASENA,
         captcha: CAPTCHA_DE_PRUEBA,
       }),
     ).toMatchObject({ ok: true });
 
-    await bloquearCuenta({ id: cuenta.id, motivo: "Pagos rebotados" });
+    await banAccount({ id: cuenta.id, reason: "Pagos rebotados" });
 
-    const r = await ingresar({
+    const r = await signInUser({
       email: cuenta.email,
       password: CONTRASENA,
       captcha: CAPTCHA_DE_PRUEBA,
@@ -380,11 +380,11 @@ describe("las dos capas quedan sincronizadas (§13.5)", () => {
     expect(r).toMatchObject({ ok: false, code: "USER_BANNED" });
     // Es el criterio de RF-27: no alcanza con negar el acceso, hay que decir
     // por qué. El texto sale de `ban_reason`, que GoTrue no guarda.
-    expect(r.ok === false && r.details?.motivo).toBe("Pagos rebotados");
+    expect(r.ok === false && r.details?.reason).toBe("Pagos rebotados");
 
     // Con otra contraseña, ni que está bloqueada ni el motivo. GoTrue
     // contesta `user_banned` igual, así que esto es la aplicación.
-    const ajena = await ingresar({
+    const ajena = await signInUser({
       email: cuenta.email,
       password: "otra-cosa",
       captcha: CAPTCHA_DE_PRUEBA,
@@ -392,9 +392,9 @@ describe("las dos capas quedan sincronizadas (§13.5)", () => {
     expect(ajena).toMatchObject({ ok: false, code: "VALIDATION" });
     expect(JSON.stringify(ajena)).not.toContain("Pagos rebotados");
 
-    await desbloquearCuenta({ id: cuenta.id });
+    await unbanAccount({ id: cuenta.id });
     expect(
-      await ingresar({
+      await signInUser({
         email: cuenta.email,
         password: CONTRASENA,
         captcha: CAPTCHA_DE_PRUEBA,
@@ -411,17 +411,17 @@ describe("la sesión que ya estaba abierta (RF-27, §13.3)", () => {
 
     // El proxy no puede confiar en el token: se verifica localmente y sigue
     // valiendo hasta que vence. Esta lectura es la que cierra esa hora.
-    expect(await tieneElAccesoCortado(otro.userId)).toBe(false);
+    expect(await isAccessBlocked(otro.userId)).toBe(false);
 
-    await bloquearCuenta({ id: otro.userId, motivo: "Probando" });
-    expect(await tieneElAccesoCortado(otro.userId)).toBe(true);
+    await banAccount({ id: otro.userId, reason: "Probando" });
+    expect(await isAccessBlocked(otro.userId)).toBe(true);
 
-    await desbloquearCuenta({ id: otro.userId });
-    expect(await tieneElAccesoCortado(otro.userId)).toBe(false);
+    await unbanAccount({ id: otro.userId });
+    expect(await isAccessBlocked(otro.userId)).toBe(false);
   });
 
   test("un id que no existe no está bloqueado", async () => {
-    expect(await tieneElAccesoCortado(randomUUID())).toBe(false);
+    expect(await isAccessBlocked(randomUUID())).toBe(false);
   });
 });
 
@@ -431,31 +431,31 @@ describe("lo que la ficha lee", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    await bloquearCuenta({ id: otro.userId, motivo: "La primera vez" });
-    await desbloquearCuenta({ id: otro.userId });
-    await bloquearCuenta({ id: otro.userId, motivo: "La segunda vez" });
+    await banAccount({ id: otro.userId, reason: "La primera vez" });
+    await unbanAccount({ id: otro.userId });
+    await banAccount({ id: otro.userId, reason: "La segunda vez" });
 
-    const ficha = await leerUsuarioDelPanel(otro.userId);
+    const ficha = await readAdminUser(otro.userId);
     expect(ficha).not.toBeNull();
-    expect(ficha!.bloqueado).toBe(true);
-    expect(ficha!.motivoDelBloqueo).toBe("La segunda vez");
+    expect(ficha!.banned).toBe(true);
+    expect(ficha!.banReason).toBe("La segunda vez");
     // El nombre y no el id: es lo que la pantalla muestra.
-    expect(ficha!.bloqueadoPor).toContain("Compradora");
+    expect(ficha!.bannedBy).toContain("Compradora");
 
     // Del más nuevo al más viejo, que es como se lee.
-    expect(ficha!.historialDeEstado.map((m) => m.evento)).toEqual([
+    expect(ficha!.statusHistory.map((m) => m.event)).toEqual([
       "bloqueo",
       "desbloqueo",
       "bloqueo",
     ]);
-    expect(ficha!.historialDeEstado[0].motivo).toBe("La segunda vez");
-    expect(ficha!.historialDeEstado[2].motivo).toBe("La primera vez");
-    expect(ficha!.historialDeEstado[0].autor).toContain("Compradora");
+    expect(ficha!.statusHistory[0].reason).toBe("La segunda vez");
+    expect(ficha!.statusHistory[2].reason).toBe("La primera vez");
+    expect(ficha!.statusHistory[0].author).toContain("Compradora");
   });
 
   test("sin bloqueos el historial viene vacío, no nulo", async () => {
     const otro = await unComprador();
-    const ficha = await leerUsuarioDelPanel(otro.userId);
-    expect(ficha!.historialDeEstado).toEqual([]);
+    const ficha = await readAdminUser(otro.userId);
+    expect(ficha!.statusHistory).toEqual([]);
   });
 });

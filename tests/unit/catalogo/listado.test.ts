@@ -4,113 +4,113 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { brands, categories, colors, products } from "@/db/schema";
 import {
-  DIRECCION_NATURAL,
-  FILTROS_VACIOS,
-  hayFiltros,
-  leerFiltros,
-  sinFiltros,
-  urlDeFiltros,
-  urlDeOrden,
-} from "@/modules/catalog/products/filtros";
+  NATURAL_DIRECTION,
+  EMPTY_FILTERS,
+  hasFilters,
+  readFilters,
+  withoutFilters,
+  filtersUrl,
+  sortUrl,
+} from "@/modules/catalog/products/filters";
 import {
-  contarPorEstado,
-  listarProductos,
+  countByStatus,
+  listProducts,
 } from "@/modules/catalog/products/queries";
-import { umbralDeStockBajo } from "@/modules/settings/queries";
+import { readLowStockThreshold } from "@/modules/settings/queries";
 
-type Filtros = Parameters<typeof listarProductos>[0];
+type Filtros = Parameters<typeof listProducts>[0];
 
 const con = (cambios: Partial<Filtros>): Filtros => ({
-  ...FILTROS_VACIOS,
+  ...EMPTY_FILTERS,
   ...cambios,
 });
 
-const filas = async (...args: Parameters<typeof listarProductos>) =>
-  (await listarProductos(...args)).productos;
+const filas = async (...args: Parameters<typeof listProducts>) =>
+  (await listProducts(...args)).products;
 
 describe("la URL (§10.2)", () => {
   test("sin parámetros quedan los valores de siempre", () => {
-    expect(leerFiltros({}).orden).toBe("destacados");
-    expect(leerFiltros({}).dir).toBe(DIRECCION_NATURAL.destacados);
+    expect(readFilters({}).sort).toBe("destacados");
+    expect(readFilters({}).dir).toBe(NATURAL_DIRECTION.destacados);
   });
 
   test("un valor que no existe se descarta en vez de romper la pantalla", () => {
-    expect(leerFiltros({ orden: "carisimo", estado: "borrados" }).orden).toBe(
+    expect(readFilters({ orden: "carisimo", estado: "borrados" }).sort).toBe(
       "destacados",
     );
-    expect(leerFiltros({ estado: "borrados" }).estado).toBe("todos");
+    expect(readFilters({ estado: "borrados" }).status).toBe("todos");
   });
 
   test("lo que no tiene forma de UUID no llega a la consulta", () => {
-    expect(leerFiltros({ marca: "hola" }).marca).toBe("");
-    expect(leerFiltros({ categoria: "1; DROP TABLE" }).categoria).toBe("");
+    expect(readFilters({ marca: "hola" }).brand).toBe("");
+    expect(readFilters({ categoria: "1; DROP TABLE" }).category).toBe("");
   });
 
   test("un parámetro repetido toma el primero, no falla", () => {
-    expect(leerFiltros({ q: ["uno", "dos"] }).q).toBe("uno");
+    expect(readFilters({ q: ["uno", "dos"] }).q).toBe("uno");
   });
 
   test("cada orden arranca por su dirección natural: la fecha por lo último", () => {
-    expect(leerFiltros({ orden: "fecha" }).dir).toBe("desc");
-    expect(leerFiltros({ orden: "nombre" }).dir).toBe("asc");
+    expect(readFilters({ orden: "fecha" }).dir).toBe("desc");
+    expect(readFilters({ orden: "nombre" }).dir).toBe("asc");
   });
 
   test("…y la dirección de la URL manda sobre la natural", () => {
-    expect(leerFiltros({ orden: "fecha", dir: "asc" }).dir).toBe("asc");
+    expect(readFilters({ orden: "fecha", dir: "asc" }).dir).toBe("asc");
   });
 
   test("un listado sin tocar es /admin/productos a secas", () => {
-    expect(urlDeFiltros(FILTROS_VACIOS)).toBe("/admin/productos");
+    expect(filtersUrl(EMPTY_FILTERS)).toBe("/admin/productos");
   });
 
   test("la dirección natural no se escribe: la URL dice solo lo que se cambió", () => {
-    expect(urlDeFiltros(con({ orden: "fecha", dir: "desc" }))).toBe(
+    expect(filtersUrl(con({ sort: "fecha", dir: "desc" }))).toBe(
       "/admin/productos?orden=fecha",
     );
   });
 
   test("volver a ordenar por la misma columna da vuelta la dirección", () => {
-    expect(urlDeOrden(con({ orden: "precio", dir: "asc" }), "precio")).toBe(
+    expect(sortUrl(con({ sort: "precio", dir: "asc" }), "precio")).toBe(
       "/admin/productos?orden=precio&dir=desc",
     );
   });
 
   test("cambiar de columna arranca por su dirección natural, no hereda la anterior", () => {
-    expect(urlDeOrden(con({ orden: "fecha", dir: "asc" }), "precio")).toBe(
+    expect(sortUrl(con({ sort: "fecha", dir: "asc" }), "precio")).toBe(
       "/admin/productos?orden=precio",
     );
   });
 
   test("el orden no es un filtro: «Limpiar todo» aparece por búsqueda o filtros", () => {
-    expect(hayFiltros(con({ orden: "precio" }))).toBe(false);
-    expect(hayFiltros(con({ q: "algo" }))).toBe(true);
+    expect(hasFilters(con({ sort: "precio" }))).toBe(false);
+    expect(hasFilters(con({ q: "algo" }))).toBe(true);
   });
 
   test("limpiar los filtros conserva el orden elegido", () => {
     expect(
-      sinFiltros(con({ q: "algo", orden: "precio", dir: "desc" })).orden,
+      withoutFilters(con({ q: "algo", sort: "precio", dir: "desc" })).sort,
     ).toBe("precio");
   });
 
   /** Estar en una solapa no es un filtro: si contara, «Limpiar todo» cambiaría de solapa sola. */
   test("la solapa tampoco es un filtro: no enciende «Limpiar todo»", () => {
-    expect(hayFiltros(con({ estado: "inactivos" }))).toBe(false);
-    expect(hayFiltros(con({ stock: "reponer" }))).toBe(true);
+    expect(hasFilters(con({ status: "inactivos" }))).toBe(false);
+    expect(hasFilters(con({ stock: "reponer" }))).toBe(true);
   });
 
   test("«Limpiar todo» conserva la solapa y borra lo demás", () => {
-    const limpio = sinFiltros(
-      con({ q: "algo", stock: "sin", estado: "inactivos", pagina: 4 }),
+    const limpio = withoutFilters(
+      con({ q: "algo", stock: "sin", status: "inactivos", page: 4 }),
     );
-    expect(limpio.estado).toBe("inactivos");
+    expect(limpio.status).toBe("inactivos");
     expect(limpio.q).toBe("");
     expect(limpio.stock).toBe("todos");
-    expect(limpio.pagina).toBe(1);
+    expect(limpio.page).toBe(1);
   });
 
   /** El parámetro se sigue llamando `estado`: es el que enlaza el tablero. */
   test("el enlace de cada solapa conserva la búsqueda y los filtros", () => {
-    expect(urlDeFiltros(con({ estado: "activos", stock: "reponer" }))).toBe(
+    expect(filtersUrl(con({ status: "activos", stock: "reponer" }))).toBe(
       "/admin/productos?estado=activos&stock=reponer",
     );
   });
@@ -270,7 +270,7 @@ describe("contra la base", () => {
 
   /** Solo nuestros productos, por el sufijo del nombre. */
   const ids = async (f: Partial<Filtros> = {}) =>
-    (await filas(con({ q: marca, marca: "", categoria: "", ...f }), 3)).map(
+    (await filas(con({ q: marca, brand: "", category: "", ...f }), 3)).map(
       (p) => p.id,
     );
 
@@ -279,24 +279,24 @@ describe("contra la base", () => {
       const todos = await filas(con({ q: marca }), 3);
       expect(todos.find((p) => p.id === teclado)).toMatchObject({
         stockTotal: 10,
-        reservado: 2,
-        disponible: 8,
+        reserved: 2,
+        available: 8,
       });
     });
 
     test("un color en −3 y otro en +10 suman 7: el total esconde la discrepancia", async () => {
       const todos = await filas(con({ q: marca }), 3);
       const m = todos.find((p) => p.id === monitor)!;
-      expect(m).toMatchObject({ stockTotal: 7, disponible: 7 });
+      expect(m).toMatchObject({ stockTotal: 7, available: 7 });
       // Sin este contador la discrepancia no se ve en ninguna pantalla.
-      expect(m.variantesEnNegativo).toBe(1);
+      expect(m.negativeVariants).toBe(1);
     });
 
     test("un producto sin colores no tiene stock, y se distingue de tenerlo en cero", async () => {
       const todos = await filas(con({ q: marca }), 3);
       expect(todos.find((p) => p.id === auricular)).toMatchObject({
-        variantes: 0,
-        disponible: 0,
+        variants: 0,
+        available: 0,
       });
     });
   });
@@ -304,12 +304,12 @@ describe("contra la base", () => {
   describe("la búsqueda (§10.1, la mitad por subcadena)", () => {
     test("el término se busca entero: «teclado cable» no es «teclado» o «cable»", async () => {
       expect(
-        await filas(con({ q: "teclado cable", marca: marcaA }), 3),
+        await filas(con({ q: "teclado cable", brand: marcaA }), 3),
       ).toHaveLength(0);
     });
 
     test("«mecanico» encuentra «Mecánico»: no depende de los acentos", async () => {
-      const r = await filas(con({ q: "mecanico", marca: marcaA }), 3);
+      const r = await filas(con({ q: "mecanico", brand: marcaA }), 3);
       expect(r.map((p) => p.id)).toContain(teclado);
     });
 
@@ -318,18 +318,18 @@ describe("contra la base", () => {
     });
 
     test("la descripción también se busca, y el guion de «USB-C» sobrevive", async () => {
-      const r = await filas(con({ q: "usb-c", marca: marcaA }), 3);
+      const r = await filas(con({ q: "usb-c", brand: marcaA }), 3);
       expect(r.map((p) => p.id)).toEqual([cable]);
     });
 
     /** `%` y `_` son comodines de ILIKE: sin escaparlos, «%» trae todo y «cabl_» trae «cable». */
     test("«%» busca un por ciento, no todo", async () => {
-      const r = await filas(con({ q: "%", marca: marcaA }), 3);
+      const r = await filas(con({ q: "%", brand: marcaA }), 3);
       expect(r.map((p) => p.id)).toEqual([cable]);
     });
 
     test("el guion bajo tampoco es un comodín", async () => {
-      expect(await filas(con({ q: "cabl_", marca: marcaA }), 3)).toHaveLength(
+      expect(await filas(con({ q: "cabl_", brand: marcaA }), 3)).toHaveLength(
         0,
       );
     });
@@ -337,23 +337,23 @@ describe("contra la base", () => {
 
   describe("los filtros (RF-15)", () => {
     test("por categoría", async () => {
-      expect((await ids({ categoria: catB })).sort()).toEqual(
+      expect((await ids({ category: catB })).sort()).toEqual(
         [cable, monitor].sort(),
       );
     });
 
     test("por marca", async () => {
-      expect((await ids({ marca: marcaB })).sort()).toEqual(
+      expect((await ids({ brand: marcaB })).sort()).toEqual(
         [mouse, monitor].sort(),
       );
     });
 
     test("por estado: el único inactivo", async () => {
-      expect(await ids({ estado: "inactivos" })).toEqual([mouse]);
+      expect(await ids({ status: "inactivos" })).toEqual([mouse]);
     });
 
     test("…y los otros cuatro siguen siendo los activos", async () => {
-      expect(await ids({ estado: "activos" })).toHaveLength(4);
+      expect(await ids({ status: "activos" })).toHaveLength(4);
     });
   });
 
@@ -391,14 +391,14 @@ describe("contra la base", () => {
       );
 
     test("por nombre, de la A a la Z, y al revés", async () => {
-      expect(await nombres({ orden: "nombre", dir: "asc" })).toEqual([
+      expect(await nombres({ sort: "nombre", dir: "asc" })).toEqual([
         "Auricular",
         "Cable",
         "Monitor",
         "Mouse",
         "Teclado",
       ]);
-      expect(await nombres({ orden: "nombre", dir: "desc" })).toEqual([
+      expect(await nombres({ sort: "nombre", dir: "desc" })).toEqual([
         "Teclado",
         "Mouse",
         "Monitor",
@@ -408,29 +408,29 @@ describe("contra la base", () => {
     });
 
     test("por precio, en los dos sentidos", async () => {
-      expect((await nombres({ orden: "precio", dir: "asc" }))[0]).toBe("Cable");
-      expect((await nombres({ orden: "precio", dir: "desc" }))[0]).toBe(
+      expect((await nombres({ sort: "precio", dir: "asc" }))[0]).toBe("Cable");
+      expect((await nombres({ sort: "precio", dir: "desc" }))[0]).toBe(
         "Monitor",
       );
     });
 
     test("por stock disponible: primero lo que no queda", async () => {
       expect(
-        (await nombres({ orden: "stock", dir: "asc" })).slice(0, 2).sort(),
+        (await nombres({ sort: "stock", dir: "asc" })).slice(0, 2).sort(),
       ).toEqual(["Auricular", "Mouse"]);
     });
 
     test("por fecha de carga, primero lo último", async () => {
-      expect((await nombres({ orden: "fecha", dir: "desc" }))[0]).toBe(
+      expect((await nombres({ sort: "fecha", dir: "desc" }))[0]).toBe(
         "Monitor",
       );
-      expect((await nombres({ orden: "fecha", dir: "asc" }))[0]).toBe(
+      expect((await nombres({ sort: "fecha", dir: "asc" }))[0]).toBe(
         "Auricular",
       );
     });
 
     test("destacados primero, y después por nombre", async () => {
-      expect((await nombres({ orden: "destacados" }))[0]).toBe("Teclado");
+      expect((await nombres({ sort: "destacados" }))[0]).toBe("Teclado");
     });
   });
 
@@ -440,12 +440,12 @@ describe("contra la base", () => {
      * sin resultados diría que el catálogo está vacío.
      */
     test("el total cuenta todos los productos, sin mirar los filtros", async () => {
-      const conteo = await contarPorEstado();
+      const conteo = await countByStatus();
       expect(conteo.todos).toBeGreaterThanOrEqual(5);
     });
 
     test("activos e inactivos suman el total", async () => {
-      const conteo = await contarPorEstado();
+      const conteo = await countByStatus();
       expect(conteo.activos + conteo.inactivos).toBe(conteo.todos);
       expect(conteo.inactivos).toBeGreaterThanOrEqual(1);
     });
@@ -455,12 +455,12 @@ describe("contra la base", () => {
      * si se separan, la solapa dice 25 y la tabla trae 24.
      */
     test("cada solapa dice el número que su listado va a mostrar", async () => {
-      const conteo = await contarPorEstado();
-      const umbral = await umbralDeStockBajo();
+      const conteo = await countByStatus();
+      const umbral = await readLowStockThreshold();
 
       for (const estado of ["todos", "activos", "inactivos"] as const) {
-        const { total } = await listarProductos(
-          { ...FILTROS_VACIOS, estado },
+        const { total } = await listProducts(
+          { ...EMPTY_FILTERS, status: estado },
           umbral,
         );
         expect(
@@ -471,7 +471,7 @@ describe("contra la base", () => {
     });
 
     test("«todos» es el total de la tabla, sin filtros de por medio", async () => {
-      const conteo = await contarPorEstado();
+      const conteo = await countByStatus();
       const [fila] = await db.execute<{ total: number }>(
         sql`SELECT count(*)::int AS total FROM products`,
       );
@@ -487,36 +487,36 @@ describe("contra la base", () => {
       const [fila] = await db.execute<{ u: number }>(
         sql`SELECT low_stock_threshold AS u FROM site_settings WHERE id = 1`,
       );
-      expect(await umbralDeStockBajo()).toBe(fila?.u ?? 3);
+      expect(await readLowStockThreshold()).toBe(fila?.u ?? 3);
     });
   });
 
   describe("la paginación (§6.9)", () => {
     const pagina = async (n: number, porPagina = 2) => {
       const todos = await filas(
-        con({ q: marca, orden: "nombre", dir: "asc" }),
+        con({ q: marca, sort: "nombre", dir: "asc" }),
         3,
       );
       return todos.slice((n - 1) * porPagina, n * porPagina).map((p) => p.name);
     };
 
     test("el total es el de los filtros, no el de la página", async () => {
-      const { productos, total } = await listarProductos(
-        con({ q: marca, orden: "nombre", dir: "asc" }),
+      const { products, total } = await listProducts(
+        con({ q: marca, sort: "nombre", dir: "asc" }),
         3,
       );
       // Lo que se fija es que `total` cuente las filas ya agrupadas: el filtro
       // de stock vive en HAVING.
       expect(total).toBe(5);
-      expect(productos).toHaveLength(5);
+      expect(products).toHaveLength(5);
     });
 
     test("el total respeta el filtro de stock, que se resuelve en HAVING", async () => {
-      const { productos, total } = await listarProductos(
+      const { products, total } = await listProducts(
         con({ q: marca, stock: "sin" }),
         3,
       );
-      expect(total).toBe(productos.length);
+      expect(total).toBe(products.length);
       expect(total).toBeLessThan(5);
     });
 
@@ -534,11 +534,11 @@ describe("contra la base", () => {
     });
 
     test("pedir una página que no existe devuelve vacío, no falla", async () => {
-      const { productos, total } = await listarProductos(
-        con({ q: marca, pagina: 99 }),
+      const { products, total } = await listProducts(
+        con({ q: marca, page: 99 }),
         3,
       );
-      expect(productos).toHaveLength(0);
+      expect(products).toHaveLength(0);
       // El total sigue siendo el de los filtros: la pantalla lo usa para
       // mandar a la última página que existe.
       expect(total).toBe(5);

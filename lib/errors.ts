@@ -74,7 +74,7 @@ export function isDomainError(e: unknown): e is DomainError {
 }
 
 /**
- * `throw domainError("INSUFFICIENT_STOCK", { quedan: 2 })`. `message`
+ * `throw domainError("INSUFFICIENT_STOCK", { remaining: 2 })`. `message`
  * reemplaza el mensaje del código; el resto es contexto para la vista.
  */
 export function domainError(

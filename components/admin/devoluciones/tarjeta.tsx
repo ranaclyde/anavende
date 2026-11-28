@@ -4,7 +4,7 @@ import { AnularLaDevolucion } from "@/components/admin/devoluciones/anular";
 import { Badge } from "@/components/ui/badge";
 import { dateWithTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import type { Devolucion, ItemDevuelto } from "@/modules/returns/queries";
+import type { OrderReturn, ReturnedItem } from "@/modules/returns/queries";
 
 /**
  * Tarjeta y no fila, también en escritorio: una devolución tiene un número
@@ -14,11 +14,11 @@ export function TarjetaDeDevolucion({
   devolucion,
   orden,
 }: {
-  devolucion: Devolucion;
+  devolucion: OrderReturn;
   /** En el listado general; en el detalle de la orden se omite. */
   orden?: { numero: number; customerName: string };
 }) {
-  const anulada = devolucion.estado === "anulada";
+  const anulada = devolucion.status === "anulada";
 
   return (
     <article
@@ -40,9 +40,9 @@ export function TarjetaDeDevolucion({
               </Link>
             ) : (
               <span className="text-body-sm font-medium text-ink">
-                {devolucion.unidades === 1
+                {devolucion.units === 1
                   ? "1 unidad devuelta"
-                  : `${devolucion.unidades} unidades devueltas`}
+                  : `${devolucion.units} unidades devueltas`}
               </span>
             )}
             {anulada ? <Badge tone="neutral">Anulada</Badge> : null}
@@ -50,21 +50,21 @@ export function TarjetaDeDevolucion({
 
           <p className="text-caption text-ink-secondary">
             {orden ? `${orden.customerName} · ` : ""}
-            <time dateTime={devolucion.creadaEn}>
-              {dateWithTime(devolucion.creadaEn)}
+            <time dateTime={devolucion.createdAt}>
+              {dateWithTime(devolucion.createdAt)}
             </time>
-            {devolucion.autor ? ` · ${devolucion.autor}` : ""}
+            {devolucion.author ? ` · ${devolucion.author}` : ""}
           </p>
         </div>
 
         <div className="flex flex-col items-end gap-1">
           <span className="text-body-sm font-medium text-ink tabular-nums">
-            {formatMoney(devolucion.monto)}
+            {formatMoney(devolucion.amount)}
           </span>
           {orden ? (
             <span className="text-caption text-ink-secondary tabular-nums">
-              {devolucion.unidades}{" "}
-              {devolucion.unidades === 1 ? "unidad" : "unidades"}
+              {devolucion.units}{" "}
+              {devolucion.units === 1 ? "unidad" : "unidades"}
             </span>
           ) : null}
         </div>
@@ -78,25 +78,23 @@ export function TarjetaDeDevolucion({
 
       <p className="text-body-sm text-ink-secondary">
         <span className="text-ink-secondary">Motivo: </span>
-        {devolucion.motivo}
+        {devolucion.reason}
       </p>
 
       {anulada ? (
         <p className="rounded-panel-control bg-surface-sunken px-3 py-2 text-caption text-ink-secondary">
           Anulada
-          {devolucion.anuladaEn ? (
+          {devolucion.voidedAt ? (
             <>
               {" el "}
-              <time dateTime={devolucion.anuladaEn}>
-                {dateWithTime(devolucion.anuladaEn)}
+              <time dateTime={devolucion.voidedAt}>
+                {dateWithTime(devolucion.voidedAt)}
               </time>
             </>
           ) : null}
-          {devolucion.motivoDeAnulacion
-            ? `: ${devolucion.motivoDeAnulacion}`
-            : ""}
-          . Lo que había repuesto volvió a salir del stock y estas unidades se
-          pueden devolver de nuevo.
+          {devolucion.voidReason ? `: ${devolucion.voidReason}` : ""}. Lo que
+          había repuesto volvió a salir del stock y estas unidades se pueden
+          devolver de nuevo.
         </p>
       ) : (
         // `self-end`: la guía resalta esta caja, que mide lo que el botón.
@@ -104,10 +102,10 @@ export function TarjetaDeDevolucion({
           <AnularLaDevolucion
             returnId={devolucion.id}
             repuestas={devolucion.items
-              .filter((item) => item.repone)
+              .filter((item) => item.restocks)
               .map((item) => ({
                 nombre: nombrar(item),
-                cantidad: item.cantidad,
+                cantidad: item.quantity,
               }))}
           />
         </div>
@@ -116,27 +114,25 @@ export function TarjetaDeDevolucion({
   );
 }
 
-function nombrar(item: ItemDevuelto): string {
-  return item.color
-    ? `${item.nombre} (${item.color.toLowerCase()})`
-    : item.nombre;
+function nombrar(item: ReturnedItem): string {
+  return item.color ? `${item.name} (${item.color.toLowerCase()})` : item.name;
 }
 
 /** Dice siempre qué pasó con el stock: es lo único que lo explica después. */
-function Renglon({ item }: { item: ItemDevuelto }) {
+function Renglon({ item }: { item: ReturnedItem }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-body-sm">
       <span className="text-ink tabular-nums">
-        {item.cantidad} × {nombrar(item)}
+        {item.quantity} × {nombrar(item)}
       </span>
       <Badge
-        tone={item.repone ? "success" : "warning"}
+        tone={item.restocks ? "success" : "warning"}
         data-ayuda="stock-de-la-devolucion"
       >
-        {item.repone ? "Volvió al stock" : "No volvió al stock"}
+        {item.restocks ? "Volvió al stock" : "No volvió al stock"}
       </Badge>
-      {item.motivo ? (
-        <span className="text-caption text-ink-secondary">{item.motivo}</span>
+      {item.reason ? (
+        <span className="text-caption text-ink-secondary">{item.reason}</span>
       ) : null}
     </li>
   );

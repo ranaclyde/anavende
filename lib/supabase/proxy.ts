@@ -4,12 +4,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hasSupabaseEnvVars } from "@/lib/env";
 import { goTrueHeaders } from "@/lib/supabase/client-ip";
 import {
-  estaEnMantenimiento,
-  pasaSiempre,
-  puedeVerLaTiendaCerrada,
-  REINTENTAR_EN_SEGUNDOS,
-} from "@/modules/settings/mantenimiento";
-import { tieneElAccesoCortado } from "@/modules/users/acceso";
+  isInMaintenance,
+  isAlwaysAllowed,
+  canSeeClosedShop,
+  RETRY_AFTER_SECONDS,
+} from "@/modules/settings/maintenance";
+import { isAccessBlocked } from "@/modules/users/access";
 
 // Esto no es el control de acceso (TECHNICAL-SPEC §13.7): solo evita que
 // alguien sin cookie pinte una pantalla privada. La autorización real va en
@@ -71,16 +71,16 @@ export async function updateSession(request: NextRequest) {
   // sesión. El token ya emitido se verifica localmente y sigue valiendo hasta
   // que vence. Solo en rutas privadas, para no pagar una consulta por visita.
   if (isPrivate && typeof data?.claims?.sub === "string") {
-    if (await tieneElAccesoCortado(data.claims.sub)) {
+    if (await isAccessBlocked(data.claims.sub)) {
       return toSignIn(request, pathname, { signingOut: true });
     }
   }
 
   // De la pregunta más barata a la más cara.
-  if (!pasaSiempre(pathname) && (await estaEnMantenimiento())) {
+  if (!isAlwaysAllowed(pathname) && (await isInMaintenance())) {
     const userId = data?.claims?.sub;
     const canView =
-      typeof userId === "string" && (await puedeVerLaTiendaCerrada(userId));
+      typeof userId === "string" && (await canSeeClosedShop(userId));
 
     if (!canView) return closedShop(request, response);
   }
@@ -131,7 +131,7 @@ function closedShop(request: NextRequest, sessionResponse: NextResponse) {
   const closed = NextResponse.rewrite(target, {
     status: 503,
     headers: {
-      "Retry-After": String(REINTENTAR_EN_SEGUNDOS),
+      "Retry-After": String(RETRY_AFTER_SECONDS),
       // Que Cloudflare o el navegador no sigan mostrando el cartel al reabrir.
       "Cache-Control": "no-store",
     },

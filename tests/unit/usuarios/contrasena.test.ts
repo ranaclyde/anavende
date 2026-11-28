@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { createServiceClient } from "@/lib/supabase/service";
-import { coincideLaContrasena } from "@/modules/users/contrasena";
+import { passwordMatches } from "@/modules/users/password";
 
 /**
  * La contraseña se compara en la base contra el hash de GoTrue: con el
@@ -35,16 +35,16 @@ describe("coincideLaContrasena", () => {
   test("la correcta sí, otra no", async () => {
     const email = await unaCuenta("La-de-siempre-123");
 
-    expect(await coincideLaContrasena(email, "La-de-siempre-123")).toBe(true);
-    expect(await coincideLaContrasena(email, "la-de-siempre-123")).toBe(false);
-    expect(await coincideLaContrasena(email, "")).toBe(false);
+    expect(await passwordMatches(email, "La-de-siempre-123")).toBe(true);
+    expect(await passwordMatches(email, "la-de-siempre-123")).toBe(false);
+    expect(await passwordMatches(email, "")).toBe(false);
   });
 
   test("el email sin importar mayúsculas, como en GoTrue", async () => {
     const email = await unaCuenta("La-de-siempre-123");
 
     expect(
-      await coincideLaContrasena(email.toUpperCase(), "La-de-siempre-123"),
+      await passwordMatches(email.toUpperCase(), "La-de-siempre-123"),
     ).toBe(true);
   });
 
@@ -52,13 +52,13 @@ describe("coincideLaContrasena", () => {
     // La de Google o Facebook que nunca la definió: el hash queda vacío.
     const email = await unaCuenta();
 
-    expect(await coincideLaContrasena(email, "")).toBe(false);
-    expect(await coincideLaContrasena(email, "cualquiera")).toBe(false);
+    expect(await passwordMatches(email, "")).toBe(false);
+    expect(await passwordMatches(email, "cualquiera")).toBe(false);
   });
 
   test("un email que no existe no coincide", async () => {
-    expect(
-      await coincideLaContrasena("nadie-en-absoluto@ejemplo.test", "x"),
-    ).toBe(false);
+    expect(await passwordMatches("nadie-en-absoluto@ejemplo.test", "x")).toBe(
+      false,
+    );
   });
 });

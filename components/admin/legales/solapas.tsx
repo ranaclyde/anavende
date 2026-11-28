@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 
 import { SolapasDelPanel } from "@/components/admin/solapas";
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 
 /** Subrayado y sin número (DR §6.9): cada solapa es otra página. */
 export function SolapasDeLegales() {
@@ -13,9 +13,9 @@ export function SolapasDeLegales() {
     <SolapasDelPanel
       etiqueta="Páginas legales"
       variante="subrayado"
-      solapas={PAGINAS_LEGALES.map((p) => {
+      solapas={LEGAL_PAGES.map((p) => {
         const href = `/admin/legales/${p.slug}`;
-        return { href, etiqueta: p.titulo, activa: pathname === href };
+        return { href, etiqueta: p.title, activa: pathname === href };
       })}
     />
   );

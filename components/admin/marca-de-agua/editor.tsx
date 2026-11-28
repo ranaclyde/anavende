@@ -19,21 +19,21 @@ import { avisar, avisarConPero } from "@/components/ui/aviso";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  cambiarLaMarcaDeAgua,
-  guardarLasCapasDeLaMarca,
-} from "@/modules/marca-de-agua/actions";
-import type { MarcaDeAguaDelPanel } from "@/modules/marca-de-agua/queries";
-import { MAXIMO_DE_CAPAS } from "@/modules/media/capas-de-marca";
+  setWatermarkEnabled,
+  saveWatermarkLayers,
+} from "@/modules/watermark/actions";
+import type { AdminWatermark } from "@/modules/watermark/queries";
+import { MAX_LAYERS } from "@/modules/media/watermark-layers";
 
 /**
  * La pantalla de la marca de agua — RF-39, TS §9.6. Las capas se guardan
  * juntas y la vista previa mira lo que está en pantalla; el interruptor surte
  * efecto en el acto y va aparte.
  */
-export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
-  const guardadas = JSON.stringify(marca.capas);
+export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
+  const guardadas = JSON.stringify(marca.layers);
   const [capas, setCapas] = useState<CapaEnPantalla[]>(() =>
-    conClave(marca.capas),
+    conClave(marca.layers),
   );
   // Con dos capas o más se pliegan y se abre una por vez.
   const [abierta, setAbierta] = useState(() => capas[0]?.clave ?? "");
@@ -42,7 +42,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
   const [ultimasVistas, setUltimasVistas] = useState(guardadas);
   if (ultimasVistas !== guardadas) {
     setUltimasVistas(guardadas);
-    const nuevas = conClave(marca.capas);
+    const nuevas = conClave(marca.layers);
     setCapas(nuevas);
     setAbierta(nuevas[0]?.clave ?? "");
   }
@@ -62,7 +62,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
   }
 
   function agregar(imageId: string) {
-    if (capas.length >= MAXIMO_DE_CAPAS) return;
+    if (capas.length >= MAX_LAYERS) return;
     const nueva = capaNueva(imageId);
     setRecienGuardado(false);
     setCapas((actuales) => [...actuales, nueva]);
@@ -88,13 +88,13 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
   function guardar() {
     setError(null);
     iniciarGuardado(async () => {
-      const r = await guardarLasCapasDeLaMarca({ capas: enPantalla });
+      const r = await saveWatermarkLayers({ layers: enPantalla });
       if (!r.ok) {
         setError(r.message);
         return;
       }
       setRecienGuardado(true);
-      if (r.data.seApago) {
+      if (r.data.turnedOff) {
         avisarConPero(
           "Guardamos las capas. Sin ninguna, la marca de agua quedó desactivada.",
         );
@@ -103,7 +103,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
   }
 
   const usadaEn = new Map<string, number[]>();
-  marca.capas.forEach((c, i) => {
+  marca.layers.forEach((c, i) => {
     usadaEn.set(c.imageId, [...(usadaEn.get(c.imageId) ?? []), i + 1]);
   });
 
@@ -114,11 +114,11 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
       "Lo que se pone sobre las fotos de productos que subís mientras está activada, para que no se puedan usar en otro lado.",
   };
 
-  if (marca.biblioteca.length === 0) {
+  if (marca.library.length === 0) {
     return (
       <div className="flex w-full max-w-admin-form flex-col gap-4">
         <EncabezadoDePanel {...encabezado} />
-        <BibliotecaDeMarcas biblioteca={marca.biblioteca} usadaEn={usadaEn} />
+        <BibliotecaDeMarcas biblioteca={marca.library} usadaEn={usadaEn} />
       </div>
     );
   }
@@ -129,7 +129,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
       <EncabezadoDePanel
         {...encabezado}
         insignias={
-          marca.activa ? (
+          marca.enabled ? (
             <Badge tone="success">
               <Droplets aria-hidden />
               Activada
@@ -143,8 +143,8 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
         }
         acciones={
           <Interruptor
-            activa={marca.activa}
-            hayCapasGuardadas={marca.capas.length > 0}
+            activa={marca.enabled}
+            hayCapasGuardadas={marca.layers.length > 0}
             hayCambios={hayCambios}
           />
         }
@@ -156,10 +156,10 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
         <div className="grid max-w-admin-form items-start gap-4 @min-[56rem]:max-w-none @min-[56rem]:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-6 rounded-panel-card border border-border bg-surface p-4">
             <BibliotecaDeMarcas
-              biblioteca={marca.biblioteca}
+              biblioteca={marca.library}
               usadaEn={usadaEn}
               alAgregarCapa={agregar}
-              entranMasCapas={capas.length < MAXIMO_DE_CAPAS}
+              entranMasCapas={capas.length < MAX_LAYERS}
             />
 
             <section
@@ -192,7 +192,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
                       capa={capas[0]}
                       numero={1}
                       total={1}
-                      biblioteca={marca.biblioteca}
+                      biblioteca={marca.library}
                       plegable={false}
                       alCambiar={(cambios) => cambiar(capas[0].clave, cambios)}
                       alMover={(d) => mover(0, d)}
@@ -213,7 +213,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
                             capa={capa}
                             numero={i + 1}
                             total={capas.length}
-                            biblioteca={marca.biblioteca}
+                            biblioteca={marca.library}
                             plegable
                             alCambiar={(cambios) =>
                               cambiar(capa.clave, cambios)
@@ -225,9 +225,9 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
                       </ul>
                     </Accordion>
                   )}
-                  {capas.length < MAXIMO_DE_CAPAS ? null : (
+                  {capas.length < MAX_LAYERS ? null : (
                     <p className="text-caption text-ink-secondary">
-                      Entran hasta {MAXIMO_DE_CAPAS} capas.
+                      Entran hasta {MAX_LAYERS} capas.
                     </p>
                   )}
                 </>
@@ -263,7 +263,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
           </div>
 
           <div className="min-w-0 @min-[56rem]:sticky @min-[56rem]:top-4">
-            <VistaPrevia capas={enPantalla} muestra={marca.muestra} />
+            <VistaPrevia capas={enPantalla} muestra={marca.sample} />
           </div>
         </div>
       </div>
@@ -271,7 +271,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: MarcaDeAguaDelPanel }) {
   );
 }
 
-function conClave(capas: MarcaDeAguaDelPanel["capas"]): CapaEnPantalla[] {
+function conClave(capas: AdminWatermark["layers"]): CapaEnPantalla[] {
   return capas.map((c) => ({ ...c, clave: crypto.randomUUID() }));
 }
 
@@ -303,7 +303,7 @@ function Interruptor({
   function cambiar(siguiente: boolean) {
     setError(null);
     iniciar(async () => {
-      const r = await cambiarLaMarcaDeAgua({ activa: siguiente });
+      const r = await setWatermarkEnabled({ enabled: siguiente });
       if (!r.ok) {
         setError(r.message);
         return;

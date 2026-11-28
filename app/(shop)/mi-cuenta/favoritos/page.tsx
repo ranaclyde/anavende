@@ -9,12 +9,12 @@ import { Paginacion } from "@/components/ui/paginacion";
 import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
 import { Button } from "@/components/ui/button";
 import { getIdentity, getSession } from "@/lib/session";
-import { POR_PAGINA } from "@/modules/catalog/products/filtros-tienda";
+import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
-  leerFavoritos,
-  type Favorito,
-} from "@/modules/users/favoritos/queries";
-import { leerVista } from "@/modules/users/favoritos/vista";
+  readFavorites,
+  type Favorite,
+} from "@/modules/users/favorites/queries";
+import { readView } from "@/modules/users/favorites/view";
 
 export const metadata: Metadata = { title: "Favoritos" };
 
@@ -46,7 +46,7 @@ export default async function Favoritos({ searchParams }: Props) {
   const [sesion, consulta, vista] = await Promise.all([
     getSession(),
     searchParams,
-    leerVista(),
+    readView(),
   ]);
 
   if (!sesion) {
@@ -55,16 +55,16 @@ export default async function Favoritos({ searchParams }: Props) {
   }
 
   const pagina = leerPagina(consulta.pagina);
-  const { favoritos, total } = await leerFavoritos(sesion.profile.id, {
-    pagina,
+  const { favorites, total } = await readFavorites(sesion.profile.id, {
+    page: pagina,
   });
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   // Una página que ya no existe (se quitaron favoritos, o un enlace viejo)
   // lleva a la última que sí.
   if (pagina > paginas) redirect(urlDePagina(paginas));
 
-  const corazon = (f: Favorito) => (
+  const corazon = (f: Favorite) => (
     <BotonFavorito
       forma="corazon"
       productId={f.id}
@@ -95,7 +95,7 @@ export default async function Favoritos({ searchParams }: Props) {
         <SinFavoritos />
       ) : vista === "lista" ? (
         <ul className="flex flex-col gap-3">
-          {favoritos.map((f) => (
+          {favorites.map((f) => (
             <li key={f.id}>
               <RenglonDeFavorito favorito={f} accionFavorito={corazon(f)} />
             </li>
@@ -103,11 +103,11 @@ export default async function Favoritos({ searchParams }: Props) {
         </ul>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {favoritos.map((f, i) => (
+          {favorites.map((f, i) => (
             <li key={f.id}>
               <TarjetaProducto
                 producto={f}
-                noDisponible={!f.activo}
+                noDisponible={!f.isActive}
                 inmediata={i < 3}
                 accionFavorito={corazon(f)}
               />

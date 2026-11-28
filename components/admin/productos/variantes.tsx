@@ -60,14 +60,14 @@ import {
 } from "@/components/ui/sheet";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import {
-  agregarUnaVariante,
-  editarUnaVariante,
-  eliminarUnaVariante,
-  reutilizarImagenes,
+  addVariant,
+  editVariant,
+  deleteVariant,
+  reuseImages,
 } from "@/modules/catalog/variants/actions";
 import type {
-  OpcionDeColor,
-  VarianteDelPanel,
+  ColorOption,
+  AdminVariant,
 } from "@/modules/catalog/variants/queries";
 
 // Solo en la edición: una imagen se guarda en
@@ -98,7 +98,7 @@ function nombreDe(v: { colorName: string | null }): string {
   return v.colorName ?? "Único";
 }
 
-function colorInicial(v: VarianteDelPanel | null): string {
+function colorInicial(v: AdminVariant | null): string {
   return v ? (v.colorId ?? UNICO) : "";
 }
 
@@ -113,8 +113,8 @@ export function VariantesDelProducto({
 }: {
   productId: string;
   productoActivo: boolean;
-  variantes: VarianteDelPanel[];
-  colores: OpcionDeColor[];
+  variantes: AdminVariant[];
+  colores: ColorOption[];
   /** La categoría, si en ella se vende por color. */
   categoriaConColor?: string | null;
   /** Si las fotos que se suban ahora salen con marca de agua. */
@@ -122,9 +122,9 @@ export function VariantesDelProducto({
   /** Llegó `?agregar=color`. */
   abrirAlta?: boolean;
 }) {
-  const [enEdicion, setEnEdicion] = useState<VarianteDelPanel | null>(null);
+  const [enEdicion, setEnEdicion] = useState<AdminVariant | null>(null);
   const [agregando, setAgregando] = useState(abrirAlta);
-  const [porBorrar, setPorBorrar] = useState<VarianteDelPanel | null>(null);
+  const [porBorrar, setPorBorrar] = useState<AdminVariant | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [enCurso, iniciar] = useTransition();
   const router = useRouter();
@@ -174,22 +174,22 @@ export function VariantesDelProducto({
     if (abrirAlta) setAgregando(true);
   }
 
-  const borrar = (v: VarianteDelPanel) => {
+  const borrar = (v: AdminVariant) => {
     setPorBorrar(null);
     setError(null);
 
     iniciar(async () => {
-      const r = await eliminarUnaVariante({ id: v.id });
+      const r = await deleteVariant({ id: v.id });
       if (!r.ok) {
         setError(r.message);
         return;
       }
       // Aviso flotante: la tarjeta del color ya no está.
-      if (r.data.resultado === "borrado") {
+      if (r.data.result === "borrado") {
         avisar(`Sacaste «${nombreDe(v)}».`);
       } else {
         avisarConPero(
-          `«${nombreDe(v)}» está en ${dondeEsta(r.data.ordenes, r.data.carritos)}, así que no se puede sacar: la desactivamos y ya no se ofrece en la tienda.`,
+          `«${nombreDe(v)}» está en ${dondeEsta(r.data.orders, r.data.carts)}, así que no se puede sacar: la desactivamos y ya no se ofrece en la tienda.`,
         );
       }
       router.refresh();
@@ -219,7 +219,7 @@ export function VariantesDelProducto({
         variantes.length === 0 ? null : (
           // Solo con alguna foto propia: un zip vacío no sirve.
           <div className="flex flex-wrap items-center gap-2">
-            {variantes.some((v) => v.propias > 0) ? (
+            {variantes.some((v) => v.ownImages > 0) ? (
               <DescargarFotos productId={productId} alFallar={setError} />
             ) : null}
             {/* En pizarra: sin colores no hay stock ni fotos. */}
@@ -361,13 +361,13 @@ export function VariantesDelProducto({
               Sacar «{porBorrar ? nombreDe(porBorrar) : ""}»
             </DialogTitle>
             <DialogDescription>
-              {porBorrar?.ordenes
+              {porBorrar?.orders
                 ? "Este color está en órdenes ya hechas, así que no se borra: lo desactivamos para que se sigan leyendo enteras."
-                : porBorrar?.carritos
+                : porBorrar?.carts
                   ? "Este color está en el carrito de alguien, así que no se borra: lo desactivamos, y quien lo tenía lo ve como «Ya no disponible»."
                   : "Se van sus fotos y su stock, y no hay vuelta atrás."}
-              {porBorrar?.prestadaA
-                ? ` Además, ${porBorrar.prestadaA === 1 ? "otro color reutiliza" : `${porBorrar.prestadaA} colores reutilizan`} sus fotos y ${porBorrar.prestadaA === 1 ? "va a quedarse" : "van a quedarse"} sin ninguna.`
+              {porBorrar?.lentTo
+                ? ` Además, ${porBorrar.lentTo === 1 ? "otro color reutiliza" : `${porBorrar.lentTo} colores reutilizan`} sus fotos y ${porBorrar.lentTo === 1 ? "va a quedarse" : "van a quedarse"} sin ninguna.`
                 : ""}
             </DialogDescription>
           </DialogHeader>
@@ -389,7 +389,7 @@ export function VariantesDelProducto({
 }
 
 /** Lo que se ve con el color cerrado. */
-function Identidad({ variante: v }: { variante: VarianteDelPanel }) {
+function Identidad({ variante: v }: { variante: AdminVariant }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
       <Muestra hex={v.colorHex} hex2={v.colorHex2} />
@@ -401,7 +401,7 @@ function Identidad({ variante: v }: { variante: VarianteDelPanel }) {
   );
 }
 
-function Estados({ variante: v }: { variante: VarianteDelPanel }) {
+function Estados({ variante: v }: { variante: AdminVariant }) {
   if (v.isActive && v.colorIsActive !== false) return null;
   return (
     <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
@@ -419,10 +419,10 @@ function Acciones({
   alEditar,
   alSacar,
 }: {
-  variante: VarianteDelPanel;
+  variante: AdminVariant;
   enCurso: boolean;
-  alEditar: (v: VarianteDelPanel) => void;
-  alSacar: (v: VarianteDelPanel) => void;
+  alEditar: (v: AdminVariant) => void;
+  alSacar: (v: AdminVariant) => void;
 }) {
   return (
     <span className="flex shrink-0 items-center gap-1">
@@ -457,15 +457,15 @@ function Cuerpo({
   variantes,
 }: {
   productId: string;
-  variante: VarianteDelPanel;
-  variantes: VarianteDelPanel[];
+  variante: AdminVariant;
+  variantes: AdminVariant[];
 }) {
   return (
     <>
       <ImagenesDeVariante
         productId={productId}
         variantId={v.id}
-        imagenes={v.imagenes}
+        imagenes={v.images}
         soloLectura={v.imagesSourceId !== null}
         etiqueta={nombreDe(v)}
       />
@@ -476,8 +476,8 @@ function Cuerpo({
   );
 }
 
-function Stock({ variante }: { variante: VarianteDelPanel }) {
-  const { stockTotal, reservedStock, disponible } = variante;
+function Stock({ variante }: { variante: AdminVariant }) {
+  const { stockTotal, reservedStock, available } = variante;
 
   return (
     <span
@@ -492,9 +492,9 @@ function Stock({ variante }: { variante: VarianteDelPanel }) {
       <span aria-hidden>·</span>
       <span
         // Rojo y no ámbar, como «Sin stock» en el listado.
-        className={disponible <= 0 ? "font-medium text-danger" : "text-ink"}
+        className={available <= 0 ? "font-medium text-danger" : "text-ink"}
       >
-        {disponible} disponibles
+        {available} disponibles
       </span>
     </span>
   );
@@ -520,7 +520,7 @@ function Muestra({ hex, hex2 }: { hex: string | null; hex2: string | null }) {
   );
 }
 
-function opcionDeColor(c: OpcionDeColor, tomado: boolean): OpcionDelSelector {
+function opcionDeColor(c: ColorOption, tomado: boolean): OpcionDelSelector {
   const notas = [
     tomado ? "ya cargado" : null,
     c.isActive ? null : "color inactivo",
@@ -547,8 +547,8 @@ function Reutilizar({
   variante,
   variantes,
 }: {
-  variante: VarianteDelPanel;
-  variantes: VarianteDelPanel[];
+  variante: AdminVariant;
+  variantes: AdminVariant[];
 }) {
   const router = useRouter();
   const idBase = useId();
@@ -563,14 +563,14 @@ function Reutilizar({
 
   // Solo aparece cuando puede hacer algo: sin fotos propias, o reutilizando.
   const reutilizando = variante.imagesSourceId !== null;
-  const puede = variante.propias === 0 && variante.prestadaA === 0;
+  const puede = variante.ownImages === 0 && variante.lentTo === 0;
 
   if (!reutilizando && !puede) return null;
 
   const cambiar = (valor: string) => {
     setError(null);
     iniciar(async () => {
-      const r = await reutilizarImagenes({
+      const r = await reuseImages({
         id: variante.id,
         sourceId: valor === "" ? null : valor,
       });
@@ -648,9 +648,9 @@ function EdicionDeVariante({
   productId: string;
   productoActivo: boolean;
   /** `null` = alta. */
-  variante: VarianteDelPanel | null;
-  variantes: VarianteDelPanel[];
-  colores: OpcionDeColor[];
+  variante: AdminVariant | null;
+  variantes: AdminVariant[];
+  colores: ColorOption[];
   /** Recién creado el producto, todavía sin colores. */
   desdeElAlta: boolean;
   alAgregar: (id: string) => void;
@@ -675,7 +675,7 @@ function EdicionDeVariante({
     para: "color" | "color2";
   } | null>(null);
   // Guardar el color no repinta esta pantalla.
-  const [creados, setCreados] = useState<OpcionDeColor[]>([]);
+  const [creados, setCreados] = useState<ColorOption[]>([]);
   const colores = creados.length
     ? [
         ...creados.filter((c) => !delServidor.some((o) => o.id === c.id)),
@@ -771,8 +771,8 @@ function EdicionDeVariante({
 
     iniciar(async () => {
       const r = variante
-        ? await editarUnaVariante({ id: variante.id, ...datos })
-        : await agregarUnaVariante({ productId, ...datos });
+        ? await editVariant({ id: variante.id, ...datos })
+        : await addVariant({ productId, ...datos });
 
       if (!r.ok) {
         setErrores(readErrors<Campo>(r));

@@ -4,11 +4,11 @@ import { afterEach, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { sum } from "@/lib/money";
 import {
-  masVendidos,
-  totalesDelPeriodo,
-  ventasAgrupadas,
-  ventasEnElTiempo,
-  webContraManual,
+  bestSellers,
+  periodTotals,
+  groupedSales,
+  salesOverTime,
+  webVersusManual,
 } from "@/modules/reports/queries";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
@@ -20,7 +20,7 @@ import { limpiarOrdenes, unaOrdenActiva } from "@/tests/apoyo/ordenes";
  * los números dependerían de lo que quedó en la base.
  */
 
-const MARZO = { desde: "2001-03-01", hasta: "2001-03-31" };
+const MARZO = { from: "2001-03-01", to: "2001-03-31" };
 
 afterEach(async () => {
   await limpiarOrdenes();
@@ -92,7 +92,7 @@ async function unaDevolucion(
 
 /** El nombre del producto y la marca de la variante, que crea el apoyo. */
 async function nombres(variantId: string) {
-  const [fila] = await db.execute<{
+  const [row] = await db.execute<{
     producto: string;
     marca: string;
     categoria: string;
@@ -103,7 +103,7 @@ async function nombres(variantId: string) {
       JOIN brands b ON b.id = p.brand_id
       JOIN categories c ON c.id = p.category_id
      WHERE v.id = ${variantId}`);
-  return fila;
+  return row;
 }
 
 describe("totales del período (RF-28)", () => {
@@ -121,11 +121,11 @@ describe("totales del período (RF-28)", () => {
       estado: "cancelada",
     });
 
-    expect(await totalesDelPeriodo(MARZO)).toEqual({
-      vendido: "2000.00",
-      devuelto: "0",
-      ordenes: 1,
-      unidades: 2,
+    expect(await periodTotals(MARZO)).toEqual({
+      sold: "2000.00",
+      returned: "0",
+      orders: 1,
+      units: 2,
       ticket: "2000.00",
     });
   });
@@ -144,21 +144,21 @@ describe("totales del período (RF-28)", () => {
       cuando: en(12),
     });
 
-    const marzo = await totalesDelPeriodo(MARZO);
+    const marzo = await periodTotals(MARZO);
     expect(marzo).toMatchObject({
-      vendido: "1500.00",
-      devuelto: "500.00",
-      ordenes: 1,
-      unidades: 1,
+      sold: "1500.00",
+      returned: "500.00",
+      orders: 1,
+      units: 1,
       // El ticket es de las órdenes del período, antes de devoluciones ajenas.
       ticket: "2000.00",
     });
 
-    const febrero = await totalesDelPeriodo({
-      desde: "2001-02-01",
-      hasta: "2001-02-28",
+    const febrero = await periodTotals({
+      from: "2001-02-01",
+      to: "2001-02-28",
     });
-    expect(febrero).toMatchObject({ vendido: "1500.00", unidades: 3 });
+    expect(febrero).toMatchObject({ sold: "1500.00", units: 3 });
   });
 
   test("el día se corta en la zona de acá, no en UTC", async () => {
@@ -168,19 +168,18 @@ describe("totales del período (RF-28)", () => {
       cuando: en(31, "22:30"),
     });
 
-    expect((await totalesDelPeriodo(MARZO)).ordenes).toBe(1);
+    expect((await periodTotals(MARZO)).orders).toBe(1);
     expect(
-      (await totalesDelPeriodo({ desde: "2001-04-01", hasta: "2001-04-30" }))
-        .ordenes,
+      (await periodTotals({ from: "2001-04-01", to: "2001-04-30" })).orders,
     ).toBe(0);
   });
 
   test("sin ventas, todo en cero y el ticket también", async () => {
-    expect(await totalesDelPeriodo(MARZO)).toEqual({
-      vendido: "0",
-      devuelto: "0",
-      ordenes: 0,
-      unidades: 0,
+    expect(await periodTotals(MARZO)).toEqual({
+      sold: "0",
+      returned: "0",
+      orders: 0,
+      units: 0,
       ticket: "0",
     });
   });
@@ -189,25 +188,25 @@ describe("totales del período (RF-28)", () => {
 describe("ventas en el tiempo", () => {
   test("un punto por día, con los días sin ventas en cero", async () => {
     const { variantId } = await unaVariante({ total: 50 });
-    const orden = await unaOrden(
+    const orderBy = await unaOrden(
       [{ variantId, cantidad: 2, precio: "1000.00" }],
       { cuando: en(2) },
     );
     await unaOrden([{ variantId, cantidad: 1, precio: "300.00" }], {
       cuando: en(2, "18:00"),
     });
-    await unaDevolucion(orden, 1, { cuando: en(4) });
+    await unaDevolucion(orderBy, 1, { cuando: en(4) });
 
-    const serie = await ventasEnElTiempo(
-      { desde: "2001-03-01", hasta: "2001-03-05" },
+    const serie = await salesOverTime(
+      { from: "2001-03-01", to: "2001-03-05" },
       "dia",
     );
     expect(serie).toEqual([
-      { fecha: "2001-03-01", vendido: "0", ordenes: 0 },
-      { fecha: "2001-03-02", vendido: "2300.00", ordenes: 2 },
-      { fecha: "2001-03-03", vendido: "0", ordenes: 0 },
-      { fecha: "2001-03-04", vendido: "-1000.00", ordenes: 0 },
-      { fecha: "2001-03-05", vendido: "0", ordenes: 0 },
+      { date: "2001-03-01", sold: "0", orders: 0 },
+      { date: "2001-03-02", sold: "2300.00", orders: 2 },
+      { date: "2001-03-03", sold: "0", orders: 0 },
+      { date: "2001-03-04", sold: "-1000.00", orders: 0 },
+      { date: "2001-03-05", sold: "0", orders: 0 },
     ]);
   });
 
@@ -217,11 +216,11 @@ describe("ventas en el tiempo", () => {
       cuando: en(20),
     });
 
-    const serie = await ventasEnElTiempo(
-      { desde: "2001-01-15", hasta: "2001-04-10" },
+    const serie = await salesOverTime(
+      { from: "2001-01-15", to: "2001-04-10" },
       "mes",
     );
-    expect(serie.map((p) => [p.fecha, p.vendido])).toEqual([
+    expect(serie.map((p) => [p.date, p.sold])).toEqual([
       ["2001-01-01", "0"],
       ["2001-02-01", "0"],
       ["2001-03-01", "100.00"],
@@ -239,9 +238,9 @@ describe("ventas en el tiempo", () => {
     });
     await unaDevolucion(a, 2, { cuando: en(25) });
 
-    const serie = await ventasEnElTiempo(MARZO, "dia");
-    const suma = sum(serie.map((p) => p.vendido));
-    expect(suma).toBe((await totalesDelPeriodo(MARZO)).vendido);
+    const serie = await salesOverTime(MARZO, "dia");
+    const suma = sum(serie.map((p) => p.sold));
+    expect(suma).toBe((await periodTotals(MARZO)).sold);
   });
 });
 
@@ -252,7 +251,7 @@ describe("por producto, categoría y marca", () => {
     await db.execute(sql`
       UPDATE order_items SET color_name = 'Negro' WHERE variant_id = ${uno.variantId}`);
 
-    const orden = await unaOrden(
+    const orderBy = await unaOrden(
       [
         { variantId: uno.variantId, cantidad: 5, precio: "100.00" },
         { variantId: otro.variantId, cantidad: 1, precio: "2000.00" },
@@ -261,27 +260,24 @@ describe("por producto, categoría y marca", () => {
     );
     await db.execute(sql`
       UPDATE order_items SET color_name = 'Negro'
-       WHERE order_id = ${orden} AND variant_id = ${uno.variantId}`);
-    await unaDevolucion(orden, 2, { cuando: en(9) });
+       WHERE order_id = ${orderBy} AND variant_id = ${uno.variantId}`);
+    await unaDevolucion(orderBy, 2, { cuando: en(9) });
 
     const n1 = await nombres(uno.variantId);
     const n2 = await nombres(otro.variantId);
 
-    const porIngresos = await masVendidos(MARZO, "ingresos");
-    expect(porIngresos.map((p) => [p.nombre, p.unidades, p.vendido])).toEqual([
+    const porIngresos = await bestSellers(MARZO, "ingresos");
+    expect(porIngresos.map((p) => [p.name, p.units, p.sold])).toEqual([
       [n2.producto, 1, "2000.00"],
       [n1.producto, 3, "300.00"],
     ]);
     expect(porIngresos[1]).toMatchObject({
-      marca: n1.marca,
-      colores: [{ color: "Negro", unidades: 3, vendido: "300.00" }],
+      brand: n1.marca,
+      colors: [{ color: "Negro", units: 3, sold: "300.00" }],
     });
 
-    const porUnidades = await masVendidos(MARZO, "unidades");
-    expect(porUnidades.map((p) => p.nombre)).toEqual([
-      n1.producto,
-      n2.producto,
-    ]);
+    const porUnidades = await bestSellers(MARZO, "unidades");
+    expect(porUnidades.map((p) => p.name)).toEqual([n1.producto, n2.producto]);
   });
 
   test("sin tope trae todos, para la exportación (F9.2)", async () => {
@@ -295,8 +291,8 @@ describe("por producto, categoría y marca", () => {
       { cuando: en(8) },
     );
 
-    expect(await masVendidos(MARZO, "ingresos", 1)).toHaveLength(1);
-    expect(await masVendidos(MARZO, "ingresos", null)).toHaveLength(2);
+    expect(await bestSellers(MARZO, "ingresos", 1)).toHaveLength(1);
+    expect(await bestSellers(MARZO, "ingresos", null)).toHaveLength(2);
   });
 
   test("un producto solo devuelto no entra en el ranking", async () => {
@@ -307,10 +303,10 @@ describe("por producto, categoría y marca", () => {
     );
     await unaDevolucion(deFebrero, 1, { cuando: en(5) });
 
-    expect(await masVendidos(MARZO, "ingresos")).toEqual([]);
+    expect(await bestSellers(MARZO, "ingresos")).toEqual([]);
     // Pero sí resta en su categoría, como resta en el total.
-    const [categoria] = await ventasAgrupadas(MARZO, "categoria");
-    expect(categoria).toMatchObject({ unidades: -1, vendido: "-100.00" });
+    const [categoria] = await groupedSales(MARZO, "categoria");
+    expect(categoria).toMatchObject({ units: -1, sold: "-100.00" });
   });
 
   test("por categoría y por marca, con los nombres de hoy", async () => {
@@ -327,10 +323,10 @@ describe("por producto, categoría y marca", () => {
     const n2 = await nombres(otro.variantId);
 
     expect(
-      (await ventasAgrupadas(MARZO, "categoria")).map((f) => [
-        f.nombre,
-        f.unidades,
-        f.vendido,
+      (await groupedSales(MARZO, "categoria")).map((f) => [
+        f.name,
+        f.units,
+        f.sold,
       ]),
     ).toEqual([
       [n2.categoria, 2, "800.00"],
@@ -338,18 +334,19 @@ describe("por producto, categoría y marca", () => {
     ]);
     // El renglón dice «Marca de prueba» (el apoyo), y el reporte agrupa por
     // la marca del producto hoy.
-    expect(
-      (await ventasAgrupadas(MARZO, "marca")).map((f) => f.nombre),
-    ).toEqual([n2.marca, n1.marca]);
+    expect((await groupedSales(MARZO, "marca")).map((f) => f.name)).toEqual([
+      n2.marca,
+      n1.marca,
+    ]);
   });
 });
 
 describe("web contra manual", () => {
   test("las dos filas salen siempre, netas de sus devoluciones", async () => {
     const { variantId } = await unaVariante({ total: 50 });
-    expect(await webContraManual(MARZO)).toEqual([
-      { origen: "web", vendido: "0", ordenes: 0 },
-      { origen: "manual", vendido: "0", ordenes: 0 },
+    expect(await webVersusManual(MARZO)).toEqual([
+      { origin: "web", sold: "0", orders: 0 },
+      { origin: "manual", sold: "0", orders: 0 },
     ]);
 
     const web = await unaOrden([{ variantId, cantidad: 2, precio: "500.00" }], {
@@ -361,9 +358,9 @@ describe("web contra manual", () => {
     });
     await unaDevolucion(web, 1, { cuando: en(6) });
 
-    expect(await webContraManual(MARZO)).toEqual([
-      { origen: "web", vendido: "500.00", ordenes: 1 },
-      { origen: "manual", vendido: "700.00", ordenes: 1 },
+    expect(await webVersusManual(MARZO)).toEqual([
+      { origin: "web", sold: "500.00", orders: 1 },
+      { origin: "manual", sold: "700.00", orders: 1 },
     ]);
   });
 });

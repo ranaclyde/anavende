@@ -5,15 +5,15 @@ import { db } from "@/db";
 import { paymentMethods } from "@/db/schema";
 import { installment } from "@/lib/money";
 import {
-  conQuien,
-  promocionesParaElPrecio,
-  type PromocionVigente,
-} from "@/modules/settings/promociones";
+  promotionSource,
+  promotionsForPrice,
+  type ActivePromotion,
+} from "@/modules/settings/promotions";
 import {
-  listarMediosDePago,
-  promocionesVigentes,
+  listPaymentMethods,
+  readActivePromotions,
 } from "@/modules/settings/queries";
-import { crearPromocion } from "@/modules/settings/schemas";
+import { createPromotionInput } from "@/modules/settings/schemas";
 
 /**
  * RF-40. Lo que no se ve leyendo el código:
@@ -57,25 +57,25 @@ describe("cuál se muestra (RF-40)", () => {
     cuotas: number,
     recargo = "0.00",
     montoMinimo: string | null = null,
-  ): PromocionVigente => ({
+  ): ActivePromotion => ({
     id,
-    medio,
+    methodName: medio,
     plan: null,
     logoUrl: null,
-    cuotas,
-    recargo,
-    montoMinimo,
+    installments: cuotas,
+    surcharge: recargo,
+    minAmount: montoMinimo,
   });
 
   test("sin ninguna, no hay nada que mostrar", () => {
-    expect(promocionesParaElPrecio([], "1000.00")).toEqual({
-      destacada: null,
-      todas: [],
+    expect(promotionsForPrice([], "1000.00")).toEqual({
+      featured: null,
+      all: [],
     });
   });
 
   test("gana la de más cuotas sin recargo, aunque haya otra con cuota más baja", () => {
-    const r = promocionesParaElPrecio(
+    const r = promotionsForPrice(
       [
         p("a", "Go Cuotas", 3),
         p("b", "Naranja X", 12, "40.00"),
@@ -83,11 +83,11 @@ describe("cuál se muestra (RF-40)", () => {
       ],
       "12000.00",
     );
-    expect(r.destacada?.id).toBe("c");
+    expect(r.featured?.id).toBe("c");
   });
 
   test("todas, para el modal: la destacada incluida, primero las sin recargo y de menos a más cuotas", () => {
-    const r = promocionesParaElPrecio(
+    const r = promotionsForPrice(
       [
         p("doce", "Visa", 12, "40.00"),
         p("seis", "Go Cuotas", 6),
@@ -97,7 +97,7 @@ describe("cuál se muestra (RF-40)", () => {
       ],
       "12000.00",
     );
-    expect(r.todas.map((x) => x.id)).toEqual([
+    expect(r.all.map((x) => x.id)).toEqual([
       // Empatadas en 3: en el orden en que llegaron, que es el de los medios.
       "tres",
       "tresOtro",
@@ -108,44 +108,46 @@ describe("cuál se muestra (RF-40)", () => {
   });
 
   test("si ninguna es sin recargo, gana la de cuota más baja", () => {
-    const r = promocionesParaElPrecio(
+    const r = promotionsForPrice(
       [p("a", "Naranja X", 3, "10.00"), p("b", "Visa", 12, "50.00")],
       "12000.00",
     );
     // 12000 × 1,1 / 3 = 4400; 12000 × 1,5 / 12 = 1500
-    expect(r.destacada?.id).toBe("b");
+    expect(r.featured?.id).toBe("b");
   });
 
   test("en un empate gana la del medio que va primero", () => {
-    const r = promocionesParaElPrecio(
+    const r = promotionsForPrice(
       [p("a", "Go Cuotas", 3), p("b", "Naranja X", 3)],
       "9000.00",
     );
-    expect(r.destacada?.id).toBe("a");
+    expect(r.featured?.id).toBe("a");
   });
 
   test("la que pide un mínimo que el precio no alcanza no aparece", () => {
-    const r = promocionesParaElPrecio(
+    const r = promotionsForPrice(
       [p("a", "Go Cuotas", 6, "0.00", "20000.00"), p("b", "Visa", 3)],
       "19999.99",
     );
-    expect(r.destacada?.id).toBe("b");
-    expect(r.todas.map((x) => x.id)).toEqual(["b"]);
+    expect(r.featured?.id).toBe("b");
+    expect(r.all.map((x) => x.id)).toEqual(["b"]);
   });
 
   test("el precio justo en el mínimo alcanza", () => {
-    const r = promocionesParaElPrecio(
+    const r = promotionsForPrice(
       [p("a", "Go Cuotas", 6, "0.00", "20000.00")],
       "20000.00",
     );
-    expect(r.destacada?.id).toBe("a");
+    expect(r.featured?.id).toBe("a");
   });
 });
 
 describe("con quién (RF-40)", () => {
   test("sin plan, el medio; con plan, «Plan Z de NaranjaX»", () => {
-    expect(conQuien({ medio: "NaranjaX", plan: null })).toBe("NaranjaX");
-    expect(conQuien({ medio: "NaranjaX", plan: "Plan Z" })).toBe(
+    expect(promotionSource({ methodName: "NaranjaX", plan: null })).toBe(
+      "NaranjaX",
+    );
+    expect(promotionSource({ methodName: "NaranjaX", plan: "Plan Z" })).toBe(
       "Plan Z de NaranjaX",
     );
   });
@@ -155,69 +157,70 @@ describe("validación (RF-40)", () => {
   const base = {
     paymentMethodId: "00000000-0000-4000-8000-000000000000",
     plan: "",
-    cuotas: 3,
-    recargo: "",
-    desde: "2026-11-01",
-    hasta: "2026-11-30",
-    montoMinimo: "",
+    installments: 3,
+    surcharge: "",
+    startsOn: "2026-11-01",
+    endsOn: "2026-11-30",
+    minAmount: "",
   };
 
   test("el plan se recorta, y vacío es NULL", () => {
     expect(
-      crearPromocion.safeParse({ ...base, plan: "  Plan Z " }).data?.plan,
+      createPromotionInput.safeParse({ ...base, plan: "  Plan Z " }).data?.plan,
     ).toBe("Plan Z");
     expect(
-      crearPromocion.safeParse({ ...base, plan: "" }).data?.plan,
+      createPromotionInput.safeParse({ ...base, plan: "" }).data?.plan,
     ).toBeNull();
     expect(
-      crearPromocion.safeParse({ ...base, plan: "x".repeat(41) }).success,
+      createPromotionInput.safeParse({ ...base, plan: "x".repeat(41) }).success,
     ).toBe(false);
   });
 
   test("recargo vacío es sin interés, y mínimo vacío es NULL", () => {
-    const r = crearPromocion.safeParse(base);
-    expect(r.data?.recargo).toBe("0.00");
-    expect(r.data?.montoMinimo).toBeNull();
+    const r = createPromotionInput.safeParse(base);
+    expect(r.data?.surcharge).toBe("0.00");
+    expect(r.data?.minAmount).toBeNull();
   });
 
   test("el recargo acepta coma decimal y el signo de porcentaje", () => {
     expect(
-      crearPromocion.safeParse({ ...base, recargo: "15,5 %" }).data?.recargo,
+      createPromotionInput.safeParse({ ...base, surcharge: "15,5 %" }).data
+        ?.surcharge,
     ).toBe("15.50");
   });
 
   test("el mínimo acepta punto de miles", () => {
     expect(
-      crearPromocion.safeParse({ ...base, montoMinimo: "20.000" }).data
-        ?.montoMinimo,
+      createPromotionInput.safeParse({ ...base, minAmount: "20.000" }).data
+        ?.minAmount,
     ).toBe("20000.00");
   });
 
   test("sin fecha de fin, no vence", () => {
     expect(
-      crearPromocion.safeParse({ ...base, hasta: "" }).data?.hasta,
+      createPromotionInput.safeParse({ ...base, endsOn: "" }).data?.endsOn,
     ).toBeNull();
   });
 
   test("el fin antes del inicio se rechaza en «hasta»", () => {
-    const r = crearPromocion.safeParse({ ...base, hasta: "2026-10-31" });
+    const r = createPromotionInput.safeParse({ ...base, endsOn: "2026-10-31" });
     expect(r.success).toBe(false);
-    expect(r.error?.issues[0].path).toEqual(["hasta"]);
+    expect(r.error?.issues[0].path).toEqual(["endsOn"]);
   });
 
   test("1 cuota, o más de 48, no", () => {
-    expect(crearPromocion.safeParse({ ...base, cuotas: 1 }).success).toBe(
-      false,
-    );
-    expect(crearPromocion.safeParse({ ...base, cuotas: 49 }).success).toBe(
-      false,
-    );
+    expect(
+      createPromotionInput.safeParse({ ...base, installments: 1 }).success,
+    ).toBe(false);
+    expect(
+      createPromotionInput.safeParse({ ...base, installments: 49 }).success,
+    ).toBe(false);
   });
 
   test("un recargo de más de 200 % no", () => {
-    expect(crearPromocion.safeParse({ ...base, recargo: "201" }).success).toBe(
-      false,
-    );
+    expect(
+      createPromotionInput.safeParse({ ...base, surcharge: "201" }).success,
+    ).toBe(false);
   });
 });
 
@@ -284,7 +287,7 @@ describe("contra Postgres (RF-40)", () => {
   });
 
   test("la tienda ve solo las vigentes hoy, activas y de un medio activo", async () => {
-    const vistas = new Set((await promocionesVigentes()).map((p) => p.id));
+    const vistas = new Set((await readActivePromotions()).map((p) => p.id));
     expect(vistas.has(ids.vigente)).toBe(true);
     // Los bordes son inclusivos: el último día todavía vale, y el primero ya.
     expect(vistas.has(ids.terminaHoy)).toBe(true);
@@ -296,34 +299,34 @@ describe("contra Postgres (RF-40)", () => {
   });
 
   test("el recargo y el mínimo llegan como texto, listos para `lib/money`", async () => {
-    const p = (await promocionesVigentes()).find((x) => x.id === ids.vigente);
+    const p = (await readActivePromotions()).find((x) => x.id === ids.vigente);
     expect(p).toMatchObject({
-      cuotas: 3,
-      recargo: "0.00",
-      montoMinimo: null,
+      installments: 3,
+      surcharge: "0.00",
+      minAmount: null,
       plan: null,
       logoUrl: null,
     });
-    expect(p?.medio).toBe(`Go Cuotas ${marca}`);
+    expect(p?.methodName).toBe(`Go Cuotas ${marca}`);
   });
 
   test("el panel trae todas, con su estado, y las vencidas al final", async () => {
     let encontrado;
     for (let pagina = 1; !encontrado; pagina++) {
-      const { items } = await listarMediosDePago(pagina);
+      const { items } = await listPaymentMethods(pagina);
       if (!items.length) break;
       encontrado = items.find((m) => m.id === activo);
     }
     const estados = Object.fromEntries(
-      encontrado!.promociones.map((p) => [p.id, p.estado]),
+      encontrado!.promotions.map((p) => [p.id, p.status]),
     );
     expect(estados[ids.vigente]).toBe("vigente");
     expect(estados[ids.terminaHoy]).toBe("vigente");
     expect(estados[ids.vencida]).toBe("vencida");
     expect(estados[ids.programada]).toBe("programada");
-    // Apagada sigue siendo vigente por fecha: `activa` es aparte.
+    // Apagada sigue siendo vigente por fecha: `isActive` es aparte.
     expect(estados[ids.apagada]).toBe("vigente");
-    expect(encontrado!.promociones.at(-1)?.id).toBe(ids.vencida);
+    expect(encontrado!.promotions.at(-1)?.id).toBe(ids.vencida);
   });
 
   test("la base rechaza un fin anterior al inicio y 1 cuota", async () => {

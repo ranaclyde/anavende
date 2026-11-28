@@ -4,10 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import {
-  rutaDeTienda,
-  urlCambiando,
-  type FiltrosDeTienda,
-} from "@/modules/catalog/products/filtros-tienda";
+  shopPath,
+  urlWithChange,
+  type ShopFilters,
+} from "@/modules/catalog/products/shop-filters";
 import { useAvisarFiltrando } from "@/components/shop/filtrando";
 import { Slider } from "@/components/ui/slider";
 import { FILTER_TYPE } from "@/lib/transitions";
@@ -48,7 +48,7 @@ export function RangoDePrecio({
   filtros,
   limites,
 }: {
-  filtros: FiltrosDeTienda;
+  filtros: ShopFilters;
   /** `null` con el catálogo vacío o un solo precio: no hay nada que deslizar. */
   limites: LimitesDePrecio | null;
 }) {
@@ -56,20 +56,18 @@ export function RangoDePrecio({
   // La transición avisa cuándo termina: mientras, la grilla se atenúa.
   const [pendiente, iniciar] = useTransition();
   useAvisarFiltrando(pendiente);
-  const [desde, setDesde] = useState(aTexto(filtros.precioMin));
-  const [hasta, setHasta] = useState(aTexto(filtros.precioMax));
+  const [desde, setDesde] = useState(aTexto(filtros.minPrice));
+  const [hasta, setHasta] = useState(aTexto(filtros.maxPrice));
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Si el precio cambia desde afuera, los campos lo siguen. Al renderizar y no
   // con un efecto, que pintaría una vez el valor viejo. Si el cambio salió de
   // estos campos no se toca, para no pisar lo que se está tipeando.
-  const [previo, setPrevio] = useState([filtros.precioMin, filtros.precioMax]);
-  if (previo[0] !== filtros.precioMin || previo[1] !== filtros.precioMax) {
-    setPrevio([filtros.precioMin, filtros.precioMax]);
-    if (aPesos(desde) !== filtros.precioMin)
-      setDesde(aTexto(filtros.precioMin));
-    if (aPesos(hasta) !== filtros.precioMax)
-      setHasta(aTexto(filtros.precioMax));
+  const [previo, setPrevio] = useState([filtros.minPrice, filtros.maxPrice]);
+  if (previo[0] !== filtros.minPrice || previo[1] !== filtros.maxPrice) {
+    setPrevio([filtros.minPrice, filtros.maxPrice]);
+    if (aPesos(desde) !== filtros.minPrice) setDesde(aTexto(filtros.minPrice));
+    if (aPesos(hasta) !== filtros.maxPrice) setHasta(aTexto(filtros.maxPrice));
   }
 
   useEffect(() => () => clearTimeout(espera.current), []);
@@ -83,12 +81,12 @@ export function RangoDePrecio({
       // Acá también, o la dirección y los campos dirían lo contrario.
       [min, max] = [max, min];
     }
-    if (min === filtros.precioMin && max === filtros.precioMax) return;
+    if (min === filtros.minPrice && max === filtros.maxPrice) return;
     iniciar(() => {
-      router.replace(
-        urlCambiando(filtros, { precioMin: min, precioMax: max }),
-        { scroll: false, transitionTypes: FILTER_TYPE },
-      );
+      router.replace(urlWithChange(filtros, { minPrice: min, maxPrice: max }), {
+        scroll: false,
+        transitionTypes: FILTER_TYPE,
+      });
     });
   };
 
@@ -146,7 +144,7 @@ export function RangoDePrecio({
       <form
         method="get"
         // Sin JavaScript, el envío vuelve a la misma categoría.
-        action={rutaDeTienda(filtros.seccion)}
+        action={shopPath(filtros.section)}
         aria-labelledby="filtro-precio"
         className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"
         onSubmit={(e) => {
@@ -190,22 +188,22 @@ export function RangoDePrecio({
 }
 
 /** Los filtros vigentes como campos ocultos, para el envío sin JavaScript. */
-function Conservados({ filtros }: { filtros: FiltrosDeTienda }) {
+function Conservados({ filtros }: { filtros: ShopFilters }) {
   return (
     <>
       {filtros.q ? <input type="hidden" name="q" value={filtros.q} /> : null}
-      {filtros.categoria.map((slug) => (
+      {filtros.category.map((slug) => (
         <input key={slug} type="hidden" name="categoria" value={slug} />
       ))}
-      {filtros.marca.map((slug) => (
+      {filtros.brand.map((slug) => (
         <input key={slug} type="hidden" name="marca" value={slug} />
       ))}
       {filtros.color.map((slug) => (
         <input key={slug} type="hidden" name="color" value={slug} />
       ))}
-      {filtros.oferta ? <input type="hidden" name="oferta" value="1" /> : null}
-      {filtros.orden !== "relevancia" ? (
-        <input type="hidden" name="orden" value={filtros.orden} />
+      {filtros.onSale ? <input type="hidden" name="oferta" value="1" /> : null}
+      {filtros.sort !== "relevancia" ? (
+        <input type="hidden" name="orden" value={filtros.sort} />
       ) : null}
     </>
   );

@@ -26,19 +26,19 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { subirImagen } from "@/modules/media/cliente";
+import { uploadImage } from "@/modules/media/client";
 import {
-  crearUnMedioDePago,
-  editarUnMedioDePago,
-  quitarElLogoDelMedioDePago,
+  createPaymentMethod,
+  editPaymentMethod,
+  removePaymentMethodLogo,
 } from "@/modules/settings/actions";
-import type { MedioDePagoDelPanel } from "@/modules/settings/queries";
+import type { AdminPaymentMethod } from "@/modules/settings/queries";
 
 type Campo = "name" | "description";
 
 /** Lo mismo que el logo de marca, por el Route Handler (TS §9.1). */
 async function subirLogo(id: string, archivo: File): Promise<string | null> {
-  const r = await subirImagen(
+  const r = await uploadImage(
     { destino: "medio-de-pago", paymentMethodId: id },
     archivo,
   );
@@ -60,7 +60,7 @@ export function EdicionDeMedioDePago({
   alCerrar,
 }: {
   /** `null` = alta. */
-  medio: MedioDePagoDelPanel | null;
+  medio: AdminPaymentMethod | null;
   abierto: boolean;
   alCerrar: () => void;
 }) {
@@ -79,12 +79,12 @@ export function EdicionDeMedioDePago({
 
     iniciar(async () => {
       const resultado = medio
-        ? await editarUnMedioDePago({
+        ? await editPaymentMethod({
             id: medio.id,
             name: nombre,
             description: descripcion,
           })
-        : await crearUnMedioDePago({ name: nombre, description: descripcion });
+        : await createPaymentMethod({ name: nombre, description: descripcion });
 
       if (!resultado.ok) {
         setErrores(readErrors<Campo>(resultado));
@@ -111,7 +111,7 @@ export function EdicionDeMedioDePago({
             return;
           }
         } else {
-          const r = await quitarElLogoDelMedioDePago({ id });
+          const r = await removePaymentMethodLogo({ id });
           if (!r.ok) {
             setErrorDelLogo(r.message);
             return;

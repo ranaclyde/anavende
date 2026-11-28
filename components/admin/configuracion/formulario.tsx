@@ -12,9 +12,9 @@ import { FieldHint, Label } from "@/components/ui/label";
 import type { Scene } from "@/lib/scenes";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { localPhone } from "@/lib/phone";
-import { guardarLaConfiguracion } from "@/modules/settings/actions";
-import { AYUDA_DEL_UMBRAL, ENTERO } from "@/modules/settings/limites";
-import type { ConfiguracionDelSitio } from "@/modules/settings/queries";
+import { saveSiteSettings } from "@/modules/settings/actions";
+import { THRESHOLD_HINT, INTEGER_PATTERN } from "@/modules/settings/limits";
+import type { SiteSettings } from "@/modules/settings/queries";
 
 /** En el orden en que se ven: al fallar el envío el foco va al primero con error. */
 const CAMPOS = [
@@ -38,7 +38,7 @@ const FECHAS = [
 ] as const satisfies readonly {
   escena: Scene;
   nombre: string;
-  columna: keyof ConfiguracionDelSitio;
+  columna: keyof SiteSettings;
 }[];
 
 type Columna = (typeof FECHAS)[number]["columna"];
@@ -53,7 +53,7 @@ export function FormularioDeConfiguracion({
   periodos,
 }: {
   /** `null` = todavía no se guardó nunca. */
-  configuracion: ConfiguracionDelSitio | null;
+  configuracion: SiteSettings | null;
   /** El que usa el sistema mientras la fila no existe. */
   umbralPorDefecto: number;
   /** Cada período escrito, «Del 1 de diciembre al 7 de enero.». */
@@ -144,17 +144,17 @@ export function FormularioDeConfiguracion({
 
     // Sin dígitos no hay número que mandar y `NaN` no sobrevive al viaje. El
     // mensaje es el mismo que daría el servidor.
-    if (!ENTERO.test(umbral.trim())) {
+    if (!INTEGER_PATTERN.test(umbral.trim())) {
       setErrores({
         ...NO_ERRORS,
-        fields: { lowStockThreshold: AYUDA_DEL_UMBRAL },
+        fields: { lowStockThreshold: THRESHOLD_HINT },
       });
       document.getElementById(`${idBase}-lowStockThreshold`)?.focus();
       return;
     }
 
     iniciar(async () => {
-      const resultado = await guardarLaConfiguracion({
+      const resultado = await saveSiteSettings({
         whatsappNumber: whatsapp,
         instagramUrl: instagram,
         facebookUrl: facebook,

@@ -4,18 +4,18 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { brands, categories, colors, products } from "@/db/schema";
 import {
-  crearVariante,
-  ordenDeImagenes,
+  createVariantInput,
+  imageOrderInput,
 } from "@/modules/catalog/variants/schemas";
 import {
-  borrarArchivos,
-  borrarImagenDeVariante,
-  clavesDeProducto,
-  clavesDeVariante,
-  publicarImagenDeVariante,
-  reordenarImagenesDeVariante,
-} from "@/modules/media/subir";
-import { clave, TAMANOS } from "@/modules/media/tamanos";
+  deleteFiles,
+  deleteVariantImage,
+  productKeys,
+  variantKeys,
+  publishVariantImage,
+  reorderVariantImages,
+} from "@/modules/media/upload";
+import { fileKey, SIZES } from "@/modules/media/sizes";
 import { rechazaLlamada } from "@/tests/apoyo/errores";
 import { existe, jpeg } from "@/tests/apoyo/imagenes";
 
@@ -27,9 +27,9 @@ describe("validación (RF-16)", () => {
   const base = { productId: crypto.randomUUID(), colorId: null };
 
   test("una variante sin color y con stock cero es válida (la variante «Único»)", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: 0 }).success).toBe(
-      true,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: 0 }).success,
+    ).toBe(true);
   });
 
   /**
@@ -37,26 +37,26 @@ describe("validación (RF-16)", () => {
    * una venta que descontó de más, no tipeado en un formulario.
    */
   test("un stock negativo escrito a mano se rechaza, aunque la columna lo admita", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: -3 }).success).toBe(
-      false,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: -3 }).success,
+    ).toBe(false);
   });
 
   test("media unidad no existe", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: 2.5 }).success).toBe(
-      false,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: 2.5 }).success,
+    ).toBe(false);
   });
 
   test("el stock llega como número, no como texto", () => {
-    expect(crearVariante.safeParse({ ...base, stockTotal: "5" }).success).toBe(
-      false,
-    );
+    expect(
+      createVariantInput.safeParse({ ...base, stockTotal: "5" }).success,
+    ).toBe(false);
   });
 
   test("un orden de seis imágenes se rechaza: entran cinco (RF-17)", () => {
     expect(
-      ordenDeImagenes.safeParse({
+      imageOrderInput.safeParse({
         variantId: crypto.randomUUID(),
         ids: Array.from({ length: 6 }, () => crypto.randomUUID()),
       }).success,
@@ -120,7 +120,7 @@ describe("contra la base y contra Storage", () => {
          sql`, `,
        )}])`);
     for (const r of restantes) {
-      await borrarImagenDeVariante(r.id).catch(() => {});
+      await deleteVariantImage(r.id).catch(() => {});
     }
 
     if (creados.length) {
@@ -213,10 +213,10 @@ describe("contra la base y contra Storage", () => {
       // §9.5 permite un salto, no una cadena: las fotos de una variante tienen
       // que salir de un solo lugar.
       await rechazaLlamada(() =>
-        publicarImagenDeVariante({
+        publishVariantImage({
           productId: producto,
           variantId: vBlanco,
-          archivo: Buffer.from([]),
+          file: Buffer.from([]),
         }),
       );
     });
@@ -235,10 +235,10 @@ describe("contra la base y contra Storage", () => {
       foto = await jpeg(400, 300);
       for (let i = 0; i < 3; i++) {
         subidas.push(
-          await publicarImagenDeVariante({
+          await publishVariantImage({
             productId: producto,
             variantId: vNegro,
-            archivo: foto,
+            file: foto,
           }),
         );
       }
@@ -247,17 +247,17 @@ describe("contra la base y contra Storage", () => {
 
     test("subir a una variante de OTRO producto con el id equivocado se rechaza", async () => {
       await rechazaLlamada(() =>
-        publicarImagenDeVariante({
+        publishVariantImage({
           productId: crypto.randomUUID(),
           variantId: vNegro,
-          archivo: foto,
+          file: foto,
         }),
       );
     });
 
     test("«hacer principal» deja la elegida en la posición 0", async () => {
       const orden = (await posiciones()).map((x) => x.id);
-      await reordenarImagenesDeVariante(vNegro, [orden[2], orden[0], orden[1]]);
+      await reorderVariantImages(vNegro, [orden[2], orden[0], orden[1]]);
 
       const reordenadas = await posiciones();
       expect(reordenadas[0].id).toBe(orden[2]);
@@ -266,15 +266,13 @@ describe("contra la base y contra Storage", () => {
 
     test("un orden al que le falta una imagen se rechaza", async () => {
       const orden = (await posiciones()).map((x) => x.id);
-      await rechazaLlamada(() =>
-        reordenarImagenesDeVariante(vNegro, [orden[0]]),
-      );
+      await rechazaLlamada(() => reorderVariantImages(vNegro, [orden[0]]));
     });
 
     test("un orden con una imagen repetida se rechaza", async () => {
       const orden = (await posiciones()).map((x) => x.id);
       await rechazaLlamada(() =>
-        reordenarImagenesDeVariante(vNegro, [orden[0], orden[0], orden[1]]),
+        reorderVariantImages(vNegro, [orden[0], orden[0], orden[1]]),
       );
     });
 
@@ -286,25 +284,25 @@ describe("contra la base y contra Storage", () => {
     test("borrar la principal renumera las que quedan a 0 y 1, y se lleva sus archivos", async () => {
       const antes = await posiciones();
       const borrada = subidas.find((s) => s.id === antes[0].id)!;
-      const claves = TAMANOS.map(({ sufijo }) =>
-        clave(borrada.storageKey, sufijo),
+      const claves = SIZES.map(({ suffix }) =>
+        fileKey(borrada.storageKey, suffix),
       );
 
-      await borrarImagenDeVariante(antes[0].id);
+      await deleteVariantImage(antes[0].id);
 
       expect((await posiciones()).map((x) => x.n)).toEqual([0, 1]);
       // De la tabla y no una lista fija: si se suma un tamaño, una lista a
       // mano dejaría pasar un archivo sin borrar.
       expect(await Promise.all(claves.map(existe))).toEqual(
-        TAMANOS.map(() => false),
+        SIZES.map(() => false),
       );
     });
 
     test("la siguiente subida entra en la 2 sin repetir número, y va al final", async () => {
-      const cuarta = await publicarImagenDeVariante({
+      const cuarta = await publishVariantImage({
         productId: producto,
         variantId: vNegro,
-        archivo: foto,
+        file: foto,
       });
 
       const conLaCuarta = await posiciones();
@@ -319,27 +317,27 @@ describe("contra la base y contra Storage", () => {
     let delProducto: string[];
 
     test("`clavesDeVariante` devuelve las claves de sus 3 imágenes", async () => {
-      const deLaVariante = await clavesDeVariante(vNegro);
-      expect(deLaVariante).toHaveLength(3 * TAMANOS.length);
+      const deLaVariante = await variantKeys(vNegro);
+      expect(deLaVariante).toHaveLength(3 * SIZES.length);
     });
 
     test("`clavesDeProducto` junta las de todas sus variantes, y están en Storage", async () => {
-      delProducto = await clavesDeProducto(producto);
-      expect(delProducto).toHaveLength(3 * TAMANOS.length);
+      delProducto = await productKeys(producto);
+      expect(delProducto).toHaveLength(3 * SIZES.length);
       expect(await Promise.all(delProducto.map(existe))).toEqual(
         delProducto.map(() => true),
       );
     });
 
     /**
-     * El camino de `eliminarUnProducto`: leer las claves antes de borrar la
+     * El camino de `deleteProduct`: leer las claves antes de borrar la
      * fila, porque la cascada se lleva `variant_images` y con ella la única
      * referencia a los archivos.
      */
     test("borrar el producto deja Storage sin ninguno de sus archivos", async () => {
       await db.delete(products).where(inArray(products.id, [producto]));
       creados.length = 0;
-      await borrarArchivos(delProducto);
+      await deleteFiles(delProducto);
 
       expect(await Promise.all(delProducto.map(existe))).toEqual(
         delProducto.map(() => false),
@@ -434,20 +432,22 @@ describe("contra la base y contra Storage", () => {
         stockTotal: 0,
       };
       expect(
-        crearVariante.safeParse({ ...base, secondaryColorId: blanco }).success,
+        createVariantInput.safeParse({ ...base, secondaryColorId: blanco })
+          .success,
       ).toBe(true);
       expect(
-        crearVariante.safeParse({ ...base, secondaryColorId: negro }).success,
+        createVariantInput.safeParse({ ...base, secondaryColorId: negro })
+          .success,
       ).toBe(false);
       expect(
-        crearVariante.safeParse({
+        createVariantInput.safeParse({
           ...base,
           colorId: null,
           secondaryColorId: blanco,
         }).success,
       ).toBe(false);
       // Quien no conoce el campo sigue mandando lo de siempre.
-      expect(crearVariante.parse(base).secondaryColorId).toBeNull();
+      expect(createVariantInput.parse(base).secondaryColorId).toBeNull();
     });
 
     test("se va, para no molestar a los bloques que siguen", async () => {

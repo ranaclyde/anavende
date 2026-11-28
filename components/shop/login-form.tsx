@@ -25,8 +25,8 @@ import { Label } from "@/components/ui/label";
 import { internalRedirectTarget } from "@/lib/redirect-target";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { whatsappLink } from "@/lib/whatsapp";
-import { enviarVerificacion, ingresar } from "@/modules/users/actions";
-import type { ProveedorSocial } from "@/modules/users/proveedores";
+import { resendVerification, signInUser } from "@/modules/users/actions";
+import type { SocialProvider } from "@/modules/users/providers";
 
 type Campo = "email" | "password";
 
@@ -43,7 +43,7 @@ export function LoginForm({
   volver?: string;
   /** Para los avisos de cuenta bloqueada y dada de baja. */
   whatsapp?: string | null;
-  proveedores: readonly ProveedorSocial[];
+  proveedores: readonly SocialProvider[];
 }) {
   const router = useRouter();
   const [enviando, iniciar] = useTransition();
@@ -60,7 +60,7 @@ export function LoginForm({
   const bloqueado = errores.code === "USER_BANNED";
   const dadoDeBaja = errores.code === "ACCOUNT_CLOSED";
   const sinVerificar = errores.code === "EMAIL_NOT_VERIFIED";
-  const motivo = errores.details?.motivo as string | null | undefined;
+  const motivo = errores.details?.reason as string | null | undefined;
   const emailSinVerificar = errores.details?.email as string | undefined;
 
   const enviar = (e: React.FormEvent<HTMLFormElement>) => {
@@ -70,7 +70,7 @@ export function LoginForm({
     setReenviado(false);
 
     iniciar(async () => {
-      const r = await ingresar({
+      const r = await signInUser({
         email: String(datos.get("email") ?? ""),
         password: String(datos.get("password") ?? ""),
         captcha: captcha ?? undefined,
@@ -91,9 +91,9 @@ export function LoginForm({
   const reenviar = () => {
     if (!emailSinVerificar) return;
     iniciarReenvio(async () => {
-      const r = await enviarVerificacion({
+      const r = await resendVerification({
         email: emailSinVerificar,
-        volver,
+        returnTo: volver,
         captcha: captcha ?? undefined,
       });
       turnstile.current?.reiniciar();

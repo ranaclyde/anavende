@@ -3,8 +3,8 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import { isDomainError } from "@/lib/errors";
-import { agregarItem, aumentarCantidad } from "@/modules/orders/editar";
-import { finalizarOrden } from "@/modules/orders/estados";
+import { addItem, increaseQuantity } from "@/modules/orders/edit";
+import { finalizeOrder } from "@/modules/orders/statuses";
 import { contadores, limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import {
   historial,
@@ -47,7 +47,7 @@ describe("subir la cantidad de un renglón", () => {
     const { orderId, variantId, itemId } = await unaOrdenDe();
 
     await enTransaccion((tx) =>
-      aumentarCantidad(tx, { orderId, orderItemId: itemId, nuevaCantidad: 5 }),
+      increaseQuantity(tx, { orderId, orderItemId: itemId, newQuantity: 5 }),
     );
 
     // De 2 a 5 son tres unidades más, no cinco: la reserva vieja ya estaba.
@@ -65,7 +65,7 @@ describe("subir la cantidad de un renglón", () => {
     // El producto del apoyo vale $1000 y este renglón se acordó a $1500: lo
     // que el comprador vio y aceptó es $1500, y sumar no cambia el trato.
     await enTransaccion((tx) =>
-      aumentarCantidad(tx, { orderId, orderItemId: itemId, nuevaCantidad: 3 }),
+      increaseQuantity(tx, { orderId, orderItemId: itemId, newQuantity: 3 }),
     );
 
     const [renglon] = await db.execute<{ unitPrice: string }>(sql`
@@ -78,10 +78,10 @@ describe("subir la cantidad de un renglón", () => {
     const { orderId, itemId } = await unaOrdenDe();
 
     await enTransaccion((tx) =>
-      aumentarCantidad(tx, {
+      increaseQuantity(tx, {
         orderId,
         orderItemId: itemId,
-        nuevaCantidad: 4,
+        newQuantity: 4,
         actorUserId: null,
       }),
     );
@@ -99,7 +99,7 @@ describe("subir la cantidad de un renglón", () => {
     const { orderId, variantId, itemId } = await unaOrdenDe(4, 2);
 
     const error = await enTransaccion((tx) =>
-      aumentarCantidad(tx, { orderId, orderItemId: itemId, nuevaCantidad: 9 }),
+      increaseQuantity(tx, { orderId, orderItemId: itemId, newQuantity: 9 }),
     ).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("INSUFFICIENT_STOCK");
@@ -120,7 +120,7 @@ describe("subir la cantidad de un renglón", () => {
     const { orderId, itemId } = await unaOrdenDe();
 
     const error = await enTransaccion((tx) =>
-      aumentarCantidad(tx, { orderId, orderItemId: itemId, nuevaCantidad: 1 }),
+      increaseQuantity(tx, { orderId, orderItemId: itemId, newQuantity: 1 }),
     ).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("VALIDATION");
@@ -128,10 +128,10 @@ describe("subir la cantidad de un renglón", () => {
 
   test("sobre una orden que ya no está activa, nada (RF-13)", async () => {
     const { orderId, variantId, itemId } = await unaOrdenDe();
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
 
     const error = await enTransaccion((tx) =>
-      aumentarCantidad(tx, { orderId, orderItemId: itemId, nuevaCantidad: 5 }),
+      increaseQuantity(tx, { orderId, orderItemId: itemId, newQuantity: 5 }),
     ).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("INVALID_ORDER_STATE");
@@ -149,14 +149,14 @@ describe("agregar un producto que no estaba", () => {
     const nueva = await unaVariante({ total: 6 });
 
     const r = await enTransaccion((tx) =>
-      agregarItem(tx, {
+      addItem(tx, {
         orderId,
         variantId: nueva.variantId,
-        cantidad: 2,
+        quantity: 2,
       }),
     );
 
-    expect(r).toEqual({ sumadoAlRenglon: false, cantidad: 2 });
+    expect(r).toEqual({ mergedIntoLine: false, quantity: 2 });
     expect(await contadores(nueva.variantId)).toEqual({
       stockTotal: 6,
       reservedStock: 2,
@@ -176,12 +176,12 @@ describe("agregar un producto que no estaba", () => {
     const { orderId, variantId, itemId } = await unaOrdenDe();
 
     const r = await enTransaccion((tx) =>
-      agregarItem(tx, { orderId, variantId, cantidad: 3 }),
+      addItem(tx, { orderId, variantId, quantity: 3 }),
     );
 
     // RF-22: como el carrito (RF-08). Dos líneas del mismo color serían la
     // misma cosa contada dos veces.
-    expect(r).toEqual({ sumadoAlRenglon: true, cantidad: 5 });
+    expect(r).toEqual({ mergedIntoLine: true, quantity: 5 });
     const renglones = await renglonesDeLaOrden(orderId);
     expect(renglones).toHaveLength(1);
     expect(renglones[0].id).toBe(itemId);
@@ -199,7 +199,7 @@ describe("agregar un producto que no estaba", () => {
     const sinStock = await unaVariante({ total: 1 });
 
     const error = await enTransaccion((tx) =>
-      agregarItem(tx, { orderId, variantId: sinStock.variantId, cantidad: 4 }),
+      addItem(tx, { orderId, variantId: sinStock.variantId, quantity: 4 }),
     ).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("INSUFFICIENT_STOCK");
@@ -218,7 +218,7 @@ describe("agregar un producto que no estaba", () => {
     const agotada = await unaVariante({ total: 0 });
 
     const error = await enTransaccion((tx) =>
-      agregarItem(tx, { orderId, variantId: agotada.variantId, cantidad: 1 }),
+      addItem(tx, { orderId, variantId: agotada.variantId, quantity: 1 }),
     ).catch((e: unknown) => e);
 
     expect(String((error as Error).message)).toContain("No queda stock");
@@ -228,10 +228,10 @@ describe("agregar un producto que no estaba", () => {
     const { orderId } = await unaOrdenDe();
 
     const error = await enTransaccion((tx) =>
-      agregarItem(tx, {
+      addItem(tx, {
         orderId,
         variantId: "00000000-0000-0000-0000-000000000000",
-        cantidad: 1,
+        quantity: 1,
       }),
     ).catch((e: unknown) => e);
 
@@ -242,10 +242,10 @@ describe("agregar un producto que no estaba", () => {
   test("a una orden finalizada no se le agrega nada (RF-13)", async () => {
     const { orderId } = await unaOrdenDe();
     const nueva = await unaVariante({ total: 6 });
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
 
     const error = await enTransaccion((tx) =>
-      agregarItem(tx, { orderId, variantId: nueva.variantId, cantidad: 1 }),
+      addItem(tx, { orderId, variantId: nueva.variantId, quantity: 1 }),
     ).catch((e: unknown) => e);
 
     expect(isDomainError(error) && error.code).toBe("INVALID_ORDER_STATE");
@@ -261,7 +261,11 @@ describe("agregar un producto que no estaba", () => {
 
     for (const cantidad of [0, -3, 10_000, 1.5]) {
       const error = await enTransaccion((tx) =>
-        agregarItem(tx, { orderId, variantId: nueva.variantId, cantidad }),
+        addItem(tx, {
+          orderId,
+          variantId: nueva.variantId,
+          quantity: cantidad,
+        }),
       ).catch((e: unknown) => e);
       expect(isDomainError(error) && error.code).toBe("VALIDATION");
     }

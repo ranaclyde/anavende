@@ -1,11 +1,11 @@
-import type { Ancla, Modo } from "@/modules/media/capas-de-marca";
+import type { Anchor, Mode } from "@/modules/media/watermark-layers";
 
 /** Una capa en pantalla: lo que se guarda más una clave local para React, que no viaja. */
 export type CapaEnPantalla = {
   clave: string;
   imageId: string;
-  mode: Modo;
-  anchor: Ancla;
+  mode: Mode;
+  anchor: Anchor;
   sizePct: number;
   marginPct: number;
   opacityPct: number;
