@@ -14,34 +14,34 @@ import { contarBajasPendientes } from "@/modules/users/baja/operaciones";
  * No `date_trunc('month', now())` a secas: el contenedor corre en UTC, y las
  * ventas de las tres primeras horas del mes caerían en el anterior.
  */
-const INICIO_DEL_MES = sql`
+const MONTH_START = sql`
   (date_trunc('month', now() AT TIME ZONE ${TIME_ZONE}))::timestamp
     AT TIME ZONE ${TIME_ZONE}`;
 
-export type ParaHacer = {
-  ordenesActivas: number;
+export type TodoCounts = {
+  activeOrders: number;
   /** En el umbral de RF-20 o por debajo, el cero incluido. */
-  paraReponer: number;
+  toRestock: number;
   /** De esos, cuántos ya están en cero. */
-  sinStock: number;
-  bajasPedidas: number;
+  outOfStock: number;
+  closureRequests: number;
 };
 
-export async function loQueHayParaHacer(
-  umbralDeStockBajo: number,
-): Promise<ParaHacer> {
-  const [ordenes, stock, bajas] = await Promise.all([
+export async function readTodoCounts(
+  lowStockThreshold: number,
+): Promise<TodoCounts> {
+  const [orders, stock, closures] = await Promise.all([
     db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM orders WHERE status = 'activa'`),
-    contarStockParaReponer(umbralDeStockBajo),
+    countStockToRestock(lowStockThreshold),
     contarBajasPendientes(),
   ]);
 
   return {
-    ordenesActivas: ordenes[0].n,
-    paraReponer: stock.paraReponer,
-    sinStock: stock.sinStock,
-    bajasPedidas: bajas,
+    activeOrders: orders[0].n,
+    toRestock: stock.toRestock,
+    outOfStock: stock.outOfStock,
+    closureRequests: closures,
   };
 }
 
@@ -50,15 +50,15 @@ export async function loQueHayParaHacer(
  * «sin stock» a un producto que tiene otro con diez. La expresión es la misma
  * que la del listado de productos, para que los números coincidan.
  */
-async function contarStockParaReponer(
-  umbral: number,
-): Promise<{ paraReponer: number; sinStock: number }> {
-  const [fila] = await db.execute<{
-    paraReponer: number;
-    sinStock: number;
+async function countStockToRestock(
+  threshold: number,
+): Promise<{ toRestock: number; outOfStock: number }> {
+  const [row] = await db.execute<{
+    toRestock: number;
+    outOfStock: number;
   }>(sql`
-    SELECT count(*)::int                                  AS "paraReponer",
-           count(*) FILTER (WHERE disponible <= 0)::int    AS "sinStock"
+    SELECT count(*)::int                                  AS "toRestock",
+           count(*) FILTER (WHERE disponible <= 0)::int    AS "outOfStock"
       FROM (
         SELECT COALESCE(sum(v.stock_total - v.reserved_stock), 0) AS disponible
           FROM products p
@@ -66,18 +66,18 @@ async function contarStockParaReponer(
          WHERE p.is_active
          GROUP BY p.id
       ) AS por_producto
-     WHERE disponible <= ${umbral}`);
+     WHERE disponible <= ${threshold}`);
 
-  return fila;
+  return row;
 }
 
-export type ElMes = {
+export type MonthSummary = {
   /** Neto de devoluciones (RF-28). */
-  vendido: Money;
-  ordenes: number;
-  productosActivos: number;
+  sold: Money;
+  orders: number;
+  activeProducts: number;
   /** `AAAA-MM-DD` del 1°, para que el enlace abra el mismo recorte. */
-  desde: string;
+  from: string;
 };
 
 /**
@@ -86,9 +86,9 @@ export type ElMes = {
  * dos cosas (pasa en la base de desarrollo, con escenarios de `total` en cero).
  * Puede dar negativo de verdad: un mes flojo con una devolución grande.
  */
-export async function comoVieneElMes(): Promise<ElMes> {
-  const [fila] = await db.execute<ElMes>(sql`
-    WITH mes AS (SELECT ${INICIO_DEL_MES} AS inicio)
+export async function readMonthSummary(): Promise<MonthSummary> {
+  const [row] = await db.execute<MonthSummary>(sql`
+    WITH mes AS (SELECT ${MONTH_START} AS inicio)
     SELECT (
              COALESCE((SELECT sum(o.total)
                          FROM orders o CROSS JOIN mes
@@ -101,16 +101,16 @@ export async function comoVieneElMes(): Promise<ElMes> {
                          CROSS JOIN mes
                         WHERE r.status = 'registrada'
                           AND r.created_at >= mes.inicio), 0)
-           )::text AS vendido,
+           )::text AS sold,
            (SELECT count(*)::int
               FROM orders o CROSS JOIN mes
              WHERE o.status = 'finalizada'
-               AND o.finalized_at >= mes.inicio) AS ordenes,
+               AND o.finalized_at >= mes.inicio) AS orders,
            (SELECT count(*)::int FROM products WHERE is_active)
-             AS "productosActivos",
+             AS "activeProducts",
            to_char((SELECT inicio FROM mes) AT TIME ZONE ${TIME_ZONE},
-                   'YYYY-MM-DD') AS desde
+                   'YYYY-MM-DD') AS "from"
       FROM mes`);
 
-  return fila;
+  return row;
 }
