@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
-import { CancelarLaOrden } from "@/components/shop/compras/cancelar";
-import { EstadoDeLaOrden } from "@/components/shop/compras/estado";
-import { RenglonDelPedido } from "@/components/shop/compras/renglon";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
+import { CancelOrderButton } from "@/components/shop/purchases/cancel";
+import { OrderStatusBadge } from "@/components/shop/purchases/status";
+import { OrderItemRow } from "@/components/shop/purchases/row";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { formatMoney } from "@/lib/money";
 import { getIdentity, getSession } from "@/lib/session";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
@@ -19,19 +19,17 @@ import { readWhatsappNumber } from "@/modules/settings/queries";
 type Props = { params: Promise<{ numero: string }> };
 
 // Sin número de WhatsApp configurado el botón no existe y ese paso se saltea.
-const PASOS_DEL_DETALLE: PasoDeAyuda[] = [
+const PASOS_DEL_DETALLE: HintStep[] = [
   {
-    elemento: "seguir-whatsapp",
-    titulo: "Seguimos por WhatsApp",
-    texto:
-      "Escribinos desde acá: el mensaje ya lleva tu pedido, así no tenés que explicar nada.",
-    opcional: true,
+    element: "seguir-whatsapp",
+    title: "Seguimos por WhatsApp",
+    text: "Escribinos desde acá: el mensaje ya lleva tu pedido, así no tenés que explicar nada.",
+    optional: true,
   },
   {
-    elemento: "cancelar-pedido",
-    titulo: "¿Cambiaste de idea?",
-    texto:
-      "Mientras esté en preparación lo podés cancelar, sin dar explicaciones. No se te cobra nada.",
+    element: "cancelar-pedido",
+    title: "¿Cambiaste de idea?",
+    text: "Mientras esté en preparación lo podés cancelar, sin dar explicaciones. No se te cobra nada.",
   },
 ];
 
@@ -81,9 +79,9 @@ export default async function DetalleDeLaCompra({ params }: Props) {
         </Button>
         {/* Solo en preparación: es cuando existen las dos acciones. */}
         {activa ? (
-          <AyudaGuiada
+          <GuidedHints
             id="detalle-compra"
-            pasos={PASOS_DEL_DETALLE}
+            hintSteps={PASOS_DEL_DETALLE}
             className="-mr-2"
           />
         ) : null}
@@ -93,7 +91,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
         <h2 id="titulo" className="text-heading text-ink">
           Pedido #{orden.orderNumber}
         </h2>
-        <EstadoDeLaOrden estado={orden.status} />
+        <OrderStatusBadge status={orden.status} />
       </header>
 
       {/* Una cancelada dice que el stock volvió: si no, queda la duda de si
@@ -120,7 +118,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
       <div className="flex w-full flex-col gap-4 rounded-card bg-surface p-5 shadow-md">
         <ul className="flex flex-col gap-3">
           {orden.items.map((item) => (
-            <RenglonDelPedido key={item.id} item={item} />
+            <OrderItemRow key={item.id} item={item} />
           ))}
         </ul>
 
@@ -168,13 +166,13 @@ export default async function DetalleDeLaCompra({ params }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <IconoWhatsApp className="size-4" />
+                <WhatsAppIcon className="size-4" />
                 Escribir por WhatsApp
               </a>
             </Button>
           ) : null}
 
-          <CancelarLaOrden numero={orden.orderNumber} total={total} />
+          <CancelOrderButton orderNumber={orden.orderNumber} total={total} />
         </div>
       ) : null}
     </section>

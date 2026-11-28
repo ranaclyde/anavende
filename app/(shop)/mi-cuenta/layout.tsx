@@ -1,5 +1,5 @@
-import { BotonSalir } from "@/components/shop/boton-salir";
-import { MenuDeLaCuenta } from "@/components/shop/menu-de-la-cuenta";
+import { SignOutButton } from "@/components/shop/sign-out-button";
+import { AccountMenu } from "@/components/shop/account-menu";
 import type { Metadata } from "next";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -29,18 +29,18 @@ export default async function LayoutDeLaCuenta({
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* En todas las secciones, no solo en «Mis datos». */}
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar src={faceFor(sesion.profile)} tamano={40} arriba />
+          <Avatar src={faceFor(sesion.profile)} size={40} eager />
           <h1 className="text-title text-ink">
             Hola, {sesion.profile.fullName}
           </h1>
         </div>
         <div>
-          <BotonSalir />
+          <SignOutButton />
         </div>
       </div>
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <MenuDeLaCuenta />
+        <AccountMenu />
         <div className="min-w-0">{children}</div>
       </div>
     </div>

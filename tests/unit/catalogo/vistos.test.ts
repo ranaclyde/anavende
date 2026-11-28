@@ -64,7 +64,7 @@ async function preparar(tx: Tx) {
   };
 }
 
-const nombres = (lista: { nombre: string }[]) => lista.map((p) => p.nombre);
+const nombres = (lista: { name: string }[]) => lista.map((p) => p.name);
 
 describe("tarjetasDeVistos", () => {
   test("en el orden de la lista, sin inactivos ni el que se está viendo", () =>
@@ -95,7 +95,7 @@ describe("tarjetasDeVistos", () => {
       await tx.execute(sql`UPDATE products SET price = 24500 WHERE id = ${a}`);
 
       const [tarjeta] = await recentlyViewedCards([a, b], null, tx);
-      expect(tarjeta.precioFinal).toBe("24500.00");
+      expect(tarjeta.finalPrice).toBe("24500.00");
     }));
 
   test("con menos de dos para mostrar, no hay bloque", () =>

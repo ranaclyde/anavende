@@ -3,22 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { DatosEstructurados } from "@/components/seo/datos-estructurados";
-import { BotonFavorito } from "@/components/shop/favorito";
-import { HeroDeLaHome } from "@/components/shop/home/hero";
-import { HileraDePagos } from "@/components/shop/home/pagos";
-import {
-  GrillaDeLaHome,
-  SeccionDeLaHome,
-} from "@/components/shop/home/seccion";
+import { StructuredData } from "@/components/seo/structured-data";
+import { FavoriteButton } from "@/components/shop/favorite";
+import { HomeHero } from "@/components/shop/home/hero";
+import { PaymentsStrip } from "@/components/shop/home/payments";
+import { HomeGrid, HomeSection } from "@/components/shop/home/section";
 import { SearchBox } from "@/components/shop/search-box";
 import {
-  ANCHO_EN_FILA_DE_CATEGORIAS,
-  FilaDeCategorias,
-  TarjetaCuadradaDeCategoria,
-} from "@/components/shop/tarjeta-de-categoria";
-import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
-import { VistosRecientemente } from "@/components/shop/vistos";
+  CATEGORY_ROW_ITEM_WIDTH,
+  CategoryRow,
+  SquareCategoryCard,
+} from "@/components/shop/category-card";
+import { ProductCard } from "@/components/shop/product-card";
+import { RecentlyViewed } from "@/components/shop/recently-viewed";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/structured-data";
 import { SITE_NAME, OPEN_GRAPH_BASE } from "@/lib/seo";
 import { getIdentity } from "@/lib/session";
@@ -70,19 +67,19 @@ export default async function Home() {
   ) =>
     productos.map((producto, i) => (
       <li key={producto.slug}>
-        <TarjetaProducto
-          producto={producto}
+        <ProductCard
+          product={producto}
           // La primera fila no puede ir diferida: en tableta y escritorio el
           // LCP es una de sus tarjetas. Cuatro es el ancho de la grilla.
-          inmediata={seccion === primeraSeccion && i < 4}
-          accionFavorito={
-            <BotonFavorito
-              forma="corazon"
+          eager={seccion === primeraSeccion && i < 4}
+          favoriteAction={
+            <FavoriteButton
+              shape="corazon"
               productId={producto.id}
-              nombre={producto.nombre}
-              marcado={guardados.has(producto.id)}
-              conSesion={favoritos !== null}
-              volver="/"
+              name={producto.name}
+              marked={guardados.has(producto.id)}
+              signedIn={favoritos !== null}
+              returnTo="/"
             />
           }
         />
@@ -92,7 +89,7 @@ export default async function Home() {
   return (
     <>
       {/* A todo el ancho y fuera del contenedor. */}
-      <HeroDeLaHome
+      <HomeHero
         chips={
           datos.featured.length > 0 ? (
             <nav aria-label="Categorías destacadas" className="w-full">
@@ -123,15 +120,15 @@ export default async function Home() {
             </nav>
           ) : null
         }
-        categorias={datos.hero.map((c) => ({
-          nombre: c.name,
+        categories={datos.hero.map((c) => ({
+          name: c.name,
           href: categoryUrl(c.slug),
-          imagenUrl: c.imageUrl,
-          cantidad: c.quantity,
+          imageUrl: c.imageUrl,
+          quantity: c.quantity,
         }))}
       >
         <SearchBox
-          principal
+          primary
           placeholder="¿Qué estás buscando hoy?"
           className="w-full max-w-[520px]"
         />
@@ -140,10 +137,10 @@ export default async function Home() {
           Productos nuevos, cerrados y en su empaque original. Elegí y armá tu
           pedido.
         </p>
-      </HeroDeLaHome>
+      </HomeHero>
       <div className="mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8">
         {/* En la home y no en el layout: es la declaración del sitio, una vez. */}
-        <DatosEstructurados datos={[organizationJsonLd(), websiteJsonLd()]} />
+        <StructuredData data={[organizationJsonLd(), websiteJsonLd()]} />
 
         {/* El aviso de zona. */}
         <section className="flex flex-col items-center gap-5 pb-10 text-center">
@@ -166,78 +163,73 @@ export default async function Home() {
         <div className="flex flex-col gap-16 pb-4 sm:gap-20">
           {/* Destacados. */}
           {datos.featuredProducts.length > 0 ? (
-            <SeccionDeLaHome titulo="Destacados">
-              <GrillaDeLaHome>
+            <HomeSection title="Destacados">
+              <HomeGrid>
                 {tarjetas(datos.featuredProducts, "destacados")}
-              </GrillaDeLaHome>
-            </SeccionDeLaHome>
+              </HomeGrid>
+            </HomeSection>
           ) : null}
 
           {/* Cómo se paga es una duda de entrada: al fondo no llegaba casi nadie. */}
-          <HileraDePagos medios={datos.paymentMethods} />
+          <PaymentsStrip methods={datos.paymentMethods} />
 
           {/* Una sección por categoría destacada. */}
           {datos.featured.map((categoria) =>
             categoria.products.length === 0 ? null : (
-              <SeccionDeLaHome
+              <HomeSection
                 key={categoria.id}
-                titulo={categoria.name}
-                enlace={{
+                title={categoria.name}
+                link={{
                   href: categoryUrl(categoria.slug),
-                  etiqueta: `Ver todo en ${categoria.name}`,
+                  label: `Ver todo en ${categoria.name}`,
                 }}
               >
-                <GrillaDeLaHome>
+                <HomeGrid>
                   {tarjetas(categoria.products, categoria.id)}
-                </GrillaDeLaHome>
-              </SeccionDeLaHome>
+                </HomeGrid>
+              </HomeSection>
             ),
           )}
 
           {datos.onSale.length > 0 ? (
-            <SeccionDeLaHome
-              titulo="En oferta"
-              enlace={{
+            <HomeSection
+              title="En oferta"
+              link={{
                 href: shopUrl({ onSale: true }),
-                etiqueta: "Ver todo lo que está en oferta",
+                label: "Ver todo lo que está en oferta",
               }}
             >
-              <GrillaDeLaHome>
-                {tarjetas(datos.onSale, "ofertas")}
-              </GrillaDeLaHome>
-            </SeccionDeLaHome>
+              <HomeGrid>{tarjetas(datos.onSale, "ofertas")}</HomeGrid>
+            </HomeSection>
           ) : null}
 
           <Suspense fallback={null}>
-            <VistosRecientemente ruta="/" />
+            <RecentlyViewed returnPath="/" />
           </Suspense>
 
           {/* Más categorías. */}
           {/* Sin imagen, la inicial en el mismo recuadro: la fila no se desarma. */}
           {datos.moreCategories.length > 0 ? (
-            <SeccionDeLaHome
-              titulo="Más categorías"
-              enlace={{
+            <HomeSection
+              title="Más categorías"
+              link={{
                 href: "/categorias",
-                etiqueta: "Ver todas las categorías",
-                texto: "Ver todas",
+                label: "Ver todas las categorías",
+                text: "Ver todas",
               }}
             >
-              <FilaDeCategorias grilla="sm:grid-cols-4 lg:grid-cols-8">
+              <CategoryRow gridClasses="sm:grid-cols-4 lg:grid-cols-8">
                 {datos.moreCategories.map((categoria) => (
-                  <li
-                    key={categoria.id}
-                    className={ANCHO_EN_FILA_DE_CATEGORIAS}
-                  >
-                    <TarjetaCuadradaDeCategoria
-                      categoria={categoria}
-                      imagenUrl={categoria.imageUrl}
+                  <li key={categoria.id} className={CATEGORY_ROW_ITEM_WIDTH}>
+                    <SquareCategoryCard
+                      category={categoria}
+                      imageUrl={categoria.imageUrl}
                       sizes="(min-width: 1024px) 12vw, (min-width: 640px) 25vw, 40vw"
                     />
                   </li>
                 ))}
-              </FilaDeCategorias>
-            </SeccionDeLaHome>
+              </CategoryRow>
+            </HomeSection>
           ) : null}
         </div>
       </div>

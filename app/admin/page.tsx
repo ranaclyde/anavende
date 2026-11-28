@@ -2,11 +2,11 @@ import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { TiendaEnElInicio } from "@/components/admin/configuracion/mantenimiento";
-import { MarcaDeAguaEnElInicio } from "@/components/admin/configuracion/marca-de-agua";
-import { GraficoDeVentas } from "@/components/admin/reportes/graficos";
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { ShopOnDashboard } from "@/components/admin/settings/maintenance";
+import { WatermarkOnDashboard } from "@/components/admin/settings/watermark";
+import { SalesChart } from "@/components/admin/reports/charts";
+import { SectionCard } from "@/components/admin/card";
+import { AdminHeader } from "@/components/admin/header";
 import { Button } from "@/components/ui/button";
 import { currentMonth } from "@/lib/dates";
 import { formatMoney, isZero } from "@/lib/money";
@@ -46,13 +46,13 @@ export default async function PanelInicio() {
 
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Panel"
-        bajada="Lo que hay para hacer, y cómo viene el mes."
+      <AdminHeader
+        title="Panel"
+        subtitle="Lo que hay para hacer, y cómo viene el mes."
       />
 
-      <TiendaEnElInicio activo={mantenimiento} />
-      <MarcaDeAguaEnElInicio activa={marcaDeAgua} />
+      <ShopOnDashboard isActive={mantenimiento} />
+      <WatermarkOnDashboard isActive={marcaDeAgua} />
       <ParaHacer datos={paraHacer} />
       <EsteMes datos={mes} porDia={porDia} hoy={hoy} />
     </div>
@@ -69,7 +69,7 @@ function ParaHacer({
   const hayAlgo = activeOrders + toRestock + closureRequests > 0;
 
   return (
-    <TarjetaDeSeccion id="para-hacer" titulo="Para hacer">
+    <SectionCard id="para-hacer" title="Para hacer">
       {hayAlgo ? (
         <ul className="flex flex-col divide-y divide-border">
           <Pendiente
@@ -128,7 +128,7 @@ function ParaHacer({
           ninguna baja pedida.
         </p>
       )}
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
@@ -179,9 +179,9 @@ function EsteMes({
   const huboVentas = porDia.some((p) => !isZero(p.sold));
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="este-mes"
-      acciones={
+      actions={
         <Button asChild variant="tertiary" size="sm" className="-mr-2">
           <Link href="/admin/reportes">
             Ver reportes
@@ -189,7 +189,7 @@ function EsteMes({
           </Link>
         </Button>
       }
-      titulo={
+      title={
         <>
           Este mes{" "}
           <span className="text-body-sm font-normal text-ink-secondary">
@@ -227,11 +227,11 @@ function EsteMes({
       {huboVentas ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-body-sm font-medium text-ink">Vendido por día</h3>
-          <GraficoDeVentas
-            puntos={porDia}
-            agrupado="dia"
-            hasta={hoy}
-            etiqueta={`Lo vendido cada día de ${currentMonth()}`}
+          <SalesChart
+            points={porDia}
+            grouping="dia"
+            to={hoy}
+            label={`Lo vendido cada día de ${currentMonth()}`}
             className="aspect-auto h-40 w-full"
           />
         </div>
@@ -241,7 +241,7 @@ function EsteMes({
           primera orden finalizada.
         </p>
       )}
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 

@@ -4,10 +4,10 @@ import { Suspense } from "react";
 // caras no se mueven.
 import "blobatar/motion.css";
 
-import { CaraAnimada } from "@/components/shop/cara-animada";
-import { ProveedorDeCuentaEnPausa } from "@/components/shop/cuenta-en-pausa";
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
-import { RetomarFavorito } from "@/components/shop/favorito";
+import { AnimatedFace } from "@/components/shop/animated-face";
+import { PausedAccountProvider } from "@/components/shop/paused-account";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
+import { ResumeFavorite } from "@/components/shop/favorite";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -58,26 +58,26 @@ export default async function ShopLayout({
       <div className="flex min-h-svh flex-col bg-canvas">
         {cerradaParaElResto ? <AvisoDeTiendaCerrada /> : null}
         {enPausa ? <AvisoDeBajaPedida /> : null}
-        {favoritoPendiente ? <RetomarFavorito /> : null}
+        {favoritoPendiente ? <ResumeFavorite /> : null}
 
         {/* El buscador lee la URL, así que el encabezado necesita el límite
           de Suspense que Next exige alrededor de useSearchParams. */}
         <Suspense fallback={<div className="h-14 bg-surface" />}>
           <SiteHeader
             userName={sesion?.profile.fullName ?? null}
-            userCara={sesion ? <CaraAnimada cuenta={sesion.profile} /> : null}
+            userFace={sesion ? <AnimatedFace account={sesion.profile} /> : null}
             cartCount={unidadesEnElCarrito}
-            escena={escena}
+            scene={escena}
           />
         </Suspense>
 
         <main className="flex-1">
-          <ProveedorDeCuentaEnPausa enPausa={enPausa}>
+          <PausedAccountProvider paused={enPausa}>
             {children}
-          </ProveedorDeCuentaEnPausa>
+          </PausedAccountProvider>
         </main>
 
-        <SiteFooter redes={tienda?.socialLinks} />
+        <SiteFooter socialLinks={tienda?.socialLinks} />
       </div>
     </TooltipProvider>
   );
@@ -93,7 +93,7 @@ function AvisoDeBajaPedida() {
       role="status"
       className="bg-warning-tint px-4 py-2 text-center text-body-sm text-ink"
     >
-      <span id={ID_AVISO_DE_PAUSA}>
+      <span id={PAUSE_NOTICE_ID}>
         Pediste la baja de tu cuenta: podés mirar la tienda, pero no comprar ni
         hacer cambios.
       </span>{" "}

@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { BotonFavorito } from "@/components/shop/favorito";
-import { BotonDeVista } from "@/components/shop/favoritos/boton-de-vista";
-import { RenglonDeFavorito } from "@/components/shop/favoritos/renglon";
-import { Paginacion } from "@/components/ui/paginacion";
-import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
+import { FavoriteButton } from "@/components/shop/favorite";
+import { ViewToggleButton } from "@/components/shop/favorites/view-button";
+import { FavoriteRow } from "@/components/shop/favorites/row";
+import { Pagination } from "@/components/ui/pagination";
+import { ProductCard } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
 import { getIdentity, getSession } from "@/lib/session";
 import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
@@ -65,13 +65,13 @@ export default async function Favoritos({ searchParams }: Props) {
   if (pagina > paginas) redirect(urlDePagina(paginas));
 
   const corazon = (f: Favorite) => (
-    <BotonFavorito
-      forma="corazon"
+    <FavoriteButton
+      shape="corazon"
       productId={f.id}
-      nombre={f.nombre}
-      marcado
-      conSesion
-      volver={urlDePagina(pagina)}
+      name={f.name}
+      marked
+      signedIn
+      returnTo={urlDePagina(pagina)}
     />
   );
 
@@ -88,7 +88,7 @@ export default async function Favoritos({ searchParams }: Props) {
             </p>
           ) : null}
         </div>
-        {total > 0 ? <BotonDeVista vista={vista} /> : null}
+        {total > 0 ? <ViewToggleButton view={vista} /> : null}
       </header>
 
       {total === 0 ? (
@@ -97,7 +97,7 @@ export default async function Favoritos({ searchParams }: Props) {
         <ul className="flex flex-col gap-3">
           {favorites.map((f) => (
             <li key={f.id}>
-              <RenglonDeFavorito favorito={f} accionFavorito={corazon(f)} />
+              <FavoriteRow favorite={f} favoriteAction={corazon(f)} />
             </li>
           ))}
         </ul>
@@ -105,18 +105,18 @@ export default async function Favoritos({ searchParams }: Props) {
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {favorites.map((f, i) => (
             <li key={f.id}>
-              <TarjetaProducto
-                producto={f}
-                noDisponible={!f.isActive}
-                inmediata={i < 3}
-                accionFavorito={corazon(f)}
+              <ProductCard
+                product={f}
+                unavailable={!f.isActive}
+                eager={i < 3}
+                favoriteAction={corazon(f)}
               />
             </li>
           ))}
         </ul>
       )}
 
-      <Paginacion pagina={pagina} paginas={paginas} href={urlDePagina} />
+      <Pagination page={pagina} pageCount={paginas} href={urlDePagina} />
     </section>
   );
 }

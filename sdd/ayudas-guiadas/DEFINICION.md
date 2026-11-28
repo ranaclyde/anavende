@@ -126,7 +126,7 @@ había salido cuatro días antes.
 - El foco queda atrapado en el globo y el elemento resaltado.
 - Las flechas pasan de paso y Esc cierra.
 
-**Lo que hubo que corregir**, todo en `components/ui/ayuda-guiada.tsx`:
+**Lo que hubo que corregir**, todo en `components/ui/guided-hints.tsx`:
 
 | Problema | Corrección |
 |---|---|
@@ -269,7 +269,7 @@ que no quede ninguna vigente en la página.
 ### 7.4 Lo que cambia respecto de la tienda
 
 - **El componente se comparte.** Pasó de `components/shop/` a
-  `components/ui/ayuda-guiada.tsx`, y la tienda y el panel lo importan de
+  `components/ui/guided-hints.tsx`, y la tienda y el panel lo importan de
   ahí. La clave de `localStorage` es la misma: los ids del panel empiezan con
   `panel-` y no se pisan con los de la tienda.
 - **El modo oscuro llegó solo.** El globo se dibuja con las variables de
@@ -280,7 +280,7 @@ que no quede ninguna vigente en la página.
   botones tomaban las medidas de la tienda. El componente lee la escala con
   `useDataScale()`, como los diálogos, y se la pone al globo. Con ella, el
   globo toma el radio de los diálogos del panel (8px) y lo resaltado, 12px.
-- **«Ayuda»** va en las acciones de `EncabezadoDePanel`, como botón
+- **«Ayuda»** va en las acciones de `AdminHeader`, como botón
   terciario `sm` y al final, después de las acciones de la pantalla.
 - **Cada paso señala el primer elemento visible** con su `data-ayuda`. En el
   panel el atributo va en todas las copias —cada renglón, cada color, cada

@@ -1,7 +1,7 @@
 import { AdminSidebar } from "@/components/admin/sidebar";
-import { AvisoDeVersion } from "@/components/admin/aviso-de-version";
-import { scriptDeTema } from "@/components/admin/theme";
-import { MarcoDeEscala } from "@/components/ui/escala";
+import { VersionNotice } from "@/components/admin/version-notice";
+import { themeScript } from "@/components/admin/theme";
+import { ScaleFrame } from "@/components/ui/scale";
 import { Toaster } from "@/components/ui/sonner";
 import { requireAdmin } from "@/lib/session";
 import { buildVersion } from "@/lib/version";
@@ -26,17 +26,17 @@ export default async function AdminLayout({
     <>
       {/* Corre antes de pintar: sin esto el panel aparece claro y salta a
           oscuro en el primer render. */}
-      <script dangerouslySetInnerHTML={{ __html: scriptDeTema }} />
+      <script dangerouslySetInnerHTML={{ __html: themeScript }} />
 
       {/* En columna hasta `lg`: la barra del teléfono de `AdminSidebar` va
           arriba del contenido, no como primera columna. */}
-      <MarcoDeEscala
-        escala="admin"
+      <ScaleFrame
+        scale="admin"
         className="flex min-h-svh flex-col bg-canvas text-ink lg:flex-row"
       >
         <AdminSidebar
-          nombre={session.profile.fullName}
-          cara={faceFor(session.profile)}
+          name={session.profile.fullName}
+          avatar={faceFor(session.profile)}
         />
         <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
 
@@ -48,8 +48,8 @@ export default async function AdminLayout({
 
         {/* Avisa si hubo un despliegue con el panel abierto: desde ahí
             «Guardar» falla (`lib/version.ts`). */}
-        <AvisoDeVersion version={buildVersion()} />
-      </MarcoDeEscala>
+        <VersionNotice version={buildVersion()} />
+      </ScaleFrame>
     </>
   );
 }

@@ -24,7 +24,7 @@ async function varianteDe(tx: Tx, productoId: string): Promise<string> {
   return f.id;
 }
 
-const nombres = (lista: { nombre: string }[]) => lista.map((p) => p.nombre);
+const nombres = (lista: { name: string }[]) => lista.map((p) => p.name);
 
 async function preparar(tx: Tx) {
   await tx.execute(sql`UPDATE products SET is_featured = false`);

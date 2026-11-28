@@ -3,7 +3,7 @@ import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
+import type { CardProduct } from "@/components/shop/product-card";
 import {
   toCard,
   CARD_COLUMNS,
@@ -23,14 +23,14 @@ export const MAX_PER_BLOCK = 8;
 export type RelatedCategory = { id: string; slug: string; name: string };
 
 export type Complements = {
-  products: ProductoEnTarjeta[];
+  products: CardProduct[];
   /** Las relacionadas activas, para «Ver todo». Vacío si no hay ninguna. */
   categories: RelatedCategory[];
 };
 
 export type Recommended = {
   complements: Complements;
-  similar: ProductoEnTarjeta[];
+  similar: CardProduct[];
 };
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];

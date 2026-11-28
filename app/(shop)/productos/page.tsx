@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 
-import {
-  leerElCatalogo,
-  VistaDelCatalogo,
-} from "@/components/shop/vista-del-catalogo";
+import { readCatalog, CatalogView } from "@/components/shop/catalog-view";
 import {
   isCatalogIndexable,
   readShopFilters,
@@ -50,13 +47,13 @@ export default async function Catalogo({
   searchParams: Promise<SearchParams>;
 }) {
   const filtros = readShopFilters(await searchParams);
-  const datos = await leerElCatalogo(filtros);
+  const datos = await readCatalog(filtros);
 
   // Con dos o más categorías el título vuelve a ser genérico: nombrarlas
   // prometería un recorte que no es el que hay (los chips lo muestran entero).
   const unicaCategoria =
     filtros.category.length === 1
-      ? datos.opciones.categories.find((c) => c.slug === filtros.category[0])
+      ? datos.options.categories.find((c) => c.slug === filtros.category[0])
       : undefined;
   const titulo = filtros.q
     ? `Resultados para «${filtros.q}»`
@@ -75,13 +72,13 @@ export default async function Catalogo({
         </p>
       </header>
 
-      <VistaDelCatalogo
-        filtros={filtros}
-        datos={datos}
+      <CatalogView
+        filters={filtros}
+        data={datos}
         placeholder="Buscá por producto, marca o categoría"
-        vacio={{
-          titulo: "Todavía no hay productos",
-          detalle: "Estamos cargando el catálogo. Volvé en un rato.",
+        emptyState={{
+          title: "Todavía no hay productos",
+          detail: "Estamos cargando el catálogo. Volvé en un rato.",
         }}
       />
     </div>

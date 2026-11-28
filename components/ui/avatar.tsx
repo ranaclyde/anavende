@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * lo pone en `sr-only`. `unoptimized` porque ya llega optimizada (WEBP de
  * 256px o SVG en `data:`).
  */
-export const TAMANOS_DE_AVATAR = {
+export const AVATAR_SIZE_CLASSES = {
   32: "size-8",
   40: "size-10",
   64: "size-16",
@@ -19,27 +19,27 @@ export const TAMANOS_DE_AVATAR = {
 
 export function Avatar({
   src,
-  tamano = 32,
-  arriba = false,
+  size = 32,
+  eager = false,
   className,
 }: {
   src: string;
-  tamano?: keyof typeof TAMANOS_DE_AVATAR;
+  size?: keyof typeof AVATAR_SIZE_CLASSES;
   /** Carga sin diferir: la cara grande de una pantalla puede ser el LCP. */
-  arriba?: boolean;
+  eager?: boolean;
   className?: string;
 }) {
   return (
     <Image
       src={src}
       alt=""
-      width={tamano}
-      height={tamano}
-      loading={arriba ? "eager" : "lazy"}
+      width={size}
+      height={size}
+      loading={eager ? "eager" : "lazy"}
       unoptimized
       className={cn(
         "shrink-0 rounded-pill bg-surface-sunken object-cover ring-1 ring-border",
-        TAMANOS_DE_AVATAR[tamano],
+        AVATAR_SIZE_CLASSES[size],
         className,
       )}
     />

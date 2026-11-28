@@ -3,14 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { BarraDeFiltros } from "@/components/admin/ordenes/filtros";
-import {
-  ListadoDeOrdenes,
-  SinOrdenes,
-} from "@/components/admin/ordenes/listado";
-import { SolapasDeEstado } from "@/components/admin/ordenes/solapas";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
+import { AdminHeader } from "@/components/admin/header";
+import { FilterBar } from "@/components/admin/orders/filters";
+import { OrderList, NoOrders } from "@/components/admin/orders/list";
+import { StatusTabs } from "@/components/admin/orders/tabs";
+import { AdminPagination } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import {
   PAGE_SIZE,
@@ -51,10 +48,10 @@ export default async function OrdenesDelPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Órdenes"
-        bajada="Los pedidos de la tienda y los que cargues a mano, con su estado."
-        acciones={
+      <AdminHeader
+        title="Órdenes"
+        subtitle="Los pedidos de la tienda y los que cargues a mano, con su estado."
+        actions={
           /* RF-24: arriba, porque no actúa sobre lo que se está mirando. */
           <Button asChild variant="brand" size="sm">
             <Link href="/admin/ordenes/nueva">
@@ -67,19 +64,15 @@ export default async function OrdenesDelPanel({
 
       {/* Sin órdenes, no se muestran solapas ni filtros (§8). */}
       {!hayOrdenes ? (
-        <SinOrdenes />
+        <NoOrders />
       ) : (
         <>
-          <SolapasDeEstado filtros={filtros} conteo={conteo} />
-          <BarraDeFiltros
-            filtros={filtros}
-            total={total}
-            porPagina={PAGE_SIZE}
-          />
-          <ListadoDeOrdenes ordenes={orders} filtros={filtros} />
-          <PaginacionDelPanel
-            pagina={filtros.page}
-            paginas={paginas}
+          <StatusTabs filters={filtros} count={conteo} />
+          <FilterBar filters={filtros} total={total} perPage={PAGE_SIZE} />
+          <OrderList orders={orders} filters={filtros} />
+          <AdminPagination
+            page={filtros.page}
+            pageCount={paginas}
             href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { AdornoDeTemporada } from "@/components/shop/adorno-de-temporada";
+import { SeasonalOrnament } from "@/components/shop/seasonal-ornament";
 import type { Scene } from "@/lib/scenes";
 import { MARK_SIZE, WORDMARK, PIECES } from "@/lib/logo";
 import { SQUARE_TOUCH_AREA, cn } from "@/lib/utils";
@@ -10,31 +10,31 @@ import { SQUARE_TOUCH_AREA, cn } from "@/lib/utils";
  * `lib/logo.ts` y con el color del texto.
  */
 
-const VISTA_DEL_ISOTIPO = `0 0 ${MARK_SIZE} ${MARK_SIZE}`;
-const VISTA_DE_LA_PALABRA = WORDMARK.box.join(" ");
-const TRAZOS = Object.values(PIECES);
+const MARK_VIEW_BOX = `0 0 ${MARK_SIZE} ${MARK_SIZE}`;
+const WORDMARK_VIEW_BOX = WORDMARK.box.join(" ");
+const MARK_PATHS = Object.values(PIECES);
 
 /** El isotipo solo, sin enlace. */
-export function Isotipo({
-  claro = false,
+export function LogoMark({
+  light = false,
   className,
 }: {
-  claro?: boolean;
+  light?: boolean;
   className?: string;
 }) {
   return (
     <svg
       aria-hidden
       focusable="false"
-      viewBox={VISTA_DEL_ISOTIPO}
+      viewBox={MARK_VIEW_BOX}
       className={cn(
         "size-8 shrink-0",
-        claro ? "text-ink-inverse" : "text-logo",
+        light ? "text-ink-inverse" : "text-logo",
         className,
       )}
     >
       <g fill="currentColor" fillRule="evenodd">
-        {TRAZOS.map((d, i) => (
+        {MARK_PATHS.map((d, i) => (
           <path key={i} d={d} />
         ))}
       </g>
@@ -43,17 +43,17 @@ export function Isotipo({
 }
 
 /** «AnaVende» en trazo, medida contra `--isotipo` (`HORIZONTAL` en `lib/logo.ts`). */
-function Palabra({ claro = false }: { claro?: boolean }) {
+function Wordmark({ light = false }: { light?: boolean }) {
   return (
     <svg
       aria-hidden
       focusable="false"
-      viewBox={VISTA_DE_LA_PALABRA}
+      viewBox={WORDMARK_VIEW_BOX}
       // 0,45 de mayúscula por 1,018: la caja incluye lo que la «e» y la «d»
       // bajan de la línea de base.
       className={cn(
         "h-[calc(var(--isotipo)*0.458)] w-auto shrink-0",
-        claro ? "text-ink-inverse" : "text-logo",
+        light ? "text-ink-inverse" : "text-logo",
       )}
     >
       <path fill="currentColor" d={WORDMARK.d} />
@@ -62,11 +62,11 @@ function Palabra({ claro = false }: { claro?: boolean }) {
 }
 
 /** Isotipo y palabra, sin enlace. */
-export function LogoHorizontal({
-  claro = false,
+export function HorizontalLogo({
+  light = false,
   className,
 }: {
-  claro?: boolean;
+  light?: boolean;
   className?: string;
 }) {
   return (
@@ -76,8 +76,8 @@ export function LogoHorizontal({
         className,
       )}
     >
-      <Isotipo claro={claro} className="size-(--isotipo)" />
-      <Palabra claro={claro} />
+      <LogoMark light={light} className="size-(--isotipo)" />
+      <Wordmark light={light} />
     </span>
   );
 }
@@ -85,11 +85,11 @@ export function LogoHorizontal({
 /** El logo del encabezado, con su enlace al inicio: solo el isotipo. */
 export function Logo({
   href = "/",
-  escena = null,
+  scene = null,
   className,
 }: {
   href?: string;
-  escena?: Scene | null;
+  scene?: Scene | null;
   className?: string;
 }) {
   return (
@@ -103,8 +103,8 @@ export function Logo({
       aria-label="AnaVende, ir al inicio"
     >
       <span className="relative grid shrink-0">
-        <Isotipo />
-        {escena ? <AdornoDeTemporada escena={escena} /> : null}
+        <LogoMark />
+        {scene ? <SeasonalOrnament scene={scene} /> : null}
       </span>
     </Link>
   );

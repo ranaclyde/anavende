@@ -4,19 +4,19 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronRight, RotateCcw } from "lucide-react";
 
-import { DatosEstructurados } from "@/components/seo/datos-estructurados";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
-import { Compra } from "@/components/shop/ficha/compra";
-import { CuotasDeLaFicha } from "@/components/shop/ficha/cuotas";
-import { Descripcion } from "@/components/shop/ficha/descripcion";
+import { StructuredData } from "@/components/seo/structured-data";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
+import { PurchasePanel } from "@/components/shop/product-detail/purchase";
+import { ProductInstallments } from "@/components/shop/product-detail/installments";
+import { ProductDescription } from "@/components/shop/product-detail/description";
 import {
-  EsqueletoDeRecomendados,
-  Recomendados,
-} from "@/components/shop/recomendados";
-import { VistosRecientemente } from "@/components/shop/vistos";
-import { RegistrarVista } from "@/components/shop/vistos-cliente";
-import { Precio } from "@/components/shop/precio";
-import { Sku } from "@/components/shop/ficha/sku";
+  RecommendedSkeleton,
+  RecommendedProducts,
+} from "@/components/shop/recommended";
+import { RecentlyViewed } from "@/components/shop/recently-viewed";
+import { RecordView } from "@/components/shop/recently-viewed-client";
+import { Price } from "@/components/shop/price";
+import { Sku } from "@/components/shop/product-detail/sku";
 import { Button } from "@/components/ui/button";
 import {
   breadcrumbsJsonLd,
@@ -46,7 +46,7 @@ import {
 } from "@/modules/settings/queries";
 
 /**
- * Lo que cambia con el color vive en una isla de cliente (`Compra`); lo demás
+ * Lo que cambia con el color vive en una isla de cliente (`PurchasePanel`); lo demás
  * se pinta en el servidor y le entra como nodo. El precio llega formateado:
  * hacerlo en el navegador mandaría `decimal.js` entero.
  */
@@ -184,8 +184,8 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   return (
     <div className="group/ficha mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       {/* Lo mismo de la pantalla, en schema.org. */}
-      <DatosEstructurados
-        datos={[
+      <StructuredData
+        data={[
           productoEstructurado(ficha, fotosEstructuradas(ficha)),
           breadcrumbsJsonLd(ficha),
         ]}
@@ -194,9 +194,9 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
       {/* A la altura de las migas: al pie no la encontraba nadie. */}
       <div className="flex items-center justify-between gap-4 pb-6">
         <Migas categoria={ficha.category} categoriaSlug={ficha.categorySlug} />
-        <AyudaGuiada
+        <GuidedHints
           id="ficha"
-          pasos={pasosDeLaFicha(identidad !== null)}
+          hintSteps={pasosDeLaFicha(identidad !== null)}
           // Con CSS y no con el stock del servidor: el stock depende del color
           // elegido en el navegador, y sin el botón del carrito la guía no arranca.
           className="-my-2 -mr-2 hidden shrink-0 group-has-[[data-ayuda=comprar-carrito]]/ficha:inline-flex"
@@ -207,22 +207,22 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
         `encabezado` e `informacion` llevan `key` porque `Compra` los pone en
         la misma lista que sus hijos; sin ella React avisa en algunas fichas.
       */}
-      <Compra
-        producto={{
-          nombre: ficha.name,
-          marca: ficha.brand,
+      <PurchasePanel
+        product={{
+          name: ficha.name,
+          brand: ficha.brand,
           // Absoluta: viaja adentro de un mensaje de WhatsApp.
           url: absoluteUrl(`/productos/${ficha.slug}`),
-          ruta: `/productos/${ficha.slug}`,
-          precioFinalFormateado: formatMoney(ficha.finalPrice),
+          path: `/productos/${ficha.slug}`,
+          formattedFinalPrice: formatMoney(ficha.finalPrice),
         }}
-        variantes={ficha.variants}
-        inicial={Math.max(0, inicial)}
+        variants={ficha.variants}
+        initialIndex={Math.max(0, inicial)}
         whatsapp={whatsapp}
-        conSesion={identidad !== null}
-        pendiente={iPendiente !== -1}
-        favorito={{ productId: ficha.id, marcado: guardado }}
-        encabezado={
+        signedIn={identidad !== null}
+        hasPendingPurchase={iPendiente !== -1}
+        favorite={{ productId: ficha.id, marked: guardado }}
+        header={
           <header key="encabezado" className="flex flex-col gap-2">
             {/* Sin versalitas: en mayúsculas parecía más importante que el nombre. */}
             <p className="-mb-1 text-caption text-ink-secondary">
@@ -232,40 +232,40 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
             <h1 className="text-title text-ink">{ficha.name}</h1>
             {/* Entre el nombre y el precio. */}
             {ficha.sku ? <Sku sku={ficha.sku} /> : null}
-            <Precio
+            <Price
               className="pt-2"
-              tamano="ficha"
-              precio={ficha.price}
-              descuento={ficha.discount}
-              precioFinal={ficha.finalPrice}
+              size="ficha"
+              price={ficha.price}
+              discount={ficha.discount}
+              finalPrice={ficha.finalPrice}
             />
             {/* Debajo del precio, porque divide ese número. */}
-            <CuotasDeLaFicha
-              promociones={promotionsForPrice(vigentes, ficha.finalPrice)}
+            <ProductInstallments
+              promotions={promotionsForPrice(vigentes, ficha.finalPrice)}
             />
             <Datos />
           </header>
         }
-        informacion={
+        details={
           <Informacion key="informacion" descripcion={ficha.description} />
         }
       />
 
-      <Suspense fallback={<EsqueletoDeRecomendados />}>
-        <Recomendados
-          productoId={ficha.id}
-          ruta={`/productos/${ficha.slug}`}
-          categoria={{ slug: ficha.categorySlug, nombre: ficha.category }}
+      <Suspense fallback={<RecommendedSkeleton />}>
+        <RecommendedProducts
+          productId={ficha.id}
+          returnPath={`/productos/${ficha.slug}`}
+          category={{ slug: ficha.categorySlug, name: ficha.category }}
           userId={identidad?.userId ?? null}
         />
       </Suspense>
 
       {/* La ficha se anota en el historial y muestra el resto. */}
-      <RegistrarVista productoId={ficha.id} />
+      <RecordView productId={ficha.id} />
       <Suspense fallback={null}>
-        <VistosRecientemente
-          excluir={ficha.id}
-          ruta={`/productos/${ficha.slug}`}
+        <RecentlyViewed
+          exclude={ficha.id}
+          returnPath={`/productos/${ficha.slug}`}
           className="mt-16"
         />
       </Suspense>
@@ -313,7 +313,7 @@ function Informacion({ descripcion }: { descripcion: string }) {
   // margen propio y los separa el `gap`.
   return (
     <div className="mt-8 flex flex-col gap-10 border-t border-border pt-8">
-      <Descripcion markdown={descripcion} />
+      <ProductDescription markdown={descripcion} />
       <ComoSigue />
     </div>
   );
@@ -338,40 +338,35 @@ const PASOS = [
 ];
 
 /** Solo arranca con stock: el botón del carrito es el paso obligatorio. */
-function pasosDeLaFicha(conSesion: boolean): PasoDeAyuda[] {
+function pasosDeLaFicha(conSesion: boolean): HintStep[] {
   return [
     {
-      elemento: "elegir-color",
-      titulo: "Elegí tu color",
-      texto:
-        "Cada color tiene sus propias fotos y su stock, así ves exactamente lo que te llevás.",
-      opcional: true,
+      element: "elegir-color",
+      title: "Elegí tu color",
+      text: "Cada color tiene sus propias fotos y su stock, así ves exactamente lo que te llevás.",
+      optional: true,
     },
     conSesion
       ? {
-          elemento: "comprar-carrito",
-          titulo: "Sumalo al carrito",
-          texto:
-            "Juntá todo lo que quieras y, cuando confirmes el pedido, te lo guardamos.",
+          element: "comprar-carrito",
+          title: "Sumalo al carrito",
+          text: "Juntá todo lo que quieras y, cuando confirmes el pedido, te lo guardamos.",
         }
       : {
-          elemento: "comprar-carrito",
-          titulo: "Comprá con tu cuenta",
-          texto:
-            "Ingresá o creá tu cuenta y este producto te espera en el carrito. Además, vas a poder seguir tus pedidos.",
+          element: "comprar-carrito",
+          title: "Comprá con tu cuenta",
+          text: "Ingresá o creá tu cuenta y este producto te espera en el carrito. Además, vas a poder seguir tus pedidos.",
         },
     {
-      elemento: "comprar-whatsapp",
-      titulo: "¿Preferís escribirnos?",
-      texto:
-        "Comprá directo por WhatsApp, sin cuenta. El mensaje sale armado con el producto, el color y la cantidad.",
-      opcional: true,
+      element: "comprar-whatsapp",
+      title: "¿Preferís escribirnos?",
+      text: "Comprá directo por WhatsApp, sin cuenta. El mensaje sale armado con el producto, el color y la cantidad.",
+      optional: true,
     },
     {
-      elemento: "como-sigue",
-      titulo: "Acá no se paga nada",
-      texto:
-        "Pagás recién cuando hablemos por WhatsApp. En este recuadro te contamos cómo sigue todo.",
+      element: "como-sigue",
+      title: "Acá no se paga nada",
+      text: "Pagás recién cuando hablemos por WhatsApp. En este recuadro te contamos cómo sigue todo.",
     },
   ];
 }

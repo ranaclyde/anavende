@@ -3,7 +3,7 @@ import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
+import type { CardProduct } from "@/components/shop/product-card";
 import {
   asCategoryFilter,
   EMPTY_SHOP_FILTERS,
@@ -169,7 +169,7 @@ export const CARD_JOINS = sql`
   LEFT JOIN LATERAL (
     SELECT coalesce(
              json_agg(
-               json_build_object('nombre', c.nombre, 'hex', c.hex,
+               json_build_object('name', c.nombre, 'hex', c.hex,
                                  'hex2', c.hex2)
                ORDER BY c.nombre
              ),
@@ -194,28 +194,28 @@ export type CardRow = {
   finalPrice: string;
   imageKey: string | null;
   color: string | null;
-  colors: { nombre: string; hex: string; hex2: string | null }[] | null;
+  colors: { name: string; hex: string; hex2: string | null }[] | null;
   available: number;
 };
 
-export function toCard(r: CardRow): ProductoEnTarjeta {
+export function toCard(r: CardRow): CardProduct {
   return {
     id: r.id,
     slug: r.slug,
-    nombre: r.name,
-    marca: r.brand,
-    precio: r.price,
-    descuento: r.discount,
-    precioFinal: r.finalPrice,
-    imagenKey: r.imageKey,
+    name: r.name,
+    brand: r.brand,
+    price: r.price,
+    discount: r.discount,
+    finalPrice: r.finalPrice,
+    imageKey: r.imageKey,
     color: r.color,
-    colores: r.colors ?? [],
-    disponible: r.available,
+    colors: r.colors ?? [],
+    available: r.available,
   };
 }
 
 export type CatalogPage = {
-  products: ProductoEnTarjeta[];
+  products: CardProduct[];
   total: number;
   /** En la tienda o en la categoría de la página. */
   unfilteredTotal: number;

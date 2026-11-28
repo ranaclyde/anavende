@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 /**
  * El `<select>` nativo, para listas cortas y cerradas: en el teléfono abre la
  * rueda del sistema. Las que crecen con el catálogo van en
- * `SelectorConBuscador`. Comparte alto, radio y borde con `Input`.
+ * `SearchableSelect`. Comparte alto, radio y borde con `Input`.
  */
 function Select({
   className,

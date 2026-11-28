@@ -5,18 +5,18 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 
 import { cn } from "@/lib/utils";
 
-/** Con dos valores dibuja dos manijas; cada una necesita su nombre en `etiquetas`. */
+/** Con dos valores dibuja dos manijas; cada una necesita su nombre en `labels`. */
 function Slider({
   className,
-  etiquetas,
+  labels,
   value,
   defaultValue,
   ...props
 }: React.ComponentProps<typeof SliderPrimitive.Root> & {
   /** El nombre de cada manija para el lector de pantalla, en orden. */
-  etiquetas: string[];
+  labels: string[];
 }) {
-  const valores = value ?? defaultValue ?? [];
+  const values = value ?? defaultValue ?? [];
 
   return (
     <SliderPrimitive.Root
@@ -41,11 +41,11 @@ function Slider({
           className="absolute h-full bg-brand"
         />
       </SliderPrimitive.Track>
-      {valores.map((_, i) => (
+      {values.map((_, i) => (
         <SliderPrimitive.Thumb
           key={i}
           data-slot="slider-thumb"
-          aria-label={etiquetas[i]}
+          aria-label={labels[i]}
           className={cn(
             "block size-5 shrink-0 cursor-grab rounded-full border-2 border-brand bg-surface shadow-sm",
             "transition-shadow duration-150 active:cursor-grabbing",

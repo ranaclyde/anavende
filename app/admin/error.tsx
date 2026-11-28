@@ -1,6 +1,6 @@
 "use client";
 
-import { FalloDePantalla } from "@/components/ui/fallo-de-pantalla";
+import { ScreenError } from "@/components/ui/screen-error";
 
 /** Una pantalla del panel que falló, con el menú puesto (§8). */
 export default function ErrorDelPanel(props: {
@@ -8,9 +8,9 @@ export default function ErrorDelPanel(props: {
   retry: () => void;
 }) {
   return (
-    <FalloDePantalla
+    <ScreenError
       {...props}
-      inicio={{ href: "/admin", texto: "Volver al inicio del panel" }}
+      start={{ href: "/admin", text: "Volver al inicio del panel" }}
     />
   );
 }

@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
-import { AccionesDeDireccion } from "@/components/shop/direcciones/acciones";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
+import { AddressActions } from "@/components/shop/addresses/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -58,7 +58,7 @@ export default async function Direcciones() {
             variant="secondary"
             size="md"
             disabled
-            aria-describedby={ID_AVISO_DE_PAUSA}
+            aria-describedby={PAUSE_NOTICE_ID}
           >
             <Plus aria-hidden />
             Agregar dirección
@@ -133,11 +133,11 @@ function TarjetaDeDireccion({
           ) : null}
         </div>
 
-        <AccionesDeDireccion
+        <AddressActions
           id={d.id}
-          etiqueta={d.label}
-          predeterminada={d.isDefault}
-          siguientePredeterminada={d.isDefault ? siguiente : null}
+          label={d.label}
+          isDefault={d.isDefault}
+          nextDefault={d.isDefault ? siguiente : null}
         />
       </CardContent>
     </Card>
@@ -160,7 +160,7 @@ function SinDirecciones({ enPausa }: { enPausa: boolean }) {
           size="lg"
           className="mt-2"
           disabled
-          aria-describedby={ID_AVISO_DE_PAUSA}
+          aria-describedby={PAUSE_NOTICE_ID}
         >
           Agregar una dirección
         </Button>

@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 
 import { db } from "@/db";
-import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
+import type { CardProduct } from "@/components/shop/product-card";
 import {
   toCard,
   CARD_COLUMNS,
@@ -29,7 +29,7 @@ export async function recentlyViewedCards(
   ids: readonly string[],
   exclude: string | null = null,
   executor: Tx | typeof db = db,
-): Promise<ProductoEnTarjeta[]> {
+): Promise<CardProduct[]> {
   const list = ids.filter((id) => id !== exclude);
   if (list.length < MIN_RECENTLY_VIEWED) return [];
 
@@ -52,7 +52,7 @@ export async function recentlyViewedCards(
 
 export async function readRecentlyViewed(
   exclude: string | null = null,
-): Promise<ProductoEnTarjeta[]> {
+): Promise<CardProduct[]> {
   const cookieStore = await cookies();
   return recentlyViewedCards(
     readIds(cookieStore.get(RECENTLY_VIEWED_COOKIE)?.value),

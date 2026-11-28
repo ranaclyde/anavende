@@ -40,7 +40,7 @@ botón para pausarla.
 - **Quieta con «reducir movimiento».** Se ve directamente la palabra.
 - **Es CSS.** Arranca con el primer pintado, sin esperar a React. Lo que se ve
   quieto es el estado final; la animación lo recorre desde la grilla.
-- **Dónde está:** `components/shop/home/marca-del-hero.tsx` (las piezas y de
+- **Dónde está:** `components/shop/home/hero-logo.tsx` (las piezas y de
   dónde sale cada letra), las reglas `marca-del-hero-*` en `app/globals.css` y
   el script de `app/layout.tsx` que evita repetirla al recargar.
 
@@ -85,7 +85,7 @@ convertida en trazo, así que no se carga ninguna fuente para dibujarla.
   joystick, auriculares, V), la palabra y las proporciones de la horizontal.
   Cada pieza va aparte para poder moverla sola, y la palabra va en cuatro
   partes —«A», «na», «V», «ende»— por lo mismo.
-- **`components/shop/logo.tsx`** — `Isotipo`, `LogoHorizontal` y `Logo` (el
+- **`components/shop/logo.tsx`** — `LogoMark`, `HorizontalLogo` y `Logo` (el
   del encabezado, con enlace). Dibujan los trazos en línea con el color del
   token `--logo`, que cambia solo con el tema del panel; `claro` lo pide
   blanco sobre el pie.

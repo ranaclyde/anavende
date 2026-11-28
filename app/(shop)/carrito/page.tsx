@@ -4,17 +4,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 
+import { ItemControls, EmptyCartButton } from "@/components/shop/cart/actions";
+import { CartNotices } from "@/components/shop/cart/notices";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
+import { Price } from "@/components/shop/price";
 import {
-  ControlesDelItem,
-  VaciarCarrito,
-} from "@/components/shop/carrito/acciones";
-import { Avisos } from "@/components/shop/carrito/avisos";
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
-import { Precio } from "@/components/shop/precio";
-import {
-  CompletaTuSetup,
-  EsqueletoDeRecomendados,
-} from "@/components/shop/recomendados";
+  CompleteYourSetup,
+  RecommendedSkeleton,
+} from "@/components/shop/recommended";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney, type Money } from "@/lib/money";
@@ -75,7 +72,7 @@ export default async function PaginaDelCarrito() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
           <div className="flex flex-col gap-6">
-            {avisos.length > 0 ? <Avisos avisos={avisos} /> : null}
+            {avisos.length > 0 ? <CartNotices notices={avisos} /> : null}
 
             {enElPedido.length > 0 ? (
               <ul className="flex flex-col gap-3">
@@ -99,9 +96,9 @@ export default async function PaginaDelCarrito() {
 
       {/* Con el carrito vacío no hay nada que completar. */}
       {carrito.items.length > 0 ? (
-        <Suspense fallback={<EsqueletoDeRecomendados bloques={1} />}>
-          <CompletaTuSetup
-            variantes={carrito.items.map((i) => i.variantId)}
+        <Suspense fallback={<RecommendedSkeleton blocks={1} />}>
+          <CompleteYourSetup
+            variants={carrito.items.map((i) => i.variantId)}
             userId={sesion.profile.id}
           />
         </Suspense>
@@ -175,10 +172,10 @@ function Renglon({ item }: { item: CartItem }) {
           {seVende ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <div className="flex items-end gap-1.5">
-                <Precio
-                  precio={item.price}
-                  descuento={item.discount}
-                  precioFinal={item.finalPrice}
+                <Price
+                  price={item.price}
+                  discount={item.discount}
+                  finalPrice={item.finalPrice}
                 />
                 <span className="text-caption text-ink-secondary">c/u</span>
               </div>
@@ -187,12 +184,12 @@ function Renglon({ item }: { item: CartItem }) {
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <ControlesDelItem
+            <ItemControls
               variantId={item.variantId}
-              nombre={item.name}
-              cantidad={item.quantity}
-              maximo={maximo}
-              soloQuitar={!vigente}
+              name={item.name}
+              quantity={item.quantity}
+              max={maximo}
+              removeOnly={!vigente}
             />
             {vigente ? (
               <p className="text-body font-medium text-ink tabular-nums">
@@ -291,7 +288,7 @@ function Resumen({
               variant="brand"
               disabled
               aria-describedby={
-                continuar === "pausa" ? ID_AVISO_DE_PAUSA : "continuar-motivo"
+                continuar === "pausa" ? PAUSE_NOTICE_ID : "continuar-motivo"
               }
               className="w-full"
             >
@@ -309,14 +306,14 @@ function Resumen({
           </>
         )}
 
-        <VaciarCarrito renglones={renglones} />
+        <EmptyCartButton rowCount={renglones} />
       </div>
     </section>
   );
 }
 
 /**
- * Copia, clase por clase, de `Vacio` en `vista-del-catalogo.tsx`: si cambia
+ * Copia, clase por clase, de `EmptyState` en `catalog-view.tsx`: si cambia
  * uno, cambia el otro.
  */
 function CarritoVacio() {

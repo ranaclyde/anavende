@@ -2,22 +2,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { EstadoDeLaOrden } from "@/components/admin/ordenes/estado";
-import { BajaDeLaCuenta } from "@/components/admin/usuarios/baja";
-import { BloqueoDeLaCuenta } from "@/components/admin/usuarios/bloqueo";
+import { SectionCard } from "@/components/admin/card";
+import { AdminHeader } from "@/components/admin/header";
+import { OrderStatusBadge } from "@/components/admin/orders/status";
+import { AccountClosure } from "@/components/admin/users/closure";
+import { AccountBan } from "@/components/admin/users/ban";
 import {
-  EstadoDelUsuario,
-  RolDelUsuario,
-} from "@/components/admin/usuarios/estado";
-import { EditarDatosDelUsuario } from "@/components/admin/usuarios/editar";
-import { FotoAmpliada } from "@/components/admin/usuarios/foto-ampliada";
-import { RestablecerContrasena } from "@/components/admin/usuarios/restablecer";
-import { RolDelUsuarioEditable } from "@/components/admin/usuarios/rol";
+  UserStatusBadge,
+  UserRoleBadge,
+} from "@/components/admin/users/status";
+import { EditUserDetails } from "@/components/admin/users/edit";
+import { EnlargedPhoto } from "@/components/admin/users/enlarged-photo";
+import { ResetPassword } from "@/components/admin/users/reset-password";
+import { EditableUserRole } from "@/components/admin/users/role";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dateWithTime, shortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { getSession, requireAdmin } from "@/lib/session";
@@ -68,24 +68,24 @@ export default async function FichaDeUsuario({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo={usuario.name}
-        retrato={<Retrato usuario={usuario} />}
-        volver={{ href: "/admin/usuarios", etiqueta: "Usuarios" }}
-        insignias={
+      <AdminHeader
+        title={usuario.name}
+        portrait={<Retrato usuario={usuario} />}
+        back={{ href: "/admin/usuarios", label: "Usuarios" }}
+        badges={
           <>
-            <RolDelUsuario rol={usuario.role} />
-            <EstadoDelUsuario
-              bloqueado={usuario.banned}
-              bajaPedida={usuario.closureRequested}
-              dadoDeBaja={usuario.closed}
+            <UserRoleBadge role={usuario.role} />
+            <UserStatusBadge
+              banned={usuario.banned}
+              closureRequested={usuario.closureRequested}
+              closed={usuario.closed}
             />
             {esMiCuenta ? (
               <span className="text-caption text-ink-secondary">(sos vos)</span>
             ) : null}
           </>
         }
-        acciones={
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="secondary" size="sm">
               <a
@@ -96,14 +96,14 @@ export default async function FichaDeUsuario({ params }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <IconoWhatsApp className="size-4" />
+                <WhatsAppIcon className="size-4" />
                 Escribirle por WhatsApp
               </a>
             </Button>
 
-            <RestablecerContrasena
+            <ResetPassword
               id={usuario.id}
-              nombre={usuario.firstName}
+              name={usuario.firstName}
               email={usuario.email}
             />
           </div>
@@ -116,27 +116,25 @@ export default async function FichaDeUsuario({ params }: Props) {
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex flex-col gap-4">
-          <TarjetaDeSeccion id="datos" titulo="Datos">
-            <EditarDatosDelUsuario usuario={usuario} />
-          </TarjetaDeSeccion>
+          <SectionCard id="datos" title="Datos">
+            <EditUserDetails user={usuario} />
+          </SectionCard>
 
           <SusOrdenes usuario={usuario} />
         </div>
 
         <div className="flex flex-col gap-4">
-          <TarjetaDeSeccion id="rol" titulo="Rol">
-            <RolDelUsuarioEditable
+          <SectionCard id="rol" title="Rol">
+            <EditableUserRole
               id={usuario.id}
-              rolActual={usuario.role as AssignableRole}
-              nombre={usuario.firstName}
-              esMiCuenta={esMiCuenta}
-              esLaUnicaAdministradora={
-                usuario.role === "admin" && administradoras <= 1
-              }
+              currentRole={usuario.role as AssignableRole}
+              name={usuario.firstName}
+              isMyAccount={esMiCuenta}
+              isOnlyAdmin={usuario.role === "admin" && administradoras <= 1}
             />
-          </TarjetaDeSeccion>
+          </SectionCard>
 
-          <TarjetaDeSeccion id="estado" titulo="Estado de la cuenta">
+          <SectionCard id="estado" title="Estado de la cuenta">
             {usuario.banned ? (
               <div className="flex flex-col gap-1">
                 <p className="text-body-sm text-ink">
@@ -165,19 +163,17 @@ export default async function FichaDeUsuario({ params }: Props) {
               </p>
             )}
 
-            <BloqueoDeLaCuenta
+            <AccountBan
               id={usuario.id}
-              nombre={usuario.firstName}
-              bloqueado={usuario.banned}
-              dadoDeBaja={usuario.closed}
-              esMiCuenta={esMiCuenta}
-              esLaUnicaAdministradora={
-                usuario.role === "admin" && administradoras <= 1
-              }
+              name={usuario.firstName}
+              banned={usuario.banned}
+              closed={usuario.closed}
+              isMyAccount={esMiCuenta}
+              isOnlyAdmin={usuario.role === "admin" && administradoras <= 1}
             />
 
             <LaBaja usuario={usuario} />
-          </TarjetaDeSeccion>
+          </SectionCard>
 
           <HistorialDeEstado movimientos={usuario.statusHistory} />
         </div>
@@ -188,13 +184,12 @@ export default async function FichaDeUsuario({ params }: Props) {
 
 /** Con foto propia se amplía al tocarla; el blobatar no es un botón. */
 function Retrato({ usuario }: { usuario: AdminUser }) {
-  if (!usuario.hasPhoto)
-    return <Avatar src={usuario.face} tamano={64} arriba />;
+  if (!usuario.hasPhoto) return <Avatar src={usuario.face} size={64} eager />;
 
   return (
-    <FotoAmpliada
+    <EnlargedPhoto
       src={usuario.face}
-      nombre={`${usuario.firstName} ${usuario.lastName}`}
+      name={`${usuario.firstName} ${usuario.lastName}`}
     />
   );
 }
@@ -242,10 +237,10 @@ function LaBaja({ usuario }: { usuario: AdminUser }) {
         </p>
       </div>
 
-      <BajaDeLaCuenta
+      <AccountClosure
         id={usuario.id}
-        nombre={usuario.firstName}
-        dadoDeBaja={usuario.closed}
+        name={usuario.firstName}
+        closed={usuario.closed}
       />
     </div>
   );
@@ -266,7 +261,7 @@ function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
   if (movimientos.length === 0) return null;
 
   return (
-    <TarjetaDeSeccion id="historial-cuenta" titulo="Historial de la cuenta">
+    <SectionCard id="historial-cuenta" title="Historial de la cuenta">
       <ul className="flex flex-col gap-3">
         {movimientos.map((m) => (
           <li key={m.date} className="flex flex-col gap-0.5">
@@ -287,7 +282,7 @@ function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
           </li>
         ))}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
@@ -295,19 +290,19 @@ function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
 function SusOrdenes({ usuario }: { usuario: AdminUser }) {
   if (usuario.orders === 0) {
     return (
-      <TarjetaDeSeccion id="sus-ordenes" titulo="Sus órdenes">
+      <SectionCard id="sus-ordenes" title="Sus órdenes">
         <p className="text-body-sm text-ink-secondary">
           Todavía no compró nada por la tienda. Si le vendiste por WhatsApp,
           podés cargar esa venta como orden manual y asociársela.
         </p>
-      </TarjetaDeSeccion>
+      </SectionCard>
     );
   }
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="sus-ordenes"
-      titulo={
+      title={
         <>
           Sus órdenes{" "}
           <span className="text-caption text-ink-secondary">
@@ -315,7 +310,7 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
           </span>
         </>
       }
-      acciones={
+      actions={
         usuario.orders > usuario.recentOrders.length ? (
           <Button asChild variant="tertiary" size="sm" className="-mr-2">
             {/* Al listado, buscando por su email. */}
@@ -341,7 +336,7 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
               <span className="text-body-sm font-medium text-ink">
                 #{orden.orderNumber}
               </span>
-              <EstadoDeLaOrden estado={orden.status} />
+              <OrderStatusBadge status={orden.status} />
               <span className="text-caption text-ink-secondary tabular-nums">
                 <time dateTime={orden.createdAt}>
                   {shortDate(orden.createdAt)}
@@ -355,6 +350,6 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
           </li>
         ))}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }

@@ -18,5 +18,5 @@ export default async function Registro({
     searchParams,
     availableProviders(),
   ]);
-  return <SignUpForm volver={volver} proveedores={proveedores} />;
+  return <SignUpForm returnTo={volver} providers={proveedores} />;
 }

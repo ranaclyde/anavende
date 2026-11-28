@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { PanelDeCatalogo } from "@/components/admin/catalogo/panel";
+import { CatalogPanel } from "@/components/admin/catalog/panel";
 import {
   pageCountFor,
   readCatalogPage,
@@ -30,12 +30,12 @@ export default async function MarcasDelCatalogo({
   if (pagina > paginas) redirect(pageUrl(BASE, paginas));
 
   return (
-    <PanelDeCatalogo
-      tipo="marca"
+    <CatalogPanel
+      kind="marca"
       items={items}
       total={total}
-      pagina={pagina}
-      paginas={paginas}
+      page={pagina}
+      pageCount={paginas}
       base={BASE}
     />
   );

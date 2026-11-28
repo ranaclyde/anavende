@@ -1,4 +1,4 @@
-import { FotoQueLlega } from "@/components/shop/foto-viajera";
+import { ArrivingPhoto } from "@/components/shop/traveling-photo";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -21,9 +21,9 @@ export default function CargandoFicha() {
             ))}
           </div>
           {/* Acá aterriza la foto de la tarjeta tocada: mismo lugar y forma que la galería. */}
-          <FotoQueLlega className="aspect-square min-w-0 flex-1 overflow-hidden rounded-card bg-surface shadow-md">
+          <ArrivingPhoto className="aspect-square min-w-0 flex-1 overflow-hidden rounded-card bg-surface shadow-md">
             <Skeleton className="aspect-square min-w-0 flex-1 rounded-card" />
-          </FotoQueLlega>
+          </ArrivingPhoto>
         </div>
 
         <div className="flex flex-col">

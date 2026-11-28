@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { CompletarPerfilForm } from "@/components/shop/completar-perfil-form";
+import { CompleteProfileForm } from "@/components/shop/complete-profile-form";
 import { getIdentity, getSession } from "@/lib/session";
 import { googleName } from "@/modules/users/google-profile";
 
@@ -23,11 +23,11 @@ export default async function CompletarPerfil({
     googleName(identidad.userId),
   ]);
   return (
-    <CompletarPerfilForm
+    <CompleteProfileForm
       email={identidad.email}
-      nombreSugerido={identidad.suggestedName}
-      separado={deGoogle}
-      volver={volver}
+      suggestedName={identidad.suggestedName}
+      nameParts={deGoogle}
+      returnTo={volver}
     />
   );
 }

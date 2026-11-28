@@ -3,14 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
-import { BarraDeFiltros } from "@/components/admin/productos/filtros";
-import {
-  ListadoDeProductos,
-  SinProductos,
-} from "@/components/admin/productos/listado";
-import { SolapasDeEstadoDeProducto } from "@/components/admin/productos/solapas";
+import { AdminHeader } from "@/components/admin/header";
+import { AdminPagination } from "@/components/admin/pagination";
+import { FilterBar } from "@/components/admin/products/filters";
+import { ProductList, NoProducts } from "@/components/admin/products/list";
+import { ProductStatusTabs } from "@/components/admin/products/tabs";
 import { Button } from "@/components/ui/button";
 import {
   readFilters,
@@ -58,10 +55,10 @@ export default async function ProductosDelPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Productos"
-        bajada="Lo que se ve en la tienda: nombre, precio, stock y estado."
-        acciones={
+      <AdminHeader
+        title="Productos"
+        subtitle="Lo que se ve en la tienda: nombre, precio, stock y estado."
+        actions={
           /* Con el catálogo vacío lo ofrece el estado vacío: un solo botón de
              marca por pantalla (§6.3). */
           conteo.todos === 0 ? null : (
@@ -77,30 +74,26 @@ export default async function ProductosDelPanel({
 
       {/* Sin productos, no se muestran solapas ni filtros (§8). */}
       {conteo.todos === 0 ? (
-        <SinProductos />
+        <NoProducts />
       ) : (
         <>
-          <SolapasDeEstadoDeProducto filtros={filtros} conteo={conteo} />
+          <ProductStatusTabs filters={filtros} count={conteo} />
 
-          <BarraDeFiltros
-            filtros={filtros}
-            marcas={brands}
-            categorias={categories}
-            mostrados={coincidencias}
+          <FilterBar
+            filters={filtros}
+            brands={brands}
+            categories={categories}
+            shown={coincidencias}
             // El total es el de la solapa, no el del catálogo entero.
             total={conteo[filtros.status]}
-            porPagina={PAGE_SIZE}
+            perPage={PAGE_SIZE}
           />
 
-          <ListadoDeProductos
-            items={products}
-            filtros={filtros}
-            umbral={umbral}
-          />
+          <ProductList items={products} filters={filtros} threshold={umbral} />
 
-          <PaginacionDelPanel
-            pagina={filtros.page}
-            paginas={paginas}
+          <AdminPagination
+            page={filtros.page}
+            pageCount={paginas}
             href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>

@@ -5,8 +5,8 @@ import { useId, useRef, useState } from "react";
 
 import {
   Turnstile,
-  TURNSTILE_ACTIVO,
-  type ControlDeTurnstile,
+  TURNSTILE_ENABLED,
+  type TurnstileHandle,
 } from "@/components/shop/turnstile";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,37 +28,37 @@ import { requestPasswordReset } from "@/modules/users/actions";
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [enviado, setEnviado] = useState(false);
-  const [enviando, setEnviando] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   // El token de Turnstile, uno por envío.
   const [captcha, setCaptcha] = useState<string | null>(null);
-  const turnstile = useRef<ControlDeTurnstile>(null);
-  const idDelAviso = useId();
-  const faltaCaptcha = TURNSTILE_ACTIVO && !captcha;
+  const turnstile = useRef<TurnstileHandle>(null);
+  const noticeId = useId();
+  const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
-  const pedirEnlace = async (e: React.FormEvent) => {
+  const requestLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    setEnviando(true);
+    setSubmitting(true);
     setError(null);
 
     const r = await requestPasswordReset({
       email,
       captcha: captcha ?? undefined,
     });
-    turnstile.current?.reiniciar();
+    turnstile.current?.reset();
 
     if (!r.ok) {
       setError(r.message);
-      setEnviando(false);
+      setSubmitting(false);
       return;
     }
 
-    setEnviado(true);
-    setEnviando(false);
+    setSent(true);
+    setSubmitting(false);
   };
 
-  if (enviado) {
+  if (sent) {
     return (
       <Card>
         <CardHeader>
@@ -89,7 +89,7 @@ export function ForgotPasswordForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={pedirEnlace} className="flex flex-col gap-5" noValidate>
+        <form onSubmit={requestLink} className="flex flex-col gap-5" noValidate>
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -106,10 +106,10 @@ export function ForgotPasswordForm() {
           <FieldError>{error}</FieldError>
 
           <Turnstile
-            accion="recuperacion"
+            action="recuperacion"
             ref={turnstile}
             onToken={setCaptcha}
-            idDelAviso={idDelAviso}
+            noticeId={noticeId}
           />
 
           <Button
@@ -117,10 +117,10 @@ export function ForgotPasswordForm() {
             variant="brand"
             size="lg"
             className="w-full"
-            loading={enviando}
+            loading={submitting}
             loadingLabel="Mandando el email"
-            disabled={faltaCaptcha}
-            aria-describedby={faltaCaptcha ? idDelAviso : undefined}
+            disabled={captchaMissing}
+            aria-describedby={captchaMissing ? noticeId : undefined}
           >
             Mandame el enlace
           </Button>

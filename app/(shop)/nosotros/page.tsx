@@ -11,7 +11,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { OPEN_GRAPH_BASE } from "@/lib/seo";
 import { whatsappLink, aboutUsMessage } from "@/lib/whatsapp";
 import { readSiteSettings } from "@/modules/settings/queries";
@@ -285,7 +285,7 @@ function Cierre({ whatsapp }: { whatsapp: string | null }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <IconoWhatsApp />
+              <WhatsAppIcon />
               Escribime por WhatsApp
             </a>
           </Button>

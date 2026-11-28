@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { FormularioDeProducto } from "@/components/admin/productos/formulario";
+import { AdminHeader } from "@/components/admin/header";
+import { ProductForm } from "@/components/admin/products/form";
 import { productOptions } from "@/modules/catalog/products/queries";
 import { requireAdmin } from "@/lib/session";
 
@@ -16,17 +16,13 @@ export default async function NuevoProducto() {
   // que falta.
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Nuevo producto"
-        bajada="Cargás primero los datos básicos y después el stock."
-        volver={{ href: "/admin/productos", etiqueta: "Productos" }}
+      <AdminHeader
+        title="Nuevo producto"
+        subtitle="Cargás primero los datos básicos y después el stock."
+        back={{ href: "/admin/productos", label: "Productos" }}
       />
 
-      <FormularioDeProducto
-        producto={null}
-        marcas={brands}
-        categorias={categories}
-      />
+      <ProductForm product={null} brands={brands} categories={categories} />
     </div>
   );
 }

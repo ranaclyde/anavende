@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { FormularioDeConfiguracion } from "@/components/admin/configuracion/formulario";
-import { ModoMantenimiento } from "@/components/admin/configuracion/mantenimiento";
-import { MarcaDeAguaEnConfiguracion } from "@/components/admin/configuracion/marca-de-agua";
+import { AdminHeader } from "@/components/admin/header";
+import { SettingsForm } from "@/components/admin/settings/form";
+import { MaintenanceMode } from "@/components/admin/settings/maintenance";
+import { WatermarkInSettings } from "@/components/admin/settings/watermark";
 import { isWatermarkEnabled } from "@/modules/watermark/queries";
 import {
   readMaintenanceMode,
@@ -29,19 +29,19 @@ export default async function ConfiguracionDelSitio() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Configuración"
-        bajada="Acá está toda la configuración de tu tienda."
+      <AdminHeader
+        title="Configuración"
+        subtitle="Acá está toda la configuración de tu tienda."
       />
 
       {/* A la izquierda lo que se guarda con un botón; al lado, lo que surte
           efecto solo. */}
       <div className="@container">
         <div className="grid max-w-admin-form items-start gap-4 @min-[56rem]:max-w-none @min-[56rem]:grid-cols-2">
-          <FormularioDeConfiguracion
-            configuracion={configuracion}
-            umbralPorDefecto={DEFAULT_LOW_STOCK_THRESHOLD}
-            periodos={{
+          <SettingsForm
+            settings={configuracion}
+            defaultThreshold={DEFAULT_LOW_STOCK_THRESHOLD}
+            periods={{
               pascua: periodText("pascua"),
               halloween: periodText("halloween"),
               navidad: periodText("navidad"),
@@ -51,10 +51,10 @@ export default async function ConfiguracionDelSitio() {
           {/* Fuera del formulario: cerrar la tienda se confirma y surte efecto
               en el acto. */}
           <div className="flex min-w-0 flex-col gap-4">
-            <ModoMantenimiento activo={mantenimiento} />
+            <MaintenanceMode isActive={mantenimiento} />
 
             {/* RF-39: se arma en su propia pantalla. */}
-            <MarcaDeAguaEnConfiguracion activa={marcaDeAgua} />
+            <WatermarkInSettings isActive={marcaDeAgua} />
           </div>
         </div>
       </div>

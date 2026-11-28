@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { IconoFacebook, IconoInstagram } from "@/components/ui/iconos-de-redes";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { FacebookIcon, InstagramIcon } from "@/components/ui/social-icons";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { OPEN_GRAPH_BASE } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -159,7 +159,7 @@ function canalesDe(c: Awaited<ReturnType<typeof readSiteSettings>>): Canal[] {
       para: "Consultas, pedidos y entregas. Es lo más rápido.",
       href: whatsappLink(c.whatsappNumber, "Hola, tengo una consulta."),
       accion: "Escribir",
-      Icono: IconoWhatsApp,
+      Icono: WhatsAppIcon,
       externo: true,
     },
     {
@@ -176,7 +176,7 @@ function canalesDe(c: Awaited<ReturnType<typeof readSiteSettings>>): Canal[] {
           para: "Lo que va entrando, antes de que llegue a la tienda.",
           href: c.instagramUrl,
           accion: "Seguir",
-          Icono: IconoInstagram,
+          Icono: InstagramIcon,
           externo: true,
         }
       : null,
@@ -186,7 +186,7 @@ function canalesDe(c: Awaited<ReturnType<typeof readSiteSettings>>): Canal[] {
           para: "Novedades y publicaciones.",
           href: c.facebookUrl,
           accion: "Ver página",
-          Icono: IconoFacebook,
+          Icono: FacebookIcon,
           externo: true,
         }
       : null,

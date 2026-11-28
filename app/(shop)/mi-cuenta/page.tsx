@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { RetirarPedidoDeBaja } from "@/components/shop/baja/retirar";
-import { CambiarContrasenaForm } from "@/components/shop/cambiar-contrasena-form";
-import { CaraAnimada } from "@/components/shop/cara-animada";
-import { FotoDePerfil } from "@/components/shop/foto-de-perfil";
-import { MisDatosForm } from "@/components/shop/mis-datos-form";
+import { WithdrawClosureButton } from "@/components/shop/closure/withdraw";
+import { ChangePasswordForm } from "@/components/shop/change-password-form";
+import { AnimatedFace } from "@/components/shop/animated-face";
+import { ProfileAvatar } from "@/components/shop/profile-avatar";
+import { MyProfileForm } from "@/components/shop/my-profile-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,19 +58,19 @@ export default async function MiCuenta({
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           {/* Arriba de todo, que es donde se busca. */}
-          <FotoDePerfil
-            cara={<CaraAnimada cuenta={profile} tamano={96} arriba />}
-            fotoActual={profile.avatarKey}
+          <ProfileAvatar
+            face={<AnimatedFace account={profile} size={96} eager />}
+            currentAvatarKey={profile.avatarKey}
           />
           <EmailDeLaCuenta
             email={profile.email}
             verificado={identity.emailVerified}
           />
-          <MisDatosForm
+          <MyProfileForm
             firstName={profile.firstName}
             lastName={profile.lastName}
             // Se guarda como +549…; se muestra como lo escribe la gente.
-            telefono={localPhone(profile.phone)}
+            phone={localPhone(profile.phone)}
           />
         </CardContent>
       </Card>
@@ -90,9 +90,9 @@ export default async function MiCuenta({
               Listo, ya tenés tu contraseña nueva.
             </p>
           ) : null}
-          <CambiarContrasenaForm
+          <ChangePasswordForm
             email={profile.email}
-            tieneContrasena={identity.hasPassword}
+            hasPassword={identity.hasPassword}
           />
         </CardContent>
       </Card>
@@ -153,7 +153,7 @@ function BajaDeLaCuenta({
                   Tu motivo: «{motivo}»
                 </p>
               ) : null}
-              <RetirarPedidoDeBaja />
+              <WithdrawClosureButton />
             </>
           ) : (
             <Button

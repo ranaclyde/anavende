@@ -2,11 +2,11 @@ import { ArrowDown, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { CopiarEnlace } from "@/components/admin/productos/copiar-enlace";
-import { FormularioDeProducto } from "@/components/admin/productos/formulario";
-import { VariantesDelProducto } from "@/components/admin/productos/variantes";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+import { AdminHeader } from "@/components/admin/header";
+import { CopyLink } from "@/components/admin/products/copy-link";
+import { ProductForm } from "@/components/admin/products/form";
+import { ProductVariants } from "@/components/admin/products/variants";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import { Button } from "@/components/ui/button";
 import {
   readEditableProduct,
@@ -27,18 +27,16 @@ export const metadata: Metadata = { title: "Editar producto" };
  * El segundo paso es el que más ahorra: escribir el total sin lo reservado
  * deja el stock por debajo del real.
  */
-const PASOS_DEL_PRODUCTO: PasoDeAyuda[] = [
+const PASOS_DEL_PRODUCTO: HintStep[] = [
   {
-    elemento: "stock-del-color",
-    titulo: "¿Cuánto podés vender?",
-    texto:
-      "Lo que manda es «disponibles»: el total menos lo guardado para órdenes activas. Las reservadas salen del total cuando finalizás la orden.",
+    element: "stock-del-color",
+    title: "¿Cuánto podés vender?",
+    text: "Lo que manda es «disponibles»: el total menos lo guardado para órdenes activas. Las reservadas salen del total cuando finalizás la orden.",
   },
   {
-    elemento: "corregir-stock",
-    titulo: "Acá corregís el stock",
-    texto:
-      "Cuando entra mercadería o contás de nuevo, poné el total que tenés en la mano, con lo reservado incluido. Las reservas se descuentan solas.",
+    element: "corregir-stock",
+    title: "Acá corregís el stock",
+    text: "Cuando entra mercadería o contás de nuevo, poné el total que tenés en la mano, con lo reservado incluido. Las reservas se descuentan solas.",
   },
 ];
 
@@ -78,18 +76,18 @@ export default async function EditarProducto({ params, searchParams }: Props) {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <EncabezadoDePanel
-        titulo={producto.name}
-        volver={{ href: "/admin/productos", etiqueta: "Productos" }}
-        acciones={
+      <AdminHeader
+        title={producto.name}
+        back={{ href: "/admin/productos", label: "Productos" }}
+        actions={
           // `flex-wrap`: a 390px los tres botones no entran en un renglón.
           <div className="flex flex-wrap items-center gap-2">
             {/* Sin colores no hay stock que explicar. */}
             {variantes.length > 0 ? (
-              <AyudaGuiada
+              <GuidedHints
                 id="panel-producto"
-                pasos={PASOS_DEL_PRODUCTO}
-                tamano="sm"
+                hintSteps={PASOS_DEL_PRODUCTO}
+                size="sm"
               />
             ) : null}
             {/* Solo activo: uno inactivo da 404 en la tienda también para
@@ -107,9 +105,7 @@ export default async function EditarProducto({ params, searchParams }: Props) {
                     <ExternalLink aria-hidden />
                   </a>
                 </Button>
-                <CopiarEnlace
-                  url={absoluteUrl(`/productos/${producto.slug}`)}
-                />
+                <CopyLink url={absoluteUrl(`/productos/${producto.slug}`)} />
               </>
             ) : null}
           </div>
@@ -139,24 +135,24 @@ export default async function EditarProducto({ params, searchParams }: Props) {
         </a>
         <div className="flex max-w-admin-form flex-col gap-4 @min-[1400px]:max-w-none @min-[1400px]:flex-row @min-[1400px]:items-start">
           <div className="min-w-0 @min-[1400px]:w-admin-form @min-[1400px]:shrink-0">
-            <FormularioDeProducto
-              producto={producto}
-              marcas={opciones.brands}
-              categorias={opciones.categories}
+            <ProductForm
+              product={producto}
+              brands={opciones.brands}
+              categories={opciones.categories}
             />
           </div>
 
           {/* Fuera del formulario a propósito: cada variante se guarda sola, en
               el momento, y no se puede anidar un `<form>` en otro. */}
           <div className="min-w-0 @min-[1400px]:flex-1">
-            <VariantesDelProducto
+            <ProductVariants
               productId={producto.id}
-              productoActivo={producto.isActive}
-              variantes={variantes}
-              colores={colores}
-              categoriaConColor={categoriaConColor}
-              marcaDeAgua={marca}
-              abrirAlta={consulta.agregar === ABRIR_ALTA_DE_COLOR}
+              productIsActive={producto.isActive}
+              variants={variantes}
+              colors={colores}
+              categoryWithColor={categoriaConColor}
+              watermark={marca}
+              openCreate={consulta.agregar === ABRIR_ALTA_DE_COLOR}
             />
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function CargandoConfiguracion() {
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EsqueletoDeEncabezado titulo="w-40" bajada="w-full max-w-md" />
+      <HeaderSkeleton title="w-40" subtitle="w-full max-w-md" />
 
       {/* Contacto: sus ayudas ocupan dos renglones. */}
       <Tarjeta

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
-import { EstadoDeLaOrden } from "@/components/shop/compras/estado";
-import { Paginacion } from "@/components/ui/paginacion";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
+import { OrderStatusBadge } from "@/components/shop/purchases/status";
+import { Pagination } from "@/components/ui/pagination";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
 import { getIdentity, getSession } from "@/lib/session";
@@ -19,18 +19,16 @@ export const metadata: Metadata = { title: "Mis compras" };
 
 const RUTA = "/mi-cuenta/compras";
 
-const PASOS_DEL_LISTADO: PasoDeAyuda[] = [
+const PASOS_DEL_LISTADO: HintStep[] = [
   {
-    elemento: "compra",
-    titulo: "Todo lo que pediste",
-    texto:
-      "Tocá un pedido para escribirnos sobre él o, si cambiaste de idea, cancelarlo.",
+    element: "compra",
+    title: "Todo lo que pediste",
+    text: "Tocá un pedido para escribirnos sobre él o, si cambiaste de idea, cancelarlo.",
   },
   {
-    elemento: "estado-compra",
-    titulo: "¿En qué anda?",
-    texto:
-      "«En preparación» quiere decir que te lo estamos guardando mientras coordinamos. Cuando lo recibís, pasa a «Entregada».",
+    element: "estado-compra",
+    title: "¿En qué anda?",
+    text: "«En preparación» quiere decir que te lo estamos guardando mientras coordinamos. Cuando lo recibís, pasa a «Entregada».",
   },
 ];
 
@@ -81,9 +79,9 @@ export default async function MisCompras({ searchParams }: Props) {
             Mis compras
           </h2>
           {total > 0 ? (
-            <AyudaGuiada
+            <GuidedHints
               id="mis-compras"
-              pasos={PASOS_DEL_LISTADO}
+              hintSteps={PASOS_DEL_LISTADO}
               className="-mr-2"
             />
           ) : null}
@@ -108,7 +106,7 @@ export default async function MisCompras({ searchParams }: Props) {
         </ul>
       )}
 
-      <Paginacion pagina={pagina} paginas={paginas} href={urlDePagina} />
+      <Pagination page={pagina} pageCount={paginas} href={urlDePagina} />
     </section>
   );
 }
@@ -134,7 +132,7 @@ function RenglonDeCompra({
             Pedido #{compra.orderNumber}
           </span>
           <span data-ayuda={primera ? "estado-compra" : undefined}>
-            <EstadoDeLaOrden estado={compra.status} />
+            <OrderStatusBadge status={compra.status} />
           </span>
         </div>
         <p className="truncate text-body-sm text-ink-secondary">

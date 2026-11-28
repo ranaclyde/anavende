@@ -5,7 +5,7 @@ import { ingresar } from "./apoyo/sesion";
 
 /**
  * El diálogo devuelve el foco al botón que lo abrió, pero tras borrar la fila
- * ese botón ya no existe: `useFocoQueVuelve` lo pasa a la siguiente. Se
+ * ese botón ya no existe: `useFocusReturn` lo pasa a la siguiente. Se
  * prueba con marcas, el borrado más simple; los demás usan el mismo diálogo.
  */
 

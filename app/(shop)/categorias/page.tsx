@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ListadoDeCategorias } from "@/components/shop/listado-de-categorias";
+import { CategoryList } from "@/components/shop/category-list";
 import { OPEN_GRAPH_BASE } from "@/lib/seo";
 import { readShopCategories } from "@/modules/catalog/products/shop-categories";
 import { HOME_CATEGORIES } from "@/modules/catalog/products/home";
@@ -47,11 +47,11 @@ export default async function Categorias({
         </p>
       </header>
 
-      <ListadoDeCategorias
-        categorias={categorias}
-        topeDeDestacadas={HOME_CATEGORIES}
+      <CategoryList
+        categories={categorias}
+        featuredLimit={HOME_CATEGORIES}
         whatsapp={whatsapp}
-        busquedaInicial={typeof q === "string" ? q : ""}
+        initialQuery={typeof q === "string" ? q : ""}
       />
     </div>
   );
