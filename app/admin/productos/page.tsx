@@ -5,12 +5,9 @@ import { Plus } from "lucide-react";
 
 import { AdminHeader } from "@/components/admin/header";
 import { AdminPagination } from "@/components/admin/pagination";
-import { BarraDeFiltros } from "@/components/admin/productos/filtros";
-import {
-  ListadoDeProductos,
-  SinProductos,
-} from "@/components/admin/productos/listado";
-import { SolapasDeEstadoDeProducto } from "@/components/admin/productos/solapas";
+import { FilterBar } from "@/components/admin/products/filters";
+import { ProductList, NoProducts } from "@/components/admin/products/list";
+import { ProductStatusTabs } from "@/components/admin/products/tabs";
 import { Button } from "@/components/ui/button";
 import {
   readFilters,
@@ -77,26 +74,22 @@ export default async function ProductosDelPanel({
 
       {/* Sin productos, no se muestran solapas ni filtros (§8). */}
       {conteo.todos === 0 ? (
-        <SinProductos />
+        <NoProducts />
       ) : (
         <>
-          <SolapasDeEstadoDeProducto filtros={filtros} conteo={conteo} />
+          <ProductStatusTabs filters={filtros} count={conteo} />
 
-          <BarraDeFiltros
-            filtros={filtros}
-            marcas={brands}
-            categorias={categories}
-            mostrados={coincidencias}
+          <FilterBar
+            filters={filtros}
+            brands={brands}
+            categories={categories}
+            shown={coincidencias}
             // El total es el de la solapa, no el del catálogo entero.
             total={conteo[filtros.status]}
-            porPagina={PAGE_SIZE}
+            perPage={PAGE_SIZE}
           />
 
-          <ListadoDeProductos
-            items={products}
-            filtros={filtros}
-            umbral={umbral}
-          />
+          <ProductList items={products} filters={filtros} threshold={umbral} />
 
           <AdminPagination
             page={filtros.page}

@@ -44,11 +44,11 @@ import {
 } from "lexical";
 
 import {
-  $nodosDesdeMarkdown,
-  pareceMarkdown,
-  SUBTITULO,
-  TRANSFORMADORES,
-} from "@/components/admin/productos/formato";
+  $nodesFromMarkdown,
+  looksLikeMarkdown,
+  SUBTITLE,
+  TRANSFORMERS,
+} from "@/components/admin/products/format";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LIMIT_WARNING, TEXT_LIMIT } from "@/modules/content/limits";
@@ -56,10 +56,10 @@ import { LIMIT_WARNING, TEXT_LIMIT } from "@/modules/content/limits";
 // Esto no garantiza nada: el servidor vuelve a filtrar
 // (`modules/content/markdown.ts`).
 
-const MARCADOR = "Qué es, para qué sirve y qué trae en la caja.";
+const PLACEHOLDER = "Qué es, para qué sirve y qué trae en la caja.";
 
 /** La escala del panel y no la de la ficha, pero con su misma jerarquía. */
-const TEMA = {
+const THEME = {
   paragraph: "mb-3 last:mb-0",
   heading: { h3: "mt-5 mb-2 font-semibold first:mt-0" },
   list: {
@@ -74,116 +74,116 @@ const TEMA = {
   },
 };
 
-type Bloque = "parrafo" | "subtitulo" | "vinetas" | "numerada";
+type Block = "parrafo" | "subtitulo" | "vinetas" | "numerada";
 
-type Estado = { negrita: boolean; cursiva: boolean; bloque: Bloque };
+type Status = { bold: boolean; italic: boolean; block: Block };
 
-const ESTADO_INICIAL: Estado = {
-  negrita: false,
-  cursiva: false,
-  bloque: "parrafo",
+const INITIAL_STATE: Status = {
+  bold: false,
+  italic: false,
+  block: "parrafo",
 };
 
-function BotonDeFormato({
-  etiqueta,
-  activo,
-  Icono,
-  alTocar,
+function FormatButton({
+  label,
+  isActive,
+  Icon,
+  onTouch,
 }: {
-  etiqueta: string;
-  activo: boolean;
-  Icono: typeof Bold;
-  alTocar: () => void;
+  label: string;
+  isActive: boolean;
+  Icon: typeof Bold;
+  onTouch: () => void;
 }) {
   return (
     <Button
       type="button"
       variant="tertiary"
       size="icon"
-      aria-pressed={activo}
-      aria-label={etiqueta}
-      title={etiqueta}
-      onClick={alTocar}
+      aria-pressed={isActive}
+      aria-label={label}
+      title={label}
+      onClick={onTouch}
       className={cn(
         // `admin:size-8` explícito: si no, gana el `admin:size-9` de `icon`.
         "size-8 admin:size-8 rounded-panel-control text-ink-secondary",
-        activo && "bg-surface-sunken text-ink",
+        isActive && "bg-surface-sunken text-ink",
       )}
     >
-      <Icono aria-hidden className="size-4" />
+      <Icon aria-hidden className="size-4" />
     </Button>
   );
 }
 
-function Barra() {
+function Bar() {
   const [editor] = useLexicalComposerContext();
-  const [estado, setEstado] = useState<Estado>(ESTADO_INICIAL);
+  const [status, setStatus] = useState<Status>(INITIAL_STATE);
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState }) => {
       editorState.read(() => {
-        const seleccion = $getSelection();
-        if (!$isRangeSelection(seleccion)) return;
+        const selection = $getSelection();
+        if (!$isRangeSelection(selection)) return;
 
-        const ancla = seleccion.anchor.getNode();
-        const lista = $getNearestNodeOfType(ancla, ListNode);
+        const anchor = selection.anchor.getNode();
+        const list = $getNearestNodeOfType(anchor, ListNode);
 
-        const bloqueSuperior =
-          $findMatchingParent(ancla, (n) => {
-            const padre = n.getParent();
-            return padre !== null && $isRootOrShadowRoot(padre);
-          }) ?? ancla.getTopLevelElementOrThrow();
+        const topBlock =
+          $findMatchingParent(anchor, (n) => {
+            const parent = n.getParent();
+            return parent !== null && $isRootOrShadowRoot(parent);
+          }) ?? anchor.getTopLevelElementOrThrow();
 
-        const bloque: Bloque = lista
-          ? $isListNode(lista) && lista.getListType() === "number"
+        const block: Block = list
+          ? $isListNode(list) && list.getListType() === "number"
             ? "numerada"
             : "vinetas"
-          : $isHeadingNode(bloqueSuperior)
+          : $isHeadingNode(topBlock)
             ? "subtitulo"
             : "parrafo";
 
         // Un objeto nuevo repintaría aunque nada cambiara.
-        setEstado((previo) =>
-          previo.negrita === seleccion.hasFormat("bold") &&
-          previo.cursiva === seleccion.hasFormat("italic") &&
-          previo.bloque === bloque
-            ? previo
+        setStatus((previous) =>
+          previous.bold === selection.hasFormat("bold") &&
+          previous.italic === selection.hasFormat("italic") &&
+          previous.block === block
+            ? previous
             : {
-                negrita: seleccion.hasFormat("bold"),
-                cursiva: seleccion.hasFormat("italic"),
-                bloque,
+                bold: selection.hasFormat("bold"),
+                italic: selection.hasFormat("italic"),
+                block,
               },
         );
       });
     });
   }, [editor]);
 
-  const alternarSubtitulo = useCallback(() => {
+  const toggleSubtitle = useCallback(() => {
     editor.update(() => {
-      const seleccion = $getSelection();
-      if (!$isRangeSelection(seleccion)) return;
-      $setBlocksType(seleccion, () =>
-        estado.bloque === "subtitulo"
+      const selection = $getSelection();
+      if (!$isRangeSelection(selection)) return;
+      $setBlocksType(selection, () =>
+        status.block === "subtitulo"
           ? $createParagraphNode()
-          : $createHeadingNode(SUBTITULO),
+          : $createHeadingNode(SUBTITLE),
       );
     });
-  }, [editor, estado.bloque]);
+  }, [editor, status.block]);
 
-  const alternarLista = useCallback(
-    (cual: "vinetas" | "numerada") => {
-      if (estado.bloque === cual) {
+  const toggleList = useCallback(
+    (which: "vinetas" | "numerada") => {
+      if (status.block === which) {
         editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
         return;
       }
       editor.dispatchCommand(
-        cual === "vinetas"
+        which === "vinetas"
           ? INSERT_UNORDERED_LIST_COMMAND
           : INSERT_ORDERED_LIST_COMMAND,
         undefined,
       );
     },
-    [editor, estado.bloque],
+    [editor, status.block],
   );
 
   return (
@@ -193,72 +193,72 @@ function Barra() {
       aria-orientation="horizontal"
       className="flex items-center gap-0.5 border-b border-border px-1.5 py-1"
     >
-      <BotonDeFormato
-        etiqueta="Negrita"
-        activo={estado.negrita}
-        Icono={Bold}
-        alTocar={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "bold")}
+      <FormatButton
+        label="Negrita"
+        isActive={status.bold}
+        Icon={Bold}
+        onTouch={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "bold")}
       />
-      <BotonDeFormato
-        etiqueta="Cursiva"
-        activo={estado.cursiva}
-        Icono={Italic}
-        alTocar={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "italic")}
+      <FormatButton
+        label="Cursiva"
+        isActive={status.italic}
+        Icon={Italic}
+        onTouch={() => editor.dispatchCommand(FORMAT_TEXT_COMMAND, "italic")}
       />
 
       <span aria-hidden className="mx-1 h-5 w-px bg-border" />
 
-      <BotonDeFormato
-        etiqueta="Subtítulo"
-        activo={estado.bloque === "subtitulo"}
-        Icono={Heading}
-        alTocar={alternarSubtitulo}
+      <FormatButton
+        label="Subtítulo"
+        isActive={status.block === "subtitulo"}
+        Icon={Heading}
+        onTouch={toggleSubtitle}
       />
-      <BotonDeFormato
-        etiqueta="Lista con viñetas"
-        activo={estado.bloque === "vinetas"}
-        Icono={List}
-        alTocar={() => alternarLista("vinetas")}
+      <FormatButton
+        label="Lista con viñetas"
+        isActive={status.block === "vinetas"}
+        Icon={List}
+        onTouch={() => toggleList("vinetas")}
       />
-      <BotonDeFormato
-        etiqueta="Lista numerada"
-        activo={estado.bloque === "numerada"}
-        Icono={ListOrdered}
-        alTocar={() => alternarLista("numerada")}
+      <FormatButton
+        label="Lista numerada"
+        isActive={status.block === "numerada"}
+        Icon={ListOrdered}
+        onTouch={() => toggleList("numerada")}
       />
     </div>
   );
 }
 
 // En su propio componente para que cada tecla no repinte el formulario.
-function Contador({ limite }: { limite: number }) {
+function Counter({ limit }: { limit: number }) {
   const [editor] = useLexicalComposerContext();
-  const [restantes, setRestantes] = useState<number | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState }) => {
       editorState.read(() => {
-        const quedan = limite - $getRoot().getTextContent().length;
-        setRestantes(quedan <= LIMIT_WARNING ? quedan : null);
+        const left = limit - $getRoot().getTextContent().length;
+        setRemaining(left <= LIMIT_WARNING ? left : null);
       });
     });
-  }, [editor, limite]);
+  }, [editor, limit]);
 
-  if (restantes === null) return null;
+  if (remaining === null) return null;
 
-  const pasado = restantes < 0;
+  const past = remaining < 0;
 
   return (
     <p
       aria-live="polite"
       className={cn(
         "px-3 pb-2 text-right text-caption",
-        pasado ? "text-danger" : "text-ink-secondary",
+        past ? "text-danger" : "text-ink-secondary",
       )}
     >
-      {pasado
-        ? `Te pasaste por ${(-restantes).toLocaleString("es-AR")} caracteres`
-        : `Te quedan ${restantes.toLocaleString("es-AR")} caracteres`}
+      {past
+        ? `Te pasaste por ${(-remaining).toLocaleString("es-AR")} caracteres`
+        : `Te quedan ${remaining.toLocaleString("es-AR")} caracteres`}
     </p>
   );
 }
@@ -269,25 +269,25 @@ function Contador({ limite }: { limite: number }) {
  * pega Lexical entero. Corre antes que `RichTextPlugin`, que está en la
  * prioridad más baja.
  */
-function PegarMarkdown() {
+function PasteMarkdown() {
   const [editor] = useLexicalComposerContext();
 
   useEffect(() => {
     return editor.registerCommand(
       PASTE_COMMAND,
-      (evento) => {
+      (event) => {
         // El comando llega también desde el teclado y desde `input`.
-        if (!(evento instanceof ClipboardEvent)) return false;
-        const datos = evento.clipboardData;
-        if (!datos || datos.types.includes("application/x-lexical-editor")) {
+        if (!(event instanceof ClipboardEvent)) return false;
+        const data = event.clipboardData;
+        if (!data || data.types.includes("application/x-lexical-editor")) {
           return false;
         }
 
-        const texto = datos.getData("text/plain");
-        if (!pareceMarkdown(texto)) return false;
+        const text = data.getData("text/plain");
+        if (!looksLikeMarkdown(text)) return false;
 
-        evento.preventDefault();
-        $insertNodes($nodosDesdeMarkdown(texto));
+        event.preventDefault();
+        $insertNodes($nodesFromMarkdown(text));
         return true;
       },
       COMMAND_PRIORITY_LOW,
@@ -297,35 +297,35 @@ function PegarMarkdown() {
   return null;
 }
 
-const CARGA_INICIAL = "carga-inicial";
+const INITIAL_LOAD = "carga-inicial";
 
 /**
  * Avisa en cada cambio y no solo en el primero: Legales guarda sin salir de la
  * pantalla. Mover el cursor no ensucia nodos, y la carga inicial no cuenta.
  */
-function AvisarCambio({ alCambiar }: { alCambiar: () => void }) {
+function NotifyChange({ onChange }: { onChange: () => void }) {
   const [editor] = useLexicalComposerContext();
 
   useEffect(() => {
     return editor.registerUpdateListener(
       ({ dirtyElements, dirtyLeaves, tags }) => {
-        if (tags.has(CARGA_INICIAL)) return;
+        if (tags.has(INITIAL_LOAD)) return;
         if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
-        alCambiar();
+        onChange();
       },
     );
-  }, [editor, alCambiar]);
+  }, [editor, onChange]);
 
   return null;
 }
 
-function CargaInicial({ markdown }: { markdown: string }) {
+function InitialLoad({ markdown }: { markdown: string }) {
   const [editor] = useLexicalComposerContext();
 
   useEffect(() => {
     if (!markdown) return;
-    editor.update(() => $convertFromMarkdownString(markdown, TRANSFORMADORES), {
-      tag: CARGA_INICIAL,
+    editor.update(() => $convertFromMarkdownString(markdown, TRANSFORMERS), {
+      tag: INITIAL_LOAD,
     });
     // Solo al montar: si no, cada respuesta del servidor pisaría lo escrito.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -335,44 +335,44 @@ function CargaInicial({ markdown }: { markdown: string }) {
 }
 
 /** Se llama al enviar, no en cada tecla. */
-export function leerMarkdown(editor: LexicalEditor | null): string {
+export function readMarkdown(editor: LexicalEditor | null): string {
   if (!editor) return "";
   return editor
     .getEditorState()
-    .read(() => $convertToMarkdownString(TRANSFORMADORES));
+    .read(() => $convertToMarkdownString(TRANSFORMERS));
 }
 
 /** Para el borrador recuperado: sí cuenta como cambio, no está guardado. */
-export function escribirMarkdown(
+export function writeMarkdown(
   editor: LexicalEditor | null,
   markdown: string,
 ): void {
-  editor?.update(() => $convertFromMarkdownString(markdown, TRANSFORMADORES));
+  editor?.update(() => $convertFromMarkdownString(markdown, TRANSFORMERS));
 }
 
 /** Sirve también para las páginas legales (RF-29). */
-export function EditorDeDescripcion({
+export function DescriptionEditor({
   id,
-  valorInicial,
-  refEditor,
-  invalido,
+  initialValue,
+  editorRef,
+  invalid,
   describedBy,
-  etiqueta = "Descripción del producto",
-  marcador = MARCADOR,
-  limite = TEXT_LIMIT,
-  largo = false,
-  alCambiar,
+  label = "Descripción del producto",
+  placeholder = PLACEHOLDER,
+  limit = TEXT_LIMIT,
+  length = false,
+  onChange,
 }: {
   id: string;
-  valorInicial: string;
-  refEditor: React.RefObject<LexicalEditor | null>;
-  invalido: boolean;
+  initialValue: string;
+  editorRef: React.RefObject<LexicalEditor | null>;
+  invalid: boolean;
   describedBy?: string;
-  etiqueta?: string;
-  marcador?: string;
-  limite?: number;
-  largo?: boolean;
-  alCambiar?: () => void;
+  label?: string;
+  placeholder?: string;
+  limit?: number;
+  length?: boolean;
+  onChange?: () => void;
 }) {
   return (
     <div
@@ -382,13 +382,13 @@ export function EditorDeDescripcion({
         "transition-colors duration-150",
         "focus-within:border-border-strong",
         "has-[[contenteditable]:focus-visible]:shadow-focus",
-        invalido && "border-danger",
+        invalid && "border-danger",
       )}
     >
       <LexicalComposer
         initialConfig={{
           namespace: "descripcion-de-producto",
-          theme: TEMA,
+          theme: THEME,
           // La lista blanca del lado del editor: lo demás no se puede pegar.
           nodes: [HeadingNode, ListNode, ListItemNode],
           onError(error) {
@@ -397,7 +397,7 @@ export function EditorDeDescripcion({
           },
         }}
       >
-        <Barra />
+        <Bar />
 
         {/* `relative` para el marcador de posición. */}
         <div className="relative">
@@ -405,20 +405,20 @@ export function EditorDeDescripcion({
             contentEditable={
               <ContentEditable
                 id={id}
-                aria-invalid={invalido || undefined}
+                aria-invalid={invalid || undefined}
                 aria-describedby={describedBy}
-                aria-label={etiqueta}
+                aria-label={label}
                 // Acá y no en `RichTextPlugin`: desde Lexical 0.4x, ahí se
                 // acepta sin quejarse y no se dibuja nunca.
-                aria-placeholder={marcador}
+                aria-placeholder={placeholder}
                 placeholder={
                   <p className="pointer-events-none absolute left-3 top-2.5 text-body-sm text-ink-secondary">
-                    {marcador}
+                    {placeholder}
                   </p>
                 }
                 className={cn(
                   "min-h-50 overflow-y-auto px-3 py-2.5",
-                  largo ? "max-h-[70vh]" : "max-h-120",
+                  length ? "max-h-[70vh]" : "max-h-120",
                   "text-body-sm leading-relaxed text-ink outline-none",
                   "focus-visible:shadow-none",
                 )}
@@ -431,11 +431,11 @@ export function EditorDeDescripcion({
         <ListPlugin />
         {/* ⌘Z y ⌘⇧Z. */}
         <HistoryPlugin />
-        <PegarMarkdown />
-        <CargaInicial markdown={valorInicial} />
-        <Contador limite={limite} />
-        <EditorRefPlugin editorRef={refEditor} />
-        {alCambiar ? <AvisarCambio alCambiar={alCambiar} /> : null}
+        <PasteMarkdown />
+        <InitialLoad markdown={initialValue} />
+        <Counter limit={limit} />
+        <EditorRefPlugin editorRef={editorRef} />
+        {onChange ? <NotifyChange onChange={onChange} /> : null}
       </LexicalComposer>
     </div>
   );

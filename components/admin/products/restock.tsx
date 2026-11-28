@@ -21,39 +21,39 @@ import {
 import type { RestockVariant } from "@/modules/catalog/variants/queries";
 
 /** Ver «Reponer desde el listado» en `DESIGN.md`. */
-export function ReponerStock({
+export function RestockStock({
   productId,
-  nombre,
-  variantes: cuantas,
+  name,
+  variants: count,
 }: {
   productId: string;
-  nombre: string;
+  name: string;
   /** Cuántos colores tiene. */
-  variantes: number;
+  variants: number;
 }) {
-  const [abierto, setAbierto] = useState(false);
-  const [filas, setFilas] = useState<RestockVariant[] | null>(null);
-  const [valores, setValores] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<RestockVariant[] | null>(null);
+  const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const id = useId();
 
-  if (cuantas === 0) return null;
+  if (count === 0) return null;
 
-  const abrir = (v: boolean) => {
-    setAbierto(v);
+  const openDialog = (v: boolean) => {
+    setOpen(v);
     setError(null);
     if (!v) return;
     // Se lee al abrir y no con el listado: se repone uno de cuarenta.
-    setFilas(null);
-    iniciar(async () => {
+    setRows(null);
+    startTransition(async () => {
       const r = await readForRestock({ productId });
       if (!r.ok) {
         setError(r.message);
         return;
       }
-      setFilas(r.data.variants);
-      setValores(
+      setRows(r.data.variants);
+      setValues(
         Object.fromEntries(
           r.data.variants.map((v) => [v.id, String(v.stockTotal)]),
         ),
@@ -61,44 +61,44 @@ export function ReponerStock({
     });
   };
 
-  const cambio =
-    filas?.some((v) => valores[v.id] !== String(v.stockTotal)) ?? false;
+  const change =
+    rows?.some((v) => values[v.id] !== String(v.stockTotal)) ?? false;
 
-  const guardar = () => {
-    if (!filas) return;
+  const save = () => {
+    if (!rows) return;
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await saveRestock({
         productId,
         // `Number.parseInt`: la regla de lint prohíbe `Number` por los montos.
-        adjustments: filas.map((v) => ({
+        adjustments: rows.map((v) => ({
           variantId: v.id,
-          newTotal: Number.parseInt(valores[v.id] || "0", 10),
+          newTotal: Number.parseInt(values[v.id] || "0", 10),
         })),
       });
       if (!r.ok) {
         setError(r.message);
         return;
       }
-      setAbierto(false);
-      const total = filas.reduce(
-        (n, v) => n + Number.parseInt(valores[v.id] || "0", 10),
+      setOpen(false);
+      const total = rows.reduce(
+        (n, v) => n + Number.parseInt(values[v.id] || "0", 10),
         0,
       );
       // Con el globo cerrado, la fila cambia sin decir por qué (DR §6.15).
       avisar(
-        `«${nombre}» quedó con ${total === 1 ? "1 unidad" : `${total} unidades`} en total.`,
+        `«${name}» quedó con ${total === 1 ? "1 unidad" : `${total} unidades`} en total.`,
       );
     });
   };
 
   return (
-    <Popover open={abierto} onOpenChange={abrir}>
+    <Popover open={open} onOpenChange={openDialog}>
       <PopoverTrigger asChild>
         <Button variant="secondary" size="sm" className="shrink-0">
           <PackagePlus aria-hidden />
           Reponer
-          <span className="sr-only">el stock de {nombre}</span>
+          <span className="sr-only">el stock de {name}</span>
         </Button>
       </PopoverTrigger>
 
@@ -117,7 +117,7 @@ export function ReponerStock({
             </p>
           )}
 
-          {filas === null ? (
+          {rows === null ? (
             <div className="flex flex-col gap-2">
               {[0, 1].map((i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -128,7 +128,7 @@ export function ReponerStock({
             </div>
           ) : (
             <ul className="flex flex-col gap-3">
-              {filas.map((v) => (
+              {rows.map((v) => (
                 <li key={v.id} className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
                     <label
@@ -151,9 +151,9 @@ export function ReponerStock({
                     <Input
                       id={`${id}-${v.id}`}
                       inputMode="numeric"
-                      value={valores[v.id] ?? ""}
+                      value={values[v.id] ?? ""}
                       onChange={(e) =>
-                        setValores((v0) => ({
+                        setValues((v0) => ({
                           ...v0,
                           [v.id]: e.target.value.replace(/[^\d]/g, ""),
                         }))
@@ -179,20 +179,16 @@ export function ReponerStock({
           )}
 
           <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="tertiary"
-              size="sm"
-              onClick={() => setAbierto(false)}
-            >
+            <Button variant="tertiary" size="sm" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
             <Button
               variant="brand"
               size="sm"
-              disabled={!cambio}
-              loading={enCurso && filas !== null}
+              disabled={!change}
+              loading={isPending && rows !== null}
               loadingLabel="Guardando"
-              onClick={guardar}
+              onClick={save}
             >
               Guardar
             </Button>

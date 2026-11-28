@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminHeader } from "@/components/admin/header";
-import { FormularioDeProducto } from "@/components/admin/productos/formulario";
+import { ProductForm } from "@/components/admin/products/form";
 import { productOptions } from "@/modules/catalog/products/queries";
 import { requireAdmin } from "@/lib/session";
 
@@ -22,11 +22,7 @@ export default async function NuevoProducto() {
         back={{ href: "/admin/productos", label: "Productos" }}
       />
 
-      <FormularioDeProducto
-        producto={null}
-        marcas={brands}
-        categorias={categories}
-      />
+      <ProductForm product={null} brands={brands} categories={categories} />
     </div>
   );
 }

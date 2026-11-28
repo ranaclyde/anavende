@@ -15,9 +15,9 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { ReponerStock } from "@/components/admin/productos/reponer";
+import { RestockStock } from "@/components/admin/products/restock";
 import { AdminEmpty } from "@/components/admin/empty";
-import { dondeEsta } from "@/components/admin/productos/donde-esta";
+import { whereIs } from "@/components/admin/products/where-is";
 import { Badge } from "@/components/ui/badge";
 import { avisar, avisarConPero } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
@@ -54,39 +54,39 @@ import {
 import type { ListedProduct } from "@/modules/catalog/products/queries";
 
 /** Filtros y orden viven en la URL (`BarraDeFiltros`); acá solo se pinta. */
-export function ListadoDeProductos({
+export function ProductList({
   items,
-  filtros,
-  umbral,
+  filters,
+  threshold,
 }: {
   items: ListedProduct[];
-  filtros: ProductFilters;
+  filters: ProductFilters;
   /** Stock bajo: `disponible <= umbral`. */
-  umbral: number;
+  threshold: number;
 }) {
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [porBorrar, setPorBorrar] = useState<ListedProduct | null>(null);
+  const [toDelete, setToDelete] = useState<ListedProduct | null>(null);
 
   // Destacar y desactivar no avisan a propósito: el cambio se ve en la fila.
-  const correr = (fn: () => Promise<{ ok: boolean; message?: string }>) => {
+  const run = (fn: () => Promise<{ ok: boolean; message?: string }>) => {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await fn();
       if (!r.ok) setError(r.message ?? null);
     });
   };
 
-  const alternarEstado = (p: ListedProduct) =>
-    correr(() => setProductActive({ id: p.id, isActive: !p.isActive }));
+  const toggleStatus = (p: ListedProduct) =>
+    run(() => setProductActive({ id: p.id, isActive: !p.isActive }));
 
-  const alternarDestacado = (p: ListedProduct) =>
-    correr(() => setProductFeatured({ id: p.id, isFeatured: !p.isFeatured }));
+  const toggleFeatured = (p: ListedProduct) =>
+    run(() => setProductFeatured({ id: p.id, isFeatured: !p.isFeatured }));
 
-  const borrar = (p: ListedProduct) => {
-    setPorBorrar(null);
+  const deleteItem = (p: ListedProduct) => {
+    setToDelete(null);
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await deleteProduct({ id: p.id });
       if (!r.ok) {
         setError(r.message);
@@ -98,7 +98,7 @@ export function ListadoDeProductos({
         avisar(`Borraste «${p.name}».`);
       } else {
         avisarConPero(
-          `«${p.name}» está en ${dondeEsta(r.data.orders, r.data.carts)}, así que no se puede borrar: lo desactivamos y ya no se ve en la tienda.`,
+          `«${p.name}» está en ${whereIs(r.data.orders, r.data.carts)}, así que no se puede borrar: lo desactivamos y ya no se ve en la tienda.`,
         );
       }
     });
@@ -112,7 +112,7 @@ export function ListadoDeProductos({
         </p>
       )}
       {items.length === 0 ? (
-        <SinResultados filtros={filtros} />
+        <NoResults filters={filters} />
       ) : (
         <>
           {/* 62rem: las columnas fijas suman 784px y dejan ~200 al nombre. */}
@@ -120,26 +120,26 @@ export function ListadoDeProductos({
             <Table className="table-fixed">
               <TableHeader>
                 <TableRow className="hover:bg-surface-sunken">
-                  <Cabecera filtros={filtros} orden="nombre">
+                  <Header filters={filters} order="nombre">
                     Producto
-                  </Cabecera>
-                  <Cabecera
-                    filtros={filtros}
-                    orden="precio"
+                  </Header>
+                  <Header
+                    filters={filters}
+                    order="precio"
                     align="right"
                     className="w-36"
                   >
                     Precio
-                  </Cabecera>
+                  </Header>
                   {/* Ancha: entra también el botón de reponer. */}
-                  <Cabecera
-                    filtros={filtros}
-                    orden="stock"
+                  <Header
+                    filters={filters}
+                    order="stock"
                     align="right"
                     className="w-72"
                   >
                     Disponible
-                  </Cabecera>
+                  </Header>
                   {/* Ancha: «Activo» y la etiqueta en una línea. */}
                   <TableHead className="w-48">Estado</TableHead>
                   <TableHead className="w-40 text-right">
@@ -151,36 +151,36 @@ export function ListadoDeProductos({
                 {items.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell>
-                      <Nombre producto={p} />
+                      <Name product={p} />
                     </TableCell>
                     <TableCell data-align="right">
-                      <Precio producto={p} />
+                      <Price product={p} />
                     </TableCell>
                     <TableCell data-align="right">
                       {/* El botón antes de las cifras, para que caigan bajo
                           «Disponible». */}
                       <div className="flex items-center justify-end gap-3">
-                        <ReponerStock
+                        <RestockStock
                           productId={p.id}
-                          nombre={p.name}
-                          variantes={p.variants}
+                          name={p.name}
+                          variants={p.variants}
                         />
                         {/* Ancho mínimo: «Reponer» en la misma vertical. */}
                         <div className="min-w-32">
-                          <Stock producto={p} umbral={umbral} />
+                          <Stock product={p} threshold={threshold} />
                         </div>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Estado producto={p} umbral={umbral} />
+                      <Status product={p} threshold={threshold} />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Acciones
-                        producto={p}
-                        ocupado={enCurso}
-                        alDestacar={() => alternarDestacado(p)}
-                        alAlternar={() => alternarEstado(p)}
-                        alBorrar={() => setPorBorrar(p)}
+                      <Actions
+                        product={p}
+                        busy={isPending}
+                        onFeature={() => toggleFeatured(p)}
+                        onToggle={() => toggleStatus(p)}
+                        onDelete={() => setToDelete(p)}
                       />
                     </TableCell>
                   </TableRow>
@@ -198,29 +198,29 @@ export function ListadoDeProductos({
                 className="flex flex-col gap-3 rounded-panel-card border border-border bg-surface p-3"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <Nombre producto={p} />
-                  <Estado producto={p} umbral={umbral} />
+                  <Name product={p} />
+                  <Status product={p} threshold={threshold} />
                 </div>
                 {/* Precio y disponible alineados arriba. */}
                 <div className="flex items-start justify-between gap-3">
-                  <Precio producto={p} />
-                  <Stock producto={p} umbral={umbral} />
+                  <Price product={p} />
+                  <Stock product={p} threshold={threshold} />
                 </div>
                 {/* `flex-wrap`: a 320px, «Reponer» y los íconos no entran en
                     un renglón. */}
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                  <ReponerStock
+                  <RestockStock
                     productId={p.id}
-                    nombre={p.name}
-                    variantes={p.variants}
+                    name={p.name}
+                    variants={p.variants}
                   />
                   <div className="ml-auto">
-                    <Acciones
-                      producto={p}
-                      ocupado={enCurso}
-                      alDestacar={() => alternarDestacado(p)}
-                      alAlternar={() => alternarEstado(p)}
-                      alBorrar={() => setPorBorrar(p)}
+                    <Actions
+                      product={p}
+                      busy={isPending}
+                      onFeature={() => toggleFeatured(p)}
+                      onToggle={() => toggleStatus(p)}
+                      onDelete={() => setToDelete(p)}
                     />
                   </div>
                 </div>
@@ -231,12 +231,12 @@ export function ListadoDeProductos({
       )}
 
       <Dialog
-        open={porBorrar !== null}
-        onOpenChange={(abierto) => (abierto ? null : setPorBorrar(null))}
+        open={toDelete !== null}
+        onOpenChange={(open) => (open ? null : setToDelete(null))}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Borrar «{porBorrar?.name}»</DialogTitle>
+            <DialogTitle>Borrar «{toDelete?.name}»</DialogTitle>
             <DialogDescription>
               Si el producto está en alguna orden no se borra: lo desactivamos,
               para que la orden se siga leyendo entera. Si no está en ninguna,
@@ -244,12 +244,12 @@ export function ListadoDeProductos({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setPorBorrar(null)}>
+            <Button variant="secondary" onClick={() => setToDelete(null)}>
               Cancelar
             </Button>
             <Button
               variant="destructive-solid"
-              onClick={() => porBorrar && borrar(porBorrar)}
+              onClick={() => toDelete && deleteItem(toDelete)}
             >
               Borrar
             </Button>
@@ -261,42 +261,42 @@ export function ListadoDeProductos({
 }
 
 /** El segundo clic en la columna activa da vuelta la dirección. */
-function Cabecera({
-  filtros,
-  orden,
+function Header({
+  filters,
+  order,
   align,
   className,
   children,
 }: {
-  filtros: ProductFilters;
-  orden: ProductSort;
+  filters: ProductFilters;
+  order: ProductSort;
   align?: "right";
   className?: string;
   children: React.ReactNode;
 }) {
-  const activa = filtros.sort === orden;
-  const ascendente = filtros.dir === "asc";
+  const isActive = filters.sort === order;
+  const ascending = filters.dir === "asc";
 
   return (
     <TableHead
       data-align={align}
-      aria-sort={activa ? (ascendente ? "ascending" : "descending") : "none"}
+      aria-sort={isActive ? (ascending ? "ascending" : "descending") : "none"}
       className={cn("p-0", className)}
     >
       <Link
-        href={sortUrl(filtros, orden)}
+        href={sortUrl(filters, order)}
         className={cn(
           "group flex h-9 w-full items-center gap-1 px-3",
           "transition-colors duration-150 hover:text-ink",
           // En columnas de números la flecha va adelante: su hueco invisible
           // corría el título respecto de las cifras.
           align === "right" ? "flex-row-reverse justify-start" : "",
-          activa ? "text-ink" : "",
+          isActive ? "text-ink" : "",
         )}
       >
         {children}
-        {activa ? (
-          ascendente ? (
+        {isActive ? (
+          ascending ? (
             <ArrowUp aria-hidden className="size-3.5" />
           ) : (
             <ArrowDown aria-hidden className="size-3.5" />
@@ -312,37 +312,37 @@ function Cabecera({
   );
 }
 
-function Nombre({ producto }: { producto: ListedProduct }) {
+function Name({ product }: { product: ListedProduct }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       {/* Sin estrella: «destacado» lo dice la de acciones. */}
       <div className="flex min-w-0 items-center gap-1.5">
         <Link
-          href={`/admin/productos/${producto.id}`}
+          href={`/admin/productos/${product.id}`}
           className="truncate font-medium text-ink hover:text-brand"
         >
-          {producto.name}
+          {product.name}
         </Link>
       </div>
       <span className="truncate text-caption text-ink-secondary">
-        {producto.brandName} · {producto.categoryName}
+        {product.brandName} · {product.categoryName}
       </span>
     </div>
   );
 }
 
-function Precio({ producto }: { producto: ListedProduct }) {
-  const hayOferta = producto.finalPrice !== producto.price;
+function Price({ product }: { product: ListedProduct }) {
+  const hasOffer = product.finalPrice !== product.price;
 
   return (
     // Comprimido, parte en dos renglones y despareja la altura de las filas.
     <div className="flex shrink-0 flex-col items-end gap-0.5 whitespace-nowrap tabular-nums">
       <span className="font-medium text-ink">
-        {formatMoney(producto.finalPrice)}
+        {formatMoney(product.finalPrice)}
       </span>
-      {hayOferta ? (
+      {hasOffer ? (
         <span className="text-caption text-ink-secondary line-through">
-          {formatMoney(producto.price)}
+          {formatMoney(product.price)}
         </span>
       ) : null}
     </div>
@@ -351,50 +351,50 @@ function Precio({ producto }: { producto: ListedProduct }) {
 
 /** El color acompaña: el estado lo dice la etiqueta de al lado. */
 function Stock({
-  producto,
-  umbral,
+  product,
+  threshold,
 }: {
-  producto: ListedProduct;
-  umbral: number;
+  product: ListedProduct;
+  threshold: number;
 }) {
   // «Sin colores» ya lo dice la etiqueta de al lado.
-  if (producto.variants === 0) {
+  if (product.variants === 0) {
     return <span className="text-ink-secondary">—</span>;
   }
 
-  const tono =
-    producto.negativeVariants > 0 || producto.available <= 0
+  const tone =
+    product.negativeVariants > 0 || product.available <= 0
       ? "text-danger"
-      : producto.available <= umbral
+      : product.available <= threshold
         ? "text-warning"
         : "text-ink";
 
   return (
     <div className="flex flex-col items-end gap-0.5 tabular-nums">
-      <span className={cn("font-medium", tono)}>{producto.available}</span>
+      <span className={cn("font-medium", tone)}>{product.available}</span>
       <span className="text-caption text-ink-secondary">
-        de {producto.stockTotal} ·{" "}
-        {producto.reserved === 1
+        de {product.stockTotal} ·{" "}
+        {product.reserved === 1
           ? "1 reservada"
-          : `${producto.reserved} reservadas`}
+          : `${product.reserved} reservadas`}
       </span>
     </div>
   );
 }
 
-function Estado({
-  producto,
-  umbral,
+function Status({
+  product,
+  threshold,
 }: {
-  producto: ListedProduct;
-  umbral: number;
+  product: ListedProduct;
+  threshold: number;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <Badge tone={producto.isActive ? "success" : "neutral"}>
-        {producto.isActive ? "Activo" : "Inactivo"}
+      <Badge tone={product.isActive ? "success" : "neutral"}>
+        {product.isActive ? "Activo" : "Inactivo"}
       </Badge>
-      <EtiquetaDeStock producto={producto} umbral={umbral} />
+      <StockLabel product={product} threshold={threshold} />
     </div>
   );
 }
@@ -403,104 +403,104 @@ function Estado({
  * Una sola etiqueta: los estados son excluyentes. «Stock negativo» es una
  * discrepancia a corregir (RF-24), no falta de stock.
  */
-function EtiquetaDeStock({
-  producto,
-  umbral,
+function StockLabel({
+  product,
+  threshold,
 }: {
-  producto: ListedProduct;
-  umbral: number;
+  product: ListedProduct;
+  threshold: number;
 }) {
-  if (producto.variants === 0) {
+  if (product.variants === 0) {
     return <Badge tone="warning">Sin colores</Badge>;
   }
-  if (producto.negativeVariants > 0) {
+  if (product.negativeVariants > 0) {
     return <Badge tone="danger">Stock negativo</Badge>;
   }
-  if (producto.available <= 0) {
+  if (product.available <= 0) {
     return <Badge tone="danger">Sin stock</Badge>;
   }
-  if (producto.available <= umbral) {
-    return <Badge tone="warning">Quedan {producto.available}</Badge>;
+  if (product.available <= threshold) {
+    return <Badge tone="warning">Quedan {product.available}</Badge>;
   }
   return null;
 }
 
-function Acciones({
-  producto,
-  ocupado,
-  alDestacar,
-  alAlternar,
-  alBorrar,
+function Actions({
+  product,
+  busy,
+  onFeature,
+  onToggle,
+  onDelete,
 }: {
-  producto: ListedProduct;
-  ocupado: boolean;
-  alDestacar: () => void;
-  alAlternar: () => void;
-  alBorrar: () => void;
+  product: ListedProduct;
+  busy: boolean;
+  onFeature: () => void;
+  onToggle: () => void;
+  onDelete: () => void;
 }) {
   return (
     <div className="flex items-center justify-end gap-0.5">
       <Button asChild variant="tertiary" size="icon" title="Editar">
-        <Link href={`/admin/productos/${producto.id}`}>
+        <Link href={`/admin/productos/${product.id}`}>
           <Pencil aria-hidden />
-          <span className="sr-only">Editar {producto.name}</span>
+          <span className="sr-only">Editar {product.name}</span>
         </Link>
       </Button>
       <Button
         variant="tertiary"
         size="icon"
-        disabled={ocupado}
-        onClick={alDestacar}
-        aria-pressed={producto.isFeatured}
-        title={producto.isFeatured ? "Quitar de destacados" : "Destacar"}
+        disabled={busy}
+        onClick={onFeature}
+        aria-pressed={product.isFeatured}
+        title={product.isFeatured ? "Quitar de destacados" : "Destacar"}
       >
         {/* Relleno y sin color: en burdeos se confundía con el tacho rojo. */}
         <Star
           aria-hidden
-          className={producto.isFeatured ? "fill-ink text-ink" : ""}
+          className={product.isFeatured ? "fill-ink text-ink" : ""}
         />
         <span className="sr-only">
-          {producto.isFeatured ? "Quitar de destacados" : "Destacar"}{" "}
-          {producto.name}
+          {product.isFeatured ? "Quitar de destacados" : "Destacar"}{" "}
+          {product.name}
         </span>
       </Button>
       <Button
         variant="tertiary"
         size="icon"
-        disabled={ocupado}
-        onClick={alAlternar}
-        title={producto.isActive ? "Desactivar" : "Activar"}
+        disabled={busy}
+        onClick={onToggle}
+        title={product.isActive ? "Desactivar" : "Activar"}
       >
-        {producto.isActive ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+        {product.isActive ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
         <span className="sr-only">
-          {producto.isActive ? "Desactivar" : "Activar"} {producto.name}
+          {product.isActive ? "Desactivar" : "Activar"} {product.name}
         </span>
       </Button>
       <Button
         variant="destructive-ghost"
         size="icon"
-        disabled={ocupado}
-        onClick={alBorrar}
+        disabled={busy}
+        onClick={onDelete}
         title="Borrar"
       >
         <Trash2 aria-hidden />
-        <span className="sr-only">Borrar {producto.name}</span>
+        <span className="sr-only">Borrar {product.name}</span>
       </Button>
     </div>
   );
 }
 
-function SinResultados({ filtros }: { filtros: ProductFilters }) {
+function NoResults({ filters }: { filters: ProductFilters }) {
   return (
     <AdminEmpty
       title={
-        filtros.q
-          ? `No encontramos ningún producto para «${filtros.q}».`
+        filters.q
+          ? `No encontramos ningún producto para «${filters.q}».`
           : "Ningún producto coincide con los filtros."
       }
       action={
         <Button asChild variant="secondary" size="sm">
-          <Link href={filtersUrl(withoutFilters(filtros))}>Limpiar todo</Link>
+          <Link href={filtersUrl(withoutFilters(filters))}>Limpiar todo</Link>
         </Button>
       }
     >
@@ -509,7 +509,7 @@ function SinResultados({ filtros }: { filtros: ProductFilters }) {
   );
 }
 
-export function SinProductos() {
+export function NoProducts() {
   return (
     <AdminEmpty
       icon={Package}

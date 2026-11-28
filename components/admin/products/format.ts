@@ -17,7 +17,7 @@ import type { LexicalNode } from "lexical";
 // Aparte de `editor.tsx` para probar el pegado sin React.
 
 /** Es la lista blanca de TECHNICAL-SPEC §16, no una copia. */
-export const TRANSFORMADORES: Transformer[] = [
+export const TRANSFORMERS: Transformer[] = [
   HEADING,
   UNORDERED_LIST,
   ORDERED_LIST,
@@ -32,8 +32,8 @@ export const TRANSFORMADORES: Transformer[] = [
  * Al pegar se acepta también el guion bajo; no son formatos nuevos: al
  * guardar, `TRANSFORMADORES` los escribe con asteriscos.
  */
-const TRANSFORMADORES_DE_PEGADO: Transformer[] = [
-  ...TRANSFORMADORES,
+const PASTE_TRANSFORMERS: Transformer[] = [
+  ...TRANSFORMERS,
   BOLD_ITALIC_UNDERSCORE,
   BOLD_UNDERSCORE,
   ITALIC_UNDERSCORE,
@@ -43,27 +43,27 @@ const TRANSFORMADORES_DE_PEGADO: Transformer[] = [
  * `h3`: en la ficha el nombre es el `h1` y «Descripción» el `h2`. El
  * sanitizador del servidor normaliza a este mismo nivel.
  */
-export const SUBTITULO = "h3" as const;
+export const SUBTITLE = "h3" as const;
 
 // Ninguna cruza una línea en blanco: el énfasis no pasa de un párrafo a otro.
-const BLOQUE = /^ {0,3}(?:[-*+]|\d{1,9}[.)]|#{1,6})[ \t]+\S/m;
-const DOBLE = /(\*\*|__)(?=\S)(?:(?!\n[ \t]*\n)[\s\S])*?\S\1/;
+const BLOCK = /^ {0,3}(?:[-*+]|\d{1,9}[.)]|#{1,6})[ \t]+\S/m;
+const DOUBLE = /(\*\*|__)(?=\S)(?:(?!\n[ \t]*\n)[\s\S])*?\S\1/;
 // Sin letra ni número a los costados: `5*3*2` no es cursiva.
-const ASTERISCO =
+const ASTERISK =
   /(?<![*\p{L}\p{N}])\*(?=[^\s*])(?:(?!\n[ \t]*\n)[^*])*?[^\s*]\*(?![*\p{L}\p{N}])/u;
-const GUION_BAJO =
+const UNDERSCORE =
   /(?<![_\p{L}\p{N}])_(?=[^\s_])(?:(?!\n[ \t]*\n)[^_])*?[^\s_]_(?![_\p{L}\p{N}])/u;
 
 /**
  * Un texto sin marcas no se convierte a propósito: la conversión une los
  * renglones seguidos, y en uno copiado de WhatsApp cada renglón es intencional.
  */
-export function pareceMarkdown(texto: string): boolean {
+export function looksLikeMarkdown(text: string): boolean {
   return (
-    BLOQUE.test(texto) ||
-    DOBLE.test(texto) ||
-    ASTERISCO.test(texto) ||
-    GUION_BAJO.test(texto)
+    BLOCK.test(text) ||
+    DOUBLE.test(text) ||
+    ASTERISK.test(text) ||
+    UNDERSCORE.test(text)
   );
 }
 
@@ -72,16 +72,16 @@ export function pareceMarkdown(texto: string): boolean {
  * Markdown, y lleva todo subtítulo a `SUBTITULO`: un `h1` el editor no sabe
  * mostrarlo.
  */
-export function $nodosDesdeMarkdown(texto: string): LexicalNode[] {
+export function $nodesFromMarkdown(text: string): LexicalNode[] {
   return $generateNodesFromMarkdownString(
-    texto,
-    TRANSFORMADORES_DE_PEGADO,
+    text,
+    PASTE_TRANSFORMERS,
     false,
     true,
-  ).map((nodo) => {
-    if (!$isHeadingNode(nodo) || nodo.getTag() === SUBTITULO) return nodo;
-    const subtitulo = $createHeadingNode(SUBTITULO);
-    subtitulo.append(...nodo.getChildren());
-    return subtitulo;
+  ).map((node) => {
+    if (!$isHeadingNode(node) || node.getTag() === SUBTITLE) return node;
+    const subtitle = $createHeadingNode(SUBTITLE);
+    subtitle.append(...node.getChildren());
+    return subtitle;
   });
 }

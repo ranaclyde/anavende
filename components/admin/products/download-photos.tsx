@@ -10,43 +10,43 @@ import { Button } from "@/components/ui/button";
  * el botón muestra que trabaja y un fallo se dice en vez de bajar un archivo
  * roto. El error lo pinta quien lo usa.
  */
-export function DescargarFotos({
+export function DownloadPhotos({
   productId,
-  alFallar,
+  onFail,
 }: {
   productId: string;
   /** `null` = se limpia el error anterior al reintentar. */
-  alFallar: (mensaje: string | null) => void;
+  onFail: (message: string | null) => void;
 }) {
-  const [bajando, setBajando] = useState(false);
+  const [movingDown, setMovingDown] = useState(false);
 
-  const descargar = async () => {
-    setBajando(true);
-    alFallar(null);
+  const download = async () => {
+    setMovingDown(true);
+    onFail(null);
     try {
-      const respuesta = await fetch(`/api/admin/productos/${productId}/fotos`);
-      if (!respuesta.ok) {
-        const cuerpo = (await respuesta.json().catch(() => null)) as {
+      const response = await fetch(`/api/admin/productos/${productId}/fotos`);
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
           message?: string;
         } | null;
-        alFallar(cuerpo?.message ?? "No pudimos armar el zip. Probá de nuevo.");
+        onFail(body?.message ?? "No pudimos armar el zip. Probá de nuevo.");
         return;
       }
-      const nombre =
+      const name =
         /filename="([^"]+)"/.exec(
-          respuesta.headers.get("Content-Disposition") ?? "",
+          response.headers.get("Content-Disposition") ?? "",
         )?.[1] ?? "fotos.zip";
-      const url = URL.createObjectURL(await respuesta.blob());
-      const enlace = document.createElement("a");
-      enlace.href = url;
-      enlace.download = nombre;
-      enlace.click();
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      link.click();
       // Después del clic: revocarla antes cortaría la descarga en Safari.
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch {
-      alFallar("No pudimos armar el zip. Revisá la conexión y probá de nuevo.");
+      onFail("No pudimos armar el zip. Revisá la conexión y probá de nuevo.");
     } finally {
-      setBajando(false);
+      setMovingDown(false);
     }
   };
 
@@ -54,8 +54,8 @@ export function DescargarFotos({
     <Button
       variant="secondary"
       size="sm"
-      onClick={descargar}
-      loading={bajando}
+      onClick={download}
+      loading={movingDown}
       loadingLabel="Armando el zip con las fotos"
     >
       <Download aria-hidden />

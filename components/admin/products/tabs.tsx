@@ -11,12 +11,12 @@ import {
  * búsqueda, filtros y orden, y vuelve a la página 1: la 3 de los activos puede
  * no existir entre los inactivos.
  */
-export function SolapasDeEstadoDeProducto({
-  filtros,
-  conteo,
+export function ProductStatusTabs({
+  filters,
+  count,
 }: {
-  filtros: ProductFilters;
-  conteo: Record<ProductStatusFilter, number>;
+  filters: ProductFilters;
+  count: Record<ProductStatusFilter, number>;
 }) {
   return (
     <AdminTabs
@@ -24,10 +24,10 @@ export function SolapasDeEstadoDeProducto({
       variant="segmentado"
       countLabel={(n) => (n === 1 ? "1 producto" : `${n} productos`)}
       tabs={STATUSES.map(({ value, label }) => ({
-        href: filtersUrl({ ...filtros, status: value, page: 1 }),
-        label: label,
-        isActive: filtros.status === value,
-        count: conteo[value],
+        href: filtersUrl({ ...filters, status: value, page: 1 }),
+        label,
+        isActive: filters.status === value,
+        count: count[value],
       }))}
     />
   );

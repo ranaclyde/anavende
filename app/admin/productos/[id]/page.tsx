@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AdminHeader } from "@/components/admin/header";
-import { CopiarEnlace } from "@/components/admin/productos/copiar-enlace";
-import { FormularioDeProducto } from "@/components/admin/productos/formulario";
-import { VariantesDelProducto } from "@/components/admin/productos/variantes";
+import { CopyLink } from "@/components/admin/products/copy-link";
+import { ProductForm } from "@/components/admin/products/form";
+import { ProductVariants } from "@/components/admin/products/variants";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
 import { Button } from "@/components/ui/button";
 import {
@@ -107,9 +107,7 @@ export default async function EditarProducto({ params, searchParams }: Props) {
                     <ExternalLink aria-hidden />
                   </a>
                 </Button>
-                <CopiarEnlace
-                  url={absoluteUrl(`/productos/${producto.slug}`)}
-                />
+                <CopyLink url={absoluteUrl(`/productos/${producto.slug}`)} />
               </>
             ) : null}
           </div>
@@ -139,24 +137,24 @@ export default async function EditarProducto({ params, searchParams }: Props) {
         </a>
         <div className="flex max-w-admin-form flex-col gap-4 @min-[1400px]:max-w-none @min-[1400px]:flex-row @min-[1400px]:items-start">
           <div className="min-w-0 @min-[1400px]:w-admin-form @min-[1400px]:shrink-0">
-            <FormularioDeProducto
-              producto={producto}
-              marcas={opciones.brands}
-              categorias={opciones.categories}
+            <ProductForm
+              product={producto}
+              brands={opciones.brands}
+              categories={opciones.categories}
             />
           </div>
 
           {/* Fuera del formulario a propósito: cada variante se guarda sola, en
               el momento, y no se puede anidar un `<form>` en otro. */}
           <div className="min-w-0 @min-[1400px]:flex-1">
-            <VariantesDelProducto
+            <ProductVariants
               productId={producto.id}
-              productoActivo={producto.isActive}
-              variantes={variantes}
-              colores={colores}
-              categoriaConColor={categoriaConColor}
-              marcaDeAgua={marca}
-              abrirAlta={consulta.agregar === ABRIR_ALTA_DE_COLOR}
+              productIsActive={producto.isActive}
+              variants={variantes}
+              colors={colores}
+              categoryWithColor={categoriaConColor}
+              watermark={marca}
+              openCreate={consulta.agregar === ABRIR_ALTA_DE_COLOR}
             />
           </div>
         </div>

@@ -38,197 +38,197 @@ import { MAX_PER_VARIANT, ACCEPTED_TYPES } from "@/modules/media/sizes";
  * El menú de cada imagen reemplaza al arrastre en el teléfono y el teclado.
  */
 
-type Subida = {
-  clave: string;
-  nombre: string;
-  archivo: File;
-  vistaPrevia: string;
-  fase: UploadProgress["phase"];
-  porcentaje: number;
+type Upload = {
+  key: string;
+  name: string;
+  file: File;
+  preview: string;
+  phase: UploadProgress["phase"];
+  percent: number;
 };
 
-export function ImagenesDeVariante({
+export function VariantImages({
   productId,
   variantId,
-  imagenes,
+  images,
   /** Reutiliza las de otra variante: se ven pero no se tocan. */
-  soloLectura,
-  etiqueta,
+  readOnly,
+  label,
 }: {
   productId: string;
   variantId: string;
-  imagenes: VariantImage[];
-  soloLectura: boolean;
-  etiqueta: string;
+  images: VariantImage[];
+  readOnly: boolean;
+  label: string;
 }) {
   const router = useRouter();
-  const [guardando, iniciar] = useTransition();
+  const [saving, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [subiendo, setSubiendo] = useState<Subida[]>([]);
-  const [sobreLaZona, setSobreLaZona] = useState(false);
-  const campoDeArchivo = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState<Upload[]>([]);
+  const [overZone, setOverZone] = useState(false);
+  const fileField = useRef<HTMLInputElement>(null);
   /** Posición de la foto abierta en el visor; `null` = cerrado. */
-  const [ampliada, setAmpliada] = useState<number | null>(null);
+  const [enlarged, setEnlarged] = useState<number | null>(null);
 
   // El orden en pantalla, que se adelanta al del servidor. Se resincroniza
   // durante el render y no en un efecto, que pintaría primero el viejo.
-  const idsDelServidor = imagenes.map((i) => i.id).join("|");
-  const [orden, setOrden] = useState<string[]>(() => imagenes.map((i) => i.id));
-  const [ultimoVisto, setUltimoVisto] = useState(idsDelServidor);
+  const serverIds = images.map((i) => i.id).join("|");
+  const [order, setOrder] = useState<string[]>(() => images.map((i) => i.id));
+  const [lastSeen, setLastSeen] = useState(serverIds);
 
-  if (ultimoVisto !== idsDelServidor) {
-    setUltimoVisto(idsDelServidor);
-    setOrden(imagenes.map((i) => i.id));
+  if (lastSeen !== serverIds) {
+    setLastSeen(serverIds);
+    setOrder(images.map((i) => i.id));
   }
 
-  const arrastrada = useRef<string | null>(null);
+  const dragged = useRef<string | null>(null);
 
   // También en un ref y no solo en el estado: `dragover` y `drop` pueden
   // llegar en la misma tanda, React agrupa los `setState` y `drop` leería el
   // `orden` anterior, sin guardar nada.
-  const ordenPendiente = useRef<string[] | null>(null);
-  const previas = useRef(new Set<string>());
+  const pendingOrder = useRef<string[] | null>(null);
+  const previews = useRef(new Set<string>());
 
   useEffect(() => {
-    const abiertas = previas.current;
+    const open = previews.current;
     return () => {
-      for (const url of abiertas) URL.revokeObjectURL(url);
-      abiertas.clear();
+      for (const url of open) URL.revokeObjectURL(url);
+      open.clear();
     };
   }, []);
 
-  const porId = new Map(imagenes.map((i) => [i.id, i]));
-  const visibles = orden.flatMap((id) => {
-    const imagen = porId.get(id);
-    return imagen ? [imagen] : [];
+  const byId = new Map(images.map((i) => [i.id, i]));
+  const visible = order.flatMap((id) => {
+    const image = byId.get(id);
+    return image ? [image] : [];
   });
 
-  const espacio = MAX_PER_VARIANT - visibles.length - subiendo.length;
+  const space = MAX_PER_VARIANT - visible.length - uploading.length;
 
-  const agregar = (elegidos: File[]) => {
+  const add = (selected: File[]) => {
     setError(null);
-    if (!elegidos.length) return;
+    if (!selected.length) return;
 
-    if (espacio <= 0) {
+    if (space <= 0) {
       setError(
         `Ya hay ${MAX_PER_VARIANT} imágenes, que son las que entran. Borrá una para subir otra.`,
       );
       return;
     }
 
-    const aceptados: File[] = [];
-    let primerMotivo: string | null = null;
-    let rechazados = 0;
+    const accepted: File[] = [];
+    let firstReason: string | null = null;
+    let rejected = 0;
 
-    for (const archivo of elegidos) {
-      const motivo = rejectionReason(archivo);
-      if (motivo) {
-        primerMotivo ??= `«${archivo.name}»: ${motivo}`;
-        rechazados++;
+    for (const file of selected) {
+      const reason = rejectionReason(file);
+      if (reason) {
+        firstReason ??= `«${file.name}»: ${reason}`;
+        rejected++;
         continue;
       }
-      aceptados.push(archivo);
+      accepted.push(file);
     }
 
-    const entran = aceptados.slice(0, espacio);
-    const sobran = aceptados.length - entran.length;
+    const fit = accepted.slice(0, space);
+    const extra = accepted.length - fit.length;
 
-    if (primerMotivo) {
+    if (firstReason) {
       setError(
-        rechazados === 1
-          ? primerMotivo
-          : `${primerMotivo} (y ${rechazados - 1} ${rechazados - 1 === 1 ? "archivo más" : "archivos más"} rechazados)`,
+        rejected === 1
+          ? firstReason
+          : `${firstReason} (y ${rejected - 1} ${rejected - 1 === 1 ? "archivo más" : "archivos más"} rechazados)`,
       );
-    } else if (sobran > 0) {
+    } else if (extra > 0) {
       setError(
-        `Entran ${MAX_PER_VARIANT} imágenes por color, así que subimos ${entran.length} y dejamos ${sobran} afuera.`,
+        `Entran ${MAX_PER_VARIANT} imágenes por color, así que subimos ${fit.length} y dejamos ${extra} afuera.`,
       );
     }
 
-    if (!entran.length) return;
+    if (!fit.length) return;
 
-    const cola: Subida[] = entran.map((archivo) => {
-      const vistaPrevia = URL.createObjectURL(archivo);
-      previas.current.add(vistaPrevia);
+    const queue: Upload[] = fit.map((file) => {
+      const preview = URL.createObjectURL(file);
+      previews.current.add(preview);
       return {
-        clave: crypto.randomUUID(),
-        nombre: archivo.name,
-        archivo,
-        vistaPrevia,
-        fase: "subiendo",
-        porcentaje: 0,
+        key: crypto.randomUUID(),
+        name: file.name,
+        file,
+        preview,
+        phase: "subiendo",
+        percent: 0,
       };
     });
 
-    setSubiendo((previo) => [...previo, ...cola]);
-    void correr(cola);
+    setUploading((previous) => [...previous, ...queue]);
+    void run(queue);
   };
 
   // De a una: cada subida son tres conversiones de sharp, en 4 GB.
-  const correr = async (cola: Subida[]) => {
-    let alguna = false;
-    let fallo: string | null = null;
+  const run = async (queue: Upload[]) => {
+    let any = false;
+    let failure: string | null = null;
 
-    for (const item of cola) {
-      const resultado = await uploadImage(
+    for (const item of queue) {
+      const result = await uploadImage(
         { destino: "variante", productId, variantId },
-        item.archivo,
-        (avance) =>
-          setSubiendo((previo) =>
-            previo.map((s) =>
-              s.clave === item.clave ? { ...s, ...avance } : s,
+        item.file,
+        (progress) =>
+          setUploading((previous) =>
+            previous.map((s) =>
+              s.key === item.key ? { ...s, ...progress } : s,
             ),
           ),
       );
 
-      URL.revokeObjectURL(item.vistaPrevia);
-      previas.current.delete(item.vistaPrevia);
-      setSubiendo((previo) => previo.filter((s) => s.clave !== item.clave));
+      URL.revokeObjectURL(item.preview);
+      previews.current.delete(item.preview);
+      setUploading((previous) => previous.filter((s) => s.key !== item.key));
 
-      if (resultado.ok) alguna = true;
-      else fallo ??= `«${item.nombre}»: ${resultado.message}`;
+      if (result.ok) any = true;
+      else failure ??= `«${item.name}»: ${result.message}`;
     }
 
-    if (fallo) setError(fallo);
+    if (failure) setError(failure);
 
     // El Route Handler invalida la caché, pero un envío por XHR no trae la
     // vista nueva: sin esto la galería sigue vacía.
-    if (alguna) router.refresh();
+    if (any) router.refresh();
   };
 
-  const aplicar = (nuevo: string[]) => {
-    setOrden(nuevo);
+  const apply = (next: string[]) => {
+    setOrder(next);
     setError(null);
 
-    iniciar(async () => {
-      const r = await reorderImages({ variantId, ids: nuevo });
+    startTransition(async () => {
+      const r = await reorderImages({ variantId, ids: next });
       if (!r.ok) {
         setError(r.message);
         // Al del servidor, no al que había en pantalla.
-        setOrden(imagenes.map((i) => i.id));
+        setOrder(images.map((i) => i.id));
         return;
       }
       router.refresh();
     });
   };
 
-  const mover = (id: string, salto: number) => {
-    const desde = orden.indexOf(id);
-    const hasta = desde + salto;
-    if (desde < 0 || hasta < 0 || hasta >= orden.length) return;
-    const nuevo = [...orden];
-    nuevo.splice(hasta, 0, ...nuevo.splice(desde, 1));
-    aplicar(nuevo);
+  const move = (id: string, step: number) => {
+    const from = order.indexOf(id);
+    const to = from + step;
+    if (from < 0 || to < 0 || to >= order.length) return;
+    const next = [...order];
+    next.splice(to, 0, ...next.splice(from, 1));
+    apply(next);
   };
 
-  const hacerPrincipal = (id: string) => {
-    if (orden[0] === id) return;
-    aplicar([id, ...orden.filter((x) => x !== id)]);
+  const makePrimary = (id: string) => {
+    if (order[0] === id) return;
+    apply([id, ...order.filter((x) => x !== id)]);
   };
 
-  const borrar = (id: string) => {
+  const deleteItem = (id: string) => {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await deleteImage({ id });
       if (!r.ok) {
         setError(r.message);
@@ -238,83 +238,83 @@ export function ImagenesDeVariante({
     });
   };
 
-  const alPasarPorEncima = (sobreId: string) => {
-    const id = arrastrada.current;
-    if (!id || id === sobreId) return;
+  const onHover = (overId: string) => {
+    const id = dragged.current;
+    if (!id || id === overId) return;
 
     // Del ref si hay un arrastre en curso, del estado si recién empieza.
-    const actual = ordenPendiente.current ?? orden;
-    const desde = actual.indexOf(id);
-    const hasta = actual.indexOf(sobreId);
-    if (desde < 0 || hasta < 0) return;
+    const current = pendingOrder.current ?? order;
+    const from = current.indexOf(id);
+    const to = current.indexOf(overId);
+    if (from < 0 || to < 0) return;
 
-    const nuevo = [...actual];
-    nuevo.splice(hasta, 0, ...nuevo.splice(desde, 1));
-    ordenPendiente.current = nuevo;
-    setOrden(nuevo);
+    const next = [...current];
+    next.splice(to, 0, ...next.splice(from, 1));
+    pendingOrder.current = next;
+    setOrder(next);
   };
 
-  const alSoltar = () => {
-    const habia = arrastrada.current !== null;
-    const nuevo = ordenPendiente.current;
-    arrastrada.current = null;
-    ordenPendiente.current = null;
+  const onDrop = () => {
+    const wasDragging = dragged.current !== null;
+    const next = pendingOrder.current;
+    dragged.current = null;
+    pendingOrder.current = null;
 
-    if (habia && nuevo && nuevo.join("|") !== idsDelServidor) aplicar(nuevo);
+    if (wasDragging && next && next.join("|") !== serverIds) apply(next);
   };
 
   // La guarda del ref no sobra: Chrome adjunta el archivo al arrastrar un
   // `<img>`: una miniatura reordenada llega con `Files` y se subiría.
-  const traeArchivos = (e: React.DragEvent) =>
-    arrastrada.current === null &&
+  const hasFiles = (e: React.DragEvent) =>
+    dragged.current === null &&
     Array.from(e.dataTransfer.types).includes("Files");
 
-  const visor = (
+  const viewer = (
     <Visor
-      imagenes={visibles.map((v) => ({
+      imagenes={visible.map((v) => ({
         large: v.large,
         thumbnail: v.url,
         alt: v.altText,
       }))}
-      actual={Math.min(ampliada ?? 0, Math.max(0, visibles.length - 1))}
-      descripcion={etiqueta}
-      abierta={ampliada !== null && visibles.length > 0}
+      actual={Math.min(enlarged ?? 0, Math.max(0, visible.length - 1))}
+      descripcion={label}
+      abierta={enlarged !== null && visible.length > 0}
       onAbrir={(v) => {
-        if (!v) setAmpliada(null);
+        if (!v) setEnlarged(null);
       }}
-      onElegir={setAmpliada}
+      onElegir={setEnlarged}
     />
   );
 
-  if (soloLectura) {
+  if (readOnly) {
     // El aviso fuera de la lista: un `<p>` dentro de un `<ul>` no es válido.
-    return visibles.length === 0 ? (
+    return visible.length === 0 ? (
       <p className="text-caption text-ink-secondary">
         El color del que reutiliza las fotos todavía no tiene ninguna.
       </p>
     ) : (
       <>
-        <Galeria>
-          {visibles.map((imagen, i) => (
-            <li key={imagen.id} className="w-28 sm:w-24">
-              <Recuadro>
-                <Foto imagen={imagen} etiqueta={etiqueta} />
+        <Gallery>
+          {visible.map((image, i) => (
+            <li key={image.id} className="w-28 sm:w-24">
+              <Box>
+                <Photo image={image} label={label} />
                 {/* Sin arrastre, va un botón de verdad. */}
                 <button
                   type="button"
-                  onClick={() => setAmpliada(i)}
+                  onClick={() => setEnlarged(i)}
                   className="absolute inset-0 cursor-zoom-in rounded-panel-image focus-visible:shadow-focus focus-visible:outline-none"
                 >
                   <span className="sr-only">
-                    Ver más grande la imagen {i + 1} de {etiqueta}
+                    Ver más grande la imagen {i + 1} de {label}
                   </span>
                 </button>
-              </Recuadro>
-              <Posicion i={i} />
+              </Box>
+              <Position i={i} />
             </li>
           ))}
-        </Galeria>
-        {visor}
+        </Gallery>
+        {viewer}
       </>
     );
   }
@@ -322,56 +322,56 @@ export function ImagenesDeVariante({
   return (
     <div
       onDragEnter={(e) => {
-        if (traeArchivos(e)) setSobreLaZona(true);
+        if (hasFiles(e)) setOverZone(true);
       }}
       onDragOver={(e) => {
         // Sin esto el navegador abre el archivo soltado en una pestaña nueva.
-        if (traeArchivos(e)) e.preventDefault();
+        if (hasFiles(e)) e.preventDefault();
       }}
       onDragLeave={(e) => {
         // Pasar de una miniatura a otra también dispara `dragleave`.
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setSobreLaZona(false);
+          setOverZone(false);
         }
       }}
       onDrop={(e) => {
-        if (!traeArchivos(e)) return;
+        if (!hasFiles(e)) return;
         e.preventDefault();
-        setSobreLaZona(false);
-        agregar(Array.from(e.dataTransfer.files));
+        setOverZone(false);
+        add(Array.from(e.dataTransfer.files));
       }}
       className={cn(
         "flex flex-col gap-2 rounded-panel-card border border-dashed border-transparent p-1 transition-colors",
-        sobreLaZona ? "border-brand bg-brand-tint" : null,
+        overZone ? "border-brand bg-brand-tint" : null,
       )}
     >
-      <Galeria>
-        {visibles.map((imagen, i) => (
+      <Gallery>
+        {visible.map((image, i) => (
           <li
-            key={imagen.id}
-            draggable={!guardando}
+            key={image.id}
+            draggable={!saving}
             onDragStart={(e) => {
-              arrastrada.current = imagen.id;
+              dragged.current = image.id;
               e.dataTransfer.effectAllowed = "move";
               // Firefox no empieza el arrastre sin datos adjuntos.
-              e.dataTransfer.setData("text/plain", imagen.id);
+              e.dataTransfer.setData("text/plain", image.id);
             }}
             onDragOver={(e) => {
-              if (arrastrada.current === null) return;
+              if (dragged.current === null) return;
               e.preventDefault();
-              alPasarPorEncima(imagen.id);
+              onHover(image.id);
             }}
             onDrop={(e) => {
-              if (arrastrada.current === null) return;
+              if (dragged.current === null) return;
               e.preventDefault();
-              alSoltar();
+              onDrop();
             }}
-            onDragEnd={alSoltar}
+            onDragEnd={onDrop}
             className="w-28 sm:w-24"
           >
             {/* `onClick` del recuadro y no un `<button>`: Firefox no arranca
                 un arrastre desde un botón. El teclado usa el menú. */}
-            <Recuadro
+            <Box
               className="cursor-zoom-in active:cursor-grabbing"
               onClick={(e) => {
                 // Los clics del menú burbujean hasta acá aunque se dibuje en
@@ -379,16 +379,16 @@ export function ImagenesDeVariante({
                 if ((e.target as Element).closest("button, [role='menu']")) {
                   return;
                 }
-                setAmpliada(i);
+                setEnlarged(i);
               }}
             >
-              <Foto imagen={imagen} etiqueta={etiqueta} />
+              <Photo image={image} label={label} />
 
               {/* Encima y no debajo: debajo quedaba más cerca de la foto
                   siguiente. */}
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  disabled={guardando}
+                  disabled={saving}
                   className="absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-panel-control text-ink-secondary transition-colors hover:text-ink disabled:opacity-40 sm:size-9"
                 >
                   {/* Con borde: sobre una foto clara, el chip desaparece. */}
@@ -396,39 +396,39 @@ export function ImagenesDeVariante({
                     <MoreVertical aria-hidden className="size-4" />
                   </span>
                   <span className="sr-only">
-                    Opciones de la imagen {i + 1} de {etiqueta}
+                    Opciones de la imagen {i + 1} de {label}
                   </span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => setAmpliada(i)}>
+                  <DropdownMenuItem onSelect={() => setEnlarged(i)}>
                     <Maximize2 aria-hidden />
                     Ver más grande
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     disabled={i === 0}
-                    onSelect={() => hacerPrincipal(imagen.id)}
+                    onSelect={() => makePrimary(image.id)}
                   >
                     <Star aria-hidden />
                     Hacer principal
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     disabled={i === 0}
-                    onSelect={() => mover(imagen.id, -1)}
+                    onSelect={() => move(image.id, -1)}
                   >
                     <MoveLeft aria-hidden />
                     Mover antes
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    disabled={i === visibles.length - 1}
-                    onSelect={() => mover(imagen.id, 1)}
+                    disabled={i === visible.length - 1}
+                    onSelect={() => move(image.id, 1)}
                   >
                     <MoveRight aria-hidden />
                     Mover después
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onSelect={() => borrar(imagen.id)}
+                    onSelect={() => deleteItem(image.id)}
                     className="text-danger focus:text-danger"
                   >
                     <Trash2 aria-hidden />
@@ -436,18 +436,18 @@ export function ImagenesDeVariante({
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </Recuadro>
+            </Box>
 
-            <Posicion i={i} />
+            <Position i={i} />
           </li>
         ))}
 
-        {subiendo.map((s) => (
-          <li key={s.clave} className="w-28 sm:w-24">
-            <Recuadro>
+        {uploading.map((s) => (
+          <li key={s.key} className="w-28 sm:w-24">
+            <Box>
               {/* `unoptimized`: `next/image` no puede buscar un `blob:`. */}
               <Image
-                src={s.vistaPrevia}
+                src={s.preview}
                 alt=""
                 width={96}
                 height={96}
@@ -456,56 +456,56 @@ export function ImagenesDeVariante({
               />
               <div
                 role="progressbar"
-                aria-valuenow={s.porcentaje}
+                aria-valuenow={s.percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label={`Subiendo ${s.nombre}`}
+                aria-label={`Subiendo ${s.name}`}
                 className="absolute inset-x-0 bottom-0 h-1 bg-surface-sunken"
               >
                 <div
                   className="h-full bg-brand transition-[width] duration-150"
-                  style={{ width: `${s.porcentaje}%` }}
+                  style={{ width: `${s.percent}%` }}
                 />
               </div>
-            </Recuadro>
+            </Box>
             <p className="mt-1 truncate text-caption tabular-nums text-ink-secondary">
-              {s.fase === "subiendo" ? `${s.porcentaje}%` : "Optimizando…"}
+              {s.phase === "subiendo" ? `${s.percent}%` : "Optimizando…"}
             </p>
           </li>
         ))}
 
-        {espacio > 0 ? (
+        {space > 0 ? (
           <li className="w-28 sm:w-24">
             <button
               type="button"
               // Adonde lleva el foco agregar un color.
               data-agregar-fotos
-              onClick={() => campoDeArchivo.current?.click()}
+              onClick={() => fileField.current?.click()}
               className="grid aspect-square w-full place-items-center gap-1 rounded-panel-image border border-dashed border-border-strong text-ink-secondary transition-colors hover:border-brand hover:text-brand"
             >
               <ImagePlus aria-hidden className="size-5" />
               <span className="text-caption">Agregar</span>
-              <span className="sr-only">imágenes a {etiqueta}</span>
+              <span className="sr-only">imágenes a {label}</span>
             </button>
             <p className="mt-1 text-caption text-ink-secondary">
-              {espacio === 1 ? "Queda 1" : `Quedan ${espacio}`}
+              {space === 1 ? "Queda 1" : `Quedan ${space}`}
             </p>
           </li>
         ) : null}
-      </Galeria>
+      </Gallery>
 
       {/* `sr-only` y no `display:none`, que lo sacaría de los lectores. */}
       <input
-        ref={campoDeArchivo}
+        ref={fileField}
         type="file"
         multiple
         accept={ACCEPTED_TYPES.join(",")}
-        aria-label={`Imágenes para ${etiqueta}`}
+        aria-label={`Imágenes para ${label}`}
         // Se llega por el botón «Agregar».
         tabIndex={-1}
         className="sr-only"
         onChange={(e) => {
-          agregar(Array.from(e.target.files ?? []));
+          add(Array.from(e.target.files ?? []));
           // Sin esto, elegir el mismo archivo otra vez no dispara `change`.
           e.target.value = "";
         }}
@@ -514,16 +514,16 @@ export function ImagenesDeVariante({
       {/* Qué entra se explica una vez, arriba de la sección. */}
       <FieldError>{error}</FieldError>
 
-      {visor}
+      {viewer}
     </div>
   );
 }
 
-function Galeria({ children }: { children: React.ReactNode }) {
+function Gallery({ children }: { children: React.ReactNode }) {
   return <ul className="flex flex-wrap items-start gap-2">{children}</ul>;
 }
 
-function Posicion({ i }: { i: number }) {
+function Position({ i }: { i: number }) {
   return i === 0 ? (
     <Badge tone="brand" className="mt-1">
       Principal
@@ -535,7 +535,7 @@ function Posicion({ i }: { i: number }) {
   );
 }
 
-function Recuadro({
+function Box({
   children,
   className,
   onClick,
@@ -557,24 +557,18 @@ function Recuadro({
   );
 }
 
-function Foto({
-  imagen,
-  etiqueta,
-}: {
-  imagen: VariantImage;
-  etiqueta: string;
-}) {
+function Photo({ image, label }: { image: VariantImage; label: string }) {
   return (
     <Image
-      src={imagen.url}
+      src={image.url}
       // Sin alternativo propio: el nombre del color ya está escrito al lado.
-      alt={imagen.altText ?? ""}
+      alt={image.altText ?? ""}
       width={96}
       height={96}
       // Una `<img>` arrastrada adjunta su archivo: ver `traeArchivos`.
       draggable={false}
       className="size-full object-contain p-1"
-      title={etiqueta}
+      title={label}
     />
   );
 }

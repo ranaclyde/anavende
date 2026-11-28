@@ -8,9 +8,9 @@ import type { LexicalEditor } from "lexical";
 import { useLeaveWarning } from "@/components/admin/leave-warning";
 import { SaveStatus } from "@/components/admin/save-status";
 import {
-  EditorDeDescripcion,
-  leerMarkdown,
-} from "@/components/admin/productos/editor";
+  DescriptionEditor,
+  readMarkdown,
+} from "@/components/admin/products/editor";
 import { SaveFooter, SectionCard } from "@/components/admin/card";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,7 @@ export function FormularioDeTextoLegal({
     evento.preventDefault();
     setErrores(NO_ERRORS);
 
-    const datos = { slug, content: leerMarkdown(editor.current) };
+    const datos = { slug, content: readMarkdown(editor.current) };
 
     iniciar(async () => {
       const resultado = await saveLegalText(datos);
@@ -88,20 +88,20 @@ export function FormularioDeTextoLegal({
           </Button>
         }
       >
-        <EditorDeDescripcion
+        <DescriptionEditor
           // Una página por montaje: el editor carga su texto inicial una sola
           // vez, así que al cambiar de solapa tiene que ser otro editor.
           key={slug}
           id={idDelCampo}
-          valorInicial={contenido}
-          refEditor={editor}
-          alCambiar={tocar}
-          invalido={Boolean(error)}
+          initialValue={contenido}
+          editorRef={editor}
+          onChange={tocar}
+          invalid={Boolean(error)}
           describedBy={error ? idDelError : undefined}
-          etiqueta={`Texto de «${titulo}»`}
-          marcador="Qué tiene que saber quien compra."
-          limite={LEGAL_TEXT_LIMIT}
-          largo
+          label={`Texto de «${titulo}»`}
+          placeholder="Qué tiene que saber quien compra."
+          limit={LEGAL_TEXT_LIMIT}
+          length
         />
         <FieldError id={idDelError}>{error}</FieldError>
 

@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
  * enlace. Sin contexto seguro (la tienda por IP en la LAN) no hay
  * portapapeles, y el fallo se dice.
  */
-export function CopiarEnlace({ url }: { url: string }) {
-  async function copiar() {
+export function CopyLink({ url }: { url: string }) {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(url);
       avisar("Copiaste el enlace del producto.");
@@ -25,7 +25,7 @@ export function CopiarEnlace({ url }: { url: string }) {
       type="button"
       variant="secondary"
       size="sm"
-      onClick={() => void copiar()}
+      onClick={() => void copy()}
     >
       <Link2 aria-hidden />
       Copiar enlace

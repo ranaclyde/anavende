@@ -13,10 +13,10 @@ import {
 import type { LexicalEditor } from "lexical";
 
 import {
-  EditorDeDescripcion,
-  escribirMarkdown,
-  leerMarkdown,
-} from "@/components/admin/productos/editor";
+  DescriptionEditor,
+  writeMarkdown,
+  readMarkdown,
+} from "@/components/admin/products/editor";
 import { useLeaveWarning } from "@/components/admin/leave-warning";
 import { useDraft } from "@/components/admin/draft";
 import { EdicionDeItem } from "@/components/admin/catalogo/edicion";
@@ -49,7 +49,7 @@ import type {
 } from "@/modules/catalog/products/queries";
 
 /** En el orden en que se ven: el foco va al primero con error. */
-const CAMPOS = [
+const FIELDS = [
   "name",
   "sku",
   "brandId",
@@ -59,9 +59,9 @@ const CAMPOS = [
   "description",
 ] as const;
 
-type Campo = (typeof CAMPOS)[number];
+type Field = (typeof FIELDS)[number];
 
-type Borrador = {
+type Draft = {
   nombre: string;
   sku: string;
   marcaId: string;
@@ -75,13 +75,13 @@ type Borrador = {
 };
 
 /** En la base es la columna generada `final_price`; acá todavía no hay fila. */
-type Vista =
-  | { estado: "incompleto" }
-  | { estado: "sin-oferta"; precio: string }
-  | { estado: "oferta"; precio: string; final: string }
-  | { estado: "descuento-invalido" };
+type View =
+  | { status: "incompleto" }
+  | { status: "sin-oferta"; price: string }
+  | { status: "oferta"; price: string; finalPrice: string }
+  | { status: "descuento-invalido" };
 
-function CampoDePesos({ children }: { children: React.ReactNode }) {
+function PesosField({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative">
       <span
@@ -95,19 +95,19 @@ function CampoDePesos({ children }: { children: React.ReactNode }) {
   );
 }
 
-function calcularVista(precio: string, descuento: string): Vista {
-  const p = normalizeAmount(precio);
-  const d = normalizeAmount(descuento.trim() || "0");
+function computeView(price: string, discount: string): View {
+  const p = normalizeAmount(price);
+  const d = normalizeAmount(discount.trim() || "0");
 
-  if (!isMoney(p) || compare(p, "0.00") <= 0) return { estado: "incompleto" };
-  if (!isMoney(d)) return { estado: "incompleto" };
-  if (compare(d, "0.00") === 0) return { estado: "sin-oferta", precio: p };
-  if (compare(d, p) >= 0) return { estado: "descuento-invalido" };
+  if (!isMoney(p) || compare(p, "0.00") <= 0) return { status: "incompleto" };
+  if (!isMoney(d)) return { status: "incompleto" };
+  if (compare(d, "0.00") === 0) return { status: "sin-oferta", price: p };
+  if (compare(d, p) >= 0) return { status: "descuento-invalido" };
 
   return {
-    estado: "oferta",
-    precio: p,
-    final: subtract(p, d),
+    status: "oferta",
+    price: p,
+    finalPrice: subtract(p, d),
   };
 }
 
@@ -115,12 +115,12 @@ function calcularVista(precio: string, descuento: string): Vista {
  * Las activas más la elegida aunque esté inactiva: sin ella, guardar le
  * cambiaría la marca a un producto de marca inactiva (RN-11b).
  */
-function opcionesDelSelector(
-  todas: CatalogOption[],
-  elegida: string,
+function selectorOptions(
+  all: CatalogOption[],
+  selected: string,
 ): OpcionDelSelector[] {
-  return todas
-    .filter((o) => o.isActive || o.id === elegida)
+  return all
+    .filter((o) => o.isActive || o.id === selected)
     .map((o) => ({
       valor: o.id,
       etiqueta: o.name,
@@ -128,68 +128,66 @@ function opcionesDelSelector(
     }));
 }
 
-export function FormularioDeProducto({
-  producto,
-  marcas,
-  categorias,
+export function ProductForm({
+  product,
+  brands,
+  categories,
 }: {
   /** `null` = alta. */
-  producto: EditableProduct | null;
-  marcas: CatalogOption[];
-  categorias: CatalogOption[];
+  product: EditableProduct | null;
+  brands: CatalogOption[];
+  categories: CatalogOption[];
 }) {
   const router = useRouter();
-  const idBase = useId();
-  const [enviando, iniciar] = useTransition();
-  const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
+  const baseId = useId();
+  const [submitting, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
 
-  const [nombre, setNombre] = useState(producto?.name ?? "");
-  const [sku, setSku] = useState(producto?.sku ?? "");
-  const [marcaId, setMarcaId] = useState(producto?.brandId ?? "");
-  const [categoriaId, setCategoriaId] = useState(producto?.categoryId ?? "");
+  const [name, setName] = useState(product?.name ?? "");
+  const [sku, setSku] = useState(product?.sku ?? "");
+  const [brandId, setBrandId] = useState(product?.brandId ?? "");
+  const [categoryId, setCategoryId] = useState(product?.categoryId ?? "");
   // «89900» y no «89900.00», que en es-AR se lee como error de tipeo.
-  const [precio, setPrecio] = useState(
-    producto ? toEditable(producto.price) : "",
-  );
-  const [descuento, setDescuento] = useState(
-    producto && compare(producto.discount, "0.00") > 0
-      ? toEditable(producto.discount)
+  const [price, setPrice] = useState(product ? toEditable(product.price) : "");
+  const [discount, setDiscount] = useState(
+    product && compare(product.discount, "0.00") > 0
+      ? toEditable(product.discount)
       : "",
   );
-  const [destacado, setDestacado] = useState(producto?.isFeatured ?? false);
-  const [activo, setActivo] = useState(producto?.isActive ?? true);
-  const [descripcionTocada, setDescripcionTocada] = useState(false);
-  const tocarDescripcion = useCallback(() => setDescripcionTocada(true), []);
+  const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
+  const [isActive, setIsActive] = useState(product?.isActive ?? true);
+  const [descriptionTouched, setDescriptionTouched] = useState(false);
+  const touchDescription = useCallback(() => setDescriptionTouched(true), []);
 
-  const sinCambios =
-    producto !== null &&
-    !descripcionTocada &&
-    nombre === producto.name &&
-    sku === (producto.sku ?? "") &&
-    marcaId === producto.brandId &&
-    categoriaId === producto.categoryId &&
-    precio === toEditable(producto.price) &&
-    descuento ===
-      (compare(producto.discount, "0.00") > 0
-        ? toEditable(producto.discount)
+  const unchanged =
+    product !== null &&
+    !descriptionTouched &&
+    name === product.name &&
+    sku === (product.sku ?? "") &&
+    brandId === product.brandId &&
+    categoryId === product.categoryId &&
+    price === toEditable(product.price) &&
+    discount ===
+      (compare(product.discount, "0.00") > 0
+        ? toEditable(product.discount)
         : "") &&
-    destacado === producto.isFeatured &&
-    activo === producto.isActive;
-  const algoEscrito =
-    nombre.trim() !== "" ||
+    isFeatured === product.isFeatured &&
+    isActive === product.isActive;
+  const somethingTyped =
+    name.trim() !== "" ||
     sku.trim() !== "" ||
-    precio.trim() !== "" ||
-    descuento.trim() !== "" ||
-    descripcionTocada;
-  const hayCambios = producto ? !sinCambios : algoEscrito;
-  useLeaveWarning(!enviando && hayCambios);
+    price.trim() !== "" ||
+    discount.trim() !== "" ||
+    descriptionTouched;
+  const hasChanges = product ? !unchanged : somethingTyped;
+  useLeaveWarning(!submitting && hasChanges);
 
   // Lo creado acá se suma a las opciones: guardarlo no repinta esta pantalla.
-  const [creando, setCreando] = useState<{
-    tipo: "marca" | "categoria";
-    nombre: string;
+  const [creating, setCreating] = useState<{
+    kind: "marca" | "categoria";
+    name: string;
   } | null>(null);
-  const [creadas, setCreadas] = useState<{
+  const [created, setCreated] = useState<{
     marca: CatalogOption[];
     categoria: CatalogOption[];
   }>({ marca: [], categoria: [] });
@@ -197,82 +195,78 @@ export function FormularioDeProducto({
   // La descripción no es estado de React: se lee del editor al enviar.
   const editor = useRef<LexicalEditor | null>(null);
 
-  const borrador = useDraft<Borrador>({
-    key: `producto:${producto?.id ?? "nuevo"}`,
-    hasChanges: hayCambios,
+  const draft = useDraft<Draft>({
+    key: `producto:${product?.id ?? "nuevo"}`,
+    hasChanges,
     read: () => ({
-      nombre,
+      nombre: name,
       sku,
-      marcaId,
-      categoriaId,
-      precio,
-      descuento,
-      destacado,
-      activo,
-      descripcion: descripcionTocada ? leerMarkdown(editor.current) : null,
+      marcaId: brandId,
+      categoriaId: categoryId,
+      precio: price,
+      descuento: discount,
+      destacado: isFeatured,
+      activo: isActive,
+      descripcion: descriptionTouched ? readMarkdown(editor.current) : null,
     }),
     restore: (b) => {
-      setNombre(b.nombre);
+      setName(b.nombre);
       setSku(b.sku);
-      setMarcaId(b.marcaId);
-      setCategoriaId(b.categoriaId);
-      setPrecio(b.precio);
-      setDescuento(b.descuento);
-      setDestacado(b.destacado);
-      setActivo(b.activo);
-      if (b.descripcion !== null)
-        escribirMarkdown(editor.current, b.descripcion);
+      setBrandId(b.marcaId);
+      setCategoryId(b.categoriaId);
+      setPrice(b.precio);
+      setDiscount(b.descuento);
+      setIsFeatured(b.destacado);
+      setIsActive(b.activo);
+      if (b.descripcion !== null) writeMarkdown(editor.current, b.descripcion);
     },
   });
 
-  const errorGeneral = useRef<HTMLDivElement | null>(null);
+  const generalError = useRef<HTMLDivElement | null>(null);
 
-  function irAlPrimerError(nuevos: FormErrors<Campo>) {
-    const primero = CAMPOS.find((c) => nuevos.fields[c]);
+  function goToFirstError(nextErrors: FormErrors<Field>) {
+    const first = FIELDS.find((c) => nextErrors.fields[c]);
 
-    if (primero) {
-      document.getElementById(`${idBase}-${primero}`)?.focus();
+    if (first) {
+      document.getElementById(`${baseId}-${first}`)?.focus();
       return;
     }
     // Sin campo señalado, el foco va al mensaje general.
-    errorGeneral.current?.focus();
+    generalError.current?.focus();
   }
 
-  const vista = useMemo(
-    () => calcularVista(precio, descuento),
-    [precio, descuento],
-  );
+  const view = useMemo(() => computeView(price, discount), [price, discount]);
 
-  const campo = (nombreDelCampo: Campo) => ({
-    id: `${idBase}-${nombreDelCampo}`,
-    "aria-invalid": Boolean(errores.fields[nombreDelCampo]) || undefined,
-    "aria-describedby": errores.fields[nombreDelCampo]
-      ? `${idBase}-${nombreDelCampo}-error`
+  const field = (fieldName: Field) => ({
+    id: `${baseId}-${fieldName}`,
+    "aria-invalid": Boolean(errors.fields[fieldName]) || undefined,
+    "aria-describedby": errors.fields[fieldName]
+      ? `${baseId}-${fieldName}-error`
       : undefined,
   });
 
-  function enviar(evento: React.FormEvent) {
-    evento.preventDefault();
-    setErrores(NO_ERRORS);
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setErrors(NO_ERRORS);
 
-    const datos = {
-      name: nombre,
+    const data = {
+      name,
       sku,
-      description: leerMarkdown(editor.current),
-      brandId: marcaId,
-      categoryId: categoriaId,
-      price: precio,
-      discount: descuento.trim() || "0",
-      isFeatured: destacado,
-      isActive: activo,
+      description: readMarkdown(editor.current),
+      brandId,
+      categoryId,
+      price,
+      discount: discount.trim() || "0",
+      isFeatured,
+      isActive,
     };
 
-    iniciar(async () => {
-      let resultado;
+    startTransition(async () => {
+      let result;
       try {
-        resultado = producto
-          ? await editProduct({ id: producto.id, ...datos })
-          : await createProduct(datos);
+        result = product
+          ? await editProduct({ id: product.id, ...data })
+          : await createProduct(data);
       } catch (error) {
         // Un despliegue con el formulario abierto deja acciones del build
         // anterior. Se ataja acá y no en la pantalla de error, que reemplaza
@@ -284,50 +278,50 @@ export function FormularioDeProducto({
         throw error;
       }
 
-      if (!resultado.ok) {
-        const nuevos = readErrors<Campo>(resultado);
-        setErrores(nuevos);
-        irAlPrimerError(nuevos);
+      if (!result.ok) {
+        const nextErrors = readErrors<Field>(result);
+        setErrors(nextErrors);
+        goToFirstError(nextErrors);
         return;
       }
 
-      borrador.discard();
+      draft.discard();
 
       // Al editar avisa: el listado no distingue lo guardado. Al crear no: lo
       // confirma el drawer del primer color, y el aviso le taparía «Agregar».
-      if (producto) avisar(`Guardaste los cambios de «${nombre.trim()}».`);
+      if (product) avisar(`Guardaste los cambios de «${name.trim()}».`);
 
       router.push(
-        producto
+        product
           ? "/admin/productos"
-          : `/admin/productos/${resultado.data.id}?agregar=color`,
+          : `/admin/productos/${result.data.id}?agregar=color`,
       );
       router.refresh();
     });
   }
 
   /** Las recién creadas van arriba. */
-  const conCreadas = (todas: CatalogOption[], tipo: "marca" | "categoria") =>
-    creadas[tipo].length
+  const withCreated = (all: CatalogOption[], kind: "marca" | "categoria") =>
+    created[kind].length
       ? [
-          ...creadas[tipo].filter((c) => !todas.some((o) => o.id === c.id)),
-          ...todas,
+          ...created[kind].filter((c) => !all.some((o) => o.id === c.id)),
+          ...all,
         ]
-      : todas;
+      : all;
 
-  const ofrecerCrear = (tipo: "marca" | "categoria") => ({
-    nueva: tipo === "marca" ? "Crear una marca" : "Crear una categoría",
+  const offerCreate = (kind: "marca" | "categoria") => ({
+    nueva: kind === "marca" ? "Crear una marca" : "Crear una categoría",
     con: (n: string) =>
-      tipo === "marca" ? `Crear la marca «${n}»` : `Crear la categoría «${n}»`,
-    alCrear: (n: string) => setCreando({ tipo, nombre: n }),
+      kind === "marca" ? `Crear la marca «${n}»` : `Crear la categoría «${n}»`,
+    alCrear: (n: string) => setCreating({ kind, name: n }),
   });
 
   return (
     <>
       {/* Una sola tarjeta con «Guardar» al pie (DESIGN.md). */}
-      <form onSubmit={enviar} noValidate className="min-w-0">
+      <form onSubmit={submit} noValidate className="min-w-0">
         {/* En su lugar y no flotante: sigue a la vista mientras se revisa. */}
-        {borrador.recovered ? (
+        {draft.recovered ? (
           <p
             role="status"
             className="mb-4 rounded-panel-control bg-warning-tint px-3 py-2 text-body-sm text-ink"
@@ -340,29 +334,29 @@ export function FormularioDeProducto({
         {/* Qué es. */}
         <SectionCard id="datos" title="Datos del producto">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={campo("name").id}>Nombre</Label>
+            <Label htmlFor={field("name").id}>Nombre</Label>
             <Input
-              {...campo("name")}
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
+              {...field("name")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               maxLength={120}
               autoComplete="off"
             />
-            <FieldError id={`${idBase}-name-error`}>
-              {errores.fields.name}
+            <FieldError id={`${baseId}-name-error`}>
+              {errors.fields.name}
             </FieldError>
 
             {/* La dirección se lee, no se completa: «slug» es jerga. */}
-            {producto ? (
+            {product ? (
               <FieldHint>
                 Enlace:{" "}
-                <span className="text-ink">/productos/{producto.slug}</span>. No
+                <span className="text-ink">/productos/{product.slug}</span>. No
                 cambia al renombrar.
               </FieldHint>
-            ) : nombre.trim() ? (
+            ) : name.trim() ? (
               <FieldHint>
                 Enlace:{" "}
-                <span className="text-ink">/productos/{slugify(nombre)}</span>
+                <span className="text-ink">/productos/{slugify(name)}</span>
               </FieldHint>
             ) : (
               // Acá y no como marcador: adentro parecía un nombre ya cargado.
@@ -373,60 +367,60 @@ export function FormularioDeProducto({
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={campo("sku").id}>
+            <Label htmlFor={field("sku").id}>
               SKU{" "}
               <span className="font-normal text-ink-secondary">(opcional)</span>
             </Label>
             <Input
-              {...campo("sku")}
+              {...field("sku")}
               value={sku}
               onChange={(e) => setSku(e.target.value)}
               maxLength={120}
               autoComplete="off"
             />
-            <FieldError id={`${idBase}-sku-error`}>
-              {errores.fields.sku}
+            <FieldError id={`${baseId}-sku-error`}>
+              {errors.fields.sku}
             </FieldError>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={campo("brandId").id}>Marca</Label>
+              <Label htmlFor={field("brandId").id}>Marca</Label>
               <SelectorConBuscador
-                {...campo("brandId")}
-                valor={marcaId}
-                alCambiar={setMarcaId}
-                opciones={opcionesDelSelector(
-                  conCreadas(marcas, "marca"),
-                  marcaId,
+                {...field("brandId")}
+                valor={brandId}
+                alCambiar={setBrandId}
+                opciones={selectorOptions(
+                  withCreated(brands, "marca"),
+                  brandId,
                 )}
                 marcador="Elegí una marca"
                 buscar="Buscar una marca…"
                 sinResultados="No hay ninguna marca con ese nombre."
-                crear={ofrecerCrear("marca")}
+                crear={offerCreate("marca")}
               />
-              <FieldError id={`${idBase}-brandId-error`}>
-                {errores.fields.brandId}
+              <FieldError id={`${baseId}-brandId-error`}>
+                {errors.fields.brandId}
               </FieldError>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={campo("categoryId").id}>Categoría</Label>
+              <Label htmlFor={field("categoryId").id}>Categoría</Label>
               <SelectorConBuscador
-                {...campo("categoryId")}
-                valor={categoriaId}
-                alCambiar={setCategoriaId}
-                opciones={opcionesDelSelector(
-                  conCreadas(categorias, "categoria"),
-                  categoriaId,
+                {...field("categoryId")}
+                valor={categoryId}
+                alCambiar={setCategoryId}
+                opciones={selectorOptions(
+                  withCreated(categories, "categoria"),
+                  categoryId,
                 )}
                 marcador="Elegí una categoría"
                 buscar="Buscar una categoría…"
                 sinResultados="No hay ninguna categoría con ese nombre."
-                crear={ofrecerCrear("categoria")}
+                crear={offerCreate("categoria")}
               />
-              <FieldError id={`${idBase}-categoryId-error`}>
-                {errores.fields.categoryId}
+              <FieldError id={`${baseId}-categoryId-error`}>
+                {errors.fields.categoryId}
               </FieldError>
             </div>
           </div>
@@ -435,47 +429,47 @@ export function FormularioDeProducto({
           <CardSection id="precio" title="Precio y oferta">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor={campo("price").id}>Precio</Label>
-                <CampoDePesos>
+                <Label htmlFor={field("price").id}>Precio</Label>
+                <PesosField>
                   <Input
-                    {...campo("price")}
+                    {...field("price")}
                     // No `type="number"`: la rueda del mouse cambia el valor,
                     // y en castellano el punto es separador de miles.
                     inputMode="decimal"
-                    value={precio}
-                    onChange={(e) => setPrecio(e.target.value)}
+                    value={price}
+                    onChange={(e) => setPrice(e.target.value)}
                     className="pl-7 tabular-nums admin:pl-7"
                   />
-                </CampoDePesos>
-                <FieldError id={`${idBase}-price-error`}>
-                  {errores.fields.price}
+                </PesosField>
+                <FieldError id={`${baseId}-price-error`}>
+                  {errors.fields.price}
                 </FieldError>
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor={campo("discount").id}>
+                <Label htmlFor={field("discount").id}>
                   Descuento{" "}
                   <span className="font-normal text-ink-secondary">
                     (opcional)
                   </span>
                 </Label>
-                <CampoDePesos>
+                <PesosField>
                   <Input
-                    {...campo("discount")}
+                    {...field("discount")}
                     inputMode="decimal"
-                    value={descuento}
-                    onChange={(e) => setDescuento(e.target.value)}
+                    value={discount}
+                    onChange={(e) => setDiscount(e.target.value)}
                     className="pl-7 tabular-nums admin:pl-7"
                   />
-                </CampoDePesos>
-                <FieldError id={`${idBase}-discount-error`}>
-                  {errores.fields.discount}
+                </PesosField>
+                <FieldError id={`${baseId}-discount-error`}>
+                  {errors.fields.discount}
                 </FieldError>
                 <FieldHint>Dejalo vacío si no hay oferta.</FieldHint>
               </div>
             </div>
 
-            <ResumenDePrecio vista={vista} />
+            <PriceSummary view={view} />
           </CardSection>
 
           {/* Cómo se cuenta. */}
@@ -484,20 +478,20 @@ export function FormularioDeProducto({
             title="Descripción"
             hint="Podés usar negrita, cursiva, listas y un subtítulo."
           >
-            <EditorDeDescripcion
-              id={`${idBase}-description`}
-              valorInicial={producto?.description ?? ""}
-              refEditor={editor}
-              alCambiar={tocarDescripcion}
-              invalido={Boolean(errores.fields.description)}
+            <DescriptionEditor
+              id={`${baseId}-description`}
+              initialValue={product?.description ?? ""}
+              editorRef={editor}
+              onChange={touchDescription}
+              invalid={Boolean(errors.fields.description)}
               describedBy={
-                errores.fields.description
-                  ? `${idBase}-description-error`
+                errors.fields.description
+                  ? `${baseId}-description-error`
                   : undefined
               }
             />
-            <FieldError id={`${idBase}-description-error`}>
-              {errores.fields.description}
+            <FieldError id={`${baseId}-description-error`}>
+              {errors.fields.description}
             </FieldError>
           </CardSection>
 
@@ -505,8 +499,8 @@ export function FormularioDeProducto({
           <CardSection id="publicacion" title="Publicación">
             <label className="flex items-start gap-3">
               <Checkbox
-                checked={activo}
-                onCheckedChange={(v) => setActivo(v === true)}
+                checked={isActive}
+                onCheckedChange={(v) => setIsActive(v === true)}
                 className="mt-0.5"
               />
               <span className="flex flex-col gap-0.5">
@@ -522,8 +516,8 @@ export function FormularioDeProducto({
 
             <label className="flex items-start gap-3">
               <Checkbox
-                checked={destacado}
-                onCheckedChange={(v) => setDestacado(v === true)}
+                checked={isFeatured}
+                onCheckedChange={(v) => setIsFeatured(v === true)}
                 className="mt-0.5"
               />
               <span className="flex flex-col gap-0.5">
@@ -538,8 +532,8 @@ export function FormularioDeProducto({
             </label>
           </CardSection>
 
-          <div ref={errorGeneral} tabIndex={-1} className="outline-none">
-            <FieldError>{errores.general}</FieldError>
+          <div ref={generalError} tabIndex={-1} className="outline-none">
+            <FieldError>{errors.general}</FieldError>
           </div>
 
           {/* «Cancelar» es un enlace: no hace nada, va a otro lado. */}
@@ -548,11 +542,7 @@ export function FormularioDeProducto({
               deja uno en blanco. */}
             <SaveStatus
               status={
-                producto === null
-                  ? null
-                  : sinCambios
-                    ? "guardado"
-                    : "sin-guardar"
+                product === null ? null : unchanged ? "guardado" : "sin-guardar"
               }
               className="max-sm:basis-full max-sm:empty:hidden"
             />
@@ -562,11 +552,11 @@ export function FormularioDeProducto({
             <Button
               type="submit"
               variant="brand"
-              loading={enviando}
+              loading={submitting}
               loadingLabel="Guardando"
-              disabled={sinCambios}
+              disabled={unchanged}
             >
-              {producto ? "Guardar cambios" : "Crear producto"}
+              {product ? "Guardar cambios" : "Crear producto"}
             </Button>
           </SaveFooter>
         </SectionCard>
@@ -574,32 +564,32 @@ export function FormularioDeProducto({
 
       {/* Afuera del `<form>` aunque vaya por portal: en React los eventos
         suben por el árbol de componentes, y «Crear» enviaría el producto. */}
-      {creando ? (
+      {creating ? (
         <EdicionDeItem
-          tipo={creando.tipo}
+          tipo={creating.kind}
           item={null}
           abierto
-          nombreInicial={creando.nombre}
+          nombreInicial={creating.name}
           alCerrar={() => {
-            const tipo = creando.tipo;
-            setCreando(null);
+            const kind = creating.kind;
+            setCreating(null);
             // El foco vuelve al selector del que salió.
             requestAnimationFrame(() =>
               document
                 .getElementById(
-                  `${idBase}-${tipo === "marca" ? "brandId" : "categoryId"}`,
+                  `${baseId}-${kind === "marca" ? "brandId" : "categoryId"}`,
                 )
                 ?.focus(),
             );
           }}
           alCrear={({ id, name }) => {
-            const tipo = creando.tipo;
-            setCreadas((antes) => ({
-              ...antes,
-              [tipo]: [{ id, name, isActive: true }, ...antes[tipo]],
+            const kind = creating.kind;
+            setCreated((before) => ({
+              ...before,
+              [kind]: [{ id, name, isActive: true }, ...before[kind]],
             }));
-            if (tipo === "marca") setMarcaId(id);
-            else setCategoriaId(id);
+            if (kind === "marca") setBrandId(id);
+            else setCategoryId(id);
           }}
         />
       ) : null}
@@ -608,25 +598,25 @@ export function FormularioDeProducto({
 }
 
 /** Siempre del mismo alto, para que los campos de abajo no salten. */
-function ResumenDePrecio({ vista }: { vista: Vista }) {
+function PriceSummary({ view }: { view: View }) {
   return (
     <div
       aria-live="polite"
       className="flex min-h-14 flex-col justify-center rounded-panel-control bg-surface-sunken px-3 py-2"
     >
-      {vista.estado === "incompleto" ? (
+      {view.status === "incompleto" ? (
         <p className="text-body-sm text-ink-secondary">
           Poné el precio y acá vas a ver cómo queda.
         </p>
-      ) : vista.estado === "descuento-invalido" ? (
+      ) : view.status === "descuento-invalido" ? (
         <p className="text-body-sm text-danger">
           El descuento tiene que ser menor que el precio.
         </p>
-      ) : vista.estado === "sin-oferta" ? (
+      ) : view.status === "sin-oferta" ? (
         <p className="text-body-sm text-ink">
           Se muestra{" "}
           <span className="font-semibold tabular-nums">
-            {formatMoney(vista.precio)}
+            {formatMoney(view.price)}
           </span>
           , sin oferta.
         </p>
@@ -634,10 +624,10 @@ function ResumenDePrecio({ vista }: { vista: Vista }) {
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="text-body-sm text-ink">Se muestra</span>
           <span className="text-heading font-semibold tabular-nums text-brand">
-            {formatMoney(vista.final)}
+            {formatMoney(view.finalPrice)}
           </span>
           <span className="text-body-sm tabular-nums text-ink-secondary line-through">
-            {formatMoney(vista.precio)}
+            {formatMoney(view.price)}
           </span>
           {/* Sin «Ahorrás $ X»: la tienda no lo muestra (RN-04c). */}
         </div>

@@ -17,9 +17,9 @@ import { EdicionDeItem } from "@/components/admin/catalogo/edicion";
 import { FormSection, FormSections } from "@/components/admin/form";
 import { SectionCard } from "@/components/admin/card";
 import { AdminEmpty } from "@/components/admin/empty";
-import { DescargarFotos } from "@/components/admin/productos/descargar-fotos";
-import { dondeEsta } from "@/components/admin/productos/donde-esta";
-import { ImagenesDeVariante } from "@/components/admin/productos/imagenes";
+import { DownloadPhotos } from "@/components/admin/products/download-photos";
+import { whereIs } from "@/components/admin/products/where-is";
+import { VariantImages } from "@/components/admin/products/images";
 import { avisar, avisarConPero } from "@/components/ui/aviso";
 import {
   Accordion,
@@ -74,111 +74,111 @@ import type {
 // `productos/{productId}/{variantId}/…`, y sin producto no hay dónde.
 
 /** Con más colores que estos, se pliegan y se abre uno por vez. */
-const HASTA_SIN_PLEGAR = 3;
+const UNTIL_COLLAPSE = 3;
 
-const TARJETA =
+const CARD =
   "flex flex-col gap-3 rounded-panel-card border border-border bg-surface-sunken p-3";
 
 /** El valor para la variante sin color. */
-const UNICO = "unico";
+const ONLY = "unico";
 
-const SIN_SEGUNDO = "";
+const NO_SECOND = "";
 
 /** Sin orden: «Negro/Rojo» y «Rojo/Negro» son la misma variante. */
-function combinacion(primero: string | null, segundo: string | null): string {
-  if (!primero) return UNICO;
-  return segundo ? [primero, segundo].sort().join("+") : primero;
+function combination(first: string | null, second: string | null): string {
+  if (!first) return ONLY;
+  return second ? [first, second].sort().join("+") : first;
 }
 
-function unidades(n: number): string {
+function units(n: number): string {
   return n === 1 ? "1 unidad" : `${n} unidades`;
 }
 
-function nombreDe(v: { colorName: string | null }): string {
+function nameOf(v: { colorName: string | null }): string {
   return v.colorName ?? "Único";
 }
 
-function colorInicial(v: AdminVariant | null): string {
-  return v ? (v.colorId ?? UNICO) : "";
+function initialColor(v: AdminVariant | null): string {
+  return v ? (v.colorId ?? ONLY) : "";
 }
 
-export function VariantesDelProducto({
+export function ProductVariants({
   productId,
-  productoActivo,
-  variantes,
-  colores,
-  categoriaConColor = null,
-  marcaDeAgua = false,
-  abrirAlta = false,
+  productIsActive,
+  variants,
+  colors,
+  categoryWithColor = null,
+  watermark = false,
+  openCreate = false,
 }: {
   productId: string;
-  productoActivo: boolean;
-  variantes: AdminVariant[];
-  colores: ColorOption[];
+  productIsActive: boolean;
+  variants: AdminVariant[];
+  colors: ColorOption[];
   /** La categoría, si en ella se vende por color. */
-  categoriaConColor?: string | null;
+  categoryWithColor?: string | null;
   /** Si las fotos que se suban ahora salen con marca de agua. */
-  marcaDeAgua?: boolean;
+  watermark?: boolean;
   /** Llegó `?agregar=color`. */
-  abrirAlta?: boolean;
+  openCreate?: boolean;
 }) {
-  const [enEdicion, setEnEdicion] = useState<AdminVariant | null>(null);
-  const [agregando, setAgregando] = useState(abrirAlta);
-  const [porBorrar, setPorBorrar] = useState<AdminVariant | null>(null);
+  const [editingId, setEditingId] = useState<AdminVariant | null>(null);
+  const [adding, setAdding] = useState(openCreate);
+  const [toDelete, setToDelete] = useState<AdminVariant | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const pathname = usePathname();
 
   /** El color recién agregado, hasta que su tarjeta aparezca y se la centre. */
-  const paraFotos = useRef<string | null>(null);
+  const forPhotos = useRef<string | null>(null);
 
   /**
    * Arranca abierto el primero: la guía del producto señala su «Editar». Vacío
    * es todos cerrados.
    */
-  const [abierto, setAbierto] = useState(variantes[0]?.id ?? "");
+  const [open, setOpen] = useState(variants[0]?.id ?? "");
 
   // En un efecto y no al cerrar: la tarjeta no existe hasta que llegan los
   // datos nuevos.
   useEffect(() => {
-    const id = paraFotos.current;
-    if (!id || !variantes.some((v) => v.id === id)) return;
+    const id = forPhotos.current;
+    if (!id || !variants.some((v) => v.id === id)) return;
     // Plegado llega cerrado: se abre y el efecto vuelve a correr.
-    if (variantes.length > HASTA_SIN_PLEGAR && abierto !== id) {
-      setAbierto(id);
+    if (variants.length > UNTIL_COLLAPSE && open !== id) {
+      setOpen(id);
       return;
     }
-    paraFotos.current = null;
+    forPhotos.current = null;
 
-    const tarjeta = document.getElementById(`color-${id}`);
-    if (!tarjeta) return;
-    const quieto = window.matchMedia(
+    const card = document.getElementById(`color-${id}`);
+    if (!card) return;
+    const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    tarjeta.scrollIntoView({
+    card.scrollIntoView({
       block: "center",
-      behavior: quieto ? "auto" : "smooth",
+      behavior: reducedMotion ? "auto" : "smooth",
     });
     // `preventScroll`: el foco no pelea con el desplazamiento de arriba.
-    tarjeta
+    card
       .querySelector<HTMLElement>("[data-agregar-fotos]")
       ?.focus({ preventScroll: true });
-  }, [variantes, abierto]);
+  }, [variants, open]);
 
   // Sigue a `abrirAlta` y no solo lo lee al montar: si se navega a
   // `?agregar=color` desde la ficha misma, React reusa esta instancia.
-  const [abrirAltaVisto, setAbrirAltaVisto] = useState(abrirAlta);
-  if (abrirAltaVisto !== abrirAlta) {
-    setAbrirAltaVisto(abrirAlta);
-    if (abrirAlta) setAgregando(true);
+  const [openCreateSeen, setOpenCreateSeen] = useState(openCreate);
+  if (openCreateSeen !== openCreate) {
+    setOpenCreateSeen(openCreate);
+    if (openCreate) setAdding(true);
   }
 
-  const borrar = (v: AdminVariant) => {
-    setPorBorrar(null);
+  const deleteItem = (v: AdminVariant) => {
+    setToDelete(null);
     setError(null);
 
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await deleteVariant({ id: v.id });
       if (!r.ok) {
         setError(r.message);
@@ -186,23 +186,23 @@ export function VariantesDelProducto({
       }
       // Aviso flotante: la tarjeta del color ya no está.
       if (r.data.result === "borrado") {
-        avisar(`Sacaste «${nombreDe(v)}».`);
+        avisar(`Sacaste «${nameOf(v)}».`);
       } else {
         avisarConPero(
-          `«${nombreDe(v)}» está en ${dondeEsta(r.data.orders, r.data.carts)}, así que no se puede sacar: la desactivamos y ya no se ofrece en la tienda.`,
+          `«${nameOf(v)}» está en ${whereIs(r.data.orders, r.data.carts)}, así que no se puede sacar: la desactivamos y ya no se ofrece en la tienda.`,
         );
       }
       router.refresh();
     });
   };
 
-  const cerrarEdicion = () => {
-    setEnEdicion(null);
-    setAgregando(false);
+  const closeEdit = () => {
+    setEditingId(null);
+    setAdding(false);
 
     // Se saca `?agregar=color` para que recargar no reabra el alta. La
     // navegación ya trae los datos: sumar `refresh` los pediría dos veces.
-    if (abrirAlta) {
+    if (openCreate) {
       router.replace(pathname, { scroll: false });
       return;
     }
@@ -213,21 +213,17 @@ export function VariantesDelProducto({
     <SectionCard
       id="colores-y-stock"
       title="Colores y stock"
-      badges={<AvisoDeMarcaDeAgua activa={marcaDeAgua} />}
+      badges={<WatermarkNotice isActive={watermark} />}
       hint="Cada color lleva su stock y sus fotos."
       actions={
-        variantes.length === 0 ? null : (
+        variants.length === 0 ? null : (
           // Solo con alguna foto propia: un zip vacío no sirve.
           <div className="flex flex-wrap items-center gap-2">
-            {variantes.some((v) => v.ownImages > 0) ? (
-              <DescargarFotos productId={productId} alFallar={setError} />
+            {variants.some((v) => v.ownImages > 0) ? (
+              <DownloadPhotos productId={productId} onFail={setError} />
             ) : null}
             {/* En pizarra: sin colores no hay stock ni fotos. */}
-            <Button
-              variant="pizarra"
-              size="sm"
-              onClick={() => setAgregando(true)}
-            >
+            <Button variant="pizarra" size="sm" onClick={() => setAdding(true)}>
               <Plus aria-hidden />
               Agregar color
             </Button>
@@ -236,7 +232,7 @@ export function VariantesDelProducto({
       }
     >
       {/* Las reglas de las fotos, una vez para toda la sección. */}
-      {variantes.length === 0 ? null : (
+      {variants.length === 0 ? null : (
         <p className="text-caption text-ink-secondary">
           Hasta 5 fotos por color. Mejor si son de 1400&nbsp;×&nbsp;1400.
         </p>
@@ -248,50 +244,50 @@ export function VariantesDelProducto({
         </p>
       )}
       {/* Avisa y no frena: «Único» puede ser a propósito. */}
-      {categoriaConColor && variantes.some((v) => v.colorId === null) ? (
+      {categoryWithColor && variants.some((v) => v.colorId === null) ? (
         <p className="flex items-start gap-2 rounded-panel-control bg-warning-tint px-3 py-2 text-body-sm text-warning">
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>
-            Casi todo en {categoriaConColor} tiene color. Con «Único», este
+            Casi todo en {categoryWithColor} tiene color. Con «Único», este
             producto no aparece al filtrar por color.
           </span>
         </p>
       ) : null}
-      {variantes.length === 0 ? (
-        <Vacio alAgregar={() => setAgregando(true)} />
-      ) : variantes.length > HASTA_SIN_PLEGAR ? (
+      {variants.length === 0 ? (
+        <Empty onAdd={() => setAdding(true)} />
+      ) : variants.length > UNTIL_COLLAPSE ? (
         <Accordion
           type="single"
           collapsible
-          value={abierto}
-          onValueChange={setAbierto}
+          value={open}
+          onValueChange={setOpen}
           asChild
         >
           <ul className="flex flex-col gap-3">
-            {variantes.map((v) => (
+            {variants.map((v) => (
               <AccordionItem key={v.id} value={v.id} asChild>
                 <li
                   id={`color-${v.id}`}
-                  className={TARJETA}
+                  className={CARD}
                   // Arrastrar fotos encima abre el color.
                   onDragEnter={() => {
-                    if (abierto !== v.id) setAbierto(v.id);
+                    if (open !== v.id) setOpen(v.id);
                   }}
                 >
                   <AccordionHeader className="items-center gap-2">
                     {/* `-m-1.5 p-1.5`: más área táctil, sin correr nada. */}
                     <AccordionTrigger className="-m-1.5 min-h-11 min-w-0 rounded-panel-control p-1.5 hover:bg-canvas">
                       <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                        <Identidad variante={v} />
-                        <Estados variante={v} />
+                        <Identity variant={v} />
+                        <Statuses variant={v} />
                       </span>
                     </AccordionTrigger>
-                    {abierto === v.id ? (
-                      <Acciones
-                        variante={v}
-                        enCurso={enCurso}
-                        alEditar={setEnEdicion}
-                        alSacar={setPorBorrar}
+                    {open === v.id ? (
+                      <Actions
+                        variant={v}
+                        isPending={isPending}
+                        onEdit={setEditingId}
+                        onTakeOut={setToDelete}
                       />
                     ) : null}
                   </AccordionHeader>
@@ -300,10 +296,10 @@ export function VariantesDelProducto({
                     forceMount
                     className="flex flex-col gap-3 data-[state=closed]:hidden"
                   >
-                    <Cuerpo
+                    <Body
                       productId={productId}
-                      variante={v}
-                      variantes={variantes}
+                      variant={v}
+                      variants={variants}
                     />
                   </AccordionContent>
                 </li>
@@ -313,71 +309,67 @@ export function VariantesDelProducto({
         </Accordion>
       ) : (
         <ul className="flex flex-col gap-3">
-          {variantes.map((v) => (
-            <li key={v.id} id={`color-${v.id}`} className={TARJETA}>
+          {variants.map((v) => (
+            <li key={v.id} id={`color-${v.id}`} className={CARD}>
               <div className="flex items-start justify-between gap-2">
-                <Identidad variante={v} />
+                <Identity variant={v} />
                 <div className="flex shrink-0 items-center gap-1">
-                  <Estados variante={v} />
-                  <Acciones
-                    variante={v}
-                    enCurso={enCurso}
-                    alEditar={setEnEdicion}
-                    alSacar={setPorBorrar}
+                  <Statuses variant={v} />
+                  <Actions
+                    variant={v}
+                    isPending={isPending}
+                    onEdit={setEditingId}
+                    onTakeOut={setToDelete}
                   />
                 </div>
               </div>
-              <Cuerpo
-                productId={productId}
-                variante={v}
-                variantes={variantes}
-              />
+              <Body productId={productId} variant={v} variants={variants} />
             </li>
           ))}
         </ul>
       )}
 
-      <EdicionDeVariante
-        abierto={agregando || enEdicion !== null}
+      <VariantEdit
+        open={adding || editingId !== null}
         productId={productId}
-        productoActivo={productoActivo}
-        variante={enEdicion}
-        variantes={variantes}
-        colores={colores}
-        desdeElAlta={abrirAlta && variantes.length === 0}
-        alAgregar={(id) => {
-          paraFotos.current = id;
+        productIsActive={productIsActive}
+        variant={editingId}
+        variants={variants}
+        colors={colors}
+        fromCreate={openCreate && variants.length === 0}
+        onAdd={(id) => {
+          forPhotos.current = id;
         }}
-        alCerrar={cerrarEdicion}
+        onClose={closeEdit}
       />
 
       <Dialog
-        open={porBorrar !== null}
-        onOpenChange={(abierto) => (abierto ? null : setPorBorrar(null))}
+        open={toDelete !== null}
+        onOpenChange={(open) => (open ? null : setToDelete(null))}
       >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Sacar «{porBorrar ? nombreDe(porBorrar) : ""}»
+              Sacar «{toDelete ? nameOf(toDelete) : ""}»
             </DialogTitle>
             <DialogDescription>
-              {porBorrar?.orders
+              {toDelete?.orders
                 ? "Este color está en órdenes ya hechas, así que no se borra: lo desactivamos para que se sigan leyendo enteras."
-                : porBorrar?.carts
+                : toDelete?.carts
                   ? "Este color está en el carrito de alguien, así que no se borra: lo desactivamos, y quien lo tenía lo ve como «Ya no disponible»."
                   : "Se van sus fotos y su stock, y no hay vuelta atrás."}
-              {porBorrar?.lentTo
-                ? ` Además, ${porBorrar.lentTo === 1 ? "otro color reutiliza" : `${porBorrar.lentTo} colores reutilizan`} sus fotos y ${porBorrar.lentTo === 1 ? "va a quedarse" : "van a quedarse"} sin ninguna.`
+              {toDelete?.lentTo
+                ? ` Además, ${toDelete.lentTo === 1 ? "otro color reutiliza" : `${toDelete.lentTo} colores reutilizan`} sus fotos y ${toDelete.lentTo === 1 ? "va a quedarse" : "van a quedarse"} sin ninguna.`
                 : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setPorBorrar(null)}>
+            <Button variant="secondary" onClick={() => setToDelete(null)}>
               Cancelar
             </Button>
             <Button
               variant="destructive-solid"
-              onClick={() => porBorrar && borrar(porBorrar)}
+              onClick={() => toDelete && deleteItem(toDelete)}
             >
               Sacar
             </Button>
@@ -389,19 +381,19 @@ export function VariantesDelProducto({
 }
 
 /** Lo que se ve con el color cerrado. */
-function Identidad({ variante: v }: { variante: AdminVariant }) {
+function Identity({ variant: v }: { variant: AdminVariant }) {
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <Muestra hex={v.colorHex} hex2={v.colorHex2} />
+      <Sample hex={v.colorHex} hex2={v.colorHex2} />
       <span className="flex min-w-0 flex-col">
-        <span className="truncate font-medium text-ink">{nombreDe(v)}</span>
-        <Stock variante={v} />
+        <span className="truncate font-medium text-ink">{nameOf(v)}</span>
+        <Stock variant={v} />
       </span>
     </span>
   );
 }
 
-function Estados({ variante: v }: { variante: AdminVariant }) {
+function Statuses({ variant: v }: { variant: AdminVariant }) {
   if (v.isActive && v.colorIsActive !== false) return null;
   return (
     <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
@@ -413,71 +405,69 @@ function Estados({ variante: v }: { variante: AdminVariant }) {
   );
 }
 
-function Acciones({
-  variante: v,
-  enCurso,
-  alEditar,
-  alSacar,
+function Actions({
+  variant: v,
+  isPending,
+  onEdit,
+  onTakeOut,
 }: {
-  variante: AdminVariant;
-  enCurso: boolean;
-  alEditar: (v: AdminVariant) => void;
-  alSacar: (v: AdminVariant) => void;
+  variant: AdminVariant;
+  isPending: boolean;
+  onEdit: (v: AdminVariant) => void;
+  onTakeOut: (v: AdminVariant) => void;
 }) {
   return (
     <span className="flex shrink-0 items-center gap-1">
       <Button
         variant="tertiary"
         size="icon"
-        onClick={() => alEditar(v)}
-        disabled={enCurso}
+        onClick={() => onEdit(v)}
+        disabled={isPending}
         title="Editar"
         data-ayuda="corregir-stock"
       >
         <Pencil aria-hidden />
-        <span className="sr-only">Editar {nombreDe(v)}</span>
+        <span className="sr-only">Editar {nameOf(v)}</span>
       </Button>
       <Button
         variant="destructive-ghost"
         size="icon"
-        onClick={() => alSacar(v)}
-        disabled={enCurso}
+        onClick={() => onTakeOut(v)}
+        disabled={isPending}
         title="Sacar"
       >
         <Trash2 aria-hidden />
-        <span className="sr-only">Sacar {nombreDe(v)}</span>
+        <span className="sr-only">Sacar {nameOf(v)}</span>
       </Button>
     </span>
   );
 }
 
-function Cuerpo({
+function Body({
   productId,
-  variante: v,
-  variantes,
+  variant: v,
+  variants,
 }: {
   productId: string;
-  variante: AdminVariant;
-  variantes: AdminVariant[];
+  variant: AdminVariant;
+  variants: AdminVariant[];
 }) {
   return (
     <>
-      <ImagenesDeVariante
+      <VariantImages
         productId={productId}
         variantId={v.id}
-        imagenes={v.images}
-        soloLectura={v.imagesSourceId !== null}
-        etiqueta={nombreDe(v)}
+        images={v.images}
+        readOnly={v.imagesSourceId !== null}
+        label={nameOf(v)}
       />
-      {variantes.length > 1 ? (
-        <Reutilizar variante={v} variantes={variantes} />
-      ) : null}
+      {variants.length > 1 ? <Reuse variant={v} variants={variants} /> : null}
     </>
   );
 }
 
-function Stock({ variante }: { variante: AdminVariant }) {
-  const { stockTotal, reservedStock, available } = variante;
+function Stock({ variant }: { variant: AdminVariant }) {
+  const { stockTotal, reservedStock, available } = variant;
 
   return (
     <span
@@ -500,7 +490,7 @@ function Stock({ variante }: { variante: AdminVariant }) {
   );
 }
 
-function Muestra({ hex, hex2 }: { hex: string | null; hex2: string | null }) {
+function Sample({ hex, hex2 }: { hex: string | null; hex2: string | null }) {
   if (!hex) {
     return (
       <span className="grid size-8 shrink-0 place-items-center rounded-pill border border-border-strong bg-surface text-ink-secondary">
@@ -520,21 +510,21 @@ function Muestra({ hex, hex2 }: { hex: string | null; hex2: string | null }) {
   );
 }
 
-function opcionDeColor(c: ColorOption, tomado: boolean): OpcionDelSelector {
-  const notas = [
-    tomado ? "ya cargado" : null,
+function colorOption(c: ColorOption, taken: boolean): OpcionDelSelector {
+  const notes = [
+    taken ? "ya cargado" : null,
     c.isActive ? null : "color inactivo",
   ].filter(Boolean);
   return {
     valor: c.id,
     etiqueta: c.name,
-    nota: notas.length ? notas.join(", ") : undefined,
-    deshabilitada: tomado,
-    muestra: <MuestraChica hex={c.hexCode} />,
+    nota: notes.length ? notes.join(", ") : undefined,
+    deshabilitada: taken,
+    muestra: <SmallSample hex={c.hexCode} />,
   };
 }
 
-function MuestraChica({ hex }: { hex: string | null }) {
+function SmallSample({ hex }: { hex: string | null }) {
   return hex ? (
     <EsferaDeColor hex={hex} className="size-4 border-border-strong" />
   ) : (
@@ -543,36 +533,36 @@ function MuestraChica({ hex }: { hex: string | null }) {
 }
 
 /** Solo las variantes con fotos propias: §9.5 permite un solo salto. */
-function Reutilizar({
-  variante,
-  variantes,
+function Reuse({
+  variant,
+  variants,
 }: {
-  variante: AdminVariant;
-  variantes: AdminVariant[];
+  variant: AdminVariant;
+  variants: AdminVariant[];
 }) {
   const router = useRouter();
-  const idBase = useId();
-  const [guardando, iniciar] = useTransition();
+  const baseId = useId();
+  const [saving, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const candidatas = variantes.filter(
-    (o) => o.id !== variante.id && o.imagesSourceId === null,
+  const candidates = variants.filter(
+    (o) => o.id !== variant.id && o.imagesSourceId === null,
   );
 
-  if (candidatas.length === 0) return null;
+  if (candidates.length === 0) return null;
 
   // Solo aparece cuando puede hacer algo: sin fotos propias, o reutilizando.
-  const reutilizando = variante.imagesSourceId !== null;
-  const puede = variante.ownImages === 0 && variante.lentTo === 0;
+  const reusing = variant.imagesSourceId !== null;
+  const canDelete = variant.ownImages === 0 && variant.lentTo === 0;
 
-  if (!reutilizando && !puede) return null;
+  if (!reusing && !canDelete) return null;
 
-  const cambiar = (valor: string) => {
+  const change = (value: string) => {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await reuseImages({
-        id: variante.id,
-        sourceId: valor === "" ? null : valor,
+        id: variant.id,
+        sourceId: value === "" ? null : value,
       });
       if (!r.ok) {
         setError(r.message);
@@ -584,22 +574,22 @@ function Reutilizar({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={`${idBase}-fuente`}>Fotos</Label>
+      <Label htmlFor={`${baseId}-fuente`}>Fotos</Label>
       {/* El ancho acá y no en el `Select`: el chevron se posiciona contra su
           envoltorio y quedaría lejos del campo. */}
       <div className="max-w-xs">
         <Select
-          id={`${idBase}-fuente`}
-          value={variante.imagesSourceId ?? ""}
-          disabled={guardando}
-          onChange={(e) => cambiar(e.target.value)}
+          id={`${baseId}-fuente`}
+          value={variant.imagesSourceId ?? ""}
+          disabled={saving}
+          onChange={(e) => change(e.target.value)}
         >
           <option value="">
-            {reutilizando ? "Volver a las suyas" : "Las suyas"}
+            {reusing ? "Volver a las suyas" : "Las suyas"}
           </option>
-          {candidatas.map((o) => (
+          {candidates.map((o) => (
             <option key={o.id} value={o.id}>
-              Las mismas que {nombreDe(o)}
+              Las mismas que {nameOf(o)}
             </option>
           ))}
         </Select>
@@ -609,7 +599,7 @@ function Reutilizar({
   );
 }
 
-function Vacio({ alAgregar }: { alAgregar: () => void }) {
+function Empty({ onAdd }: { onAdd: () => void }) {
   return (
     <AdminEmpty
       inside
@@ -617,7 +607,7 @@ function Vacio({ alAgregar }: { alAgregar: () => void }) {
       title="Todavía no cargaste ningún color."
       action={
         /* Pizarra y no de marca: §6.3 admite una sola, y es «Guardar». */
-        <Button variant="pizarra" size="sm" onClick={alAgregar}>
+        <Button variant="pizarra" size="sm" onClick={onAdd}>
           <Plus aria-hidden />
           Cargar el primero
         </Button>
@@ -629,119 +619,115 @@ function Vacio({ alAgregar }: { alAgregar: () => void }) {
   );
 }
 
-type Campo = "colorId" | "secondaryColorId" | "stockTotal";
+type Field = "colorId" | "secondaryColorId" | "stockTotal";
 
-const ENTERO = /^\d{1,7}$/;
+const INTEGER = /^\d{1,7}$/;
 
-function EdicionDeVariante({
-  abierto,
+function VariantEdit({
+  open,
   productId,
-  productoActivo,
-  variante,
-  variantes,
-  colores: delServidor,
-  desdeElAlta,
-  alAgregar,
-  alCerrar,
+  productIsActive,
+  variant,
+  variants,
+  colors: fromServer,
+  fromCreate,
+  onAdd,
+  onClose,
 }: {
-  abierto: boolean;
+  open: boolean;
   productId: string;
-  productoActivo: boolean;
+  productIsActive: boolean;
   /** `null` = alta. */
-  variante: AdminVariant | null;
-  variantes: AdminVariant[];
-  colores: ColorOption[];
+  variant: AdminVariant | null;
+  variants: AdminVariant[];
+  colors: ColorOption[];
   /** Recién creado el producto, todavía sin colores. */
-  desdeElAlta: boolean;
-  alAgregar: (id: string) => void;
-  alCerrar: () => void;
+  fromCreate: boolean;
+  onAdd: (id: string) => void;
+  onClose: () => void;
 }) {
-  const idBase = useId();
+  const baseId = useId();
   // Sin esto, al cerrarse el drawer devolvería el foco a «Agregar color» y la
   // página saltaría hasta ahí antes de bajar a la tarjeta nueva.
-  const focoALasFotos = useRef(false);
-  const [enviando, iniciar] = useTransition();
-  const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
-  const [color, setColor] = useState(() => colorInicial(variante));
-  const [color2, setColor2] = useState(
-    variante?.secondaryColorId ?? SIN_SEGUNDO,
-  );
-  const [stock, setStock] = useState(String(variante?.stockTotal ?? 0));
-  const [activa, setActiva] = useState(variante?.isActive ?? true);
+  const focusPhotos = useRef(false);
+  const [submitting, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const [color, setColor] = useState(() => initialColor(variant));
+  const [color2, setColor2] = useState(variant?.secondaryColorId ?? NO_SECOND);
+  const [stock, setStock] = useState(String(variant?.stockTotal ?? 0));
+  const [isActive, setIsActive] = useState(variant?.isActive ?? true);
 
   /** Un paso adentro del drawer, no otro encima. `para`: qué selector. */
-  const [creando, setCreando] = useState<{
-    nombre: string;
-    para: "color" | "color2";
+  const [creating, setCreating] = useState<{
+    name: string;
+    forField: "color" | "color2";
   } | null>(null);
   // Guardar el color no repinta esta pantalla.
-  const [creados, setCreados] = useState<ColorOption[]>([]);
-  const colores = creados.length
+  const [created, setCreated] = useState<ColorOption[]>([]);
+  const colors = created.length
     ? [
-        ...creados.filter((c) => !delServidor.some((o) => o.id === c.id)),
-        ...delServidor,
+        ...created.filter((c) => !fromServer.some((o) => o.id === c.id)),
+        ...fromServer,
       ]
-    : delServidor;
+    : fromServer;
 
   // Al abrir, arranca de nuevo. Durante el render y no en un efecto, que
   // pintaría primero los valores de la vez anterior.
-  const [visto, setVisto] = useState({ abierto, variante });
-  if (visto.abierto !== abierto || visto.variante !== variante) {
-    setVisto({ abierto, variante });
-    if (abierto) {
-      setErrores(NO_ERRORS);
-      setColor(colorInicial(variante));
-      setColor2(variante?.secondaryColorId ?? SIN_SEGUNDO);
-      setStock(String(variante?.stockTotal ?? 0));
-      setActiva(variante?.isActive ?? true);
-      setCreando(null);
+  const [seen, setSeen] = useState({ open, variant });
+  if (seen.open !== open || seen.variant !== variant) {
+    setSeen({ open, variant });
+    if (open) {
+      setErrors(NO_ERRORS);
+      setColor(initialColor(variant));
+      setColor2(variant?.secondaryColorId ?? NO_SECOND);
+      setStock(String(variant?.stockTotal ?? 0));
+      setIsActive(variant?.isActive ?? true);
+      setCreating(null);
     }
   }
 
-  const ofrecerCrear = (para: "color" | "color2") => ({
+  const offerCreate = (forField: "color" | "color2") => ({
     nueva: "Crear un color",
     con: (n: string) => `Crear el color «${n}»`,
-    alCrear: (n: string) => setCreando({ nombre: n, para }),
+    alCrear: (n: string) => setCreating({ name: n, forField }),
   });
 
-  const volverDeCrear = () => {
-    const para = creando?.para ?? "color";
-    setCreando(null);
+  const backFromCreate = () => {
+    const forField = creating?.forField ?? "color";
+    setCreating(null);
     // El selector vuelve a existir recién en el próximo pintado.
     requestAnimationFrame(() =>
-      document.getElementById(`${idBase}-${para}`)?.focus(),
+      document.getElementById(`${baseId}-${forField}`)?.focus(),
     );
   };
 
   // «Negro» y «Negro/Rojo» conviven: son dos variantes distintas.
-  const tomadas = new Set(
-    variantes
-      .filter((v) => v.id !== variante?.id)
-      .map((v) => combinacion(v.colorId, v.secondaryColorId)),
+  const takenIds = new Set(
+    variants
+      .filter((v) => v.id !== variant?.id)
+      .map((v) => combination(v.colorId, v.secondaryColorId)),
   );
-  const segundo = color2 || null;
-  const conColor = !!color && color !== UNICO;
+  const second = color2 || null;
+  const withColor = !!color && color !== ONLY;
 
   // Los activos, más los que ya tiene: si no, guardar se los cambiaría.
-  const ofrecidos = colores.filter(
+  const offered = colors.filter(
     (c) =>
       c.isActive ||
-      c.id === variante?.colorId ||
-      c.id === variante?.secondaryColorId,
+      c.id === variant?.colorId ||
+      c.id === variant?.secondaryColorId,
   );
 
-  const hayColores = colores.some(
-    (c) => c.isActive || c.id === variante?.colorId,
-  );
+  const hasColors = colors.some((c) => c.isActive || c.id === variant?.colorId);
 
-  const stockValido = ENTERO.test(stock.trim());
+  const validStock = INTEGER.test(stock.trim());
 
-  const enviar = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setErrores(NO_ERRORS);
+    setErrors(NO_ERRORS);
 
     if (!color) {
-      setErrores({
+      setErrors({
         ...NO_ERRORS,
         fields: {
           colorId: "Elegí un color, o «Único» si no se vende por color.",
@@ -750,8 +736,8 @@ function EdicionDeVariante({
       return;
     }
 
-    if (!stockValido) {
-      setErrores({
+    if (!validStock) {
+      setErrors({
         ...NO_ERRORS,
         fields: {
           stockTotal: "Poné cuántas unidades hay, en números enteros.",
@@ -760,77 +746,77 @@ function EdicionDeVariante({
       return;
     }
 
-    const datos = {
-      colorId: color === UNICO ? null : color,
+    const data = {
+      colorId: color === ONLY ? null : color,
       // El segundo puede haber quedado elegido de antes de pasar a «Único».
-      secondaryColorId: conColor ? segundo : null,
+      secondaryColorId: withColor ? second : null,
       // `Number.parseInt`: la regla de lint prohíbe `Number` por los montos.
       stockTotal: Number.parseInt(stock.trim(), 10),
-      isActive: activa,
+      isActive,
     };
 
-    iniciar(async () => {
-      const r = variante
-        ? await editVariant({ id: variante.id, ...datos })
-        : await addVariant({ productId, ...datos });
+    startTransition(async () => {
+      const r = variant
+        ? await editVariant({ id: variant.id, ...data })
+        : await addVariant({ productId, ...data });
 
       if (!r.ok) {
-        setErrores(readErrors<Campo>(r));
+        setErrors(readErrors<Field>(r));
         return;
       }
 
       // Avisa el drawer y no `alCerrar`, que también es «Cancelar».
-      const nombre = (id: string | null) =>
-        colores.find((c) => c.id === id)?.name ?? "el color";
-      const comoSeLlama =
-        color === UNICO
+      const colorName = (id: string | null) =>
+        colors.find((c) => c.id === id)?.name ?? "el color";
+      const nameLabel =
+        color === ONLY
           ? "Único"
-          : datos.secondaryColorId
-            ? `${nombre(color)}/${nombre(datos.secondaryColorId)}`
-            : nombre(color);
+          : data.secondaryColorId
+            ? `${colorName(color)}/${colorName(data.secondaryColorId)}`
+            : colorName(color);
       avisar(
-        variante
-          ? `«${comoSeLlama}» quedó con ${unidades(datos.stockTotal)} en total.`
-          : `Agregaste «${comoSeLlama}» con ${unidades(datos.stockTotal)}.`,
+        variant
+          ? `«${nameLabel}» quedó con ${units(data.stockTotal)} en total.`
+          : `Agregaste «${nameLabel}» con ${units(data.stockTotal)}.`,
       );
-      if (!variante && "id" in r.data) {
-        focoALasFotos.current = true;
-        alAgregar(r.data.id);
+      if (!variant && "id" in r.data) {
+        focusPhotos.current = true;
+        onAdd(r.data.id);
       }
-      alCerrar();
+      onClose();
     });
   };
 
   return (
-    <Sheet open={abierto} onOpenChange={(v) => !v && alCerrar()}>
+    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent
         onCloseAutoFocus={(e) => {
-          if (!focoALasFotos.current) return;
-          focoALasFotos.current = false;
+          if (!focusPhotos.current) return;
+          focusPhotos.current = false;
           e.preventDefault();
         }}
         onEscapeKeyDown={(e) => {
           // Escape al crear vuelve a la variante, sin perder lo cargado.
-          if (creando) {
+          if (creating) {
             e.preventDefault();
-            volverDeCrear();
+            backFromCreate();
           }
         }}
       >
-        {creando ? (
+        {creating ? (
           <EdicionDeItem
             tipo="color"
             item={null}
             abierto
             incrustado
-            nombreInicial={creando.nombre}
-            alCerrar={volverDeCrear}
+            nombreInicial={creating.name}
+            alCerrar={backFromCreate}
             alCrear={({ id, name, hexCode }) => {
-              setCreados((antes) => [
+              setCreated((before) => [
                 { id, name, hexCode, isActive: true },
-                ...antes,
+                ...before,
               ]);
-              if (creando.para === "color") {
+              if (creating.forField === "color") {
                 setColor(id);
               } else {
                 setColor2(id);
@@ -841,71 +827,69 @@ function EdicionDeVariante({
           <>
             <SheetHeader>
               <SheetTitle>
-                {variante
-                  ? `Editar «${nombreDe(variante)}»`
-                  : "Agregar un color"}
+                {variant ? `Editar «${nameOf(variant)}»` : "Agregar un color"}
               </SheetTitle>
               {/* Recién creado el producto, confirma el alta. */}
               <SheetDescription>
-                {variante
+                {variant
                   ? "Las fotos se cambian en la tarjeta del color."
-                  : desdeElAlta
+                  : fromCreate
                     ? "Creaste el producto. Cargale un color para poder venderlo, y después te llevamos a sus fotos."
                     : "Al agregarlo te llevamos a su tarjeta, para que le sumes las fotos."}
               </SheetDescription>
             </SheetHeader>
 
-            <SheetForm onSubmit={enviar} noValidate>
+            <SheetForm onSubmit={submit} noValidate>
               <SheetBody>
                 {/* Dos secciones, por la regla del aire. */}
                 <FormSections>
                   <FormSection>
                     <div className="flex flex-col gap-1.5">
-                      <Label htmlFor={`${idBase}-color`}>Color</Label>
+                      <Label htmlFor={`${baseId}-color`}>Color</Label>
                       <SelectorConBuscador
-                        id={`${idBase}-color`}
+                        id={`${baseId}-color`}
                         valor={color}
                         alCambiar={(v) => {
                           setColor(v);
                           // El segundo no puede repetir al primero.
-                          if (v === color2) setColor2(SIN_SEGUNDO);
+                          if (v === color2) setColor2(NO_SECOND);
                         }}
-                        aria-invalid={!!errores.fields.colorId || undefined}
+                        aria-invalid={!!errors.fields.colorId || undefined}
                         aria-describedby={
-                          errores.fields.colorId
-                            ? `${idBase}-e-color`
-                            : `${idBase}-ayuda-color`
+                          errors.fields.colorId
+                            ? `${baseId}-e-color`
+                            : `${baseId}-ayuda-color`
                         }
                         opciones={[
                           {
-                            valor: UNICO,
+                            valor: ONLY,
                             etiqueta: "Único — no se vende por color",
-                            nota: tomadas.has(UNICO) ? "ya cargado" : undefined,
-                            deshabilitada: tomadas.has(UNICO),
-                            muestra: <MuestraChica hex={null} />,
+                            nota: takenIds.has(ONLY) ? "ya cargado" : undefined,
+                            deshabilitada: takenIds.has(ONLY),
+                            muestra: <SmallSample hex={null} />,
                           },
-                          ...ofrecidos.map((c) =>
-                            opcionDeColor(
+                          ...offered.map((c) =>
+                            colorOption(
                               c,
-                              tomadas.has(combinacion(c.id, segundo)),
+                              takenIds.has(combination(c.id, second)),
                             ),
                           ),
                         ]}
                         marcador="Elegí un color"
                         buscar="Buscar un color…"
                         sinResultados="No hay ningún color con ese nombre."
-                        crear={ofrecerCrear("color")}
+                        crear={offerCreate("color")}
                       />
-                      {errores.fields.colorId ? (
-                        <FieldError id={`${idBase}-e-color`}>
-                          {errores.fields.colorId}
+                      {errors.fields.colorId ? (
+                        <FieldError id={`${baseId}-e-color`}>
+                          {errors.fields.colorId}
                         </FieldError>
                       ) : (
-                        <FieldHint id={`${idBase}-ayuda-color`}>
+                        <FieldHint id={`${baseId}-ayuda-color`}>
                           {/* Sin colores, dice que igual se puede seguir. */}
-                          {!hayColores
+                          {!hasColors
                             ? "Podés venderlo sin colores, o crear uno desde la lista."
-                            : color === UNICO
+                            : color === ONLY
                               ? // Corta a propósito: «Único» saca del filtro.
                                 "Solo si el color no importa, como en una memoria RAM."
                               : "Si no está, escribilo y crealo desde la lista."}
@@ -913,57 +897,57 @@ function EdicionDeVariante({
                       )}
                     </div>
 
-                    {conColor && (
+                    {withColor && (
                       <div className="flex flex-col gap-1.5">
-                        <Label htmlFor={`${idBase}-color2`}>
+                        <Label htmlFor={`${baseId}-color2`}>
                           Segundo color{" "}
                           <span className="font-normal text-ink-secondary">
                             (opcional)
                           </span>
                         </Label>
                         <SelectorConBuscador
-                          id={`${idBase}-color2`}
+                          id={`${baseId}-color2`}
                           valor={color2}
                           alCambiar={setColor2}
                           aria-invalid={
-                            !!errores.fields.secondaryColorId || undefined
+                            !!errors.fields.secondaryColorId || undefined
                           }
                           aria-describedby={
-                            errores.fields.secondaryColorId
-                              ? `${idBase}-e-color2`
-                              : `${idBase}-ayuda-color2`
+                            errors.fields.secondaryColorId
+                              ? `${baseId}-e-color2`
+                              : `${baseId}-ayuda-color2`
                           }
                           opciones={[
                             {
-                              valor: SIN_SEGUNDO,
+                              valor: NO_SECOND,
                               etiqueta: "Ninguno — es de un solo color",
-                              nota: tomadas.has(combinacion(color, null))
+                              nota: takenIds.has(combination(color, null))
                                 ? "ya cargado"
                                 : undefined,
-                              deshabilitada: tomadas.has(
-                                combinacion(color, null),
+                              deshabilitada: takenIds.has(
+                                combination(color, null),
                               ),
                             },
-                            ...ofrecidos
+                            ...offered
                               .filter((c) => c.id !== color)
                               .map((c) =>
-                                opcionDeColor(
+                                colorOption(
                                   c,
-                                  tomadas.has(combinacion(color, c.id)),
+                                  takenIds.has(combination(color, c.id)),
                                 ),
                               ),
                           ]}
                           marcador="Ninguno — es de un solo color"
                           buscar="Buscar un color…"
                           sinResultados="No hay ningún color con ese nombre."
-                          crear={ofrecerCrear("color2")}
+                          crear={offerCreate("color2")}
                         />
-                        {errores.fields.secondaryColorId ? (
-                          <FieldError id={`${idBase}-e-color2`}>
-                            {errores.fields.secondaryColorId}
+                        {errors.fields.secondaryColorId ? (
+                          <FieldError id={`${baseId}-e-color2`}>
+                            {errors.fields.secondaryColorId}
                           </FieldError>
                         ) : (
-                          <FieldHint id={`${idBase}-ayuda-color2`}>
+                          <FieldHint id={`${baseId}-ayuda-color2`}>
                             Para productos de dos colores, como negro con rojo.
                           </FieldHint>
                         )}
@@ -973,33 +957,33 @@ function EdicionDeVariante({
 
                   <FormSection>
                     <div className="flex flex-col gap-1.5">
-                      <Label htmlFor={`${idBase}-stock`}>Stock</Label>
+                      <Label htmlFor={`${baseId}-stock`}>Stock</Label>
                       <Input
-                        id={`${idBase}-stock`}
+                        id={`${baseId}-stock`}
                         // No `type="number"`: la rueda cambiaría el stock.
                         inputMode="numeric"
                         value={stock}
                         onChange={(e) => setStock(e.target.value)}
                         className="tabular-nums"
-                        aria-invalid={!!errores.fields.stockTotal || undefined}
+                        aria-invalid={!!errors.fields.stockTotal || undefined}
                         aria-describedby={
-                          errores.fields.stockTotal
-                            ? `${idBase}-e-stock`
-                            : `${idBase}-ayuda-stock`
+                          errors.fields.stockTotal
+                            ? `${baseId}-e-stock`
+                            : `${baseId}-ayuda-stock`
                         }
                       />
-                      {errores.fields.stockTotal ? (
-                        <FieldError id={`${idBase}-e-stock`}>
-                          {errores.fields.stockTotal}
+                      {errors.fields.stockTotal ? (
+                        <FieldError id={`${baseId}-e-stock`}>
+                          {errors.fields.stockTotal}
                         </FieldError>
                       ) : (
-                        <FieldHint id={`${idBase}-ayuda-stock`}>
+                        <FieldHint id={`${baseId}-ayuda-stock`}>
                           Las unidades que hay. Cada cambio queda registrado
                           como un ajuste.
-                          {variante && variante.reservedStock > 0
-                            ? variante.reservedStock === 1
+                          {variant && variant.reservedStock > 0
+                            ? variant.reservedStock === 1
                               ? " Hay 1 reservada, así que no puede bajar de ese número."
-                              : ` Hay ${variante.reservedStock} reservadas, así que no puede bajar de ese número.`
+                              : ` Hay ${variant.reservedStock} reservadas, así que no puede bajar de ese número.`
                             : ""}
                         </FieldHint>
                       )}
@@ -1008,17 +992,17 @@ function EdicionDeVariante({
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center gap-2">
                         <Checkbox
-                          id={`${idBase}-activa`}
-                          checked={activa}
-                          onCheckedChange={(v) => setActiva(v === true)}
-                          aria-describedby={`${idBase}-ayuda-activa`}
+                          id={`${baseId}-activa`}
+                          checked={isActive}
+                          onCheckedChange={(v) => setIsActive(v === true)}
+                          aria-describedby={`${baseId}-ayuda-activa`}
                         />
-                        <Label htmlFor={`${idBase}-activa`}>
+                        <Label htmlFor={`${baseId}-activa`}>
                           Se ofrece en la tienda
                         </Label>
                       </div>
-                      <FieldHint id={`${idBase}-ayuda-activa`}>
-                        {productoActivo
+                      <FieldHint id={`${baseId}-ayuda-activa`}>
+                        {productIsActive
                           ? "Si la desactivás, el color deja de aparecer en la ficha y el resto sigue igual."
                           : "El producto está inactivo, así que por ahora no se ve ningún color."}
                       </FieldHint>
@@ -1026,20 +1010,20 @@ function EdicionDeVariante({
                   </FormSection>
                 </FormSections>
 
-                <FieldError className="mt-5">{errores.general}</FieldError>
+                <FieldError className="mt-5">{errors.general}</FieldError>
               </SheetBody>
 
               <SheetFooter>
-                <Button type="button" variant="secondary" onClick={alCerrar}>
+                <Button type="button" variant="secondary" onClick={onClose}>
                   Cancelar
                 </Button>
                 <Button
                   type="submit"
                   variant="brand"
-                  loading={enviando}
+                  loading={submitting}
                   loadingLabel="Guardando"
                 >
-                  {variante ? "Guardar" : "Agregar"}
+                  {variant ? "Guardar" : "Agregar"}
                 </Button>
               </SheetFooter>
             </SheetForm>
@@ -1051,18 +1035,18 @@ function EdicionDeVariante({
 }
 
 /** Avisa y no bloquea; enlaza a su pantalla, que es donde se cambia. */
-function AvisoDeMarcaDeAgua({ activa }: { activa: boolean }) {
+function WatermarkNotice({ isActive }: { isActive: boolean }) {
   return (
     <Link
       href="/admin/configuracion/marca-de-agua"
       className="rounded-pill outline-none focus-visible:shadow-focus"
     >
       <Badge
-        tone={activa ? "success" : "danger"}
+        tone={isActive ? "success" : "danger"}
         className="underline-offset-2 hover:underline"
       >
-        {activa ? <Droplets aria-hidden /> : <DropletOff aria-hidden />}
-        {activa ? "Marca de agua activada" : "Marca de agua desactivada"}
+        {isActive ? <Droplets aria-hidden /> : <DropletOff aria-hidden />}
+        {isActive ? "Marca de agua activada" : "Marca de agua desactivada"}
       </Badge>
     </Link>
   );

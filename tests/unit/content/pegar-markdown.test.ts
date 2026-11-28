@@ -5,10 +5,10 @@ import { $getRoot, createEditor } from "lexical";
 import { describe, expect, test } from "vitest";
 
 import {
-  $nodosDesdeMarkdown,
-  pareceMarkdown,
-  TRANSFORMADORES,
-} from "@/components/admin/productos/formato";
+  $nodesFromMarkdown,
+  looksLikeMarkdown,
+  TRANSFORMERS,
+} from "@/components/admin/products/format";
 
 /**
  * Pegar Markdown escrito como texto en el editor de la descripción — RF-15.
@@ -29,13 +29,13 @@ function pegar(texto: string) {
     () => {
       $getRoot()
         .clear()
-        .append(...$nodosDesdeMarkdown(texto));
+        .append(...$nodesFromMarkdown(texto));
     },
     { discrete: true },
   );
 
   return editor.getEditorState().read(() => ({
-    guardado: $convertToMarkdownString(TRANSFORMADORES),
+    guardado: $convertToMarkdownString(TRANSFORMERS),
     bloques: $getRoot()
       .getChildren()
       .map((nodo) => ($isHeadingNode(nodo) ? nodo.getTag() : nodo.getType())),
@@ -54,7 +54,7 @@ describe("qué texto se convierte al pegar", () => {
     ["lista numerada", "1. Abrir la caja\n2. Enchufar"],
     ["subtítulo", "### Qué trae"],
   ])("%s", (_, texto) => {
-    expect(pareceMarkdown(texto)).toBe(true);
+    expect(looksLikeMarkdown(texto)).toBe(true);
   });
 
   test.each([
@@ -66,7 +66,7 @@ describe("qué texto se convierte al pegar", () => {
     ["un enlace", "[la web](https://example.com)"],
     ["un énfasis que cruza párrafos", "Uno _a\n\nb_ dos y **c\n\nd**"],
   ])("%s, no", (_, texto) => {
-    expect(pareceMarkdown(texto)).toBe(false);
+    expect(looksLikeMarkdown(texto)).toBe(false);
   });
 });
 
