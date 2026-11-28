@@ -11,8 +11,8 @@ import { formatMoney, type Money } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
 import { getIdentity, getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
-import { leerCarrito, type ItemDelCarrito } from "@/modules/cart/queries";
-import { revisarCarrito } from "@/modules/cart/revision";
+import { readCart, type CartItem } from "@/modules/cart/queries";
+import { reviewCart } from "@/modules/cart/review";
 import { urlDeImagen } from "@/modules/media/subir";
 import { mediosDePagoDeLaTienda } from "@/modules/settings/queries";
 import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
@@ -66,15 +66,15 @@ export default async function PaginaDelCheckout() {
   // La revisión va antes de leer el carrito: lo que se muestra tiene que ser
   // lo ya ajustado.
   const [avisos, direcciones, mediosDePago] = await Promise.all([
-    revisarCarrito(profile.id),
+    reviewCart(profile.id),
     listarDirecciones(profile.id),
     mediosDePagoDeLaTienda(),
   ]);
-  const carrito = await leerCarrito(profile.id);
+  const carrito = await readCart(profile.id);
 
   if (
     carrito.items.length === 0 ||
-    carrito.items.some((i) => i.estado !== "vigente")
+    carrito.items.some((i) => i.status !== "vigente")
   ) {
     redirect("/carrito");
   }
@@ -131,15 +131,15 @@ export default async function PaginaDelCheckout() {
         }}
         esperado={carrito.items.map((i) => ({
           variantId: i.variantId,
-          unitPrice: i.precioFinal,
-          quantity: i.cantidad,
+          unitPrice: i.finalPrice,
+          quantity: i.quantity,
         }))}
         mediosDePago={mediosDePago.map((m) => ({ id: m.id, nombre: m.nombre }))}
         resumen={
           <Resumen
             items={carrito.items}
             total={carrito.total}
-            unidades={carrito.unidades}
+            unidades={carrito.units}
           />
         }
       />
@@ -156,7 +156,7 @@ function Resumen({
   total,
   unidades,
 }: {
-  items: ItemDelCarrito[];
+  items: CartItem[];
   total: Money;
   unidades: number;
 }) {
@@ -166,9 +166,9 @@ function Resumen({
         {items.map((item) => (
           <li key={item.variantId} className="flex gap-3">
             <div className="relative size-16 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
-              {item.imagenKey ? (
+              {item.imageKey ? (
                 <Image
-                  src={urlDeImagen(item.imagenKey, "thumb")}
+                  src={urlDeImagen(item.imageKey, "thumb")}
                   alt=""
                   fill
                   sizes="64px"
@@ -177,10 +177,10 @@ function Resumen({
               ) : null}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="text-body-sm font-medium text-ink">{item.nombre}</p>
+              <p className="text-body-sm font-medium text-ink">{item.name}</p>
               <p className="text-caption text-ink-secondary tabular-nums">
-                {item.colorNombre ? `${item.colorNombre} · ` : ""}
-                {item.cantidad} × {formatMoney(item.precioFinal)}
+                {item.colorName ? `${item.colorName} · ` : ""}
+                {item.quantity} × {formatMoney(item.finalPrice)}
               </p>
             </div>
             <p className="text-body-sm font-medium text-ink tabular-nums">

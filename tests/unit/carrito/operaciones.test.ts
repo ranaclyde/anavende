@@ -4,13 +4,8 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import {
-  agregar,
-  cambiarCantidad,
-  quitar,
-  vaciar,
-} from "@/modules/cart/operaciones";
-import { contarUnidades, leerCarrito } from "@/modules/cart/queries";
+import { add, changeQuantity, remove, clear } from "@/modules/cart/operations";
+import { countUnits, readCart } from "@/modules/cart/queries";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
@@ -52,8 +47,8 @@ describe("agregar", () => {
     const userId = await unCompradorSinCarrito();
     const { variantId } = await unaVariante({ total: 5 });
 
-    expect(await agregar(userId, { variantId, cantidad: 2 })).toEqual({
-      cantidad: 2,
+    expect(await add(userId, { variantId, cantidad: 2 })).toEqual({
+      quantity: 2,
     });
     expect(await carritosDe(userId)).toBe(1);
     expect(await renglones(userId)).toEqual([{ variantId, quantity: 2 }]);
@@ -63,9 +58,9 @@ describe("agregar", () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
 
-    await agregar(userId, { variantId, cantidad: 2 });
-    expect(await agregar(userId, { variantId, cantidad: 1 })).toEqual({
-      cantidad: 3,
+    await add(userId, { variantId, cantidad: 2 });
+    expect(await add(userId, { variantId, cantidad: 1 })).toEqual({
+      quantity: 3,
     });
     expect(await renglones(userId)).toEqual([{ variantId, quantity: 3 }]);
   });
@@ -75,15 +70,15 @@ describe("agregar", () => {
     // 5 en total, 2 comprometidas en órdenes activas: se pueden pedir 3.
     const { variantId } = await unaVariante({ total: 5, reservado: 2 });
 
-    await agregar(userId, { variantId, cantidad: 3 });
+    await add(userId, { variantId, cantidad: 3 });
 
-    await expect(
-      agregar(userId, { variantId, cantidad: 1 }),
-    ).rejects.toMatchObject({
-      code: "INSUFFICIENT_STOCK",
-      message: "Quedan 3 unidades y ya tenés 3 en el carrito.",
-      details: { quedan: 3, enElCarrito: 3 },
-    });
+    await expect(add(userId, { variantId, cantidad: 1 })).rejects.toMatchObject(
+      {
+        code: "INSUFFICIENT_STOCK",
+        message: "Quedan 3 unidades y ya tenés 3 en el carrito.",
+        details: { remaining: 3, inCart: 3 },
+      },
+    );
     expect(await renglones(userId)).toEqual([{ variantId, quantity: 3 }]);
   });
 
@@ -91,14 +86,14 @@ describe("agregar", () => {
     const userId = await unCompradorSinCarrito();
     const { variantId } = await unaVariante({ total: 0 });
 
-    await expect(
-      agregar(userId, { variantId, cantidad: 1 }),
-    ).rejects.toMatchObject({
-      code: "INSUFFICIENT_STOCK",
-      // Sin «este color»: un producto de un solo modelo no tiene color que
-      // nombrar.
-      message: "Se quedó sin stock.",
-    });
+    await expect(add(userId, { variantId, cantidad: 1 })).rejects.toMatchObject(
+      {
+        code: "INSUFFICIENT_STOCK",
+        // Sin «este color»: un producto de un solo modelo no tiene color que
+        // nombrar.
+        message: "Se quedó sin stock.",
+      },
+    );
     // El carrito se crea en la misma transacción que falla y se revierte con
     // ella.
     expect(await carritosDe(userId)).toBe(0);
@@ -109,26 +104,26 @@ describe("agregar", () => {
     // Una venta cargada sobre unidades que el sistema no tenía.
     const { variantId } = await unaVariante({ total: -1 });
 
-    await expect(
-      agregar(userId, { variantId, cantidad: 1 }),
-    ).rejects.toMatchObject({
-      code: "INSUFFICIENT_STOCK",
-      details: { quedan: 0 },
-    });
+    await expect(add(userId, { variantId, cantidad: 1 })).rejects.toMatchObject(
+      {
+        code: "INSUFFICIENT_STOCK",
+        details: { remaining: 0 },
+      },
+    );
   });
 
   test("hay un tope por renglón aunque sobre stock", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 500 });
 
-    await agregar(userId, { variantId, cantidad: 99 });
+    await add(userId, { variantId, cantidad: 99 });
 
-    await expect(
-      agregar(userId, { variantId, cantidad: 1 }),
-    ).rejects.toMatchObject({
-      code: "INSUFFICIENT_STOCK",
-      details: { quedan: 99, enElCarrito: 99 },
-    });
+    await expect(add(userId, { variantId, cantidad: 1 })).rejects.toMatchObject(
+      {
+        code: "INSUFFICIENT_STOCK",
+        details: { remaining: 99, inCart: 99 },
+      },
+    );
   });
 
   test("una variante desactivada, o de un producto desactivado, no entra", async () => {
@@ -145,7 +140,7 @@ describe("agregar", () => {
 
     for (const { variantId } of [apagada, deProductoApagado]) {
       await expect(
-        agregar(userId, { variantId, cantidad: 1 }),
+        add(userId, { variantId, cantidad: 1 }),
       ).rejects.toMatchObject({ code: "PRODUCT_UNAVAILABLE" });
     }
     expect(await renglones(userId)).toEqual([]);
@@ -155,7 +150,7 @@ describe("agregar", () => {
     const { userId } = await unComprador();
 
     await expect(
-      agregar(userId, { variantId: randomUUID(), cantidad: 1 }),
+      add(userId, { variantId: randomUUID(), cantidad: 1 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
@@ -164,26 +159,26 @@ describe("cambiar la cantidad", () => {
   test("sube dentro de lo disponible y baja", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 1 });
+    await add(userId, { variantId, cantidad: 1 });
 
-    await cambiarCantidad(userId, { variantId, cantidad: 4 });
+    await changeQuantity(userId, { variantId, cantidad: 4 });
     expect(await renglones(userId)).toEqual([{ variantId, quantity: 4 }]);
 
-    await cambiarCantidad(userId, { variantId, cantidad: 2 });
+    await changeQuantity(userId, { variantId, cantidad: 2 });
     expect(await renglones(userId)).toEqual([{ variantId, quantity: 2 }]);
   });
 
   test("no sube más allá de lo disponible", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 1 });
+    await add(userId, { variantId, cantidad: 1 });
 
     await expect(
-      cambiarCantidad(userId, { variantId, cantidad: 6 }),
+      changeQuantity(userId, { variantId, cantidad: 6 }),
     ).rejects.toMatchObject({
       code: "INSUFFICIENT_STOCK",
       message: "Quedan 5 unidades.",
-      details: { quedan: 5 },
+      details: { remaining: 5 },
     });
     expect(await renglones(userId)).toEqual([{ variantId, quantity: 1 }]);
   });
@@ -191,17 +186,17 @@ describe("cambiar la cantidad", () => {
   test("bajar se puede aunque el stock ya no alcance, y subir no", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 4 });
+    await add(userId, { variantId, cantidad: 4 });
 
     // Se vendió por otro lado: queda 1 y el carrito tiene 4.
     await db.execute(sql`
       UPDATE product_variants SET stock_total = 1 WHERE id = ${variantId}`);
 
-    await cambiarCantidad(userId, { variantId, cantidad: 3 });
+    await changeQuantity(userId, { variantId, cantidad: 3 });
     expect(await renglones(userId)).toEqual([{ variantId, quantity: 3 }]);
 
     await expect(
-      cambiarCantidad(userId, { variantId, cantidad: 4 }),
+      changeQuantity(userId, { variantId, cantidad: 4 }),
     ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
   });
 
@@ -210,7 +205,7 @@ describe("cambiar la cantidad", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     await expect(
-      cambiarCantidad(userId, { variantId, cantidad: 2 }),
+      changeQuantity(userId, { variantId, cantidad: 2 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
@@ -220,10 +215,10 @@ describe("quitar y vaciar", () => {
     const { userId } = await unComprador();
     const a = await unaVariante({ total: 5 });
     const b = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId: a.variantId, cantidad: 1 });
-    await agregar(userId, { variantId: b.variantId, cantidad: 2 });
+    await add(userId, { variantId: a.variantId, cantidad: 1 });
+    await add(userId, { variantId: b.variantId, cantidad: 2 });
 
-    expect(await quitar(userId, a.variantId)).toEqual({ quitado: true });
+    expect(await remove(userId, a.variantId)).toEqual({ removed: true });
     expect(await renglones(userId)).toEqual([
       { variantId: b.variantId, quantity: 2 },
     ]);
@@ -232,20 +227,20 @@ describe("quitar y vaciar", () => {
   test("quitar algo que ya no está no es un error", async () => {
     const { userId } = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId, cantidad: 1 });
+    await add(userId, { variantId, cantidad: 1 });
 
-    await quitar(userId, variantId);
-    expect(await quitar(userId, variantId)).toEqual({ quitado: false });
+    await remove(userId, variantId);
+    expect(await remove(userId, variantId)).toEqual({ removed: false });
   });
 
   test("vaciar se lleva todos los renglones y el carrito queda", async () => {
     const { userId } = await unComprador();
     const a = await unaVariante({ total: 5 });
     const b = await unaVariante({ total: 5 });
-    await agregar(userId, { variantId: a.variantId, cantidad: 1 });
-    await agregar(userId, { variantId: b.variantId, cantidad: 2 });
+    await add(userId, { variantId: a.variantId, cantidad: 1 });
+    await add(userId, { variantId: b.variantId, cantidad: 2 });
 
-    expect(await vaciar(userId)).toEqual({ quitados: 2 });
+    expect(await clear(userId)).toEqual({ removedCount: 2 });
     expect(await renglones(userId)).toEqual([]);
     expect(await carritosDe(userId)).toBe(1);
   });
@@ -256,16 +251,16 @@ describe("aislamiento entre compradores (§13.8)", () => {
     const ana = await unComprador();
     const otro = await unComprador();
     const { variantId } = await unaVariante({ total: 5 });
-    await agregar(ana.userId, { variantId, cantidad: 2 });
+    await add(ana.userId, { variantId, cantidad: 2 });
 
-    expect(await quitar(otro.userId, variantId)).toEqual({ quitado: false });
-    expect(await vaciar(otro.userId)).toEqual({ quitados: 0 });
+    expect(await remove(otro.userId, variantId)).toEqual({ removed: false });
+    expect(await clear(otro.userId)).toEqual({ removedCount: 0 });
     await expect(
-      cambiarCantidad(otro.userId, { variantId, cantidad: 5 }),
+      changeQuantity(otro.userId, { variantId, cantidad: 5 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
 
-    expect((await leerCarrito(otro.userId)).items).toEqual([]);
-    expect(await contarUnidades(otro.userId)).toBe(0);
+    expect((await readCart(otro.userId)).items).toEqual([]);
+    expect(await countUnits(otro.userId)).toBe(0);
 
     expect(await renglones(ana.userId)).toEqual([{ variantId, quantity: 2 }]);
   });
@@ -282,47 +277,47 @@ describe("leer el carrito", () => {
       UPDATE products SET discount = '150.00'
        WHERE id = ${conDescuento.productId}`);
 
-    await agregar(userId, { variantId: conDescuento.variantId, cantidad: 3 });
-    await agregar(userId, { variantId: sinDescuento.variantId, cantidad: 2 });
+    await add(userId, { variantId: conDescuento.variantId, cantidad: 3 });
+    await add(userId, { variantId: sinDescuento.variantId, cantidad: 2 });
 
-    const carrito = await leerCarrito(userId);
+    const carrito = await readCart(userId);
 
     expect(carrito.items).toMatchObject([
       {
         variantId: conDescuento.variantId,
-        precio: "1000.00",
-        descuento: "150.00",
-        precioFinal: "850.00",
-        cantidad: 3,
+        price: "1000.00",
+        discount: "150.00",
+        finalPrice: "850.00",
+        quantity: 3,
         subtotal: "2550.00",
-        disponible: 10,
-        estado: "vigente",
-        imagenKey: null,
-        colorNombre: null,
+        available: 10,
+        status: "vigente",
+        imageKey: null,
+        colorName: null,
       },
       {
         variantId: sinDescuento.variantId,
-        precioFinal: "1000.00",
-        cantidad: 2,
+        finalPrice: "1000.00",
+        quantity: 2,
         subtotal: "2000.00",
       },
     ]);
     expect(carrito.total).toBe("4550.00");
-    expect(carrito.unidades).toBe(5);
-    expect(await contarUnidades(userId)).toBe(5);
+    expect(carrito.units).toBe(5);
+    expect(await countUnits(userId)).toBe(5);
   });
 
   test("el precio no se congela: el carrito muestra el vigente (RN-09)", async () => {
     const { userId } = await unComprador();
     const { variantId, productId } = await unaVariante({ total: 10 });
-    await agregar(userId, { variantId, cantidad: 2 });
+    await add(userId, { variantId, cantidad: 2 });
 
     await db.execute(sql`
       UPDATE products SET price = '1200.00' WHERE id = ${productId}`);
 
-    const carrito = await leerCarrito(userId);
+    const carrito = await readCart(userId);
     expect(carrito.items[0]).toMatchObject({
-      precioFinal: "1200.00",
+      finalPrice: "1200.00",
       subtotal: "2400.00",
     });
     expect(carrito.total).toBe("2400.00");
@@ -333,12 +328,12 @@ describe("leer el carrito", () => {
     const sinCarrito = await unCompradorSinCarrito();
 
     for (const userId of [conCarrito.userId, sinCarrito]) {
-      expect(await leerCarrito(userId)).toEqual({
+      expect(await readCart(userId)).toEqual({
         items: [],
         total: "0.00",
-        unidades: 0,
+        units: 0,
       });
-      expect(await contarUnidades(userId)).toBe(0);
+      expect(await countUnits(userId)).toBe(0);
     }
   });
 });

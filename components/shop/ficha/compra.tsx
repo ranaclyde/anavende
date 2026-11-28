@@ -29,11 +29,11 @@ import {
   type ProductForMessage,
 } from "@/lib/whatsapp";
 import {
-  agregarAlCarrito,
-  recordarCompraPendiente,
-  retomarCompraPendiente,
+  addToCart,
+  rememberPendingPurchase,
+  resumePendingPurchase,
 } from "@/modules/cart/actions";
-import { TOPE_POR_ITEM } from "@/modules/cart/schemas";
+import { MAX_PER_ITEM } from "@/modules/cart/schemas";
 import type { VarianteDeFicha } from "@/modules/catalog/products/ficha";
 
 // Una sola isla porque el color cambia imágenes, stock, tope y mensaje de
@@ -103,7 +103,7 @@ export function Compra({
   const disponible = Math.max(0, variante?.disponible ?? 0);
   const sinStock = disponible === 0;
 
-  const tope = Math.min(disponible, TOPE_POR_ITEM);
+  const tope = Math.min(disponible, MAX_PER_ITEM);
 
   // Se corrige al leerla y no con un efecto, que pintaría un cuadro con una
   // cantidad mayor al stock del color nuevo.
@@ -255,7 +255,7 @@ function useRetomarPendiente(pendiente: boolean): Retomada {
     yaSePidio.current = true;
 
     iniciar(async () => {
-      const r = await retomarCompraPendiente({});
+      const r = await resumePendingPurchase({});
 
       if (!r.ok) {
         // Quien vuelve de ingresar no sabe que había algo esperando: primero
@@ -267,9 +267,9 @@ function useRetomarPendiente(pendiente: boolean): Retomada {
         return;
       }
 
-      // `retomado: false`: otra pestaña se lo llevó antes. No es una falla.
-      if (r.data.retomado) {
-        setResultado({ ok: true, enElCarrito: r.data.cantidad });
+      // `resumed: false`: otra pestaña se lo llevó antes. No es una falla.
+      if (r.data.resumed) {
+        setResultado({ ok: true, enElCarrito: r.data.quantity });
       }
     });
   }, [pendiente]);
@@ -536,7 +536,7 @@ function IniciarSesionParaComprar({
       <Link
         href={`/ingresar?volver=${encodeURIComponent(volver)}`}
         onClick={() => {
-          void recordarCompraPendiente({ variantId, cantidad });
+          void rememberPendingPurchase({ variantId, cantidad });
         }}
       >
         <ShoppingCart aria-hidden />
@@ -569,10 +569,10 @@ function AgregarAlCarrito({
     retomada.descartar();
 
     iniciar(async () => {
-      const r = await agregarAlCarrito({ variantId, cantidad });
+      const r = await addToCart({ variantId, cantidad });
       setPropio(
         r.ok
-          ? { ok: true, enElCarrito: r.data.cantidad }
+          ? { ok: true, enElCarrito: r.data.quantity }
           : { ok: false, mensaje: r.message },
       );
     });

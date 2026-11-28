@@ -2,8 +2,8 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
-import type { LineaDelCarrito } from "@/modules/cart/operaciones";
-import { lineaDelCarrito } from "@/modules/cart/schemas";
+import type { CartLine } from "@/modules/cart/operations";
+import { cartLine } from "@/modules/cart/schemas";
 
 /**
  * La compra que quedó esperando a que alguien inicie sesión (RF-08).
@@ -16,53 +16,53 @@ import { lineaDelCarrito } from "@/modules/cart/schemas";
  * sitio, y con `strict` la cookie no viajaría justo ahí.
  */
 
-export const COOKIE_PENDIENTE = "carrito_pendiente";
+export const PENDING_CART_COOKIE = "carrito_pendiente";
 
-const VIDA_EN_SEGUNDOS = 60 * 60;
+const MAX_AGE_SECONDS = 60 * 60;
 
 /**
  * Una cookie manipulada o de una versión anterior se ignora, no rompe la ficha.
  * Si la variante existe y hay stock lo decide la base, al agregar.
  */
-export function interpretar(valor: string | undefined): LineaDelCarrito | null {
-  if (!valor) return null;
+export function parsePending(value: string | undefined): CartLine | null {
+  if (!value) return null;
 
-  let crudo: unknown;
+  let raw: unknown;
   try {
-    crudo = JSON.parse(valor);
+    raw = JSON.parse(value);
   } catch {
     return null;
   }
 
-  const resultado = lineaDelCarrito.safeParse(crudo);
-  return resultado.success ? resultado.data : null;
+  const result = cartLine.safeParse(raw);
+  return result.success ? result.data : null;
 }
 
-export async function recordar(linea: LineaDelCarrito): Promise<void> {
-  const almacen = await cookies();
+export async function remember(line: CartLine): Promise<void> {
+  const cookieStore = await cookies();
 
-  almacen.set(COOKIE_PENDIENTE, JSON.stringify(linea), {
+  cookieStore.set(PENDING_CART_COOKIE, JSON.stringify(line), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: VIDA_EN_SEGUNDOS,
+    maxAge: MAX_AGE_SECONDS,
   });
 }
 
 /** Solo lee: un Server Component no puede escribir cookies, borrarla es de la acción. */
-export async function mirar(): Promise<LineaDelCarrito | null> {
-  const almacen = await cookies();
-  return interpretar(almacen.get(COOKIE_PENDIENTE)?.value);
+export async function peek(): Promise<CartLine | null> {
+  const cookieStore = await cookies();
+  return parsePending(cookieStore.get(PENDING_CART_COOKIE)?.value);
 }
 
 /**
  * Se borra antes de intentar agregar, a propósito: si agregar falla (sin
  * stock), la cookie no debe reintentarlo en cada visita a la ficha.
  */
-export async function tomar(): Promise<LineaDelCarrito | null> {
-  const almacen = await cookies();
-  const linea = interpretar(almacen.get(COOKIE_PENDIENTE)?.value);
-  almacen.delete(COOKIE_PENDIENTE);
-  return linea;
+export async function take(): Promise<CartLine | null> {
+  const cookieStore = await cookies();
+  const line = parsePending(cookieStore.get(PENDING_CART_COOKIE)?.value);
+  cookieStore.delete(PENDING_CART_COOKIE);
+  return line;
 }

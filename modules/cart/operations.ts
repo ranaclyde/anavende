@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { domainError } from "@/lib/errors";
-import { TOPE_POR_ITEM } from "@/modules/cart/schemas";
+import { MAX_PER_ITEM } from "@/modules/cart/schemas";
 
 /**
  * Todas reciben el `userId` de la sesión y ninguna el id del carrito: sin RLS,
@@ -19,42 +19,42 @@ import { TOPE_POR_ITEM } from "@/modules/cart/schemas";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export type LineaDelCarrito = { variantId: string; cantidad: number };
+export type CartLine = { variantId: string; cantidad: number };
 
 /**
  * `DO UPDATE` y no `DO NOTHING`: el `UPDATE` toma el bloqueo de fila si el
  * carrito ya existe, y hace que el `RETURNING` devuelva algo.
  */
-async function crearOBloquear(tx: Tx, userId: string): Promise<string> {
-  const [carrito] = await tx.execute<{ id: string }>(sql`
+async function createOrLock(tx: Tx, userId: string): Promise<string> {
+  const [cart] = await tx.execute<{ id: string }>(sql`
     INSERT INTO carts (user_id) VALUES (${userId})
     ON CONFLICT (user_id) DO UPDATE SET updated_at = now()
     RETURNING id`);
-  return carrito.id;
+  return cart.id;
 }
 
-async function bloquear(tx: Tx, userId: string): Promise<string | null> {
-  const [carrito] = await tx.execute<{ id: string }>(sql`
+async function lock(tx: Tx, userId: string): Promise<string | null> {
+  const [cart] = await tx.execute<{ id: string }>(sql`
     SELECT id FROM carts WHERE user_id = ${userId} FOR UPDATE`);
-  return carrito?.id ?? null;
+  return cart?.id ?? null;
 }
 
-async function cantidadActual(
+async function currentQuantity(
   tx: Tx,
   cartId: string,
   variantId: string,
 ): Promise<number> {
-  const [fila] = await tx.execute<{ quantity: number }>(sql`
+  const [row] = await tx.execute<{ quantity: number }>(sql`
     SELECT quantity FROM cart_items
      WHERE cart_id = ${cartId} AND variant_id = ${variantId}`);
-  return fila?.quantity ?? 0;
+  return row?.quantity ?? 0;
 }
 
 /** El `greatest(…, 0)`: un disponible negativo (RF-24) es, para quien compra, cero. */
-async function disponibleDe(tx: Tx, variantId: string): Promise<number> {
-  const [v] = await tx.execute<{ seVende: boolean; disponible: number }>(sql`
-    SELECT v.is_active AND p.is_active AS "seVende",
-           greatest(v.stock_total - v.reserved_stock, 0)::int AS disponible
+async function availableFor(tx: Tx, variantId: string): Promise<number> {
+  const [v] = await tx.execute<{ isSellable: boolean; available: number }>(sql`
+    SELECT v.is_active AND p.is_active AS "isSellable",
+           greatest(v.stock_total - v.reserved_stock, 0)::int AS available
       FROM product_variants v
       JOIN products p ON p.id = v.product_id
      WHERE v.id = ${variantId}`);
@@ -62,59 +62,59 @@ async function disponibleDe(tx: Tx, variantId: string): Promise<number> {
   if (!v) throw domainError("NOT_FOUND");
 
   // El mensaje por omisión dice «lo sacamos de tu carrito»; acá todavía no entró.
-  if (!v.seVende) {
+  if (!v.isSellable) {
     throw domainError("PRODUCT_UNAVAILABLE", {
       message: "Ese producto ya no está disponible.",
     });
   }
 
-  return v.disponible;
+  return v.available;
 }
 
-function noAlcanza(disponible: number, enElCarrito: number) {
-  const tope = Math.min(disponible, TOPE_POR_ITEM);
+function notEnoughStock(available: number, inCart: number) {
+  const max = Math.min(available, MAX_PER_ITEM);
 
-  const cuantas =
-    tope < disponible
-      ? `Podés llevar hasta ${tope} unidades de un mismo producto`
-      : tope === 1
+  const howMany =
+    max < available
+      ? `Podés llevar hasta ${max} unidades de un mismo producto`
+      : max === 1
         ? "Queda 1 sola unidad"
-        : `Quedan ${tope} unidades`;
+        : `Quedan ${max} unidades`;
 
   const message =
-    tope === 0
+    max === 0
       ? // Sin «este color»: hay productos que no se venden por color.
         "Se quedó sin stock."
-      : enElCarrito > 0
-        ? `${cuantas} y ya tenés ${enElCarrito} en el carrito.`
-        : `${cuantas}.`;
+      : inCart > 0
+        ? `${howMany} y ya tenés ${inCart} en el carrito.`
+        : `${howMany}.`;
 
   return domainError("INSUFFICIENT_STOCK", {
     message,
-    quedan: tope,
-    enElCarrito,
+    remaining: max,
+    inCart,
   });
 }
 
 /** Si la variante ya estaba, suma en el mismo renglón (UNIQUE de §5.5). */
-export async function agregar(
+export async function add(
   userId: string,
-  { variantId, cantidad }: LineaDelCarrito,
-): Promise<{ cantidad: number }> {
+  { variantId, cantidad: quantity }: CartLine,
+): Promise<{ quantity: number }> {
   return db.transaction(async (tx) => {
-    const cartId = await crearOBloquear(tx, userId);
-    const disponible = await disponibleDe(tx, variantId);
-    const enElCarrito = await cantidadActual(tx, cartId, variantId);
+    const cartId = await createOrLock(tx, userId);
+    const available = await availableFor(tx, variantId);
+    const inCart = await currentQuantity(tx, cartId, variantId);
 
-    const nueva = enElCarrito + cantidad;
-    if (nueva > Math.min(disponible, TOPE_POR_ITEM)) {
-      throw noAlcanza(disponible, enElCarrito);
+    const newQuantity = inCart + quantity;
+    if (newQuantity > Math.min(available, MAX_PER_ITEM)) {
+      throw notEnoughStock(available, inCart);
     }
 
     // El precio a la vista pasa a ser el «visto», también si el renglón ya existía.
     await tx.execute(sql`
       INSERT INTO cart_items (cart_id, variant_id, quantity, last_seen_price)
-      SELECT ${cartId}, v.id, ${nueva}, p.final_price
+      SELECT ${cartId}, v.id, ${newQuantity}, p.final_price
         FROM product_variants v
         JOIN products p ON p.id = v.product_id
        WHERE v.id = ${variantId}
@@ -122,7 +122,7 @@ export async function agregar(
         SET quantity        = excluded.quantity,
             last_seen_price = excluded.last_seen_price`);
 
-    return { cantidad: nueva };
+    return { quantity: newQuantity };
   });
 }
 
@@ -130,41 +130,41 @@ export async function agregar(
  * Bajar se puede siempre, aunque el stock ya no alcance: si no, quien tiene 4
  * y quedan 1 no podría acercarse. Solo se controla lo disponible al subir.
  */
-export async function cambiarCantidad(
+export async function changeQuantity(
   userId: string,
-  { variantId, cantidad }: LineaDelCarrito,
-): Promise<{ cantidad: number }> {
+  { variantId, cantidad: quantity }: CartLine,
+): Promise<{ quantity: number }> {
   return db.transaction(async (tx) => {
-    const cartId = await bloquear(tx, userId);
-    const actual = cartId ? await cantidadActual(tx, cartId, variantId) : 0;
+    const cartId = await lock(tx, userId);
+    const current = cartId ? await currentQuantity(tx, cartId, variantId) : 0;
 
-    if (!cartId || actual === 0) {
+    if (!cartId || current === 0) {
       throw domainError("NOT_FOUND", {
         message: "Ese producto ya no está en tu carrito.",
       });
     }
 
-    if (cantidad > actual) {
-      const disponible = await disponibleDe(tx, variantId);
-      if (cantidad > Math.min(disponible, TOPE_POR_ITEM)) {
-        throw noAlcanza(disponible, 0);
+    if (quantity > current) {
+      const available = await availableFor(tx, variantId);
+      if (quantity > Math.min(available, MAX_PER_ITEM)) {
+        throw notEnoughStock(available, 0);
       }
     }
 
     await tx.execute(sql`
-      UPDATE cart_items SET quantity = ${cantidad}
+      UPDATE cart_items SET quantity = ${quantity}
        WHERE cart_id = ${cartId} AND variant_id = ${variantId}`);
 
-    return { cantidad };
+    return { quantity };
   });
 }
 
 /** Quitar algo que ya no está no es un error (doble clic, dos pestañas). */
-export async function quitar(
+export async function remove(
   userId: string,
   variantId: string,
-): Promise<{ quitado: boolean }> {
-  const filas = [
+): Promise<{ removed: boolean }> {
+  const rows = [
     ...(await db.execute<{ id: string }>(sql`
       DELETE FROM cart_items ci
        USING carts c
@@ -173,12 +173,12 @@ export async function quitar(
          AND ci.variant_id = ${variantId}
       RETURNING ci.id`)),
   ];
-  return { quitado: filas.length > 0 };
+  return { removed: rows.length > 0 };
 }
 
 /** Se van los renglones y el carrito queda: es uno por usuario (§5.5). */
-export async function vaciar(userId: string): Promise<{ quitados: number }> {
-  const filas = [
+export async function clear(userId: string): Promise<{ removedCount: number }> {
+  const rows = [
     ...(await db.execute<{ id: string }>(sql`
       DELETE FROM cart_items ci
        USING carts c
@@ -186,5 +186,5 @@ export async function vaciar(userId: string): Promise<{ quitados: number }> {
          AND c.user_id = ${userId}
       RETURNING ci.id`)),
   ];
-  return { quitados: filas.length };
+  return { removedCount: rows.length };
 }

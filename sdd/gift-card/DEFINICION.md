@@ -25,19 +25,19 @@ confirma el cobro.
 
 ## 2. Reglas
 
-| # | Regla |
-|---|---|
-| **GC-01** | **Montos fijos:** $ 5.000, $ 10.000, $ 20.000 y $ 50.000. No hay monto libre. |
-| **GC-02** | **Para comprarla hace falta cuenta** (con email verificado, como para confirmar una orden). **Para canjearla no.** |
-| **GC-03** | **Se usa en una sola compra.** No se parte en varias. |
-| **GC-04** | Si la compra cuesta **más** que la tarjeta, se paga la diferencia por los medios habituales. Si cuesta **menos**, **el sobrante se pierde** y no se devuelve. |
-| **GC-05** | **Una gift card por compra.** No se combinan varias en la misma orden. |
-| **GC-06** | **Vence a los 12 meses** de su activación. La fecha exacta se informa en la landing antes de pedirla, en el email y en la consulta de saldo. |
+| #         | Regla                                                                                                                                                                                                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **GC-01** | **Montos fijos:** $ 5.000, $ 10.000, $ 20.000 y $ 50.000. No hay monto libre.                                                                                                                                                                                                      |
+| **GC-02** | **Para comprarla hace falta cuenta** (con email verificado, como para confirmar una orden). **Para canjearla no.**                                                                                                                                                                 |
+| **GC-03** | **Se usa en una sola compra.** No se parte en varias.                                                                                                                                                                                                                              |
+| **GC-04** | Si la compra cuesta **más** que la tarjeta, se paga la diferencia por los medios habituales. Si cuesta **menos**, **el sobrante se pierde** y no se devuelve.                                                                                                                      |
+| **GC-05** | **Una gift card por compra.** No se combinan varias en la misma orden.                                                                                                                                                                                                             |
+| **GC-06** | **Vence a los 12 meses** de su activación. La fecha exacta se informa en la landing antes de pedirla, en el email y en la consulta de saldo.                                                                                                                                       |
 | **GC-07** | **Arrepentimiento:** una tarjeta **sin usar** se devuelve si se pide dentro de los **10 días** de recibida (Ley 24.240 art. 34; CCyC art. 1110). Se anula y Ana devuelve el dinero fuera del sistema. Igual que con las órdenes (RF-23), pedir el arrepentimiento no exige motivo. |
-| **GC-08** | **Devolución de un producto** pagado con gift card: es una devolución como cualquier otra (RF-25) y **se registra contra la orden donde se usó la tarjeta**. La tarjeta no se reactiva ni se emite otra. La política de devoluciones de Legales (RF-29) se amplía para decirlo. |
-| **GC-11** | **Factura, sólo si el comprador la pide.** Al pedir la gift card puede marcar «Quiero factura»; Ana la emite fuera del sistema (factura C). |
-| **GC-09** | **Todas las condiciones se leen antes de pedirla**, en la landing y a la vista, no en letra chica ni detrás de un enlace: montos, vencimiento, un solo uso, sobrante sin devolución, arrepentimiento y cómo se canjea. |
-| **GC-10** | Una tarjeta **no se borra nunca** (como RN-11): se anula, con motivo, y queda en el historial. |
+| **GC-08** | **Devolución de un producto** pagado con gift card: es una devolución como cualquier otra (RF-25) y **se registra contra la orden donde se usó la tarjeta**. La tarjeta no se reactiva ni se emite otra. La política de devoluciones de Legales (RF-29) se amplía para decirlo.    |
+| **GC-11** | **Factura, sólo si el comprador la pide.** Al pedir la gift card puede marcar «Quiero factura»; Ana la emite fuera del sistema (factura C).                                                                                                                                        |
+| **GC-09** | **Todas las condiciones se leen antes de pedirla**, en la landing y a la vista, no en letra chica ni detrás de un enlace: montos, vencimiento, un solo uso, sobrante sin devolución, arrepentimiento y cómo se canjea.                                                             |
+| **GC-10** | Una tarjeta **no se borra nunca** (como RN-11): se anula, con motivo, y queda en el historial.                                                                                                                                                                                     |
 
 ## 3. Estados
 
@@ -69,7 +69,7 @@ stateDiagram-v2
 1. **Landing `/gift-card`.** Presenta la tarjeta, los cuatro montos y las
    condiciones (GC-09). Se llega desde un **bloque en la home** y desde el pie.
    La landing la ve cualquiera; **pedirla** exige sesión, con el mismo
-   mecanismo que «Agregar al carrito» sin sesión (`modules/cart/pendiente.ts`):
+   mecanismo que «Agregar al carrito» sin sesión (`modules/cart/pending.ts`):
    el pedido espera mientras la persona ingresa o se registra.
 2. **El pedido.** El comprador elige el monto y, de forma opcional, escribe
    para quién es y un mensaje, y marca si quiere factura (GC-11). Confirma
@@ -116,18 +116,18 @@ quién va.
 
 ## 5. Interacción con lo que ya existe
 
-| Pieza | Qué cambia |
-|---|---|
-| **Cancelar una orden** (RF-23) | La tarjeta vuelve a `activa` (o a `vencida`, si ya pasó la fecha). |
-| **Editar una orden activa** (RF-22, F4.4) | Si el total baja por debajo del monto de la tarjeta, el sobrante se pierde (GC-04). El diálogo de Ana lo **advierte** antes de quitar el renglón. Quitar el último renglón cancela la orden y devuelve la tarjeta. |
-| **Finalizar una orden** | La tarjeta pasa a `canjeada`. |
-| **Idempotencia del checkout** (TS §8.5) | Un doble clic no puede aplicar la misma tarjeta dos veces. |
-| **Mensaje de WhatsApp y email E4** | Dicen el código usado, cuánto cubre y cuánto resta pagar. |
-| **Detalle de la orden** (comprador y panel) | Total, «pagado con gift card» y «resta pagar». Se mantiene RN-04c: no se agrega «ahorrás». |
-| **Reportes** (RF-28) | Las gift cards vendidas van en una línea aparte. Las ventas de producto se siguen contando por su total; no se suma dos veces el mismo dinero. |
-| **Baja de cuenta** (RF-34) | Una baja no anula las gift cards ya activas: el código sigue valiendo para quien lo tenga. Una `solicitada` sin cobrar se rechaza. |
-| **Legales** (RF-29) | Suma una sección con las condiciones de la gift card, y la política de devoluciones aclara qué pasa con lo pagado con una (GC-08). |
-| **Emails** (RF-30) | Suma dos: aviso a Ana de una gift card pedida, y **el primer email transaccional al comprador** fuera de la cuenta (el código). FA-06 sigue valiendo para las órdenes. |
+| Pieza                                       | Qué cambia                                                                                                                                                                                                         |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Cancelar una orden** (RF-23)              | La tarjeta vuelve a `activa` (o a `vencida`, si ya pasó la fecha).                                                                                                                                                 |
+| **Editar una orden activa** (RF-22, F4.4)   | Si el total baja por debajo del monto de la tarjeta, el sobrante se pierde (GC-04). El diálogo de Ana lo **advierte** antes de quitar el renglón. Quitar el último renglón cancela la orden y devuelve la tarjeta. |
+| **Finalizar una orden**                     | La tarjeta pasa a `canjeada`.                                                                                                                                                                                      |
+| **Idempotencia del checkout** (TS §8.5)     | Un doble clic no puede aplicar la misma tarjeta dos veces.                                                                                                                                                         |
+| **Mensaje de WhatsApp y email E4**          | Dicen el código usado, cuánto cubre y cuánto resta pagar.                                                                                                                                                          |
+| **Detalle de la orden** (comprador y panel) | Total, «pagado con gift card» y «resta pagar». Se mantiene RN-04c: no se agrega «ahorrás».                                                                                                                         |
+| **Reportes** (RF-28)                        | Las gift cards vendidas van en una línea aparte. Las ventas de producto se siguen contando por su total; no se suma dos veces el mismo dinero.                                                                     |
+| **Baja de cuenta** (RF-34)                  | Una baja no anula las gift cards ya activas: el código sigue valiendo para quien lo tenga. Una `solicitada` sin cobrar se rechaza.                                                                                 |
+| **Legales** (RF-29)                         | Suma una sección con las condiciones de la gift card, y la política de devoluciones aclara qué pasa con lo pagado con una (GC-08).                                                                                 |
+| **Emails** (RF-30)                          | Suma dos: aviso a Ana de una gift card pedida, y **el primer email transaccional al comprador** fuera de la cuenta (el código). FA-06 sigue valiendo para las órdenes.                                             |
 
 ## 6. Notas técnicas
 
@@ -141,7 +141,7 @@ quién va.
 - **Monto que cubre:** `min(monto de la tarjeta, total de la orden)`, calculado
   en la base, no en JavaScript (como `final_price`, TS §5.4).
 - **Concurrencia.** Aplicar una tarjeta bloquea su fila (`SELECT … FOR
-  UPDATE`) dentro de la transacción de la orden. Dos órdenes simultáneas con
+UPDATE`) dentro de la transacción de la orden. Dos órdenes simultáneas con
   el mismo código: una gana y la otra recibe «esta gift card ya se usó».
 - **El código:**
   - Aleatorio, de un generador criptográfico, **nunca correlativo**.
@@ -192,12 +192,12 @@ defensa del consumidor. **Antes de publicar, un abogado lee los términos.**
 
 ## 8. Decisiones
 
-| Fecha | Decisión |
-|---|---|
-| 2026-10-22 | Vencimiento de **12 meses** desde la activación (GC-06). Se había hablado de 90 a 180 días, pero ninguna norma lo fija y 12 meses es lo habitual. |
-| 2026-10-22 | **Una gift card por compra** (GC-05). |
-| 2026-10-22 | **Factura sólo si el comprador la pide** (GC-11). |
-| 2026-10-22 | Un producto pagado con gift card se devuelve **como cualquier otro, contra su orden** (GC-08); Legales se amplía para decirlo. |
+| Fecha      | Decisión                                                                                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-10-22 | Vencimiento de **12 meses** desde la activación (GC-06). Se había hablado de 90 a 180 días, pero ninguna norma lo fija y 12 meses es lo habitual.                          |
+| 2026-10-22 | **Una gift card por compra** (GC-05).                                                                                                                                      |
+| 2026-10-22 | **Factura sólo si el comprador la pide** (GC-11).                                                                                                                          |
+| 2026-10-22 | Un producto pagado con gift card se devuelve **como cualquier otro, contra su orden** (GC-08); Legales se amplía para decirlo.                                             |
 | 2026-10-22 | **El diseño de la tarjeta** (landing, email, imagen para compartir) se resuelve al implementar, sin referencias previas: con las skills de diseño y dentro de `DESIGN.md`. |
 
 ## 9. Fuentes

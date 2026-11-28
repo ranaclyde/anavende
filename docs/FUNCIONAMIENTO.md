@@ -79,7 +79,7 @@ flowchart LR
 
 1. **Agregar al carrito.** Si quien aprieta no tiene sesión, la compra queda
    en una cookie mientras se registra o ingresa, y se completa al volver
-   (`modules/cart/pendiente.ts`). Es una cookie y no un parámetro en la
+   (`modules/cart/pending.ts`). Es una cookie y no un parámetro en la
    dirección para que nadie pueda mandar un enlace que le agregue cosas al
    carrito de otro. Una cuenta sin perfil todavía —la de Google antes de
    `/completar-perfil`— cuenta como sin sesión: la ficha le ofrece «Iniciá
@@ -87,7 +87,7 @@ flowchart LR
    vuelta a la ficha, y la compra se retoma al llegar.
 2. **El carrito no reserva stock.** Se guarda en la base y dura entre
    visitas. Al abrirlo se lo compara con el catálogo
-   (`modules/cart/revision.ts`): si un precio cambió, queda el nuevo y se
+   (`modules/cart/review.ts`): si un precio cambió, queda el nuevo y se
    avisa una vez; si queda menos stock que lo pedido, la cantidad baja y se
    avisa; si no queda nada, el renglón se marca y sale del total, sin
    borrarse.

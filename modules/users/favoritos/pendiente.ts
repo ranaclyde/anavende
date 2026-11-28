@@ -5,7 +5,7 @@ import { z } from "zod";
 
 /**
  * El favorito que espera a que alguien inicie sesión (RF-05). Misma pieza que
- * `modules/cart/pendiente.ts`, con cookie propia: compartirla haría que
+ * `modules/cart/pending.ts`, con cookie propia: compartirla haría que
  * retomar una acción borre la otra.
  */
 

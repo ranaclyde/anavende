@@ -12,7 +12,7 @@ import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSession } from "@/lib/session";
-import { contarUnidades } from "@/modules/cart/queries";
+import { countUnits } from "@/modules/cart/queries";
 import { todaysScene } from "@/lib/scenes";
 import { estaEnMantenimiento } from "@/modules/settings/mantenimiento";
 import { configuracionDeLaTienda } from "@/modules/settings/queries";
@@ -41,7 +41,7 @@ export default async function ShopLayout({
   // sin escena, en vez de tirarla entera.
   const [unidadesEnElCarrito, cerradaParaElResto, favoritoPendiente, tienda] =
     await Promise.all([
-      sesion ? contarUnidades(sesion.profile.id) : 0,
+      sesion ? countUnits(sesion.profile.id) : 0,
       sesion?.role === "admin" ? estaEnMantenimiento() : false,
       // Con la cuenta en pausa no se retoma nada: la acción la rechazaría.
       sesion && !enPausa ? hayFavoritoPendiente() : false,

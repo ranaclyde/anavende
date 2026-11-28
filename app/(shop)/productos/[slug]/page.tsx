@@ -31,7 +31,7 @@ import {
 } from "@/lib/seo";
 import { getSession } from "@/lib/session";
 import { TOUCH_AREA, cn } from "@/lib/utils";
-import { mirar } from "@/modules/cart/pendiente";
+import { peek } from "@/modules/cart/pending";
 import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
 import {
   leerFicha,
@@ -166,7 +166,7 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   // borrarlas, así que la consume la acción. Es una sola y global: si es de
   // otro producto, se queda para cuando vuelva a esa ficha.
   const [pendiente, guardado] = identidad
-    ? await Promise.all([mirar(), esFavorito(identidad.userId, ficha.id)])
+    ? await Promise.all([peek(), esFavorito(identidad.userId, ficha.id)])
     : [null, false];
   const iPendiente = pendiente
     ? ficha.variantes.findIndex((v) => v.id === pendiente.variantId)
