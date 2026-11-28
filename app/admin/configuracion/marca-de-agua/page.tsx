@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { EditorDeMarcaDeAgua } from "@/components/admin/marca-de-agua/editor";
+import { WatermarkEditor } from "@/components/admin/watermark/editor";
 import { readWatermark } from "@/modules/watermark/queries";
 import { requireAdmin } from "@/lib/session";
 
@@ -12,5 +12,5 @@ export default async function MarcaDeAgua() {
 
   // El encabezado lo pinta el editor: su interruptor tiene que saber si hay
   // cambios sin guardar.
-  return <EditorDeMarcaDeAgua marca={marca} />;
+  return <WatermarkEditor watermark={marca} />;
 }

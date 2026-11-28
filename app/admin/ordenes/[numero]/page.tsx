@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { SectionCard } from "@/components/admin/card";
 import { AdminHeader } from "@/components/admin/header";
-import { TarjetaDeDevolucion } from "@/components/admin/devoluciones/tarjeta";
+import { ReturnCard } from "@/components/admin/returns/card";
 import {
   OrderStatusBadge,
   OrderOriginBadge,
@@ -438,7 +438,7 @@ function Devoluciones({ devoluciones }: { devoluciones: OrderReturn[] }) {
       <ul className="flex flex-col gap-2">
         {devoluciones.map((devolucion) => (
           <li key={devolucion.id}>
-            <TarjetaDeDevolucion devolucion={devolucion} />
+            <ReturnCard returnRow={devolucion} />
           </li>
         ))}
       </ul>

@@ -1,8 +1,8 @@
 import type { Anchor, Mode } from "@/modules/media/watermark-layers";
 
 /** Una capa en pantalla: lo que se guarda más una clave local para React, que no viaja. */
-export type CapaEnPantalla = {
-  clave: string;
+export type ScreenLayer = {
+  key: string;
   imageId: string;
   mode: Mode;
   anchor: Anchor;
@@ -11,23 +11,23 @@ export type CapaEnPantalla = {
   opacityPct: number;
 };
 
-export type CapaGuardable = Omit<CapaEnPantalla, "clave">;
+export type SavableLayer = Omit<ScreenLayer, "key">;
 
-export function sinClave(capa: CapaEnPantalla): CapaGuardable {
+export function withoutKey(layer: ScreenLayer): SavableLayer {
   return {
-    imageId: capa.imageId,
-    mode: capa.mode,
-    anchor: capa.anchor,
-    sizePct: capa.sizePct,
-    marginPct: capa.marginPct,
-    opacityPct: capa.opacityPct,
+    imageId: layer.imageId,
+    mode: layer.mode,
+    anchor: layer.anchor,
+    sizePct: layer.sizePct,
+    marginPct: layer.marginPct,
+    opacityPct: layer.opacityPct,
   };
 }
 
 /** Con qué arranca una capa nueva: el logo en la esquina, a media opacidad. */
-export function capaNueva(imageId: string): CapaEnPantalla {
+export function newLayer(imageId: string): ScreenLayer {
   return {
-    clave: crypto.randomUUID(),
+    key: crypto.randomUUID(),
     imageId,
     mode: "posicion",
     anchor: "abajo-derecha",
@@ -38,7 +38,7 @@ export function capaNueva(imageId: string): CapaEnPantalla {
 }
 
 /** El fondo a cuadros que dice «acá es transparente». */
-export const CUADRICULA: React.CSSProperties = {
+export const CHECKERBOARD: React.CSSProperties = {
   backgroundImage:
     "repeating-conic-gradient(var(--border) 0 25%, var(--surface) 0 50%)",
   backgroundSize: "12px 12px",

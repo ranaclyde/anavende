@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { ListadoDeMediosDePago } from "@/components/admin/pagos/listado";
+import { PaymentMethodList } from "@/components/admin/payments/list";
 import {
   pageCountFor,
   readCatalogPage,
@@ -30,11 +30,11 @@ export default async function MediosDePagoDelCatalogo({
   if (pagina > paginas) redirect(pageUrl(BASE, paginas));
 
   return (
-    <ListadoDeMediosDePago
+    <PaymentMethodList
       items={items}
       total={total}
-      pagina={pagina}
-      paginas={paginas}
+      page={pagina}
+      pageCount={paginas}
       base={BASE}
     />
   );

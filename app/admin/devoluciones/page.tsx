@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { AdminHeader } from "@/components/admin/header";
-import { BarraDeFiltros } from "@/components/admin/devoluciones/filtros";
-import {
-  ListadoDeDevoluciones,
-  SinDevoluciones,
-} from "@/components/admin/devoluciones/listado";
+import { FilterBar } from "@/components/admin/returns/filters";
+import { ReturnList, NoReturns } from "@/components/admin/returns/list";
 import { AdminPagination } from "@/components/admin/pagination";
 import { AdminTabs } from "@/components/admin/tabs";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
@@ -93,7 +90,7 @@ export default async function DevolucionesDelPanel({
 
       {/* Sin ninguna, no se muestran los filtros (§8). */}
       {!hayAlguna ? (
-        <SinDevoluciones />
+        <NoReturns />
       ) : (
         <>
           {/* «Todas» es la de fábrica (`filters.ts`). */}
@@ -103,17 +100,13 @@ export default async function DevolucionesDelPanel({
             countLabel={(n) => (n === 1 ? "1 devolución" : `${n} devoluciones`)}
             tabs={STATUSES.map(({ value, label }) => ({
               href: filtersUrl({ ...filtros, status: value, page: 1 }),
-              label: label,
+              label,
               isActive: filtros.status === value,
               count: cuantasDe[value],
             }))}
           />
-          <BarraDeFiltros
-            filtros={filtros}
-            total={total}
-            porPagina={PAGE_SIZE}
-          />
-          <ListadoDeDevoluciones devoluciones={returns} />
+          <FilterBar filters={filtros} total={total} perPage={PAGE_SIZE} />
+          <ReturnList returns={returns} />
           <AdminPagination
             page={filtros.page}
             pageCount={paginas}

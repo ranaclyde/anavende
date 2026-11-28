@@ -29,66 +29,66 @@ import type { SalesPoint } from "@/modules/reports/queries";
  * (`toChartNumber`); el número que se lee sale siempre de `formatMoney`.
  */
 
-const BARRA = "var(--ink-secondary)";
-const BARRA_SENALADA = "var(--ink)";
+const BAR = "var(--ink-secondary)";
+const HIGHLIGHTED_BAR = "var(--ink)";
 
-const DIA = new Intl.DateTimeFormat("es-AR", {
+const DAY = new Intl.DateTimeFormat("es-AR", {
   weekday: "long",
   day: "numeric",
   month: "long",
   timeZone: "UTC",
 });
-const MES = new Intl.DateTimeFormat("es-AR", {
+const MONTH = new Intl.DateTimeFormat("es-AR", {
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
-const MES_CORTO = new Intl.DateTimeFormat("es-AR", {
+const SHORT_MONTH = new Intl.DateTimeFormat("es-AR", {
   month: "short",
   timeZone: "UTC",
 });
 
-function aFecha(dia: string): Date {
-  return new Date(`${dia}T00:00:00Z`);
+function toDate(day: string): Date {
+  return new Date(`${day}T00:00:00Z`);
 }
 
-const configDeVentas = {
-  vendido: { label: "Vendido", color: BARRA },
+const salesConfig = {
+  vendido: { label: "Vendido", color: BAR },
 } satisfies ChartConfig;
 
-type ColumnaDeVentas = {
+type SalesColumn = {
   fecha: string;
   /** `null` en los días que todavía no llegaron: sin columna, ni en cero. */
   vendido: number | null;
-  monto: Money;
-  ordenes: number;
+  amount: Money;
+  orders: number;
 };
 
-export function GraficoDeVentas({
-  puntos,
-  agrupado,
-  hasta,
-  etiqueta,
+export function SalesChart({
+  points,
+  grouping,
+  to,
+  label,
   className,
 }: {
-  puntos: SalesPoint[];
-  agrupado: "dia" | "mes";
+  points: SalesPoint[];
+  grouping: "dia" | "mes";
   /** El último día con datos; los posteriores van sin columna. */
-  hasta?: string;
-  etiqueta: string;
+  to?: string;
+  label: string;
   className?: string;
 }) {
-  const datos: ColumnaDeVentas[] = puntos.map((p) => ({
+  const data: SalesColumn[] = points.map((p) => ({
     fecha: p.date,
-    vendido: hasta && p.date > hasta ? null : toChartNumber(p.sold),
-    monto: p.sold,
-    ordenes: p.orders,
+    vendido: to && p.date > to ? null : toChartNumber(p.sold),
+    amount: p.sold,
+    orders: p.orders,
   }));
 
   return (
     <figure className="flex flex-col gap-2">
       <ChartContainer
-        config={configDeVentas}
+        config={salesConfig}
         className={className ?? "aspect-auto h-56 w-full"}
         aria-hidden
       >
@@ -96,7 +96,7 @@ export function GraficoDeVentas({
             de foco no lleva a nada. */}
         <BarChart
           accessibilityLayer={false}
-          data={datos}
+          data={data}
           margin={{ top: 8, right: 0, left: 0, bottom: 0 }}
         >
           <CartesianGrid vertical={false} />
@@ -107,9 +107,9 @@ export function GraficoDeVentas({
             tickMargin={8}
             minTickGap={8}
             tickFormatter={(f: string) =>
-              agrupado === "dia"
-                ? String(aFecha(f).getUTCDate())
-                : MES_CORTO.format(aFecha(f))
+              grouping === "dia"
+                ? String(toDate(f).getUTCDate())
+                : SHORT_MONTH.format(toDate(f))
             }
           />
           <YAxis
@@ -129,23 +129,23 @@ export function GraficoDeVentas({
                 labelFormatter={(_, payload) => {
                   const f = payload?.[0]?.payload?.fecha as string | undefined;
                   if (!f) return null;
-                  const texto =
-                    agrupado === "dia"
-                      ? DIA.format(aFecha(f))
-                      : MES.format(aFecha(f));
-                  return texto.charAt(0).toUpperCase() + texto.slice(1);
+                  const text =
+                    grouping === "dia"
+                      ? DAY.format(toDate(f))
+                      : MONTH.format(toDate(f));
+                  return text.charAt(0).toUpperCase() + text.slice(1);
                 }}
                 formatter={(_, __, item) => {
-                  const p = item.payload as ColumnaDeVentas;
+                  const p = item.payload as SalesColumn;
                   return (
                     <div className="flex w-full flex-col gap-0.5">
                       <span className="font-medium text-ink tabular-nums">
-                        {formatMoney(p.monto)}
+                        {formatMoney(p.amount)}
                       </span>
                       <span className="text-ink-secondary">
-                        {p.ordenes === 1
+                        {p.orders === 1
                           ? "1 orden finalizada"
-                          : `${p.ordenes} órdenes finalizadas`}
+                          : `${p.orders} órdenes finalizadas`}
                       </span>
                     </div>
                   );
@@ -158,7 +158,7 @@ export function GraficoDeVentas({
             fill="var(--color-vendido)"
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
-            activeBar={{ fill: BARRA_SENALADA }}
+            activeBar={{ fill: HIGHLIGHTED_BAR }}
           />
         </BarChart>
       </ChartContainer>
@@ -166,18 +166,18 @@ export function GraficoDeVentas({
       {/* La tabla para lectores de pantalla. */}
       <figcaption className="sr-only">
         <table>
-          <caption>{etiqueta}</caption>
+          <caption>{label}</caption>
           <tbody>
-            {datos
+            {data
               .filter((d) => d.vendido !== null)
               .map((d) => (
                 <tr key={d.fecha}>
                   <th scope="row">
-                    {agrupado === "dia"
-                      ? DIA.format(aFecha(d.fecha))
-                      : MES.format(aFecha(d.fecha))}
+                    {grouping === "dia"
+                      ? DAY.format(toDate(d.fecha))
+                      : MONTH.format(toDate(d.fecha))}
                   </th>
-                  <td>{formatMoney(d.monto)}</td>
+                  <td>{formatMoney(d.amount)}</td>
                 </tr>
               ))}
           </tbody>
@@ -187,7 +187,7 @@ export function GraficoDeVentas({
   );
 }
 
-export type BarraDeRanking = {
+export type RankingBar = {
   id: string;
   nombre: string;
   valor: Money | number;
@@ -195,20 +195,20 @@ export type BarraDeRanking = {
   etiqueta: string;
 };
 
-const configDeRanking = {
-  valor: { label: "Vendido", color: BARRA },
+const rankingConfig = {
+  valor: { label: "Vendido", color: BAR },
 } satisfies ChartConfig;
 
-const LARGO_DEL_NOMBRE = 18;
+const NAME_LENGTH = 18;
 
-function recortar(nombre: string): string {
-  return nombre.length > LARGO_DEL_NOMBRE
-    ? `${nombre.slice(0, LARGO_DEL_NOMBRE - 1).trimEnd()}…`
-    : nombre;
+function crop(name: string): string {
+  return name.length > NAME_LENGTH
+    ? `${name.slice(0, NAME_LENGTH - 1).trimEnd()}…`
+    : name;
 }
 
 /** En un renglón: Recharts parte en varios el texto del eje que no entra. */
-function NombreAlCostado({
+function SideName({
   x,
   y,
   payload,
@@ -217,7 +217,7 @@ function NombreAlCostado({
   y?: number;
   payload?: { value: string };
 }) {
-  const nombre = payload?.value ?? "";
+  const name = payload?.value ?? "";
   return (
     <text
       x={x}
@@ -226,34 +226,34 @@ function NombreAlCostado({
       textAnchor="end"
       className="fill-ink-secondary text-caption"
     >
-      <title>{nombre}</title>
-      {recortar(nombre)}
+      <title>{name}</title>
+      {crop(name)}
     </text>
   );
 }
 
-export function GraficoDeRanking({
-  barras,
-  medida,
+export function RankingChart({
+  bars,
+  measure,
 }: {
-  barras: BarraDeRanking[];
-  medida: "monto" | "unidades";
+  bars: RankingBar[];
+  measure: "monto" | "unidades";
 }) {
-  const datos = barras.map((b) => ({
+  const data = bars.map((b) => ({
     ...b,
     alto: typeof b.valor === "number" ? b.valor : toChartNumber(b.valor),
   }));
 
   return (
     <ChartContainer
-      config={configDeRanking}
+      config={rankingConfig}
       className="aspect-auto w-full"
-      style={{ height: datos.length * 36 + 8 }}
+      style={{ height: data.length * 36 + 8 }}
       aria-hidden
     >
       <BarChart
         accessibilityLayer={false}
-        data={datos}
+        data={data}
         layout="vertical"
         margin={{ top: 0, right: 112, left: 0, bottom: 0 }}
         barCategoryGap={6}
@@ -265,7 +265,7 @@ export function GraficoDeRanking({
           tickLine={false}
           axisLine={false}
           width={136}
-          tick={<NombreAlCostado />}
+          tick={<SideName />}
           interval={0}
         />
         <ChartTooltip
@@ -278,7 +278,7 @@ export function GraficoDeRanking({
               }
               formatter={(_, __, item) => (
                 <span className="font-medium text-ink tabular-nums">
-                  {(item.payload as BarraDeRanking).etiqueta}
+                  {(item.payload as RankingBar).etiqueta}
                 </span>
               )}
             />
@@ -289,8 +289,8 @@ export function GraficoDeRanking({
           fill="var(--color-valor)"
           radius={4}
           maxBarSize={24}
-          activeBar={{ fill: BARRA_SENALADA }}
-          minPointSize={medida === "unidades" ? 2 : 0}
+          activeBar={{ fill: HIGHLIGHTED_BAR }}
+          minPointSize={measure === "unidades" ? 2 : 0}
         >
           <LabelList
             dataKey="etiqueta"
@@ -307,7 +307,7 @@ export function GraficoDeRanking({
 const WEB = "var(--ink)";
 const MANUAL = "var(--ink-tertiary)";
 
-const configDeOrigen = {
+const originConfig = {
   web: { label: "Web", color: WEB },
   manual: { label: "Manual", color: MANUAL },
 } satisfies ChartConfig;
@@ -316,14 +316,14 @@ const configDeOrigen = {
  * Lo vendido por la web contra lo cargado a mano. Un período con devoluciones
  * puede dar negativo: se dibuja en cero y el número real va escrito igual.
  */
-export function BarraWebYManual({
+export function WebAndManualBar({
   web,
   manual,
 }: {
   web: Money;
   manual: Money;
 }) {
-  const datos = [
+  const data = [
     {
       fila: "origen",
       web: Math.max(0, toChartNumber(web)),
@@ -333,13 +333,13 @@ export function BarraWebYManual({
 
   return (
     <ChartContainer
-      config={configDeOrigen}
+      config={originConfig}
       className="aspect-auto h-10 w-full"
       aria-hidden
     >
       <BarChart
         accessibilityLayer={false}
-        data={datos}
+        data={data}
         layout="vertical"
         margin={{ top: 0, right: 0, left: 0, bottom: 0 }}
         stackOffset="expand"
@@ -368,4 +368,4 @@ export function BarraWebYManual({
   );
 }
 
-export const COLOR_DE_ORIGEN = { web: WEB, manual: MANUAL } as const;
+export const ORIGIN_COLOR = { web: WEB, manual: MANUAL } as const;

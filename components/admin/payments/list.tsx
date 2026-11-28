@@ -15,8 +15,8 @@ import {
 } from "lucide-react";
 
 import { AdminEmpty } from "@/components/admin/empty";
-import { EdicionDeMedioDePago } from "@/components/admin/pagos/edicion";
-import { PromocionesDeMedioDePago } from "@/components/admin/pagos/promociones";
+import { PaymentMethodEdit } from "@/components/admin/payments/edit";
+import { PaymentMethodPromotions } from "@/components/admin/payments/promotions";
 import { AdminPagination, rangeLabel } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { avisar } from "@/components/ui/aviso";
@@ -49,18 +49,18 @@ import type { AdminPaymentMethod } from "@/modules/settings/queries";
  * Medios de pago — RF-19, RN-01, DR §6.9. El orden de las filas es el de la
  * tienda: se mueve con flechas, sin columna de posición.
  */
-export function ListadoDeMediosDePago({
+export function PaymentMethodList({
   items,
   total,
-  pagina,
-  paginas,
+  page,
+  pageCount,
   base,
 }: {
   /** Los de esta página. Para contar, el estado vacío y el botón va `total`. */
   items: AdminPaymentMethod[];
   total: number;
-  pagina: number;
-  paginas: number;
+  page: number;
+  pageCount: number;
   /**
    * La ruta de la solapa: el enlace se arma acá porque una función no cruza
    * de servidor a cliente.
@@ -69,50 +69,49 @@ export function ListadoDeMediosDePago({
 }) {
   // «Bajar» se apaga solo en el último de todos: el último de la página 1
   // pasa a la 2.
-  const esElUltimo = (i: number) =>
-    pagina === paginas && i === items.length - 1;
+  const isLast = (i: number) => page === pageCount && i === items.length - 1;
 
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [creando, setCreando] = useState(false);
-  const [editando, setEditando] = useState<AdminPaymentMethod | null>(null);
-  const [porBorrar, setPorBorrar] = useState<AdminPaymentMethod | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<AdminPaymentMethod | null>(null);
+  const [toDelete, setToDelete] = useState<AdminPaymentMethod | null>(null);
   // El id y no el medio: así el drawer muestra las promociones de la última
   // revalidación.
-  const [conPromociones, setConPromociones] = useState<string | null>(null);
-  const medioConPromociones =
-    items.find((m) => m.id === conPromociones) ?? null;
+  const [withPromotions, setWithPromotions] = useState<string | null>(null);
+  const methodWithPromotions =
+    items.find((m) => m.id === withPromotions) ?? null;
 
-  const correr = (fn: () => Promise<{ ok: boolean; message?: string }>) => {
+  const run = (fn: () => Promise<{ ok: boolean; message?: string }>) => {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await fn();
       if (!r.ok) setError(r.message ?? null);
     });
   };
 
-  const mover = (medio: AdminPaymentMethod, direccion: "arriba" | "abajo") =>
-    correr(() => movePaymentMethod({ id: medio.id, direction: direccion }));
+  const move = (method: AdminPaymentMethod, address: "arriba" | "abajo") =>
+    run(() => movePaymentMethod({ id: method.id, direction: address }));
 
-  const alternarEstado = (medio: AdminPaymentMethod) =>
-    correr(() =>
-      setPaymentMethodActive({ id: medio.id, isActive: !medio.isActive }),
+  const toggleStatus = (method: AdminPaymentMethod) =>
+    run(() =>
+      setPaymentMethodActive({ id: method.id, isActive: !method.isActive }),
     );
 
   // Avisa el borrado y nada más: borrar se lleva la fila y no queda dónde
   // poner la respuesta (DR §6.15).
-  const borrar = (medio: AdminPaymentMethod) => {
-    setPorBorrar(null);
-    correr(async () => {
-      const r = await deletePaymentMethod({ id: medio.id });
-      if (r.ok) avisar(`Borraste «${medio.name}».`);
+  const deleteItem = (method: AdminPaymentMethod) => {
+    setToDelete(null);
+    run(async () => {
+      const r = await deletePaymentMethod({ id: method.id });
+      if (r.ok) avisar(`Borraste «${method.name}».`);
       return r;
     });
   };
 
-  const desactivarEnSuLugar = (medio: AdminPaymentMethod) => {
-    setPorBorrar(null);
-    correr(() => setPaymentMethodActive({ id: medio.id, isActive: false }));
+  const deactivateInstead = (method: AdminPaymentMethod) => {
+    setToDelete(null);
+    run(() => setPaymentMethodActive({ id: method.id, isActive: false }));
   };
 
   return (
@@ -122,7 +121,7 @@ export function ListadoDeMediosDePago({
           {total === 0
             ? "Sin medios de pago"
             : rangeLabel({
-                page: pagina,
+                page,
                 perPage: PAGE_SIZE,
                 total,
                 noun: { singular: "medio de pago", plural: "medios de pago" },
@@ -131,7 +130,7 @@ export function ListadoDeMediosDePago({
         {/* Con la lista vacía el botón lo ofrece el estado vacío: uno de marca
             por pantalla (§6.3). */}
         {total === 0 ? null : (
-          <Button variant="brand" size="sm" onClick={() => setCreando(true)}>
+          <Button variant="brand" size="sm" onClick={() => setCreating(true)}>
             <Plus aria-hidden />
             Nuevo medio de pago
           </Button>
@@ -145,7 +144,7 @@ export function ListadoDeMediosDePago({
       )}
 
       {total === 0 ? (
-        <Vacio alCrear={() => setCreando(true)} />
+        <Empty onCreate={() => setCreating(true)} />
       ) : (
         <>
           {/* Escritorio */}
@@ -162,26 +161,26 @@ export function ListadoDeMediosDePago({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.map((medio, i) => (
-                  <TableRow key={medio.id}>
+                {items.map((method, i) => (
+                  <TableRow key={method.id}>
                     <TableCell>
-                      <Nombre medio={medio} />
+                      <Name method={method} />
                     </TableCell>
                     <TableCell>
-                      <Estado activo={medio.isActive} />
+                      <Status isActive={method.isActive} />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Acciones
-                        medio={medio}
-                        primero={i === 0}
-                        ultimo={esElUltimo(i)}
-                        ocupado={enCurso}
-                        alSubir={() => mover(medio, "arriba")}
-                        alBajar={() => mover(medio, "abajo")}
-                        alEditar={() => setEditando(medio)}
-                        alPromociones={() => setConPromociones(medio.id)}
-                        alAlternar={() => alternarEstado(medio)}
-                        alBorrar={() => setPorBorrar(medio)}
+                      <Actions
+                        method={method}
+                        first={i === 0}
+                        last={isLast(i)}
+                        busy={isPending}
+                        onUpload={() => move(method, "arriba")}
+                        onMoveDown={() => move(method, "abajo")}
+                        onEdit={() => setEditing(method)}
+                        onPromotions={() => setWithPromotions(method.id)}
+                        onToggle={() => toggleStatus(method)}
+                        onDelete={() => setToDelete(method)}
                       />
                     </TableCell>
                   </TableRow>
@@ -192,27 +191,27 @@ export function ListadoDeMediosDePago({
 
           {/* Móvil */}
           <ul className="flex flex-col gap-2 md:hidden">
-            {items.map((medio, i) => (
+            {items.map((method, i) => (
               <li
-                key={medio.id}
+                key={method.id}
                 className="flex flex-col gap-3 rounded-panel-card border border-border bg-surface p-3"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <Nombre medio={medio} />
-                  <Estado activo={medio.isActive} />
+                  <Name method={method} />
+                  <Status isActive={method.isActive} />
                 </div>
                 <div className="flex justify-end">
-                  <Acciones
-                    medio={medio}
-                    primero={i === 0}
-                    ultimo={esElUltimo(i)}
-                    ocupado={enCurso}
-                    alSubir={() => mover(medio, "arriba")}
-                    alBajar={() => mover(medio, "abajo")}
-                    alEditar={() => setEditando(medio)}
-                    alPromociones={() => setConPromociones(medio.id)}
-                    alAlternar={() => alternarEstado(medio)}
-                    alBorrar={() => setPorBorrar(medio)}
+                  <Actions
+                    method={method}
+                    first={i === 0}
+                    last={isLast(i)}
+                    busy={isPending}
+                    onUpload={() => move(method, "arriba")}
+                    onMoveDown={() => move(method, "abajo")}
+                    onEdit={() => setEditing(method)}
+                    onPromotions={() => setWithPromotions(method.id)}
+                    onToggle={() => toggleStatus(method)}
+                    onDelete={() => setToDelete(method)}
                   />
                 </div>
               </li>
@@ -220,8 +219,8 @@ export function ListadoDeMediosDePago({
           </ul>
 
           <AdminPagination
-            page={pagina}
-            pageCount={paginas}
+            page={page}
+            pageCount={pageCount}
             href={(n) => pageUrl(base, n)}
           />
         </>
@@ -229,35 +228,35 @@ export function ListadoDeMediosDePago({
 
       {/* El drawer no existe mientras está cerrado: así abre en blanco (ver
           `EdicionDeMedioDePago`). */}
-      {creando ? (
-        <EdicionDeMedioDePago
-          medio={null}
-          abierto
-          alCerrar={() => setCreando(false)}
+      {creating ? (
+        <PaymentMethodEdit
+          method={null}
+          open
+          onClose={() => setCreating(false)}
         />
       ) : null}
-      {editando ? (
-        <EdicionDeMedioDePago
-          medio={editando}
-          abierto
-          alCerrar={() => setEditando(null)}
+      {editing ? (
+        <PaymentMethodEdit
+          method={editing}
+          open
+          onClose={() => setEditing(null)}
         />
       ) : null}
 
-      {medioConPromociones ? (
-        <PromocionesDeMedioDePago
-          medio={medioConPromociones}
-          alCerrar={() => setConPromociones(null)}
+      {methodWithPromotions ? (
+        <PaymentMethodPromotions
+          method={methodWithPromotions}
+          onClose={() => setWithPromotions(null)}
         />
       ) : null}
 
       <Dialog
-        open={porBorrar !== null}
-        onOpenChange={(abierto) => (abierto ? null : setPorBorrar(null))}
+        open={toDelete !== null}
+        onOpenChange={(open) => (open ? null : setToDelete(null))}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Borrar «{porBorrar?.name}»</DialogTitle>
+            <DialogTitle>Borrar «{toDelete?.name}»</DialogTitle>
             {/* Acá borrar siempre se puede: nada referencia a un medio de pago. */}
             <DialogDescription>
               Se borra con su logo y no hay vuelta atrás. Si solo querés dejar
@@ -266,20 +265,20 @@ export function ListadoDeMediosDePago({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setPorBorrar(null)}>
+            <Button variant="secondary" onClick={() => setToDelete(null)}>
               Cancelar
             </Button>
-            {porBorrar?.isActive ? (
+            {toDelete?.isActive ? (
               <Button
                 variant="secondary"
-                onClick={() => porBorrar && desactivarEnSuLugar(porBorrar)}
+                onClick={() => toDelete && deactivateInstead(toDelete)}
               >
                 Desactivar
               </Button>
             ) : null}
             <Button
               variant="destructive-solid"
-              onClick={() => porBorrar && borrar(porBorrar)}
+              onClick={() => toDelete && deleteItem(toDelete)}
             >
               Borrar
             </Button>
@@ -290,17 +289,17 @@ export function ListadoDeMediosDePago({
   );
 }
 
-function Nombre({ medio }: { medio: AdminPaymentMethod }) {
+function Name({ method }: { method: AdminPaymentMethod }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       {/* Chip claro en los dos modos (DR §6.10). El hueco se reserva siempre,
           apaisado: los logos de pago son anchos. */}
       <span className="relative grid h-8 w-14 shrink-0 place-items-center overflow-hidden rounded-[6px] border border-border bg-logo-chip">
-        {medio.logoUrl ? (
+        {method.logoUrl ? (
           // Absoluta: en la celda de la grilla la altura al 100% no se resolvía
           // y un logo más alto que ancho salía cortado.
           <Image
-            src={medio.logoUrl}
+            src={method.logoUrl}
             alt=""
             width={112}
             height={64}
@@ -311,21 +310,21 @@ function Nombre({ medio }: { medio: AdminPaymentMethod }) {
         )}
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate font-medium text-ink">{medio.name}</span>
-        {medio.description ? (
+        <span className="truncate font-medium text-ink">{method.name}</span>
+        {method.description ? (
           <span className="truncate text-caption text-ink-secondary">
-            {medio.description}
+            {method.description}
           </span>
         ) : null}
-        <Vigentes medio={medio} />
+        <Current method={method} />
       </span>
     </div>
   );
 }
 
 /** Cuántas promociones de cuotas se ven hoy (RF-40). Sin ninguna vigente no dice nada. */
-function Vigentes({ medio }: { medio: AdminPaymentMethod }) {
-  const n = medio.promotions.filter(
+function Current({ method }: { method: AdminPaymentMethod }) {
+  const n = method.promotions.filter(
     (p) => p.isActive && p.status === "vigente",
   ).length;
   if (n === 0) return null;
@@ -336,36 +335,36 @@ function Vigentes({ medio }: { medio: AdminPaymentMethod }) {
   );
 }
 
-function Estado({ activo }: { activo: boolean }) {
-  return activo ? (
+function Status({ isActive }: { isActive: boolean }) {
+  return isActive ? (
     <Badge tone="success">Activo</Badge>
   ) : (
     <Badge tone="neutral">Inactivo</Badge>
   );
 }
 
-function Acciones({
-  medio,
-  primero,
-  ultimo,
-  ocupado,
-  alSubir,
-  alBajar,
-  alEditar,
-  alPromociones,
-  alAlternar,
-  alBorrar,
+function Actions({
+  method,
+  first,
+  last,
+  busy,
+  onUpload,
+  onMoveDown,
+  onEdit,
+  onPromotions,
+  onToggle,
+  onDelete,
 }: {
-  medio: AdminPaymentMethod;
-  primero: boolean;
-  ultimo: boolean;
-  ocupado: boolean;
-  alSubir: () => void;
-  alBajar: () => void;
-  alEditar: () => void;
-  alPromociones: () => void;
-  alAlternar: () => void;
-  alBorrar: () => void;
+  method: AdminPaymentMethod;
+  first: boolean;
+  last: boolean;
+  busy: boolean;
+  onUpload: () => void;
+  onMoveDown: () => void;
+  onEdit: () => void;
+  onPromotions: () => void;
+  onToggle: () => void;
+  onDelete: () => void;
 }) {
   return (
     <div className="flex items-center justify-end gap-0.5">
@@ -374,22 +373,22 @@ function Acciones({
       <Button
         variant="tertiary"
         size="icon"
-        disabled={ocupado || primero}
-        onClick={alSubir}
-        title={primero ? "Ya es el primero" : "Subir en la lista"}
+        disabled={busy || first}
+        onClick={onUpload}
+        title={first ? "Ya es el primero" : "Subir en la lista"}
       >
         <ArrowUp aria-hidden />
-        <span className="sr-only">Subir {medio.name} en la lista</span>
+        <span className="sr-only">Subir {method.name} en la lista</span>
       </Button>
       <Button
         variant="tertiary"
         size="icon"
-        disabled={ocupado || ultimo}
-        onClick={alBajar}
-        title={ultimo ? "Ya es el último" : "Bajar en la lista"}
+        disabled={busy || last}
+        onClick={onMoveDown}
+        title={last ? "Ya es el último" : "Bajar en la lista"}
       >
         <ArrowDown aria-hidden />
-        <span className="sr-only">Bajar {medio.name} en la lista</span>
+        <span className="sr-only">Bajar {method.name} en la lista</span>
       </Button>
 
       <span aria-hidden className="mx-1 h-5 w-px bg-border" />
@@ -397,57 +396,57 @@ function Acciones({
       <Button
         variant="tertiary"
         size="icon"
-        disabled={ocupado}
-        onClick={alEditar}
+        disabled={busy}
+        onClick={onEdit}
         title="Editar"
       >
         <Pencil aria-hidden />
-        <span className="sr-only">Editar {medio.name}</span>
+        <span className="sr-only">Editar {method.name}</span>
       </Button>
       <Button
         variant="tertiary"
         size="icon"
-        disabled={ocupado}
-        onClick={alPromociones}
+        disabled={busy}
+        onClick={onPromotions}
         title="Promociones de cuotas"
       >
         <BadgePercent aria-hidden />
-        <span className="sr-only">Promociones de cuotas de {medio.name}</span>
+        <span className="sr-only">Promociones de cuotas de {method.name}</span>
       </Button>
       <Button
         variant="tertiary"
         size="icon"
-        disabled={ocupado}
-        onClick={alAlternar}
-        title={medio.isActive ? "Desactivar" : "Activar"}
+        disabled={busy}
+        onClick={onToggle}
+        title={method.isActive ? "Desactivar" : "Activar"}
       >
-        {medio.isActive ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+        {method.isActive ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
         <span className="sr-only">
-          {medio.isActive ? "Desactivar" : "Activar"} {medio.name}
+          {method.isActive ? "Desactivar" : "Activar"} {method.name}
         </span>
       </Button>
       <Button
         variant="destructive-ghost"
         size="icon"
-        disabled={ocupado}
-        onClick={alBorrar}
+        disabled={busy}
+        onClick={onDelete}
         title="Borrar"
       >
         <Trash2 aria-hidden />
-        <span className="sr-only">Borrar {medio.name}</span>
+        <span className="sr-only">Borrar {method.name}</span>
       </Button>
     </div>
   );
 }
 
 /** Estado vacío (§8): dice qué falta y ofrece la acción. */
-function Vacio({ alCrear }: { alCrear: () => void }) {
+function Empty({ onCreate }: { onCreate: () => void }) {
   return (
     <AdminEmpty
       icon={CreditCard}
       title="Todavía no cargaste ningún medio de pago."
       action={
-        <Button variant="brand" size="sm" onClick={alCrear}>
+        <Button variant="brand" size="sm" onClick={onCreate}>
           <Plus aria-hidden />
           Cargar el primero
         </Button>

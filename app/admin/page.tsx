@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ShopOnDashboard } from "@/components/admin/settings/maintenance";
 import { WatermarkOnDashboard } from "@/components/admin/settings/watermark";
-import { GraficoDeVentas } from "@/components/admin/reportes/graficos";
+import { SalesChart } from "@/components/admin/reports/charts";
 import { SectionCard } from "@/components/admin/card";
 import { AdminHeader } from "@/components/admin/header";
 import { Button } from "@/components/ui/button";
@@ -227,11 +227,11 @@ function EsteMes({
       {huboVentas ? (
         <div className="flex flex-col gap-2">
           <h3 className="text-body-sm font-medium text-ink">Vendido por día</h3>
-          <GraficoDeVentas
-            puntos={porDia}
-            agrupado="dia"
-            hasta={hoy}
-            etiqueta={`Lo vendido cada día de ${currentMonth()}`}
+          <SalesChart
+            points={porDia}
+            grouping="dia"
+            to={hoy}
+            label={`Lo vendido cada día de ${currentMonth()}`}
             className="aspect-auto h-40 w-full"
           />
         </div>

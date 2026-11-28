@@ -2,27 +2,23 @@ import { Undo2 } from "lucide-react";
 import Link from "next/link";
 
 import { AdminEmpty } from "@/components/admin/empty";
-import { TarjetaDeDevolucion } from "@/components/admin/devoluciones/tarjeta";
+import { ReturnCard } from "@/components/admin/returns/card";
 import { Button } from "@/components/ui/button";
 import { EMPTY_FILTERS, filtersUrl } from "@/modules/returns/filters";
 import type { ListedReturn } from "@/modules/returns/queries";
 
-export function ListadoDeDevoluciones({
-  devoluciones,
-}: {
-  devoluciones: ListedReturn[];
-}) {
-  if (devoluciones.length === 0) return <SinResultados />;
+export function ReturnList({ returns }: { returns: ListedReturn[] }) {
+  if (returns.length === 0) return <NoResults />;
 
   return (
     <ul className="flex flex-col gap-3">
-      {devoluciones.map((devolucion) => (
-        <li key={devolucion.id}>
-          <TarjetaDeDevolucion
-            devolucion={devolucion}
-            orden={{
-              numero: devolucion.orderNumber,
-              customerName: devolucion.customerName,
+      {returns.map((returnRow) => (
+        <li key={returnRow.id}>
+          <ReturnCard
+            returnRow={returnRow}
+            order={{
+              orderNumber: returnRow.orderNumber,
+              customerName: returnRow.customerName,
             }}
           />
         </li>
@@ -32,7 +28,7 @@ export function ListadoDeDevoluciones({
 }
 
 /** Sin resultados (§8): hay devoluciones, pero ninguna con estos filtros. */
-function SinResultados() {
+function NoResults() {
   return (
     <AdminEmpty
       title="Ninguna devolución coincide con los filtros."
@@ -51,7 +47,7 @@ function SinResultados() {
  * Vacío de verdad (§8). Sugiere las órdenes finalizadas porque una devolución
  * empieza en la orden; por eso tampoco hay botón de «nueva».
  */
-export function SinDevoluciones() {
+export function NoReturns() {
   return (
     <AdminEmpty
       icon={Undo2}

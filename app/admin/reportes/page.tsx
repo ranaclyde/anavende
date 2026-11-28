@@ -3,13 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AdminHeader } from "@/components/admin/header";
-import { BarraDePeriodo } from "@/components/admin/reportes/barra-de-periodo";
+import { PeriodBar } from "@/components/admin/reports/period-bar";
 import {
-  BarraWebYManual,
-  COLOR_DE_ORIGEN,
-  GraficoDeRanking,
-  GraficoDeVentas,
-} from "@/components/admin/reportes/graficos";
+  WebAndManualBar,
+  ORIGIN_COLOR,
+  RankingChart,
+  SalesChart,
+} from "@/components/admin/reports/charts";
 import { AdminTabs } from "@/components/admin/tabs";
 import { SectionCard } from "@/components/admin/card";
 import { AdminEmpty } from "@/components/admin/empty";
@@ -102,7 +102,7 @@ export default async function Reportes({
           }
         />
 
-        <BarraDePeriodo periodo={periodo} />
+        <PeriodBar period={periodo} />
 
         <TotalesDelPeriodo
           periodo={periodo}
@@ -120,10 +120,10 @@ export default async function Reportes({
                 periodo.grouping === "dia" ? "Ventas por día" : "Ventas por mes"
               }
             >
-              <GraficoDeVentas
-                puntos={serie}
-                agrupado={periodo.grouping}
-                etiqueta={
+              <SalesChart
+                points={serie}
+                grouping={periodo.grouping}
+                label={
                   periodo.grouping === "dia"
                     ? "Lo vendido cada día del período"
                     : "Lo vendido cada mes del período"
@@ -353,9 +353,9 @@ function MasVendidos({
         </p>
       ) : (
         <>
-          <GraficoDeRanking
-            medida={porUnidades ? "unidades" : "monto"}
-            barras={productos.map((p) => ({
+          <RankingChart
+            measure={porUnidades ? "unidades" : "monto"}
+            bars={productos.map((p) => ({
               id: p.id,
               nombre: p.name,
               valor: porUnidades ? p.units : p.sold,
@@ -445,9 +445,9 @@ function Agrupadas({
           : undefined
       }
     >
-      <GraficoDeRanking
-        medida="monto"
-        barras={filas.slice(0, BARRAS_AGRUPADAS).map((f) => ({
+      <RankingChart
+        measure="monto"
+        bars={filas.slice(0, BARRAS_AGRUPADAS).map((f) => ({
           id: f.id,
           nombre: f.name,
           valor: f.sold,
@@ -510,7 +510,7 @@ function WebYManual({ origenes }: { origenes: ByOrigin[] }) {
       hint="Lo que entró por la tienda, contra lo vendido por WhatsApp o en persona y cargado a mano."
     >
       {dibujable ? (
-        <BarraWebYManual web={web.sold} manual={manual.sold} />
+        <WebAndManualBar web={web.sold} manual={manual.sold} />
       ) : null}
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -524,7 +524,7 @@ function WebYManual({ origenes }: { origenes: ByOrigin[] }) {
               <span
                 aria-hidden
                 className="mt-1.5 size-2.5 shrink-0 rounded-[2px]"
-                style={{ backgroundColor: COLOR_DE_ORIGEN[o.origin] }}
+                style={{ backgroundColor: ORIGIN_COLOR[o.origin] }}
               />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-caption text-ink-secondary">

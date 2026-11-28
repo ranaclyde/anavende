@@ -6,9 +6,9 @@ import { useId } from "react";
 
 import { Option } from "@/components/admin/form";
 import {
-  CUADRICULA,
-  type CapaEnPantalla,
-} from "@/components/admin/marca-de-agua/tipos";
+  CHECKERBOARD,
+  type ScreenLayer,
+} from "@/components/admin/watermark/types";
 import {
   AccordionContent,
   AccordionHeader,
@@ -30,30 +30,30 @@ import {
  * quedar apagados.
  */
 
-const FORMAS: { modo: Mode; titulo: string; detalle: string }[] = [
+const SHAPES: { mode: Mode; title: string; detail: string }[] = [
   {
-    modo: "posicion",
-    titulo: "En un lugar",
-    detalle: "Una esquina, un borde o el centro. Para el logo.",
+    mode: "posicion",
+    title: "En un lugar",
+    detail: "Una esquina, un borde o el centro. Para el logo.",
   },
   {
-    modo: "mosaico",
-    titulo: "Repetida",
-    detalle: "Se repite por toda la foto, como un patrón.",
+    mode: "mosaico",
+    title: "Repetida",
+    detail: "Se repite por toda la foto, como un patrón.",
   },
   {
-    modo: "cubrir",
-    titulo: "Cubrir",
-    detalle: "Tapa toda la foto; si no tiene su forma, se recorta.",
+    mode: "cubrir",
+    title: "Cubrir",
+    detail: "Tapa toda la foto; si no tiene su forma, se recorta.",
   },
   {
-    modo: "estirar",
-    titulo: "Estirar",
-    detalle: "Tapa toda la foto deformándose hasta entrar justo.",
+    mode: "estirar",
+    title: "Estirar",
+    detail: "Tapa toda la foto deformándose hasta entrar justo.",
   },
 ];
 
-const NOMBRE_DEL_LUGAR: Record<Anchor, string> = {
+const PLACE_NAME: Record<Anchor, string> = {
   "arriba-izquierda": "Arriba a la izquierda",
   arriba: "Arriba al centro",
   "arriba-derecha": "Arriba a la derecha",
@@ -66,7 +66,7 @@ const NOMBRE_DEL_LUGAR: Record<Anchor, string> = {
 };
 
 /** Dónde va el puntito dentro de cada casilla de la grilla. */
-const PUNTO: Record<Anchor, string> = {
+const DOT: Record<Anchor, string> = {
   "arriba-izquierda": "items-start justify-start",
   arriba: "items-start justify-center",
   "arriba-derecha": "items-start justify-end",
@@ -78,54 +78,59 @@ const PUNTO: Record<Anchor, string> = {
   "abajo-derecha": "items-end justify-end",
 };
 
-export function EditorDeCapa({
-  capa,
-  numero,
+export function LayerEditor({
+  layer,
+  layerNumber,
   total,
-  biblioteca,
-  plegable,
-  alCambiar,
-  alMover,
-  alQuitar,
+  library,
+  collapsible,
+  onChange,
+  onMove,
+  onRemove,
 }: {
-  capa: CapaEnPantalla;
-  numero: number;
+  layer: ScreenLayer;
+  layerNumber: number;
   total: number;
-  biblioteca: LibraryImage[];
+  library: LibraryImage[];
   /** Con dos capas o más, cada una se pliega y se abre de a una. */
-  plegable: boolean;
-  alCambiar: (cambios: Partial<CapaEnPantalla>) => void;
-  alMover: (direccion: -1 | 1) => void;
-  alQuitar: () => void;
+  collapsible: boolean;
+  onChange: (changes: Partial<ScreenLayer>) => void;
+  onMove: (address: -1 | 1) => void;
+  onRemove: () => void;
 }) {
   const id = useId();
-  const imagen = biblioteca.find((i) => i.id === capa.imageId);
-  const identidad = (
-    <Identidad capa={capa} numero={numero} total={total} imagen={imagen} />
-  );
-  const acciones = (
-    <Acciones
-      numero={numero}
+  const image = library.find((i) => i.id === layer.imageId);
+  const identity = (
+    <Identity
+      layer={layer}
+      layerNumber={layerNumber}
       total={total}
-      alMover={alMover}
-      alQuitar={alQuitar}
+      image={image}
     />
   );
-  const cuerpo = <Cuerpo id={id} capa={capa} alCambiar={alCambiar} />;
+  const actions = (
+    <Actions
+      layerNumber={layerNumber}
+      total={total}
+      onMove={onMove}
+      onRemove={onRemove}
+    />
+  );
+  const body = <Body id={id} layer={layer} onChange={onChange} />;
 
   // Plegada, la cabecera dice lo justo para reconocerla sin abrirla.
-  if (plegable) {
+  if (collapsible) {
     return (
-      <AccordionItem value={capa.clave} asChild>
+      <AccordionItem value={layer.key} asChild>
         <li className="flex flex-col py-3 first:pt-0 last:pb-0">
           <AccordionHeader className="items-center gap-2">
             {/* `-m-1.5 p-1.5`: el área que se toca crece sin correr nada. */}
             <AccordionTrigger className="-m-1.5 min-h-11 min-w-0 rounded-panel-control p-1.5 hover:bg-canvas">
-              {identidad}
+              {identity}
             </AccordionTrigger>
-            {acciones}
+            {actions}
           </AccordionHeader>
-          <AccordionContent className="pt-5 pb-3">{cuerpo}</AccordionContent>
+          <AccordionContent className="pt-5 pb-3">{body}</AccordionContent>
         </li>
       </AccordionItem>
     );
@@ -135,55 +140,55 @@ export function EditorDeCapa({
     <section aria-labelledby={`${id}-titulo`} className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <h3 id={`${id}-titulo`} className="flex min-w-0 flex-1">
-          {identidad}
+          {identity}
         </h3>
-        {acciones}
+        {actions}
       </div>
-      {cuerpo}
+      {body}
     </section>
   );
 }
 
 /** Qué hace la capa, en un renglón: lo que se lee con la capa cerrada. */
-function resumen(capa: CapaEnPantalla): string {
-  const opacidad = `opacidad ${capa.opacityPct}%`;
-  switch (capa.mode) {
+function summary(layer: ScreenLayer): string {
+  const opacity = `opacidad ${layer.opacityPct}%`;
+  switch (layer.mode) {
     case "posicion":
-      return `${NOMBRE_DEL_LUGAR[capa.anchor]} · tamaño ${capa.sizePct}% · ${opacidad}`;
+      return `${PLACE_NAME[layer.anchor]} · tamaño ${layer.sizePct}% · ${opacity}`;
     case "mosaico":
-      return `Repetida · tamaño ${capa.sizePct}% · ${opacidad}`;
+      return `Repetida · tamaño ${layer.sizePct}% · ${opacity}`;
     case "cubrir":
-      return `Cubre la foto · ${opacidad}`;
+      return `Cubre la foto · ${opacity}`;
     case "estirar":
-      return `Estirada sobre la foto · ${opacidad}`;
+      return `Estirada sobre la foto · ${opacity}`;
   }
 }
 
-function Identidad({
-  capa,
-  numero,
+function Identity({
+  layer,
+  layerNumber,
   total,
-  imagen,
+  image,
 }: {
-  capa: CapaEnPantalla;
-  numero: number;
+  layer: ScreenLayer;
+  layerNumber: number;
   total: number;
-  imagen: LibraryImage | undefined;
+  image: LibraryImage | undefined;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-3">
       <span
         aria-hidden
-        title={imagen?.name}
+        title={image?.name}
         className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-panel-control border border-border p-0.5"
-        style={CUADRICULA}
+        style={CHECKERBOARD}
       >
-        {imagen ? (
+        {image ? (
           <Image
-            src={imagen.url}
+            src={image.url}
             alt=""
-            width={imagen.width}
-            height={imagen.height}
+            width={image.width}
+            height={image.height}
             sizes="40px"
             className="max-h-full w-auto object-contain"
           />
@@ -192,31 +197,31 @@ function Identidad({
       <span className="flex min-w-0 flex-col">
         {/* Cada pedazo entero: en angosto baja «queda abajo» y no el número. */}
         <span className="flex flex-wrap gap-x-1 text-body-sm font-semibold text-ink">
-          <span className="whitespace-nowrap">Capa {numero}</span>
-          {total > 1 && (numero === 1 || numero === total) ? (
+          <span className="whitespace-nowrap">Capa {layerNumber}</span>
+          {total > 1 && (layerNumber === 1 || layerNumber === total) ? (
             <span className="font-normal whitespace-nowrap text-ink-secondary">
-              · queda {numero === 1 ? "abajo" : "arriba"}
+              · queda {layerNumber === 1 ? "abajo" : "arriba"}
             </span>
           ) : null}
         </span>
         <span className="text-caption font-normal text-pretty text-ink-secondary">
-          {resumen(capa)}
+          {summary(layer)}
         </span>
       </span>
     </span>
   );
 }
 
-function Acciones({
-  numero,
+function Actions({
+  layerNumber,
   total,
-  alMover,
-  alQuitar,
+  onMove,
+  onRemove,
 }: {
-  numero: number;
+  layerNumber: number;
   total: number;
-  alMover: (direccion: -1 | 1) => void;
-  alQuitar: () => void;
+  onMove: (address: -1 | 1) => void;
+  onRemove: () => void;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -225,48 +230,48 @@ function Acciones({
           <Button
             variant="tertiary"
             size="icon"
-            disabled={numero === 1}
-            onClick={() => alMover(-1)}
+            disabled={layerNumber === 1}
+            onClick={() => onMove(-1)}
             title="Mover abajo"
           >
             <ArrowDown aria-hidden />
-            <span className="sr-only">Mover la capa {numero} abajo</span>
+            <span className="sr-only">Mover la capa {layerNumber} abajo</span>
           </Button>
           <Button
             variant="tertiary"
             size="icon"
-            disabled={numero === total}
-            onClick={() => alMover(1)}
+            disabled={layerNumber === total}
+            onClick={() => onMove(1)}
             title="Mover arriba"
           >
             <ArrowUp aria-hidden />
-            <span className="sr-only">Mover la capa {numero} arriba</span>
+            <span className="sr-only">Mover la capa {layerNumber} arriba</span>
           </Button>
         </>
       ) : null}
       <Button
         variant="destructive-ghost"
         size="icon"
-        onClick={alQuitar}
+        onClick={onRemove}
         title="Quitar"
       >
         <Trash2 aria-hidden />
-        <span className="sr-only">Quitar la capa {numero}</span>
+        <span className="sr-only">Quitar la capa {layerNumber}</span>
       </Button>
     </div>
   );
 }
 
-function Cuerpo({
+function Body({
   id,
-  capa,
-  alCambiar,
+  layer,
+  onChange,
 }: {
   id: string;
-  capa: CapaEnPantalla;
-  alCambiar: (cambios: Partial<CapaEnPantalla>) => void;
+  layer: ScreenLayer;
+  onChange: (changes: Partial<ScreenLayer>) => void;
 }) {
-  const usaTamano = capa.mode === "posicion" || capa.mode === "mosaico";
+  const usesSize = layer.mode === "posicion" || layer.mode === "mosaico";
 
   return (
     <div className="flex flex-col gap-5">
@@ -275,124 +280,124 @@ function Cuerpo({
           Forma
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          {FORMAS.map((f) => (
+          {SHAPES.map((f) => (
             <Option
-              key={f.modo}
+              key={f.mode}
               name={`${id}-forma`}
-              selected={capa.mode === f.modo}
-              onSelect={() => alCambiar({ mode: f.modo })}
-              title={f.titulo}
-              detail={f.detalle}
+              selected={layer.mode === f.mode}
+              onSelect={() => onChange({ mode: f.mode })}
+              title={f.title}
+              detail={f.detail}
             />
           ))}
         </div>
       </fieldset>
 
-      {capa.mode === "posicion" ? (
+      {layer.mode === "posicion" ? (
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-body-sm font-medium text-ink">
             Lugar{" "}
             <span className="font-normal text-ink-secondary">
-              · {NOMBRE_DEL_LUGAR[capa.anchor].toLowerCase()}
+              · {PLACE_NAME[layer.anchor].toLowerCase()}
             </span>
           </legend>
           {/* Nueve casillas de 44px, el área táctil de §9; los nombres, para el lector. */}
           <div className="grid w-fit grid-cols-3 gap-1 rounded-panel-control border border-border bg-surface-sunken p-1">
-            {ANCHORS.map((ancla) => (
+            {ANCHORS.map((anchor) => (
               <label
-                key={ancla}
-                title={NOMBRE_DEL_LUGAR[ancla]}
+                key={anchor}
+                title={PLACE_NAME[anchor]}
                 className={cn(
                   "flex size-11 cursor-pointer rounded-[6px] p-2 transition-colors duration-150",
                   "hover:bg-surface has-checked:bg-accent-tint has-focus-visible:shadow-focus",
-                  PUNTO[ancla],
+                  DOT[anchor],
                 )}
               >
                 <input
                   type="radio"
                   name={`${id}-lugar`}
-                  checked={capa.anchor === ancla}
-                  onChange={() => alCambiar({ anchor: ancla })}
+                  checked={layer.anchor === anchor}
+                  onChange={() => onChange({ anchor })}
                   className="peer sr-only"
                 />
                 <span
                   aria-hidden
                   className="size-2.5 rounded-[2px] bg-border-strong peer-checked:size-3.5 peer-checked:bg-accent"
                 />
-                <span className="sr-only">{NOMBRE_DEL_LUGAR[ancla]}</span>
+                <span className="sr-only">{PLACE_NAME[anchor]}</span>
               </label>
             ))}
           </div>
         </fieldset>
       ) : null}
 
-      {usaTamano ? (
-        <Deslizador
-          etiqueta={
-            capa.mode === "mosaico" ? "Tamaño de cada repetición" : "Tamaño"
+      {usesSize ? (
+        <LabeledSlider
+          label={
+            layer.mode === "mosaico" ? "Tamaño de cada repetición" : "Tamaño"
           }
-          valor={capa.sizePct}
+          value={layer.sizePct}
           min={5}
           max={100}
-          leyenda={`${capa.sizePct}% del ancho de la foto`}
-          alCambiar={(v) => alCambiar({ sizePct: v })}
+          legend={`${layer.sizePct}% del ancho de la foto`}
+          onChange={(v) => onChange({ sizePct: v })}
         />
       ) : null}
 
-      {capa.mode === "posicion" ? (
-        <Deslizador
-          etiqueta="Separación del borde"
-          valor={capa.marginPct}
+      {layer.mode === "posicion" ? (
+        <LabeledSlider
+          label="Separación del borde"
+          value={layer.marginPct}
           min={0}
           max={20}
-          leyenda={`${capa.marginPct}% del ancho de la foto`}
-          alCambiar={(v) => alCambiar({ marginPct: v })}
+          legend={`${layer.marginPct}% del ancho de la foto`}
+          onChange={(v) => onChange({ marginPct: v })}
         />
       ) : null}
 
-      <Deslizador
-        etiqueta="Opacidad"
-        valor={capa.opacityPct}
+      <LabeledSlider
+        label="Opacidad"
+        value={layer.opacityPct}
         min={5}
         max={100}
-        leyenda={`${capa.opacityPct}%${capa.opacityPct === 100 ? ", como está la imagen" : ""}`}
-        alCambiar={(v) => alCambiar({ opacityPct: v })}
+        legend={`${layer.opacityPct}%${layer.opacityPct === 100 ? ", como está la imagen" : ""}`}
+        onChange={(v) => onChange({ opacityPct: v })}
       />
     </div>
   );
 }
 
-function Deslizador({
-  etiqueta,
-  valor,
+function LabeledSlider({
+  label,
+  value,
   min,
   max,
-  leyenda,
-  alCambiar,
+  legend,
+  onChange,
 }: {
-  etiqueta: string;
-  valor: number;
+  label: string;
+  value: number;
   min: number;
   max: number;
-  leyenda: string;
-  alCambiar: (v: number) => void;
+  legend: string;
+  onChange: (v: number) => void;
 }) {
   return (
     // El tope va en el renglón entero: así el valor termina donde la barra.
     <div className="flex max-w-md flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-body-sm font-medium text-ink">{etiqueta}</span>
+        <span className="text-body-sm font-medium text-ink">{label}</span>
         <span className="text-caption tabular-nums text-ink-secondary">
-          {leyenda}
+          {legend}
         </span>
       </div>
       <Slider
-        value={[valor]}
+        value={[value]}
         min={min}
         max={max}
         step={1}
-        etiquetas={[etiqueta]}
-        onValueChange={([v]) => alCambiar(v)}
+        etiquetas={[label]}
+        onValueChange={([v]) => onChange(v)}
       />
     </div>
   );

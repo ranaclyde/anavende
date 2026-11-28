@@ -18,31 +18,33 @@ import {
 /**
  * Sin búsqueda por texto, a propósito: a una devolución se llega por su orden.
  */
-export function BarraDeFiltros({
-  filtros,
+export function FilterBar({
+  filters,
   total,
-  porPagina,
+  perPage,
 }: {
-  filtros: ReturnFilters;
+  filters: ReturnFilters;
   /** Cuántas hay con estos filtros, no cuántas entran en esta página. */
   total: number;
-  porPagina: number;
+  perPage: number;
 }) {
   const router = useRouter();
-  const [pendiente, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
 
   // Cualquier cambio vuelve a la página 1: quedarse en la 4 da una tabla vacía.
-  const aplicar = (cambios: Partial<ReturnFilters>) =>
-    iniciar(() => router.push(filtersUrl({ ...filtros, ...cambios, page: 1 })));
+  const apply = (changes: Partial<ReturnFilters>) =>
+    startTransition(() =>
+      router.push(filtersUrl({ ...filters, ...changes, page: 1 })),
+    );
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
         <Select
           aria-label="Filtrar por reposición de stock"
-          value={filtros.restock}
+          value={filters.restock}
           onChange={(e) =>
-            aplicar({
+            apply({
               restock: e.target.value as ReturnFilters["restock"],
             })
           }
@@ -56,28 +58,28 @@ export function BarraDeFiltros({
         </Select>
 
         <DateRange
-          from={filtros.from}
-          to={filtros.to}
-          onChange={(cambio) => aplicar(cambio)}
+          from={filters.from}
+          to={filters.to}
+          onChange={(change) => apply(change)}
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         {/* Se anuncia a lectores de pantalla (§9). */}
-        <ResultCounter isPending={pendiente}>
+        <ResultCounter isPending={isPending}>
           {rangeLabel({
-            page: filtros.page,
-            perPage: porPagina,
+            page: filters.page,
+            perPage,
             total,
             noun: { singular: "devolución", plural: "devoluciones" },
           })}
         </ResultCounter>
-        {hasFilters(filtros) ? (
+        {hasFilters(filters) ? (
           <Button
             variant="tertiary"
             size="sm"
             onClick={() =>
-              iniciar(() => router.push(filtersUrl(EMPTY_FILTERS)))
+              startTransition(() => router.push(filtersUrl(EMPTY_FILTERS)))
             }
           >
             Limpiar todo

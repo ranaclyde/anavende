@@ -20,15 +20,15 @@ import { readErrors } from "@/lib/form";
 import { voidReturn } from "@/modules/returns/actions";
 import { MAX_REASON_LENGTH } from "@/modules/returns/schemas";
 
-export function AnularLaDevolucion({
+export function VoidReturn({
   returnId,
-  repuestas,
+  restocked,
 }: {
   returnId: string;
-  repuestas: { nombre: string; cantidad: number }[];
+  restocked: { name: string; quantity: number }[];
 }) {
-  const [abierto, setAbierto] = useState(false);
-  const [aperturas, setAperturas] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [openings, setOpenings] = useState(0);
 
   return (
     <>
@@ -38,62 +38,62 @@ export function AnularLaDevolucion({
         variant="tertiary"
         size="sm"
         onClick={() => {
-          setAperturas((n) => n + 1);
-          setAbierto(true);
+          setOpenings((n) => n + 1);
+          setOpen(true);
         }}
       >
         <Ban aria-hidden />
         Anular
       </Button>
 
-      <Dialogo
-        key={aperturas}
-        abierto={abierto}
-        cerrar={() => setAbierto(false)}
+      <VoidDialog
+        key={openings}
+        open={open}
+        close={() => setOpen(false)}
         returnId={returnId}
-        repuestas={repuestas}
+        restocked={restocked}
       />
     </>
   );
 }
 
-function Dialogo({
-  abierto,
-  cerrar,
+function VoidDialog({
+  open,
+  close,
   returnId,
-  repuestas,
+  restocked,
 }: {
-  abierto: boolean;
-  cerrar: () => void;
+  open: boolean;
+  close: () => void;
   returnId: string;
-  repuestas: { nombre: string; cantidad: number }[];
+  restocked: { name: string; quantity: number }[];
 }) {
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [errorDelMotivo, setErrorDelMotivo] = useState<string | null>(null);
-  const [motivo, setMotivo] = useState("");
-  const campo = useId();
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const field = useId();
 
-  function anular() {
+  function submitVoid() {
     setError(null);
-    setErrorDelMotivo(null);
+    setReasonError(null);
 
-    iniciar(async () => {
-      const r = await voidReturn({ returnId, reason: motivo });
+    startTransition(async () => {
+      const r = await voidReturn({ returnId, reason });
       if (!r.ok) {
         // `INVALID_ORDER_STATE`: ya la anuló otra pestaña.
-        const errores = readErrors<"reason">(r);
-        setErrorDelMotivo(errores.fields.reason ?? null);
-        setError(errores.general);
+        const errors = readErrors<"reason">(r);
+        setReasonError(errors.fields.reason ?? null);
+        setError(errors.general);
         return;
       }
       avisar("Anulaste la devolución.");
-      cerrar();
+      close();
     });
   }
 
   return (
-    <Dialog open={abierto} onOpenChange={(v) => (v ? null : cerrar())}>
+    <Dialog open={open} onOpenChange={(v) => (v ? null : close())}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Anular esta devolución</DialogTitle>
@@ -104,19 +104,16 @@ function Dialogo({
           </DialogDescription>
         </DialogHeader>
 
-        {repuestas.length > 0 ? (
+        {restocked.length > 0 ? (
           <div className="flex flex-col gap-1">
             <p className="text-body-sm text-ink">Sale del stock lo repuesto:</p>
             <ul className="flex flex-col gap-1">
-              {repuestas.map((item) => (
-                <li
-                  key={item.nombre}
-                  className="text-body-sm text-ink-secondary"
-                >
-                  {item.nombre}:{" "}
-                  {item.cantidad === 1
+              {restocked.map((item) => (
+                <li key={item.name} className="text-body-sm text-ink-secondary">
+                  {item.name}:{" "}
+                  {item.quantity === 1
                     ? "1 unidad"
-                    : `${item.cantidad} unidades`}
+                    : `${item.quantity} unidades`}
                   .
                 </li>
               ))}
@@ -130,20 +127,20 @@ function Dialogo({
         )}
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={campo}>Motivo de la anulación</Label>
+          <Label htmlFor={field}>Motivo de la anulación</Label>
           <Textarea
-            id={campo}
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
+            id={field}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
             maxLength={MAX_REASON_LENGTH}
             className="min-h-16"
             rows={2}
-            aria-describedby={`${campo}-ayuda`}
+            aria-describedby={`${field}-ayuda`}
           />
-          <p id={`${campo}-ayuda`} className="text-caption text-ink-secondary">
+          <p id={`${field}-ayuda`} className="text-caption text-ink-secondary">
             Por ejemplo: «me equivoqué de producto».
           </p>
-          <FieldError>{errorDelMotivo}</FieldError>
+          <FieldError>{reasonError}</FieldError>
         </div>
 
         {error === null ? null : (
@@ -153,14 +150,14 @@ function Dialogo({
         )}
 
         <DialogFooter>
-          <Button variant="secondary" disabled={enCurso} onClick={cerrar}>
+          <Button variant="secondary" disabled={isPending} onClick={close}>
             No, dejarla
           </Button>
           <Button
             variant="destructive-solid"
-            loading={enCurso}
+            loading={isPending}
             loadingLabel="Anulando"
-            onClick={anular}
+            onClick={submitVoid}
           >
             Anular la devolución
           </Button>

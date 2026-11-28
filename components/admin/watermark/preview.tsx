@@ -3,26 +3,26 @@
 import { ImageUp, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import type { CapaGuardable } from "@/components/admin/marca-de-agua/tipos";
+import type { SavableLayer } from "@/components/admin/watermark/types";
 import type { SamplePhoto } from "@/modules/watermark/queries";
 import { SectionCard } from "@/components/admin/card";
 import { Button } from "@/components/ui/button";
 import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /** Cuánto se espera a que se deje de mover un control antes de pedir. */
-const ESPERA_MS = 300;
-const ANCHO = 1400;
+const WAIT_MS = 300;
+const WIDTH = 1400;
 
-async function achicar(archivo: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(archivo);
-  const escala = Math.min(1, ANCHO / bitmap.width);
-  const lienzo = document.createElement("canvas");
-  lienzo.width = Math.round(bitmap.width * escala);
-  lienzo.height = Math.round(bitmap.height * escala);
-  lienzo.getContext("2d")!.drawImage(bitmap, 0, 0, lienzo.width, lienzo.height);
+async function shrink(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, WIDTH / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return new Promise((resolve, reject) =>
-    lienzo.toBlob(
+    canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("toBlob"))),
       "image/jpeg",
       0.92,
@@ -36,40 +36,40 @@ async function achicar(archivo: File): Promise<Blob> {
  * se achica acá a 1400px antes de mandarla, porque cada movimiento de un
  * control pide una vista nueva.
  */
-export function VistaPrevia({
-  capas,
-  muestra,
+export function Preview({
+  layers,
+  sample,
 }: {
-  capas: CapaGuardable[];
-  muestra: SamplePhoto | null;
+  layers: SavableLayer[];
+  sample: SamplePhoto | null;
 }) {
-  const campo = useRef<HTMLInputElement>(null);
-  const [foto, setFoto] = useState<Blob | null>(null);
-  const [resultado, setResultado] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Como texto: el efecto no se dispara por un arreglo nuevo con los mismos valores.
-  const pedido = JSON.stringify(capas);
+  const layersJson = JSON.stringify(layers);
 
-  const muestraId = muestra?.id ?? null;
-  const hayFoto = foto !== null || muestraId !== null;
+  const sampleId = sample?.id ?? null;
+  const hasPhoto = photo !== null || sampleId !== null;
 
   useEffect(() => {
-    if (!foto && !muestraId) return;
-    const corte = new AbortController();
+    if (!photo && !sampleId) return;
+    const controller = new AbortController();
 
-    const reloj = setTimeout(async () => {
-      setCargando(true);
-      const cuerpo = new FormData();
-      if (foto) cuerpo.set("foto", foto, "prueba.jpg");
-      else if (muestraId) cuerpo.set("muestra", muestraId);
-      cuerpo.set("capas", pedido);
+    const clock = setTimeout(async () => {
+      setLoading(true);
+      const body = new FormData();
+      if (photo) body.set("foto", photo, "prueba.jpg");
+      else if (sampleId) body.set("muestra", sampleId);
+      body.set("capas", layersJson);
       try {
         const r = await fetch("/api/admin/marca-de-agua/vista-previa", {
           method: "POST",
-          body: cuerpo,
-          signal: corte.signal,
+          body,
+          signal: controller.signal,
         });
         if (!r.ok) {
           const { message } = (await r.json().catch(() => ({}))) as {
@@ -81,35 +81,35 @@ export function VistaPrevia({
         } else {
           const url = URL.createObjectURL(await r.blob());
           setError(null);
-          setResultado(url);
+          setResult(url);
         }
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
         setError("No pudimos armar la vista previa. Revisá la conexión.");
       }
-      setCargando(false);
-    }, ESPERA_MS);
+      setLoading(false);
+    }, WAIT_MS);
 
     return () => {
-      clearTimeout(reloj);
-      corte.abort();
+      clearTimeout(clock);
+      controller.abort();
     };
-  }, [foto, muestraId, pedido]);
+  }, [photo, sampleId, layersJson]);
 
   useEffect(
     () => () => {
-      if (resultado) URL.revokeObjectURL(resultado);
+      if (result) URL.revokeObjectURL(result);
     },
-    [resultado],
+    [result],
   );
 
-  async function elegir(archivo: File) {
-    if (!archivo.type.startsWith("image/") || archivo.size > MAX_FILE_SIZE) {
+  async function choose(file: File) {
+    if (!file.type.startsWith("image/") || file.size > MAX_FILE_SIZE) {
       setError("Elegí una foto JPG, PNG o WEBP de hasta 10 MB.");
       return;
     }
     try {
-      setFoto(await achicar(archivo));
+      setPhoto(await shrink(file));
     } catch {
       setError("No pudimos abrir esa foto. Probá con otra.");
     }
@@ -120,18 +120,18 @@ export function VistaPrevia({
       id="marca-vista-previa"
       title="Vista previa"
       hint={
-        foto
+        photo
           ? "Así queda en la ficha del producto, con la foto que elegiste. No se guarda."
-          : muestra
-            ? `Así queda en la ficha del producto, con la última foto que subiste: «${muestra.product}».`
+          : sample
+            ? `Así queda en la ficha del producto, con la última foto que subiste: «${sample.product}».`
             : "Así queda en la ficha del producto. Probala con una foto tuya: no se guarda."
       }
       actions={
-        hayFoto ? (
+        hasPhoto ? (
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => campo.current?.click()}
+            onClick={() => field.current?.click()}
           >
             <ImageUp aria-hidden />
             Cambiar foto
@@ -140,21 +140,21 @@ export function VistaPrevia({
       }
     >
       <input
-        ref={campo}
+        ref={field}
         type="file"
         accept="image/jpeg,image/png,image/webp"
         hidden
         onChange={(e) => {
-          const archivo = e.target.files?.[0];
+          const file = e.target.files?.[0];
           e.target.value = "";
-          if (archivo) void elegir(archivo);
+          if (file) void choose(file);
         }}
       />
 
-      {!hayFoto ? (
+      {!hasPhoto ? (
         <button
           type="button"
-          onClick={() => campo.current?.click()}
+          onClick={() => field.current?.click()}
           className="flex flex-col items-center justify-center gap-2 rounded-panel-image border border-dashed border-border-strong bg-surface-sunken px-6 py-8 text-center transition-colors duration-150 hover:border-accent hover:bg-accent-tint focus-visible:shadow-focus focus-visible:outline-none"
         >
           <ImageUp aria-hidden className="size-6 text-ink-secondary" />
@@ -168,13 +168,13 @@ export function VistaPrevia({
       ) : (
         <div
           className="relative overflow-hidden rounded-panel-image border border-border bg-surface-sunken"
-          aria-busy={cargando}
+          aria-busy={loading}
         >
-          {resultado ? (
+          {result ? (
             // `<img>` y no `next/image`: es un `blob:` recién armado.
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={resultado}
+              src={result}
               alt="La foto de prueba con la marca de agua puesta"
               // Con tope de alto: una foto vertical cortaría el pie, donde va el logo.
               className="mx-auto block h-auto max-h-[calc(100dvh-12rem)] w-auto max-w-full"
@@ -182,7 +182,7 @@ export function VistaPrevia({
           ) : (
             <div className="aspect-[4/3]" />
           )}
-          {cargando ? (
+          {loading ? (
             <span
               role="status"
               className="absolute right-2 top-2 flex items-center gap-1.5 rounded-pill bg-surface/90 px-2.5 py-1 text-caption text-ink-secondary shadow-sm"
@@ -203,7 +203,7 @@ export function VistaPrevia({
         </p>
       )}
 
-      {hayFoto && capas.length === 0 ? (
+      {hasPhoto && layers.length === 0 ? (
         <p className="text-caption text-ink-secondary">
           Sin capas, la foto sale como la subiste.
         </p>

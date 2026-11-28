@@ -34,13 +34,13 @@ import {
 } from "@/modules/settings/actions";
 import type { AdminPaymentMethod } from "@/modules/settings/queries";
 
-type Campo = "name" | "description";
+type Field = "name" | "description";
 
 /** Lo mismo que el logo de marca, por el Route Handler (TS §9.1). */
-async function subirLogo(id: string, archivo: File): Promise<string | null> {
+async function uploadLogo(id: string, file: File): Promise<string | null> {
   const r = await uploadImage(
     { destino: "medio-de-pago", paymentMethodId: id },
-    archivo,
+    file,
   );
   return r.ok ? null : r.message;
 }
@@ -54,86 +54,86 @@ async function subirLogo(id: string, archivo: File): Promise<string | null> {
  * cierre ocurre dentro de una transición que todavía revalida, y reabrir ahí
  * arrancaba con lo escrito la vez anterior.
  */
-export function EdicionDeMedioDePago({
-  medio,
-  abierto,
-  alCerrar,
+export function PaymentMethodEdit({
+  method,
+  open,
+  onClose,
 }: {
   /** `null` = alta. */
-  medio: AdminPaymentMethod | null;
-  abierto: boolean;
-  alCerrar: () => void;
+  method: AdminPaymentMethod | null;
+  open: boolean;
+  onClose: () => void;
 }) {
   const router = useRouter();
-  const idBase = useId();
-  const [enviando, iniciar] = useTransition();
-  const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
-  const [nombre, setNombre] = useState(medio?.name ?? "");
-  const [descripcion, setDescripcion] = useState(medio?.description ?? "");
+  const baseId = useId();
+  const [submitting, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const [name, setName] = useState(method?.name ?? "");
+  const [description, setDescription] = useState(method?.description ?? "");
   const [logo, setLogo] = useState<LogoAction>(LOGO_UNTOUCHED);
-  const [errorDelLogo, setErrorDelLogo] = useState<string | null>(null);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
-  const enviar = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setErrores(NO_ERRORS);
+    setErrors(NO_ERRORS);
 
-    iniciar(async () => {
-      const resultado = medio
+    startTransition(async () => {
+      const result = method
         ? await editPaymentMethod({
-            id: medio.id,
-            name: nombre,
-            description: descripcion,
+            id: method.id,
+            name,
+            description,
           })
-        : await createPaymentMethod({ name: nombre, description: descripcion });
+        : await createPaymentMethod({ name, description });
 
-      if (!resultado.ok) {
-        setErrores(readErrors<Campo>(resultado));
+      if (!result.ok) {
+        setErrors(readErrors<Field>(result));
         return;
       }
 
       if (logo.kind !== "mantener") {
-        const id = medio?.id ?? resultado.data.id;
+        const id = method?.id ?? result.data.id;
 
         if (logo.kind === "reemplazar") {
-          const fallo = await subirLogo(id, logo.file);
-          if (!fallo) {
+          const failure = await uploadLogo(id, logo.file);
+          if (!failure) {
             // Un `fetch`, a diferencia de una Server Action, no trae la vista
             // nueva: sin esto el listado sigue mostrando la fila sin el logo.
             router.refresh();
           }
-          if (fallo) {
+          if (failure) {
             // El medio de pago ya se guardó: queda abierto con el error del logo.
-            setErrorDelLogo(
-              medio
-                ? fallo
-                : `${LOGO.failedAfterCreate("El medio de pago", "Editalo")} (${fallo})`,
+            setLogoError(
+              method
+                ? failure
+                : `${LOGO.failedAfterCreate("El medio de pago", "Editalo")} (${failure})`,
             );
             return;
           }
         } else {
           const r = await removePaymentMethodLogo({ id });
           if (!r.ok) {
-            setErrorDelLogo(r.message);
+            setLogoError(r.message);
             return;
           }
         }
       }
 
       avisar(
-        medio
-          ? `Guardaste «${nombre.trim()}».`
-          : `Creaste el medio de pago «${nombre.trim()}».`,
+        method
+          ? `Guardaste «${name.trim()}».`
+          : `Creaste el medio de pago «${name.trim()}».`,
       );
-      alCerrar();
+      onClose();
     });
   };
 
   return (
-    <Sheet open={abierto} onOpenChange={(v) => !v && alCerrar()}>
+    <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
       <SheetContent>
         <SheetHeader>
           <SheetTitle>
-            {medio ? "Editar medio de pago" : "Nuevo medio de pago"}
+            {method ? "Editar medio de pago" : "Nuevo medio de pago"}
           </SheetTitle>
           {/* RN-01 dicho en la primera línea: nada de esto cobra. */}
           <SheetDescription>
@@ -142,89 +142,89 @@ export function EdicionDeMedioDePago({
           </SheetDescription>
         </SheetHeader>
 
-        <SheetForm onSubmit={enviar} noValidate>
+        <SheetForm onSubmit={submit} noValidate>
           <SheetBody>
             <FormSections>
               <FormSection>
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${idBase}-name`}>Nombre</Label>
+                  <Label htmlFor={`${baseId}-name`}>Nombre</Label>
                   <Input
-                    id={`${idBase}-name`}
+                    id={`${baseId}-name`}
                     name="name"
-                    value={nombre}
-                    onChange={(e) => setNombre(e.target.value)}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     autoFocus
                     required
                     maxLength={60}
-                    aria-invalid={!!errores.fields.name || undefined}
+                    aria-invalid={!!errors.fields.name || undefined}
                     aria-describedby={
-                      errores.fields.name ? `${idBase}-e-name` : undefined
+                      errors.fields.name ? `${baseId}-e-name` : undefined
                     }
                   />
-                  <FieldError id={`${idBase}-e-name`}>
-                    {errores.fields.name}
+                  <FieldError id={`${baseId}-e-name`}>
+                    {errors.fields.name}
                   </FieldError>
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${idBase}-desc`}>
+                  <Label htmlFor={`${baseId}-desc`}>
                     Descripción{" "}
                     <span className="font-normal text-ink-secondary">
                       (opcional)
                     </span>
                   </Label>
                   <Input
-                    id={`${idBase}-desc`}
+                    id={`${baseId}-desc`}
                     name="description"
-                    value={descripcion}
-                    onChange={(e) => setDescripcion(e.target.value)}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                     maxLength={120}
-                    aria-invalid={!!errores.fields.description || undefined}
+                    aria-invalid={!!errors.fields.description || undefined}
                     aria-describedby={
-                      errores.fields.description
-                        ? `${idBase}-e-desc`
-                        : `${idBase}-ayuda-desc`
+                      errors.fields.description
+                        ? `${baseId}-e-desc`
+                        : `${baseId}-ayuda-desc`
                     }
                   />
-                  {errores.fields.description ? (
-                    <FieldError id={`${idBase}-e-desc`}>
-                      {errores.fields.description}
+                  {errors.fields.description ? (
+                    <FieldError id={`${baseId}-e-desc`}>
+                      {errors.fields.description}
                     </FieldError>
                   ) : (
-                    <FieldHint id={`${idBase}-ayuda-desc`}>
+                    <FieldHint id={`${baseId}-ayuda-desc`}>
                       Una línea corta, como «10% off transfiriendo».
                     </FieldHint>
                   )}
                 </div>
 
                 <LogoSelector
-                  id={`${idBase}-logo`}
-                  saved={medio?.logoUrl ?? null}
+                  id={`${baseId}-logo`}
+                  saved={method?.logoUrl ?? null}
                   logo={logo}
                   onChange={setLogo}
-                  error={errorDelLogo}
-                  onError={setErrorDelLogo}
-                  disabled={enviando}
+                  error={logoError}
+                  onError={setLogoError}
+                  disabled={submitting}
                 />
               </FormSection>
             </FormSections>
 
-            <FieldError className="mt-5">{errores.general}</FieldError>
+            <FieldError className="mt-5">{errors.general}</FieldError>
           </SheetBody>
 
           <SheetFooter>
-            <Button type="button" variant="secondary" onClick={alCerrar}>
+            <Button type="button" variant="secondary" onClick={onClose}>
               Cancelar
             </Button>
             <Button
               type="submit"
               variant="brand"
-              loading={enviando}
+              loading={submitting}
               loadingLabel={
                 logo.kind === "reemplazar" ? LOGO.uploading : "Guardando"
               }
             >
-              {medio ? "Guardar" : "Crear"}
+              {method ? "Guardar" : "Crear"}
             </Button>
           </SheetFooter>
         </SheetForm>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, Images, Plus, Trash2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 
-import { CUADRICULA } from "@/components/admin/marca-de-agua/tipos";
+import { CHECKERBOARD } from "@/components/admin/watermark/types";
 import { AdminEmpty } from "@/components/admin/empty";
 import { avisar, avisarConPero } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
@@ -23,17 +23,17 @@ import { uploadImage } from "@/modules/media/client";
 import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /** Solo las que guardan transparencia: un JPG sería un recuadro blanco. */
-const ACEPTADAS = ["image/png", "image/webp"];
+const ACCEPTED = ["image/png", "image/webp"];
 
-function motivoDeRechazo(archivo: File): string | null {
-  if (archivo.type === "image/jpeg") {
-    return `«${archivo.name}» es un JPG, que no tiene fondo transparente. Subila en PNG.`;
+function rejectionReason(file: File): string | null {
+  if (file.type === "image/jpeg") {
+    return `«${file.name}» es un JPG, que no tiene fondo transparente. Subila en PNG.`;
   }
-  if (!ACEPTADAS.includes(archivo.type)) {
-    return `«${archivo.name}» no es una imagen PNG ni WEBP.`;
+  if (!ACCEPTED.includes(file.type)) {
+    return `«${file.name}» no es una imagen PNG ni WEBP.`;
   }
-  if (archivo.size > MAX_FILE_SIZE) {
-    return `«${archivo.name}» pesa más de 10 MB. Probá con una más chica.`;
+  if (file.size > MAX_FILE_SIZE) {
+    return `«${file.name}» pesa más de 10 MB. Probá con una más chica.`;
   }
   return null;
 }
@@ -42,97 +42,97 @@ function motivoDeRechazo(archivo: File): string | null {
  * La biblioteca de marcas de agua — RF-39. Las imágenes quedan hasta que se
  * borran a mano: activar o cambiar las capas no las toca.
  */
-export function BibliotecaDeMarcas({
-  biblioteca,
-  usadaEn,
-  alAgregarCapa,
-  entranMasCapas = true,
+export function WatermarkLibrary({
+  library,
+  usedIn,
+  onAddLayer,
+  moreLayersFit = true,
 }: {
-  biblioteca: LibraryImage[];
+  library: LibraryImage[];
   /** Qué capas GUARDADAS usa cada imagen, por id: «1, 3». */
-  usadaEn: Map<string, number[]>;
+  usedIn: Map<string, number[]>;
   /** Arma una capa con esa imagen; para cambiarla, se quita y se arma otra. */
-  alAgregarCapa?: (imageId: string) => void;
-  entranMasCapas?: boolean;
+  onAddLayer?: (imageId: string) => void;
+  moreLayersFit?: boolean;
 }) {
   const router = useRouter();
-  const campo = useRef<HTMLInputElement>(null);
-  const [subiendo, setSubiendo] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [porBorrar, setPorBorrar] = useState<LibraryImage | null>(null);
-  const [borrando, iniciar] = useTransition();
+  const [toDelete, setToDelete] = useState<LibraryImage | null>(null);
+  const [deleting, startTransition] = useTransition();
 
-  async function subir(archivos: File[]) {
+  async function upload(files: File[]) {
     setError(null);
-    const rechazo = archivos.map(motivoDeRechazo).find(Boolean);
-    if (rechazo) {
-      setError(rechazo);
+    const rejection = files.map(rejectionReason).find(Boolean);
+    if (rejection) {
+      setError(rejection);
       return;
     }
 
-    setSubiendo(true);
+    setUploading(true);
     // De a una: el tope de subidas por minuto es por persona (`/api/admin/upload`).
-    for (const archivo of archivos) {
-      const r = await uploadImage({ destino: "marca-de-agua" }, archivo);
+    for (const file of files) {
+      const r = await uploadImage({ destino: "marca-de-agua" }, file);
       if (!r.ok) {
         setError(r.message);
         break;
       }
     }
-    setSubiendo(false);
+    setUploading(false);
     router.refresh();
   }
 
-  const vacia = biblioteca.length === 0;
-  const capasDe = porBorrar ? (usadaEn.get(porBorrar.id) ?? []) : [];
+  const empty = library.length === 0;
+  const layersOf = toDelete ? (usedIn.get(toDelete.id) ?? []) : [];
 
-  function borrar(imagen: LibraryImage) {
-    setPorBorrar(null);
-    iniciar(async () => {
-      const r = await deleteFromLibrary({ id: imagen.id });
+  function deleteItem(image: LibraryImage) {
+    setToDelete(null);
+    startTransition(async () => {
+      const r = await deleteFromLibrary({ id: image.id });
       if (!r.ok) {
         setError(r.message);
         return;
       }
       if (r.data.turnedOff) {
         avisarConPero(
-          `Borramos «${imagen.name}». Era la única capa, así que la marca de agua quedó desactivada.`,
+          `Borramos «${image.name}». Era la única capa, así que la marca de agua quedó desactivada.`,
         );
       } else {
-        avisar(`Borramos «${imagen.name}».`);
+        avisar(`Borramos «${image.name}».`);
       }
     });
   }
 
-  const subirBoton = (
+  const uploadButton = (
     <Button
       variant="secondary"
-      size={vacia ? "md" : "sm"}
-      loading={subiendo}
+      size={empty ? "md" : "sm"}
+      loading={uploading}
       loadingLabel="Subiendo"
-      onClick={() => campo.current?.click()}
+      onClick={() => field.current?.click()}
     >
       <ImagePlus aria-hidden />
       Subir imagen
     </Button>
   );
 
-  const entrada = (
+  const input = (
     <input
-      ref={campo}
+      ref={field}
       type="file"
-      accept={ACEPTADAS.join(",")}
+      accept={ACCEPTED.join(",")}
       multiple
       hidden
       onChange={(e) => {
-        const archivos = Array.from(e.target.files ?? []);
+        const files = Array.from(e.target.files ?? []);
         e.target.value = "";
-        if (archivos.length > 0) void subir(archivos);
+        if (files.length > 0) void upload(files);
       }}
     />
   );
 
-  const aviso =
+  const notice =
     error === null ? null : (
       <p role="alert" className="text-body-sm text-danger">
         {error}
@@ -140,27 +140,27 @@ export function BibliotecaDeMarcas({
     );
 
   // Sin ninguna imagen, la pantalla es solo esto.
-  if (vacia) {
+  if (empty) {
     return (
       <section aria-label="Imágenes" className="flex flex-col gap-3">
-        {entrada}
+        {input}
         <AdminEmpty
           as="h2"
           icon={Images}
           title="Empezá por subir tu marca"
-          action={subirBoton}
+          action={uploadButton}
         >
           Tu logo, o la plantilla con el nombre de la tienda repetido, en PNG o
           WEBP con fondo transparente: lo que no es transparente tapa la foto.
         </AdminEmpty>
-        {aviso}
+        {notice}
       </section>
     );
   }
 
   return (
     <section aria-labelledby="marca-imagenes" className="flex flex-col gap-3">
-      {entrada}
+      {input}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h2 id="marca-imagenes" className="text-body font-medium text-ink">
@@ -170,25 +170,25 @@ export function BibliotecaDeMarcas({
             PNG o WEBP con fondo transparente. Quedan hasta que las borres.
           </p>
         </div>
-        {subirBoton}
+        {uploadButton}
       </div>
 
-      {aviso}
+      {notice}
 
       <ul className="flex flex-wrap gap-3">
-        {biblioteca.map((imagen) => {
-          const usada = usadaEn.get(imagen.id);
+        {library.map((image) => {
+          const used = usedIn.get(image.id);
           return (
-            <li key={imagen.id} className="flex w-24 flex-col gap-1">
+            <li key={image.id} className="flex w-24 flex-col gap-1">
               <div
                 className="relative grid aspect-square place-items-center overflow-hidden rounded-panel-image border border-border p-2"
-                style={CUADRICULA}
+                style={CHECKERBOARD}
               >
                 <Image
-                  src={imagen.url}
+                  src={image.url}
                   alt=""
-                  width={imagen.width}
-                  height={imagen.height}
+                  width={image.width}
+                  height={image.height}
                   sizes="96px"
                   className="max-h-full w-auto object-contain"
                 />
@@ -197,39 +197,39 @@ export function BibliotecaDeMarcas({
                 <p className="flex min-w-0 flex-1 flex-col">
                   <span
                     className="truncate text-caption text-ink"
-                    title={imagen.name}
+                    title={image.name}
                   >
-                    {imagen.name}
+                    {image.name}
                   </span>
                   <span className="text-caption text-ink-secondary">
-                    {usada ? `Capa ${usada.join(" y ")}` : "Sin usar"}
+                    {used ? `Capa ${used.join(" y ")}` : "Sin usar"}
                   </span>
                 </p>
                 <Button
                   variant="destructive-ghost"
                   size="icon"
-                  disabled={borrando}
-                  onClick={() => setPorBorrar(imagen)}
+                  disabled={deleting}
+                  onClick={() => setToDelete(image)}
                   title="Borrar"
                   className="-mr-2 -mt-1 shrink-0"
                 >
                   <Trash2 aria-hidden />
-                  <span className="sr-only">Borrar «{imagen.name}»</span>
+                  <span className="sr-only">Borrar «{image.name}»</span>
                 </Button>
               </div>
-              {alAgregarCapa ? (
+              {onAddLayer ? (
                 <Button
                   variant="secondary"
                   size="sm"
-                  disabled={!entranMasCapas}
-                  onClick={() => alAgregarCapa(imagen.id)}
+                  disabled={!moreLayersFit}
+                  onClick={() => onAddLayer(image.id)}
                   className="w-full"
                 >
                   <Plus aria-hidden />
                   <span>
                     <span className="sr-only">Agregar una </span>
                     Capa
-                    <span className="sr-only"> con «{imagen.name}»</span>
+                    <span className="sr-only"> con «{image.name}»</span>
                   </span>
                 </Button>
               ) : null}
@@ -239,25 +239,25 @@ export function BibliotecaDeMarcas({
       </ul>
 
       <Dialog
-        open={porBorrar !== null}
-        onOpenChange={(abierto) => (abierto ? null : setPorBorrar(null))}
+        open={toDelete !== null}
+        onOpenChange={(open) => (open ? null : setToDelete(null))}
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Borrar «{porBorrar?.name}»</DialogTitle>
+            <DialogTitle>Borrar «{toDelete?.name}»</DialogTitle>
             <DialogDescription>
-              {capasDe.length === 0
+              {layersOf.length === 0
                 ? "Se borra de la biblioteca. Las fotos que ya la llevan no cambian."
-                : `La usa ${capasDe.length === 1 ? `la capa ${capasDe[0]}` : `las capas ${capasDe.join(" y ")}`}, que se va${capasDe.length === 1 ? "" : "n"} con ella. Las fotos que ya la llevan no cambian.`}
+                : `La usa ${layersOf.length === 1 ? `la capa ${layersOf[0]}` : `las capas ${layersOf.join(" y ")}`}, que se va${layersOf.length === 1 ? "" : "n"} con ella. Las fotos que ya la llevan no cambian.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setPorBorrar(null)}>
+            <Button variant="secondary" onClick={() => setToDelete(null)}>
               Cancelar
             </Button>
             <Button
               variant="destructive-solid"
-              onClick={() => porBorrar && borrar(porBorrar)}
+              onClick={() => toDelete && deleteItem(toDelete)}
             >
               Borrar
             </Button>

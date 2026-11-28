@@ -6,14 +6,14 @@ import { useState, useTransition } from "react";
 import { useLeaveWarning } from "@/components/admin/leave-warning";
 import { AdminHeader } from "@/components/admin/header";
 import { SaveStatus } from "@/components/admin/save-status";
-import { BibliotecaDeMarcas } from "@/components/admin/marca-de-agua/biblioteca";
-import { EditorDeCapa } from "@/components/admin/marca-de-agua/capa";
+import { WatermarkLibrary } from "@/components/admin/watermark/library";
+import { LayerEditor } from "@/components/admin/watermark/layer";
 import {
-  capaNueva,
-  sinClave,
-  type CapaEnPantalla,
-} from "@/components/admin/marca-de-agua/tipos";
-import { VistaPrevia } from "@/components/admin/marca-de-agua/vista-previa";
+  newLayer,
+  withoutKey,
+  type ScreenLayer,
+} from "@/components/admin/watermark/types";
+import { Preview } from "@/components/admin/watermark/preview";
 import { Accordion } from "@/components/ui/accordion";
 import { avisar, avisarConPero } from "@/components/ui/aviso";
 import { Badge } from "@/components/ui/badge";
@@ -30,70 +30,70 @@ import { MAX_LAYERS } from "@/modules/media/watermark-layers";
  * juntas y la vista previa mira lo que está en pantalla; el interruptor surte
  * efecto en el acto y va aparte.
  */
-export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
-  const guardadas = JSON.stringify(marca.layers);
-  const [capas, setCapas] = useState<CapaEnPantalla[]>(() =>
-    conClave(marca.layers),
+export function WatermarkEditor({ watermark }: { watermark: AdminWatermark }) {
+  const saved = JSON.stringify(watermark.layers);
+  const [layers, setLayers] = useState<ScreenLayer[]>(() =>
+    withKey(watermark.layers),
   );
   // Con dos capas o más se pliegan y se abre una por vez.
-  const [abierta, setAbierta] = useState(() => capas[0]?.clave ?? "");
+  const [open, setOpen] = useState(() => layers[0]?.key ?? "");
   // Lo del servidor cambió (se guardó, o borrar una imagen se llevó su capa).
   // Durante el render y no en un efecto, para no pintar primero lo viejo.
-  const [ultimasVistas, setUltimasVistas] = useState(guardadas);
-  if (ultimasVistas !== guardadas) {
-    setUltimasVistas(guardadas);
-    const nuevas = conClave(marca.layers);
-    setCapas(nuevas);
-    setAbierta(nuevas[0]?.clave ?? "");
+  const [lastSeen, setLastSeen] = useState(saved);
+  if (lastSeen !== saved) {
+    setLastSeen(saved);
+    const added = withKey(watermark.layers);
+    setLayers(added);
+    setOpen(added[0]?.key ?? "");
   }
 
-  const enPantalla = capas.map(sinClave);
-  const hayCambios = JSON.stringify(enPantalla) !== guardadas;
-  const [recienGuardado, setRecienGuardado] = useState(false);
-  const [guardando, iniciarGuardado] = useTransition();
+  const onScreen = layers.map(withoutKey);
+  const hasChanges = JSON.stringify(onScreen) !== saved;
+  const [justSaved, setJustSaved] = useState(false);
+  const [saving, startSaving] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  useLeaveWarning(hayCambios);
+  useLeaveWarning(hasChanges);
 
-  function cambiar(clave: string, cambios: Partial<CapaEnPantalla>) {
-    setRecienGuardado(false);
-    setCapas((actuales) =>
-      actuales.map((c) => (c.clave === clave ? { ...c, ...cambios } : c)),
+  function change(key: string, changes: Partial<ScreenLayer>) {
+    setJustSaved(false);
+    setLayers((current) =>
+      current.map((c) => (c.key === key ? { ...c, ...changes } : c)),
     );
   }
 
-  function agregar(imageId: string) {
-    if (capas.length >= MAX_LAYERS) return;
-    const nueva = capaNueva(imageId);
-    setRecienGuardado(false);
-    setCapas((actuales) => [...actuales, nueva]);
-    setAbierta(nueva.clave);
+  function add(imageId: string) {
+    if (layers.length >= MAX_LAYERS) return;
+    const addedLayer = newLayer(imageId);
+    setJustSaved(false);
+    setLayers((current) => [...current, addedLayer]);
+    setOpen(addedLayer.key);
   }
 
-  function mover(indice: number, direccion: -1 | 1) {
-    setRecienGuardado(false);
-    setCapas((actuales) => {
-      const otra = indice + direccion;
-      if (otra < 0 || otra >= actuales.length) return actuales;
-      const nuevas = [...actuales];
-      [nuevas[indice], nuevas[otra]] = [nuevas[otra], nuevas[indice]];
-      return nuevas;
+  function move(index: number, address: -1 | 1) {
+    setJustSaved(false);
+    setLayers((current) => {
+      const other = index + address;
+      if (other < 0 || other >= current.length) return current;
+      const added = [...current];
+      [added[index], added[other]] = [added[other], added[index]];
+      return added;
     });
   }
 
-  function quitar(clave: string) {
-    setRecienGuardado(false);
-    setCapas((actuales) => actuales.filter((c) => c.clave !== clave));
+  function remove(key: string) {
+    setJustSaved(false);
+    setLayers((current) => current.filter((c) => c.key !== key));
   }
 
-  function guardar() {
+  function save() {
     setError(null);
-    iniciarGuardado(async () => {
-      const r = await saveWatermarkLayers({ layers: enPantalla });
+    startSaving(async () => {
+      const r = await saveWatermarkLayers({ layers: onScreen });
       if (!r.ok) {
         setError(r.message);
         return;
       }
-      setRecienGuardado(true);
+      setJustSaved(true);
       if (r.data.turnedOff) {
         avisarConPero(
           "Guardamos las capas. Sin ninguna, la marca de agua quedó desactivada.",
@@ -102,23 +102,23 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
     });
   }
 
-  const usadaEn = new Map<string, number[]>();
-  marca.layers.forEach((c, i) => {
-    usadaEn.set(c.imageId, [...(usadaEn.get(c.imageId) ?? []), i + 1]);
+  const usedIn = new Map<string, number[]>();
+  watermark.layers.forEach((c, i) => {
+    usedIn.set(c.imageId, [...(usedIn.get(c.imageId) ?? []), i + 1]);
   });
 
-  const encabezado = {
+  const header = {
     title: "Marca de agua",
     back: { href: "/admin/configuracion", label: "Configuración" },
     subtitle:
       "Lo que se pone sobre las fotos de productos que subís mientras está activada, para que no se puedan usar en otro lado.",
   };
 
-  if (marca.library.length === 0) {
+  if (watermark.library.length === 0) {
     return (
       <div className="flex w-full max-w-admin-form flex-col gap-4">
-        <AdminHeader {...encabezado} />
-        <BibliotecaDeMarcas biblioteca={marca.library} usadaEn={usadaEn} />
+        <AdminHeader {...header} />
+        <WatermarkLibrary library={watermark.library} usedIn={usedIn} />
       </div>
     );
   }
@@ -127,9 +127,9 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
     <div className="flex w-full flex-col gap-4">
       {/* El interruptor va en el encabezado: surte efecto solo, sin «Guardar». */}
       <AdminHeader
-        {...encabezado}
+        {...header}
         badges={
-          marca.enabled ? (
+          watermark.enabled ? (
             <Badge tone="success">
               <Droplets aria-hidden />
               Activada
@@ -142,10 +142,10 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
           )
         }
         actions={
-          <Interruptor
-            activa={marca.enabled}
-            hayCapasGuardadas={marca.layers.length > 0}
-            hayCambios={hayCambios}
+          <Switch
+            isActive={watermark.enabled}
+            hasSavedLayers={watermark.layers.length > 0}
+            hasChanges={hasChanges}
           />
         }
       />
@@ -155,11 +155,11 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
       <div className="@container">
         <div className="grid max-w-admin-form items-start gap-4 @min-[56rem]:max-w-none @min-[56rem]:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-6 rounded-panel-card border border-border bg-surface p-4">
-            <BibliotecaDeMarcas
-              biblioteca={marca.library}
-              usadaEn={usadaEn}
-              alAgregarCapa={agregar}
-              entranMasCapas={capas.length < MAX_LAYERS}
+            <WatermarkLibrary
+              library={watermark.library}
+              usedIn={usedIn}
+              onAddLayer={add}
+              moreLayersFit={layers.length < MAX_LAYERS}
             />
 
             <section
@@ -177,7 +177,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
                 </p>
               </div>
 
-              {capas.length === 0 ? (
+              {layers.length === 0 ? (
                 <div className="flex flex-col items-start gap-3 rounded-panel-image bg-surface-sunken p-4">
                   <p className="text-body-sm text-ink-secondary">
                     Todavía no armaste ninguna. Tocá «Capa» debajo de una de las
@@ -187,45 +187,43 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
                 </div>
               ) : (
                 <>
-                  {capas.length === 1 ? (
-                    <EditorDeCapa
-                      capa={capas[0]}
-                      numero={1}
+                  {layers.length === 1 ? (
+                    <LayerEditor
+                      layer={layers[0]}
+                      layerNumber={1}
                       total={1}
-                      biblioteca={marca.library}
-                      plegable={false}
-                      alCambiar={(cambios) => cambiar(capas[0].clave, cambios)}
-                      alMover={(d) => mover(0, d)}
-                      alQuitar={() => quitar(capas[0].clave)}
+                      library={watermark.library}
+                      collapsible={false}
+                      onChange={(changes) => change(layers[0].key, changes)}
+                      onMove={(d) => move(0, d)}
+                      onRemove={() => remove(layers[0].key)}
                     />
                   ) : (
                     <Accordion
                       type="single"
                       collapsible
-                      value={abierta}
-                      onValueChange={setAbierta}
+                      value={open}
+                      onValueChange={setOpen}
                       asChild
                     >
                       <ul className="flex flex-col divide-y divide-border">
-                        {capas.map((capa, i) => (
-                          <EditorDeCapa
-                            key={capa.clave}
-                            capa={capa}
-                            numero={i + 1}
-                            total={capas.length}
-                            biblioteca={marca.library}
-                            plegable
-                            alCambiar={(cambios) =>
-                              cambiar(capa.clave, cambios)
-                            }
-                            alMover={(d) => mover(i, d)}
-                            alQuitar={() => quitar(capa.clave)}
+                        {layers.map((layer, i) => (
+                          <LayerEditor
+                            key={layer.key}
+                            layer={layer}
+                            layerNumber={i + 1}
+                            total={layers.length}
+                            library={watermark.library}
+                            collapsible
+                            onChange={(changes) => change(layer.key, changes)}
+                            onMove={(d) => move(i, d)}
+                            onRemove={() => remove(layer.key)}
                           />
                         ))}
                       </ul>
                     </Accordion>
                   )}
-                  {capas.length < MAX_LAYERS ? null : (
+                  {layers.length < MAX_LAYERS ? null : (
                     <p className="text-caption text-ink-secondary">
                       Entran hasta {MAX_LAYERS} capas.
                     </p>
@@ -243,19 +241,19 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
               <SaveStatus
                 status={
-                  hayCambios
+                  hasChanges
                     ? "sin-guardar"
-                    : recienGuardado
+                    : justSaved
                       ? "actualizado"
                       : "guardado"
                 }
               />
               <Button
                 variant="brand"
-                loading={guardando}
+                loading={saving}
                 loadingLabel="Guardando"
-                disabled={!hayCambios}
-                onClick={guardar}
+                disabled={!hasChanges}
+                onClick={save}
               >
                 Guardar capas
               </Button>
@@ -263,7 +261,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
           </div>
 
           <div className="min-w-0 @min-[56rem]:sticky @min-[56rem]:top-4">
-            <VistaPrevia capas={enPantalla} muestra={marca.sample} />
+            <Preview layers={onScreen} sample={watermark.sample} />
           </div>
         </div>
       </div>
@@ -271,8 +269,8 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
   );
 }
 
-function conClave(capas: AdminWatermark["layers"]): CapaEnPantalla[] {
-  return capas.map((c) => ({ ...c, clave: crypto.randomUUID() }));
+function withKey(layers: AdminWatermark["layers"]): ScreenLayer[] {
+  return layers.map((c) => ({ ...c, key: crypto.randomUUID() }));
 }
 
 /**
@@ -280,36 +278,36 @@ function conClave(capas: AdminWatermark["layers"]): CapaEnPantalla[] {
  * activa con cambios sin guardar: la primera foto saldría con la marca
  * guardada, no con la que está en pantalla.
  */
-function Interruptor({
-  activa,
-  hayCapasGuardadas,
-  hayCambios,
+function Switch({
+  isActive,
+  hasSavedLayers,
+  hasChanges,
 }: {
-  activa: boolean;
-  hayCapasGuardadas: boolean;
-  hayCambios: boolean;
+  isActive: boolean;
+  hasSavedLayers: boolean;
+  hasChanges: boolean;
 }) {
-  const [enCurso, iniciar] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const motivo = activa
+  const reason = isActive
     ? null
-    : !hayCapasGuardadas
+    : !hasSavedLayers
       ? "Para activarla, armá al menos una capa y guardala."
-      : hayCambios
+      : hasChanges
         ? "Guardá las capas para activarla con lo que ves."
         : null;
 
-  function cambiar(siguiente: boolean) {
+  function change(next: boolean) {
     setError(null);
-    iniciar(async () => {
-      const r = await setWatermarkEnabled({ enabled: siguiente });
+    startTransition(async () => {
+      const r = await setWatermarkEnabled({ enabled: next });
       if (!r.ok) {
         setError(r.message);
         return;
       }
       avisar(
-        siguiente
+        next
           ? "Activamos la marca de agua: las próximas fotos que subas la llevan."
           : "Desactivamos la marca de agua: las próximas fotos salen sin ella.",
       );
@@ -318,12 +316,12 @@ function Interruptor({
 
   return (
     <div className="flex max-w-72 flex-col items-end gap-1.5 text-right">
-      {activa ? (
+      {isActive ? (
         <Button
           variant="secondary"
-          loading={enCurso}
+          loading={isPending}
           loadingLabel="Desactivando"
-          onClick={() => cambiar(false)}
+          onClick={() => change(false)}
         >
           <DropletOff aria-hidden />
           Desactivar la marca de agua
@@ -331,19 +329,19 @@ function Interruptor({
       ) : (
         <Button
           variant="secondary"
-          loading={enCurso}
+          loading={isPending}
           loadingLabel="Activando"
-          disabled={motivo !== null}
-          aria-describedby={motivo ? "marca-estado-motivo" : undefined}
-          onClick={() => cambiar(true)}
+          disabled={reason !== null}
+          aria-describedby={reason ? "marca-estado-motivo" : undefined}
+          onClick={() => change(true)}
         >
           <Droplets aria-hidden />
           Activar la marca de agua
         </Button>
       )}
-      {motivo ? (
+      {reason ? (
         <p id="marca-estado-motivo" className="text-caption text-ink-secondary">
-          {motivo}
+          {reason}
         </p>
       ) : null}
       {error === null ? null : (
