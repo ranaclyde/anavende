@@ -1657,7 +1657,7 @@ Hacerlo funcionar exigiría un rol dedicado sin privilegios de dueño y `SET LOC
 2. **`REVOKE`** de todos los permisos de `anon` y `authenticated` sobre tablas, vistas y secuencias de `public`, y sobre las que se creen después (`ALTER DEFAULT PRIVILEGES`).
 3. **RLS sin políticas** en todas las tablas (`.enableRLS()` en el esquema de Drizzle): nadie ve filas salvo el dueño. A la tienda no la toca, porque se conecta como `postgres`, que es el dueño de las tablas y además tiene `BYPASSRLS` —la condición 2 de arriba, ahora a favor—. A las vistas RLS no las alcanza, y por eso el `REVOKE` no es opcional.
 
-Toda tabla nueva lleva `.enableRLS()`. `tests/unit/seguridad/roles-de-la-api.test.ts` falla si alguna nace sin RLS o con permisos para esos roles.
+Toda tabla nueva lleva `.enableRLS()`. `tests/unit/security/api-roles.test.ts` falla si alguna nace sin RLS o con permisos para esos roles.
 
 ---
 

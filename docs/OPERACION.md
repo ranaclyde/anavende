@@ -51,7 +51,7 @@ construcciones seguidas o una sin swap ya lo dejaron trabado.
 
 **Toda tabla nueva lleva `.enableRLS()`** en su `pgTable`. Sin políticas, es
 un cerrojo: la tienda no lo nota y la API de Supabase no ve nada (TS §13.8).
-`tests/unit/seguridad/roles-de-la-api.test.ts` falla si alguna lo olvida.
+`tests/unit/security/api-roles.test.ts` falla si alguna lo olvida.
 
 Hay un solo entorno, así que una migración no tiene dónde ensayarse antes de
 producción. Por eso **toda migración es compatible hacia atrás**: primero se
