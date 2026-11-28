@@ -6,7 +6,7 @@ import {
   categoriasDelMapa,
   productosDelMapa,
 } from "@/modules/catalog/products/mapa-del-sitio";
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 
 /**
  * Solo lo que se indexa: los filtros salen `noindex` (`catalogoIndexable`) y
@@ -39,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: p.actualizado,
     })),
     // Sin fecha: sería una consulta más para un dato que nadie usa.
-    ...PAGINAS_LEGALES.map((p) => ({
+    ...LEGAL_PAGES.map((p) => ({
       url: absoluteUrl(`/legales/${p.slug}`),
     })),
     { url: absoluteUrl("/contacto") },

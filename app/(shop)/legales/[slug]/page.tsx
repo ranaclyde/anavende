@@ -10,9 +10,9 @@ import { longDate } from "@/lib/dates";
 import { OPEN_GRAPH_BASE, metaDescription } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/lib/whatsapp";
-import { leerTextoLegal } from "@/modules/content/legales";
-import { nodosDeMarkdown } from "@/modules/content/markdown";
-import { PAGINAS_LEGALES, paginaLegal } from "@/modules/content/paginas";
+import { readLegalText } from "@/modules/content/legal-text";
+import { markdownNodes } from "@/modules/content/markdown";
+import { LEGAL_PAGES, legalPage } from "@/modules/content/legal-pages";
 import { leerLaConfiguracion } from "@/modules/settings/queries";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -22,23 +22,23 @@ type Props = { params: Promise<{ slug: string }> };
 // acotado.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const pagina = paginaLegal(slug);
+  const pagina = legalPage(slug);
   if (!pagina) return { title: "Página no encontrada" };
 
-  const texto = await leerTextoLegal(pagina.slug);
+  const texto = await readLegalText(pagina.slug);
   const ruta = `/legales/${pagina.slug}`;
   const descripcion = texto
-    ? metaDescription(textoPlano(texto.contenido))
+    ? metaDescription(textoPlano(texto.content))
     : undefined;
 
   return {
-    title: pagina.titulo,
+    title: pagina.title,
     description: descripcion,
     alternates: { canonical: ruta },
     openGraph: {
       ...OPEN_GRAPH_BASE,
       url: ruta,
-      title: pagina.titulo,
+      title: pagina.title,
       description: descripcion,
     },
   };
@@ -46,16 +46,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function PaginaLegal({ params }: Props) {
   const { slug } = await params;
-  const pagina = paginaLegal(slug);
+  const pagina = legalPage(slug);
   if (!pagina) notFound();
 
   const [texto, configuracion] = await Promise.all([
-    leerTextoLegal(pagina.slug),
+    readLegalText(pagina.slug),
     leerLaConfiguracion(),
   ]);
   if (!texto) notFound();
 
-  const nodos = nodosDeMarkdown(texto.contenido);
+  const nodos = markdownNodes(texto.content);
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -66,12 +66,12 @@ export default async function PaginaLegal({ params }: Props) {
         >
           <header className="flex flex-col gap-2">
             <h1 id="titulo" className="text-title text-ink">
-              {pagina.titulo}
+              {pagina.title}
             </h1>
             <p className="text-body-sm text-ink-secondary">
               Actualizada el{" "}
-              <time dateTime={texto.actualizada.toISOString()}>
-                {longDate(texto.actualizada)}
+              <time dateTime={texto.updatedAt.toISOString()}>
+                {longDate(texto.updatedAt)}
               </time>
             </p>
           </header>
@@ -91,7 +91,7 @@ export default async function PaginaLegal({ params }: Props) {
 
           {configuracion ? (
             <Contacto
-              titulo={pagina.titulo}
+              titulo={pagina.title}
               whatsapp={configuracion.whatsappNumber}
               email={configuracion.adminNotificationEmail}
             />
@@ -186,7 +186,7 @@ function OtrasPaginas({ actual }: { actual: string }) {
         Información
       </h2>
       <ul className="mt-3 flex flex-col">
-        {PAGINAS_LEGALES.map((p) => {
+        {LEGAL_PAGES.map((p) => {
           const esLaActual = p.slug === actual;
           return (
             <li key={p.slug}>
@@ -200,7 +200,7 @@ function OtrasPaginas({ actual }: { actual: string }) {
                     : "border-border text-ink-secondary hover:border-border-strong hover:text-ink",
                 )}
               >
-                {p.titulo}
+                {p.title}
               </Link>
             </li>
           );

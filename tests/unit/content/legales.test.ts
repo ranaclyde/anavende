@@ -2,46 +2,46 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { escribirTextoLegal, leerTextoLegal } from "@/modules/content/legales";
-import { sanitizarMarkdown } from "@/modules/content/markdown";
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
-import { textoLegal } from "@/modules/content/schemas";
+import { writeLegalText, readLegalText } from "@/modules/content/legal-text";
+import { sanitizeMarkdown } from "@/modules/content/markdown";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
+import { legalText } from "@/modules/content/schemas";
 
 /**
- * Escribe de verdad: `escribirTextoLegal` abre su propia conexión y una
+ * Escribe de verdad: `writeLegalText` abre su propia conexión y una
  * transacción de test no la vería. El texto de «Cómo comprar» se guarda antes
  * y se repone al final.
  */
 
-const valido = (entrada: unknown) => textoLegal.safeParse(entrada);
+const valido = (entrada: unknown) => legalText.safeParse(entrada);
 
 describe("las páginas que crea la migración", () => {
-  test.each(PAGINAS_LEGALES.map((p) => p.slug))(
+  test.each(LEGAL_PAGES.map((p) => p.slug))(
     "«%s» existe y su texto ya es Markdown de la lista blanca",
     async (slug) => {
-      const texto = await leerTextoLegal(slug);
+      const texto = await readLegalText(slug);
 
       expect(texto).not.toBeNull();
       // Igual a lo que dejaría el sanitizador: guardar sin tocar nada no
       // cambia el texto.
-      expect(sanitizarMarkdown(texto!.contenido)).toBe(texto!.contenido);
+      expect(sanitizeMarkdown(texto!.content)).toBe(texto!.content);
     },
   );
 
   test("«Garantías y devoluciones» dice cómo arrepentirse (RF-29)", async () => {
-    const texto = await leerTextoLegal("garantias");
-    expect(texto!.contenido).toContain("Cómo arrepentirte de una compra");
-    expect(texto!.contenido).toContain("Mis compras");
+    const texto = await readLegalText("garantias");
+    expect(texto!.content).toContain("Cómo arrepentirte de una compra");
+    expect(texto!.content).toContain("Mis compras");
   });
 
   test("«Privacidad» nombra lo que se guarda en el navegador", async () => {
-    const { contenido } = (await leerTextoLegal("privacidad"))!;
+    const { content } = (await readLegalText("privacidad"))!;
     for (const cookie of [
       "sesión",
       "compra pendiente",
       "Vistos recientemente",
     ]) {
-      expect(contenido).toContain(cookie);
+      expect(content).toContain(cookie);
     }
   });
 });
@@ -50,29 +50,29 @@ describe("la validación al guardar", () => {
   test("sanitiza: un enlace pierde el enlace y conserva las palabras", () => {
     const r = valido({
       slug: "terminos",
-      contenido: "Mirá [esta página](https://ejemplo.com)",
+      content: "Mirá [esta página](https://ejemplo.com)",
     });
-    expect(r.data?.contenido).toBe("Mirá esta página");
+    expect(r.data?.content).toBe("Mirá esta página");
   });
 
   test("no deja una página vacía", () => {
-    expect(valido({ slug: "terminos", contenido: "" }).success).toBe(false);
+    expect(valido({ slug: "terminos", content: "" }).success).toBe(false);
     // Lo que solo tenía una imagen queda vacío después de sanitizar.
     expect(
-      valido({ slug: "terminos", contenido: "![x](https://e.com/a.png)" })
+      valido({ slug: "terminos", content: "![x](https://e.com/a.png)" })
         .success,
     ).toBe(false);
   });
 
   test("solo acepta las cuatro páginas", () => {
-    expect(valido({ slug: "otra", contenido: "Hola" }).success).toBe(false);
+    expect(valido({ slug: "otra", content: "Hola" }).success).toBe(false);
   });
 
   test("el límite pasa de 5.000: una política de privacidad no entra", () => {
     const largo = "a".repeat(10_000);
-    expect(valido({ slug: "privacidad", contenido: largo }).success).toBe(true);
+    expect(valido({ slug: "privacidad", content: largo }).success).toBe(true);
     expect(
-      valido({ slug: "privacidad", contenido: "a".repeat(15_001) }).success,
+      valido({ slug: "privacidad", content: "a".repeat(15_001) }).success,
     ).toBe(false);
   });
 });
@@ -94,12 +94,12 @@ describe("escribir", () => {
   });
 
   test("pisa el texto y mueve la fecha, sin tocar el título", async () => {
-    const antes = (await leerTextoLegal("como-comprar"))!;
+    const antes = (await readLegalText("como-comprar"))!;
 
-    await escribirTextoLegal({
+    await writeLegalText({
       slug: "como-comprar",
-      titulo: "Otro título que no se tiene que guardar",
-      contenido: "Texto nuevo.",
+      title: "Otro título que no se tiene que guardar",
+      content: "Texto nuevo.",
     });
 
     const [fila] = await db.execute<{
@@ -113,7 +113,7 @@ describe("escribir", () => {
     expect(fila.content).toBe("Texto nuevo.");
     expect(fila.title).toBe("Cómo comprar");
     expect(new Date(fila.updated_at).getTime()).toBeGreaterThan(
-      antes.actualizada.getTime(),
+      antes.updatedAt.getTime(),
     );
   });
 });

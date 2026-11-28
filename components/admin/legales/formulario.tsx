@@ -16,11 +16,11 @@ import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { guardarUnTextoLegal } from "@/modules/content/actions";
-import { LIMITE_DE_TEXTO_LEGAL } from "@/modules/content/limites";
-import type { SlugLegal } from "@/modules/content/paginas";
+import { saveLegalText } from "@/modules/content/actions";
+import { LEGAL_TEXT_LIMIT } from "@/modules/content/limits";
+import type { LegalSlug } from "@/modules/content/legal-pages";
 
-type Campo = "contenido";
+type Campo = "content";
 
 export function FormularioDeTextoLegal({
   slug,
@@ -28,7 +28,7 @@ export function FormularioDeTextoLegal({
   contenido,
   actualizada,
 }: {
-  slug: SlugLegal;
+  slug: LegalSlug;
   titulo: string;
   contenido: string;
   /** Ya formateada en el servidor, en la zona del negocio. */
@@ -46,16 +46,16 @@ export function FormularioDeTextoLegal({
 
   const idDelCampo = `legal-${slug}`;
   const idDelError = `${idDelCampo}-error`;
-  const error = errores.fields.contenido ?? errores.general;
+  const error = errores.fields.content ?? errores.general;
 
   function enviar(evento: React.FormEvent) {
     evento.preventDefault();
     setErrores(NO_ERRORS);
 
-    const datos = { slug, contenido: leerMarkdown(editor.current) };
+    const datos = { slug, content: leerMarkdown(editor.current) };
 
     iniciar(async () => {
-      const resultado = await guardarUnTextoLegal(datos);
+      const resultado = await saveLegalText(datos);
 
       if (!resultado.ok) {
         setErrores(readErrors<Campo>(resultado));
@@ -100,7 +100,7 @@ export function FormularioDeTextoLegal({
           describedBy={error ? idDelError : undefined}
           etiqueta={`Texto de «${titulo}»`}
           marcador="Qué tiene que saber quien compra."
-          limite={LIMITE_DE_TEXTO_LEGAL}
+          limite={LEGAL_TEXT_LIMIT}
           largo
         />
         <FieldError id={idDelError}>{error}</FieldError>

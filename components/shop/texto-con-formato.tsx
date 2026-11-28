@@ -8,7 +8,7 @@ import { Fragment } from "react";
 
 /**
  * El Markdown acotado pintado como elementos de React. Recibe el árbol ya
- * filtrado por `nodosDeMarkdown`: el sanitizador es `server-only`, así que
+ * filtrado por `markdownNodes`: el sanitizador es `server-only`, así que
  * filtra quien llama.
  */
 

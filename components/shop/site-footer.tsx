@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { LogoHorizontal } from "@/components/shop/logo";
 import { IconoFacebook, IconoInstagram } from "@/components/ui/iconos-de-redes";
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 import type { RedesSociales } from "@/modules/settings/queries";
 
 /** Pie de la tienda (DESIGN-REFERENCE §5.1). */
@@ -10,8 +10,8 @@ import type { RedesSociales } from "@/modules/settings/queries";
 export type MedioDePago = { id: string; name: string };
 
 const legal = (slug: string) => {
-  const p = PAGINAS_LEGALES.find((p) => p.slug === slug)!;
-  return { href: `/legales/${p.slug}`, titulo: p.titulo };
+  const p = LEGAL_PAGES.find((p) => p.slug === slug)!;
+  return { href: `/legales/${p.slug}`, titulo: p.title };
 };
 
 const GRUPOS = [

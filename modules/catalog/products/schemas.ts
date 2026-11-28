@@ -4,9 +4,9 @@ import { z } from "zod";
 
 import { normalizeAmount, compare, isMoney, money } from "@/lib/money";
 import {
-  LIMITE_DE_TEXTO,
-  longitudDeTexto,
-  sanitizarMarkdown,
+  TEXT_LIMIT,
+  textLength,
+  sanitizeMarkdown,
 } from "@/modules/content/markdown";
 
 // `server-only` a propósito: la validación sanitiza, y el formulario no tiene
@@ -25,9 +25,9 @@ const nombre = z
 const descripcion = z
   .string()
   .default("")
-  .transform(sanitizarMarkdown)
-  .refine((md) => longitudDeTexto(md) <= LIMITE_DE_TEXTO, {
-    message: `La descripción no puede pasar de ${LIMITE_DE_TEXTO.toLocaleString("es-AR")} caracteres.`,
+  .transform(sanitizeMarkdown)
+  .refine((md) => textLength(md) <= TEXT_LIMIT, {
+    message: `La descripción no puede pasar de ${TEXT_LIMIT.toLocaleString("es-AR")} caracteres.`,
   });
 
 /** Se valida como texto: pasarlo a `number` pierde precisión (TECHNICAL-SPEC §7.1). */
