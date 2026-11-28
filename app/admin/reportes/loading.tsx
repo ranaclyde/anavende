@@ -1,7 +1,7 @@
 import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CargandoReportes() {
+export default function ReportsLoading() {
   return (
     // El mismo marco que la página, para que nada cambie de ancho.
     <div className="@container">

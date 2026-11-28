@@ -1,7 +1,7 @@
 import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CargandoElUsuario() {
+export default function UserLoading() {
   return (
     <div className="flex flex-col gap-4">
       <HeaderSkeleton

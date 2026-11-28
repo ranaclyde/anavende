@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * también a sus hijos, y sobre `[numero]` el `notFound()` llegaba con la
  * respuesta ya empezada (200 vacío en vez de 404). TECHNICAL-SPEC §10.4.
  */
-export default function CargandoOrdenes() {
+export default function OrdersLoading() {
   return (
     <div className="flex flex-col gap-4">
       {/* El botón primario está siempre en la página real. */}

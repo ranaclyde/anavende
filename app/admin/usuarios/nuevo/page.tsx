@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/session";
 export const metadata: Metadata = { title: "Nueva cuenta" };
 
 /** Alta de una cuenta, administradora o compradora (RF-26, TS §13.4). */
-export default async function NuevaCuenta() {
+export default async function NewAccountPage() {
   await requireAdmin();
 
   return (

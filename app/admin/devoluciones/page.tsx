@@ -20,7 +20,7 @@ import { requireAdmin } from "@/lib/session";
 export const metadata: Metadata = { title: "Devoluciones" };
 
 /** «Anular» es opcional: puede no haber ninguna vigente en la página. */
-const PASOS_DE_DEVOLUCIONES: HintStep[] = [
+const RETURNS_STEPS: HintStep[] = [
   {
     element: "orden-de-la-devolucion",
     title: "Cada una con su orden",
@@ -43,30 +43,30 @@ const PASOS_DE_DEVOLUCIONES: HintStep[] = [
  * Solo consulta (RF-25): una devolución se registra desde el detalle de su
  * orden.
  */
-export default async function DevolucionesDelPanel({
+export default async function AdminReturnsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const filtros = readFilters(await searchParams);
+  const filters = readFilters(await searchParams);
 
-  const [{ returns, total }, conteo] = await Promise.all([
-    listReturns(filtros),
+  const [{ returns, total }, count] = await Promise.all([
+    listReturns(filters),
     countReturnsByStatus(),
   ]);
-  const hayAlguna = conteo.recorded + conteo.voided > 0;
-  const cuantasDe = {
-    todas: conteo.recorded + conteo.voided,
-    registradas: conteo.recorded,
-    anuladas: conteo.voided,
+  const hasAny = count.recorded + count.voided > 0;
+  const countFor = {
+    todas: count.recorded + count.voided,
+    registradas: count.recorded,
+    anuladas: count.voided,
   };
 
-  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Una página que ya no existe lleva a la última que sí.
-  if (filtros.page > paginas) {
-    redirect(filtersUrl({ ...filtros, page: paginas }));
+  if (filters.page > pageCount) {
+    redirect(filtersUrl({ ...filters, page: pageCount }));
   }
 
   return (
@@ -75,10 +75,10 @@ export default async function DevolucionesDelPanel({
         title="Devoluciones"
         subtitle="Las devoluciones de productos por órdenes."
         actions={
-          hayAlguna ? (
+          hasAny ? (
             <GuidedHints
               id="panel-devoluciones"
-              hintSteps={PASOS_DE_DEVOLUCIONES}
+              hintSteps={RETURNS_STEPS}
               size="sm"
             />
           ) : null
@@ -86,7 +86,7 @@ export default async function DevolucionesDelPanel({
       />
 
       {/* Sin ninguna, no se muestran los filtros (§8). */}
-      {!hayAlguna ? (
+      {!hasAny ? (
         <NoReturns />
       ) : (
         <>
@@ -96,18 +96,18 @@ export default async function DevolucionesDelPanel({
             variant="segmentado"
             countLabel={(n) => (n === 1 ? "1 devolución" : `${n} devoluciones`)}
             tabs={STATUSES.map(({ value, label }) => ({
-              href: filtersUrl({ ...filtros, status: value, page: 1 }),
+              href: filtersUrl({ ...filters, status: value, page: 1 }),
               label,
-              isActive: filtros.status === value,
-              count: cuantasDe[value],
+              isActive: filters.status === value,
+              count: countFor[value],
             }))}
           />
-          <FilterBar filters={filtros} total={total} perPage={PAGE_SIZE} />
+          <FilterBar filters={filters} total={total} perPage={PAGE_SIZE} />
           <ReturnList returns={returns} />
           <AdminPagination
-            page={filtros.page}
-            pageCount={paginas}
-            href={(n) => filtersUrl({ ...filtros, page: n })}
+            page={filters.page}
+            pageCount={pageCount}
+            href={(n) => filtersUrl({ ...filters, page: n })}
           />
         </>
       )}

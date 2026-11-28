@@ -14,14 +14,14 @@ export const metadata: Metadata = { title: "Legales" };
 type Props = { params: Promise<{ slug: string }> };
 
 /** Los textos legales, editables sin deploy (RF-29). */
-export default async function EditarTextoLegal({ params }: Props) {
+export default async function EditLegalTextPage({ params }: Props) {
   await requireAdmin();
 
   const { slug } = await params;
-  const pagina = legalPage(slug);
-  if (!pagina) notFound();
+  const page = legalPage(slug);
+  if (!page) notFound();
 
-  const texto = await readLegalText(pagina.slug);
+  const text = await readLegalText(page.slug);
 
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
@@ -30,12 +30,10 @@ export default async function EditarTextoLegal({ params }: Props) {
       <LegalTabs />
 
       <LegalTextForm
-        slug={pagina.slug}
-        title={pagina.title}
-        content={texto?.content ?? ""}
-        updatedAt={
-          texto ? dateWithTime(texto.updatedAt.toISOString()) : "nunca"
-        }
+        slug={page.slug}
+        title={page.title}
+        content={text?.content ?? ""}
+        updatedAt={text ? dateWithTime(text.updatedAt.toISOString()) : "nunca"}
       />
     </div>
   );

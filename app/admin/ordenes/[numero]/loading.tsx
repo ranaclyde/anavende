@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Reproduce la grilla de dos columnas de `page.tsx`, o el contenido saltaría.
  * El «Volver» se dibuja a propósito: es la salida mientras se espera.
  */
-export default function CargandoLaOrden() {
+export default function OrderLoading() {
   return (
     <div className="flex flex-col gap-4">
       <HeaderSkeleton

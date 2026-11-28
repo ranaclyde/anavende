@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Editar producto" };
  * El segundo paso es el que más ahorra: escribir el total sin lo reservado
  * deja el stock por debajo del real.
  */
-const PASOS_DEL_PRODUCTO: HintStep[] = [
+const PRODUCT_STEPS: HintStep[] = [
   {
     element: "stock-del-color",
     title: "¿Cuánto podés vender?",
@@ -49,55 +49,61 @@ type Props = {
  * `?agregar=color` abre el diálogo de «Agregar color»: el alta termina acá.
  * Al cerrarlo el parámetro se saca, o recargar lo volvería a abrir.
  */
-const ABRIR_ALTA_DE_COLOR = "color";
+const OPEN_COLOR_CREATE = "color";
 
 /** Sin esta guarda, un `id` que no es uuid da un 500 de Postgres y no un 404. */
-const ES_UUID =
+const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function EditarProducto({ params, searchParams }: Props) {
+export default async function EditProductPage({ params, searchParams }: Props) {
   await requireAdmin();
 
-  const [{ id }, consulta] = await Promise.all([params, searchParams]);
+  const [{ id }, query] = await Promise.all([params, searchParams]);
 
-  if (!ES_UUID.test(id)) notFound();
+  if (!UUID_PATTERN.test(id)) notFound();
 
-  const [producto, opciones, variantes, colores, categoriaConColor, marca] =
-    await Promise.all([
-      readEditableProduct(id),
-      productOptions(),
-      productVariants(id),
-      colorOptions(),
-      colorSoldCategory(id),
-      isWatermarkEnabled(),
-    ]);
+  const [
+    product,
+    options,
+    variants,
+    colors,
+    categoryWithColor,
+    watermarkEnabled,
+  ] = await Promise.all([
+    readEditableProduct(id),
+    productOptions(),
+    productVariants(id),
+    colorOptions(),
+    colorSoldCategory(id),
+    isWatermarkEnabled(),
+  ]);
 
-  if (!producto) notFound();
+  if (!product) notFound();
 
   return (
     <div className="flex w-full flex-col gap-4">
       <AdminHeader
-        title={producto.name}
+        title={product.name}
         back={{ href: "/admin/productos", label: "Productos" }}
         actions={
           // `flex-wrap`: a 390px los tres botones no entran en un renglón.
           <div className="flex flex-wrap items-center gap-2">
             {/* Sin colores no hay stock que explicar. */}
-            {variantes.length > 0 ? (
+            {variants.length > 0 ? (
               <GuidedHints
                 id="panel-producto"
-                hintSteps={PASOS_DEL_PRODUCTO}
+                hintSteps={PRODUCT_STEPS}
                 size="sm"
               />
             ) : null}
             {/* Solo activo: uno inactivo da 404 en la tienda también para
                 quien administra (RN-05). */}
-            {producto.isActive ? (
+            {product.isActive ? (
               <>
                 {/* En otra pestaña, para no perder lo que se está editando. */}
                 <Button asChild variant="tertiary" size="sm">
                   <a
-                    href={`/productos/${producto.slug}`}
+                    href={`/productos/${product.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -105,7 +111,7 @@ export default async function EditarProducto({ params, searchParams }: Props) {
                     <ExternalLink aria-hidden />
                   </a>
                 </Button>
-                <CopyLink url={absoluteUrl(`/productos/${producto.slug}`)} />
+                <CopyLink url={absoluteUrl(`/productos/${product.slug}`)} />
               </>
             ) : null}
           </div>
@@ -123,12 +129,10 @@ export default async function EditarProducto({ params, searchParams }: Props) {
         >
           <ArrowDown aria-hidden className="size-4" />
           Ir a colores, stock y fotos
-          {variantes.length > 0 ? (
+          {variants.length > 0 ? (
             <span className="tabular-nums">
               (
-              {variantes.length === 1
-                ? "1 color"
-                : `${variantes.length} colores`}
+              {variants.length === 1 ? "1 color" : `${variants.length} colores`}
               )
             </span>
           ) : null}
@@ -136,9 +140,9 @@ export default async function EditarProducto({ params, searchParams }: Props) {
         <div className="flex max-w-admin-form flex-col gap-4 @min-[1400px]:max-w-none @min-[1400px]:flex-row @min-[1400px]:items-start">
           <div className="min-w-0 @min-[1400px]:w-admin-form @min-[1400px]:shrink-0">
             <ProductForm
-              product={producto}
-              brands={opciones.brands}
-              categories={opciones.categories}
+              product={product}
+              brands={options.brands}
+              categories={options.categories}
             />
           </div>
 
@@ -146,13 +150,13 @@ export default async function EditarProducto({ params, searchParams }: Props) {
               el momento, y no se puede anidar un `<form>` en otro. */}
           <div className="min-w-0 @min-[1400px]:flex-1">
             <ProductVariants
-              productId={producto.id}
-              productIsActive={producto.isActive}
-              variants={variantes}
-              colors={colores}
-              categoryWithColor={categoriaConColor}
-              watermark={marca}
-              openCreate={consulta.agregar === ABRIR_ALTA_DE_COLOR}
+              productId={product.id}
+              productIsActive={product.isActive}
+              variants={variants}
+              colors={colors}
+              categoryWithColor={categoryWithColor}
+              watermark={watermarkEnabled}
+              openCreate={query.agregar === OPEN_COLOR_CREATE}
             />
           </div>
         </div>

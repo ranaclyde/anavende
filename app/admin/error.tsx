@@ -3,7 +3,7 @@
 import { ScreenError } from "@/components/ui/screen-error";
 
 /** Una pantalla del panel que falló, con el menú puesto (§8). */
-export default function ErrorDelPanel(props: {
+export default function AdminError(props: {
   error: Error & { digest?: string };
   retry: () => void;
 }) {

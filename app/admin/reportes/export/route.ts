@@ -24,39 +24,46 @@ export async function GET(request: NextRequest) {
     return new Response("No encontrado.", { status: 404 });
   }
 
-  const periodo = readPeriod(
+  const period = readPeriod(
     Object.fromEntries(request.nextUrl.searchParams.entries()),
   );
 
-  const [totales, anteriores, serie, productos, categorias, marcas, origenes] =
-    await Promise.all([
-      periodTotals(periodo),
-      periodTotals(periodo.previous),
-      salesOverTime(periodo, periodo.grouping),
-      // Todos, no los diez de la pantalla: ver `buildSpreadsheet`.
-      bestSellers(periodo, periodo.ranking, null),
-      groupedSales(periodo, "categoria"),
-      groupedSales(periodo, "marca"),
-      webVersusManual(periodo),
-    ]);
+  const [
+    totals,
+    previousTotals,
+    series,
+    products,
+    categories,
+    brands,
+    origins,
+  ] = await Promise.all([
+    periodTotals(period),
+    periodTotals(period.previous),
+    salesOverTime(period, period.grouping),
+    // Todos, no los diez de la pantalla: ver `buildSpreadsheet`.
+    bestSellers(period, period.ranking, null),
+    groupedSales(period, "categoria"),
+    groupedSales(period, "marca"),
+    webVersusManual(period),
+  ]);
 
-  const archivo = await buildSpreadsheet({
-    period: periodo,
-    totals: totales,
-    previousTotals: anteriores,
-    series: serie,
-    products: productos,
-    categories: categorias,
-    brands: marcas,
-    origins: origenes,
+  const file = await buildSpreadsheet({
+    period,
+    totals,
+    previousTotals,
+    series,
+    products,
+    categories,
+    brands,
+    origins,
     generatedAt: new Date(),
   });
 
-  return new Response(new Uint8Array(archivo), {
+  return new Response(new Uint8Array(file), {
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${fileName(periodo)}"`,
+      "Content-Disposition": `attachment; filename="${fileName(period)}"`,
       // Que no quede copia de las ventas en ningún intermedio.
       "Cache-Control": "private, no-store",
     },

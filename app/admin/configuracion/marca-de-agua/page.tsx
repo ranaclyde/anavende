@@ -6,11 +6,11 @@ import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Marca de agua" };
 
-export default async function MarcaDeAgua() {
+export default async function WatermarkPage() {
   await requireAdmin();
-  const marca = await readWatermark();
+  const watermark = await readWatermark();
 
   // El encabezado lo pinta el editor: su interruptor tiene que saber si hay
   // cambios sin guardar.
-  return <WatermarkEditor watermark={marca} />;
+  return <WatermarkEditor watermark={watermark} />;
 }

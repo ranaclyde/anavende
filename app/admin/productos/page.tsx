@@ -25,32 +25,32 @@ import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Productos" };
 
-export default async function ProductosDelPanel({
+export default async function AdminProductsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const filtros = readFilters(await searchParams);
+  const filters = readFilters(await searchParams);
 
   // Antes que el listado: «para reponer» se filtra en la base con el umbral.
-  const umbral = await readLowStockThreshold();
+  const threshold = await readLowStockThreshold();
 
-  // `coincidencias` pasa solapa y filtros (decide las páginas); `conteo` es
+  // `matches` pasa solapa y filtros (decide las páginas); `count` es
   // por solapa sin filtros (separa «no cargaste ninguno» de «ninguno
   // coincide»).
-  const [{ products, total: coincidencias }, conteo, { brands, categories }] =
+  const [{ products, total: matches }, count, { brands, categories }] =
     await Promise.all([
-      listProducts(filtros, umbral),
+      listProducts(filters, threshold),
       countByStatus(),
       productOptions(),
     ]);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = Math.max(1, Math.ceil(coincidencias / PAGE_SIZE));
-  if (filtros.page > paginas) {
-    redirect(filtersUrl({ ...filtros, page: paginas }));
+  const pageCount = Math.max(1, Math.ceil(matches / PAGE_SIZE));
+  if (filters.page > pageCount) {
+    redirect(filtersUrl({ ...filters, page: pageCount }));
   }
 
   return (
@@ -61,7 +61,7 @@ export default async function ProductosDelPanel({
         actions={
           /* Con el catálogo vacío lo ofrece el estado vacío: un solo botón de
              marca por pantalla (§6.3). */
-          conteo.todos === 0 ? null : (
+          count.todos === 0 ? null : (
             <Button asChild variant="brand" size="sm">
               <Link href="/admin/productos/nuevo">
                 <Plus aria-hidden />
@@ -73,28 +73,32 @@ export default async function ProductosDelPanel({
       />
 
       {/* Sin productos, no se muestran solapas ni filtros (§8). */}
-      {conteo.todos === 0 ? (
+      {count.todos === 0 ? (
         <NoProducts />
       ) : (
         <>
-          <ProductStatusTabs filters={filtros} count={conteo} />
+          <ProductStatusTabs filters={filters} count={count} />
 
           <FilterBar
-            filters={filtros}
+            filters={filters}
             brands={brands}
             categories={categories}
-            shown={coincidencias}
+            shown={matches}
             // El total es el de la solapa, no el del catálogo entero.
-            total={conteo[filtros.status]}
+            total={count[filters.status]}
             perPage={PAGE_SIZE}
           />
 
-          <ProductList items={products} filters={filtros} threshold={umbral} />
+          <ProductList
+            items={products}
+            filters={filters}
+            threshold={threshold}
+          />
 
           <AdminPagination
-            page={filtros.page}
-            pageCount={paginas}
-            href={(n) => filtersUrl({ ...filtros, page: n })}
+            page={filters.page}
+            pageCount={pageCount}
+            href={(n) => filtersUrl({ ...filters, page: n })}
           />
         </>
       )}

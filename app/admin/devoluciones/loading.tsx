@@ -1,7 +1,7 @@
 import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CargandoDevoluciones() {
+export default function ReturnsLoading() {
   return (
     <div className="flex flex-col gap-4">
       <HeaderSkeleton title="w-40" subtitle="w-96 max-w-full" />

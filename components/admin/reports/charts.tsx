@@ -53,13 +53,13 @@ function toDate(day: string): Date {
 }
 
 const salesConfig = {
-  vendido: { label: "Vendido", color: BAR },
+  sold: { label: "Vendido", color: BAR },
 } satisfies ChartConfig;
 
 type SalesColumn = {
-  fecha: string;
+  date: string;
   /** `null` en los días que todavía no llegaron: sin columna, ni en cero. */
-  vendido: number | null;
+  sold: number | null;
   amount: Money;
   orders: number;
 };
@@ -79,8 +79,8 @@ export function SalesChart({
   className?: string;
 }) {
   const data: SalesColumn[] = points.map((p) => ({
-    fecha: p.date,
-    vendido: to && p.date > to ? null : toChartNumber(p.sold),
+    date: p.date,
+    sold: to && p.date > to ? null : toChartNumber(p.sold),
     amount: p.sold,
     orders: p.orders,
   }));
@@ -101,7 +101,7 @@ export function SalesChart({
         >
           <CartesianGrid vertical={false} />
           <XAxis
-            dataKey="fecha"
+            dataKey="date"
             tickLine={false}
             axisLine={false}
             tickMargin={8}
@@ -127,7 +127,7 @@ export function SalesChart({
               <ChartTooltipContent
                 hideIndicator
                 labelFormatter={(_, payload) => {
-                  const f = payload?.[0]?.payload?.fecha as string | undefined;
+                  const f = payload?.[0]?.payload?.date as string | undefined;
                   if (!f) return null;
                   const text =
                     grouping === "dia"
@@ -154,8 +154,8 @@ export function SalesChart({
             }
           />
           <Bar
-            dataKey="vendido"
-            fill="var(--color-vendido)"
+            dataKey="sold"
+            fill="var(--color-sold)"
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
             activeBar={{ fill: HIGHLIGHTED_BAR }}
@@ -169,13 +169,13 @@ export function SalesChart({
           <caption>{label}</caption>
           <tbody>
             {data
-              .filter((d) => d.vendido !== null)
+              .filter((d) => d.sold !== null)
               .map((d) => (
-                <tr key={d.fecha}>
+                <tr key={d.date}>
                   <th scope="row">
                     {grouping === "dia"
-                      ? DAY.format(toDate(d.fecha))
-                      : MONTH.format(toDate(d.fecha))}
+                      ? DAY.format(toDate(d.date))
+                      : MONTH.format(toDate(d.date))}
                   </th>
                   <td>{formatMoney(d.amount)}</td>
                 </tr>
@@ -189,14 +189,14 @@ export function SalesChart({
 
 export type RankingBar = {
   id: string;
-  nombre: string;
-  valor: Money | number;
+  name: string;
+  value: Money | number;
   /** Lo que se escribe al final de la barra. */
-  etiqueta: string;
+  label: string;
 };
 
 const rankingConfig = {
-  valor: { label: "Vendido", color: BAR },
+  value: { label: "Vendido", color: BAR },
 } satisfies ChartConfig;
 
 const NAME_LENGTH = 18;
@@ -241,7 +241,7 @@ export function RankingChart({
 }) {
   const data = bars.map((b) => ({
     ...b,
-    alto: typeof b.valor === "number" ? b.valor : toChartNumber(b.valor),
+    chartValue: typeof b.value === "number" ? b.value : toChartNumber(b.value),
   }));
 
   return (
@@ -258,10 +258,10 @@ export function RankingChart({
         margin={{ top: 0, right: 112, left: 0, bottom: 0 }}
         barCategoryGap={6}
       >
-        <XAxis type="number" dataKey="alto" hide />
+        <XAxis type="number" dataKey="chartValue" hide />
         <YAxis
           type="category"
-          dataKey="nombre"
+          dataKey="name"
           tickLine={false}
           axisLine={false}
           width={136}
@@ -274,26 +274,26 @@ export function RankingChart({
             <ChartTooltipContent
               hideIndicator
               labelFormatter={(_, payload) =>
-                (payload?.[0]?.payload?.nombre as string | undefined) ?? null
+                (payload?.[0]?.payload?.name as string | undefined) ?? null
               }
               formatter={(_, __, item) => (
                 <span className="font-medium text-ink tabular-nums">
-                  {(item.payload as RankingBar).etiqueta}
+                  {(item.payload as RankingBar).label}
                 </span>
               )}
             />
           }
         />
         <Bar
-          dataKey="alto"
-          fill="var(--color-valor)"
+          dataKey="chartValue"
+          fill="var(--color-value)"
           radius={4}
           maxBarSize={24}
           activeBar={{ fill: HIGHLIGHTED_BAR }}
           minPointSize={measure === "unidades" ? 2 : 0}
         >
           <LabelList
-            dataKey="etiqueta"
+            dataKey="label"
             position="right"
             offset={8}
             className="fill-ink tabular-nums"
@@ -325,7 +325,7 @@ export function WebAndManualBar({
 }) {
   const data = [
     {
-      fila: "origen",
+      row: "origen",
       web: Math.max(0, toChartNumber(web)),
       manual: Math.max(0, toChartNumber(manual)),
     },
@@ -345,7 +345,7 @@ export function WebAndManualBar({
         stackOffset="expand"
       >
         <XAxis type="number" hide />
-        <YAxis type="category" dataKey="fila" hide />
+        <YAxis type="category" dataKey="row" hide />
         <Bar
           dataKey="web"
           stackId="a"

@@ -15,27 +15,27 @@ export const metadata: Metadata = { title: "Colores" };
 
 const BASE = "/admin/catalogo/colores";
 
-export default async function ColoresDelCatalogo({
+export default async function CatalogColorsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const pagina = readCatalogPage(await searchParams);
-  const { items, total } = await listColors(pagina);
+  const page = readCatalogPage(await searchParams);
+  const { items, total } = await listColors(page);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = pageCountFor(total);
-  if (pagina > paginas) redirect(pageUrl(BASE, paginas));
+  const pageCount = pageCountFor(total);
+  if (page > pageCount) redirect(pageUrl(BASE, pageCount));
 
   return (
     <CatalogPanel
       kind="color"
       items={items}
       total={total}
-      page={pagina}
-      pageCount={paginas}
+      page={page}
+      pageCount={pageCount}
       base={BASE}
     />
   );
