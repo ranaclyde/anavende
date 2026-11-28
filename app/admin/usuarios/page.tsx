@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
+import { AdminHeader } from "@/components/admin/header";
+import { AdminPagination } from "@/components/admin/pagination";
 import { BarraDeFiltros } from "@/components/admin/usuarios/filtros";
 import { ListadoDeUsuarios } from "@/components/admin/usuarios/listado";
 import { SolapasDeEstadoDeCuenta } from "@/components/admin/usuarios/solapas";
@@ -44,10 +44,10 @@ export default async function UsuariosDelPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Usuarios"
-        bajada="Quién compra, quién entra al panel, y en qué estado está cada cuenta."
-        acciones={
+      <AdminHeader
+        title="Usuarios"
+        subtitle="Quién compra, quién entra al panel, y en qué estado está cada cuenta."
+        actions={
           <Button asChild variant="brand" size="sm">
             <Link href="/admin/usuarios/nuevo">
               <Plus aria-hidden />
@@ -60,9 +60,9 @@ export default async function UsuariosDelPanel({
       <SolapasDeEstadoDeCuenta filtros={filtros} conteo={conteo} />
       <BarraDeFiltros filtros={filtros} total={total} porPagina={PAGE_SIZE} />
       <ListadoDeUsuarios usuarios={users} filtros={filtros} />
-      <PaginacionDelPanel
-        pagina={filtros.page}
-        paginas={paginas}
+      <AdminPagination
+        page={filtros.page}
+        pageCount={paginas}
         href={(n) => filtersUrl({ ...filtros, page: n })}
       />
     </div>

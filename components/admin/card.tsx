@@ -1,11 +1,11 @@
 /** La tarjeta de sección del panel — DR §6.13. */
-export function TarjetaDeSeccion({
+export function SectionCard({
   id,
-  titulo,
-  insignias,
-  ayuda,
-  acciones,
-  "data-ayuda": guia,
+  title,
+  badges,
+  hint,
+  actions,
+  "data-ayuda": guide,
   children,
 }: {
   /**
@@ -13,11 +13,11 @@ export function TarjetaDeSeccion({
    * tarjetas se pintan en el servidor, donde `useId` no corre.
    */
   id: string;
-  titulo: React.ReactNode;
+  title: React.ReactNode;
   /** Las píldoras de estado, al lado del título. */
-  insignias?: React.ReactNode;
-  ayuda?: React.ReactNode;
-  acciones?: React.ReactNode;
+  badges?: React.ReactNode;
+  hint?: React.ReactNode;
+  actions?: React.ReactNode;
   /** El paso de una guía de uso que señala esta sección. */
   "data-ayuda"?: string;
   children: React.ReactNode;
@@ -25,12 +25,12 @@ export function TarjetaDeSeccion({
   return (
     <section
       aria-labelledby={id}
-      data-ayuda={guia}
+      data-ayuda={guide}
       className="flex flex-col gap-4 rounded-panel-card border border-border bg-surface p-4"
     >
       <div
         className={`flex flex-wrap justify-between gap-3 ${
-          ayuda ? "items-start" : "items-center"
+          hint ? "items-start" : "items-center"
         }`}
       >
         <div className="flex flex-col gap-1">
@@ -41,15 +41,15 @@ export function TarjetaDeSeccion({
               id={id}
               className="scroll-mt-20 text-body font-medium text-ink lg:scroll-mt-6"
             >
-              {titulo}
+              {title}
             </h2>
-            {insignias}
+            {badges}
           </div>
-          {ayuda ? (
-            <p className="text-body-sm text-ink-secondary">{ayuda}</p>
+          {hint ? (
+            <p className="text-body-sm text-ink-secondary">{hint}</p>
           ) : null}
         </div>
-        {acciones}
+        {actions}
       </div>
 
       {children}
@@ -61,19 +61,19 @@ export function TarjetaDeSeccion({
  * Una parte de una tarjeta que se guarda con un botón (DESIGN.md, «Guardar»).
  * Es un grupo con nombre y no una región: la región es la tarjeta.
  */
-export function Apartado({
-  primero = false,
+export function CardSection({
+  first = false,
   id,
-  titulo,
-  ayuda,
-  "data-ayuda": guia,
+  title,
+  hint,
+  "data-ayuda": guide,
   children,
 }: {
   /** El primero va pegado al título de la tarjeta, sin línea de por medio. */
-  primero?: boolean;
+  first?: boolean;
   id: string;
-  titulo: string;
-  ayuda?: string;
+  title: string;
+  hint?: string;
   /** El paso de una guía de uso que señala este apartado. */
   "data-ayuda"?: string;
   children: React.ReactNode;
@@ -82,18 +82,18 @@ export function Apartado({
     <div
       role="group"
       aria-labelledby={id}
-      data-ayuda={guia}
-      className={`flex flex-col gap-4 ${primero ? "" : "border-t border-border pt-4"}`}
+      data-ayuda={guide}
+      className={`flex flex-col gap-4 ${first ? "" : "border-t border-border pt-4"}`}
     >
       <div className="flex flex-col gap-1">
         <h3
           id={id}
           className="scroll-mt-20 text-body-sm font-medium text-ink lg:scroll-mt-6"
         >
-          {titulo}
+          {title}
         </h3>
-        {ayuda ? (
-          <p className="text-body-sm text-ink-secondary">{ayuda}</p>
+        {hint ? (
+          <p className="text-body-sm text-ink-secondary">{hint}</p>
         ) : null}
       </div>
       {children}
@@ -105,7 +105,7 @@ export function Apartado({
  * El pie de una tarjeta que se guarda con un botón: la línea, el error
  * general, el estado y los botones, a la derecha.
  */
-export function PieDeGuardado({ children }: { children: React.ReactNode }) {
+export function SaveFooter({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
       {children}

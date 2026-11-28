@@ -12,23 +12,23 @@ import { cn } from "@/lib/utils";
  * El texto lo gobierna quien lo usa: «Limpiar todo» de la barra también lo
  * borra.
  */
-export function BuscadorDelPanel({
-  etiqueta,
-  marcador,
-  texto,
-  alEscribir,
-  alBuscar,
+export function AdminSearch({
+  label,
+  placeholder,
+  text,
+  onType,
+  onSearch,
 }: {
   /** Lo que lee un lector de pantalla. Dice por qué campos busca. */
-  etiqueta: string;
+  label: string;
   /** El marcador visible. Termina en «…» porque la frase sigue al escribir. */
-  marcador: string;
-  texto: string;
-  alEscribir: (texto: string) => void;
+  placeholder: string;
+  text: string;
+  onType: (text: string) => void;
   /** Se llama al enviar y al limpiar (con `""`), ya recortado. */
-  alBuscar: (texto: string) => void;
+  onSearch: (text: string) => void;
 }) {
-  const campo = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const id = useId();
 
   return (
@@ -36,12 +36,12 @@ export function BuscadorDelPanel({
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
-        alBuscar(texto.trim());
+        onSearch(text.trim());
       }}
       className="relative min-w-0 flex-1 md:min-w-64"
     >
       <label htmlFor={id} className="sr-only">
-        {etiqueta}
+        {label}
       </label>
 
       <Search
@@ -51,27 +51,27 @@ export function BuscadorDelPanel({
 
       <Input
         id={id}
-        ref={campo}
+        ref={field}
         type="search"
-        value={texto}
-        onChange={(e) => alEscribir(e.target.value)}
-        placeholder={marcador}
+        value={text}
+        onChange={(e) => onType(e.target.value)}
+        placeholder={placeholder}
         className={cn(
           "pl-9 admin:pl-9",
-          texto ? "pr-10 admin:pr-10 max-md:pr-12 admin:max-md:pr-12" : "",
+          text ? "pr-10 admin:pr-10 max-md:pr-12 admin:max-md:pr-12" : "",
           "[&::-webkit-search-cancel-button]:appearance-none",
         )}
       />
 
-      {texto === "" ? null : (
+      {text === "" ? null : (
         <button
           type="button"
           onClick={() => {
-            alEscribir("");
+            onType("");
             // El foco vuelve al campo: el botón que se acaba de tocar deja de
             // existir y el foco se caería al `<body>`.
-            campo.current?.focus();
-            alBuscar("");
+            field.current?.focus();
+            onSearch("");
           }}
           className={cn(
             // 44px en el teléfono.
@@ -94,76 +94,76 @@ export function BuscadorDelPanel({
 }
 
 /** El rango de fechas de los listados — DR §6.2.1. */
-export function RangoDeFechas({
-  desde,
-  hasta,
-  alCambiar,
-  porQueFecha,
+export function DateRange({
+  from,
+  to,
+  onChange,
+  byWhichDate,
 }: {
-  desde: string;
-  hasta: string;
-  alCambiar: (cambio: { desde: string } | { hasta: string }) => void;
+  from: string;
+  to: string;
+  onChange: (change: { from: string } | { to: string }) => void;
   /**
    * Qué fecha se está recortando, cuando depende de la solapa: en órdenes
    * finalizadas, la de entrega y no la de carga.
    */
-  porQueFecha?: string;
+  byWhichDate?: string;
 }) {
   const id = useId();
 
   return (
     // En el teléfono, las dos fechas lado a lado y no apiladas.
     <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row sm:items-center">
-      <Campo
+      <Field
         id={`${id}-desde`}
-        etiqueta="Desde"
-        ayuda={porQueFecha}
-        valor={desde}
-        alCambiar={(v) => alCambiar({ desde: v })}
+        label="Desde"
+        hint={byWhichDate}
+        value={from}
+        onChange={(v) => onChange({ from: v })}
       />
-      <Campo
+      <Field
         id={`${id}-hasta`}
-        etiqueta="Hasta"
-        valor={hasta}
-        alCambiar={(v) => alCambiar({ hasta: v })}
+        label="Hasta"
+        value={to}
+        onChange={(v) => onChange({ to: v })}
       />
 
-      {porQueFecha ? (
+      {byWhichDate ? (
         <p className="col-span-2 text-caption text-ink-secondary sm:ml-1">
-          Por {porQueFecha}
+          Por {byWhichDate}
         </p>
       ) : null}
     </div>
   );
 }
 
-function Campo({
+function Field({
   id,
-  etiqueta,
-  ayuda,
-  valor,
-  alCambiar,
+  label,
+  hint,
+  value,
+  onChange,
 }: {
   id: string;
-  etiqueta: string;
-  ayuda?: string;
-  valor: string;
-  alCambiar: (valor: string) => void;
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (value: string) => void;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
       <label
         htmlFor={id}
-        title={ayuda ? `Por ${ayuda}` : undefined}
+        title={hint ? `Por ${hint}` : undefined}
         className="shrink-0 text-body-sm text-ink-secondary"
       >
-        {etiqueta}
+        {label}
       </label>
       <Input
         id={id}
         type="date"
-        value={valor}
-        onChange={(e) => alCambiar(e.target.value)}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
         className="min-w-0 sm:w-40"
       />
     </div>
@@ -171,11 +171,11 @@ function Campo({
 }
 
 /** Cuántos quedaron, anunciado — DR §6.2.1. */
-export function ContadorDeResultados({
-  pendiente,
+export function ResultCounter({
+  isPending,
   children,
 }: {
-  pendiente: boolean;
+  isPending: boolean;
   /** El número ya redactado: «12 productos», «3 de 40». */
   children: React.ReactNode;
 }) {
@@ -185,7 +185,7 @@ export function ContadorDeResultados({
       // Sin `opacity` mientras busca: bajaba el contraste a 2,6:1.
       className="text-body-sm text-ink-secondary"
     >
-      {pendiente ? "Buscando…" : children}
+      {isPending ? "Buscando…" : children}
     </p>
   );
 }

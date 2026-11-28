@@ -2,7 +2,7 @@ import { ArrowDown, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { CopiarEnlace } from "@/components/admin/productos/copiar-enlace";
 import { FormularioDeProducto } from "@/components/admin/productos/formulario";
 import { VariantesDelProducto } from "@/components/admin/productos/variantes";
@@ -78,10 +78,10 @@ export default async function EditarProducto({ params, searchParams }: Props) {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <EncabezadoDePanel
-        titulo={producto.name}
-        volver={{ href: "/admin/productos", etiqueta: "Productos" }}
-        acciones={
+      <AdminHeader
+        title={producto.name}
+        back={{ href: "/admin/productos", label: "Productos" }}
+        actions={
           // `flex-wrap`: a 390px los tres botones no entran en un renglón.
           <div className="flex flex-wrap items-center gap-2">
             {/* Sin colores no hay stock que explicar. */}

@@ -9,9 +9,9 @@ import {
   PALABRAS,
   type PalabrasDeItem,
 } from "@/components/admin/catalogo/copy";
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminEmpty } from "@/components/admin/empty";
 import { EdicionDeItem } from "@/components/admin/catalogo/edicion";
-import { PaginacionDelPanel, rangeLabel } from "@/components/admin/paginacion";
+import { AdminPagination, rangeLabel } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
@@ -256,9 +256,9 @@ export function PanelDeCatalogo({
             ))}
           </ul>
 
-          <PaginacionDelPanel
-            pagina={pagina}
-            paginas={paginas}
+          <AdminPagination
+            page={pagina}
+            pageCount={paginas}
             href={(n) => pageUrl(base, n)}
           />
         </>
@@ -491,10 +491,10 @@ function Acciones({
 function Vacio({ tipo, alCrear }: { tipo: ItemType; alCrear: () => void }) {
   const palabras = PALABRAS[tipo];
   return (
-    <VacioDelPanel
-      icono={Tags}
-      titulo={palabras.vacio}
-      accion={
+    <AdminEmpty
+      icon={Tags}
+      title={palabras.vacio}
+      action={
         <Button variant="brand" size="sm" onClick={alCrear}>
           <Plus aria-hidden />
           {palabras.nuevo}
@@ -503,7 +503,7 @@ function Vacio({ tipo, alCrear }: { tipo: ItemType; alCrear: () => void }) {
     >
       Se eligen al cargar un producto, así que conviene tener al menos una antes
       de empezar.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }
 

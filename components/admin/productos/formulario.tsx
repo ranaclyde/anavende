@@ -17,15 +17,11 @@ import {
   escribirMarkdown,
   leerMarkdown,
 } from "@/components/admin/productos/editor";
-import { useAvisoAlSalir } from "@/components/admin/aviso-al-salir";
-import { useBorrador } from "@/components/admin/borrador";
+import { useLeaveWarning } from "@/components/admin/leave-warning";
+import { useDraft } from "@/components/admin/draft";
 import { EdicionDeItem } from "@/components/admin/catalogo/edicion";
-import { EstadoDeGuardado } from "@/components/admin/estado-de-guardado";
-import {
-  Apartado,
-  PieDeGuardado,
-  TarjetaDeSeccion,
-} from "@/components/admin/tarjeta";
+import { SaveStatus } from "@/components/admin/save-status";
+import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
 import { avisar, avisarVersionNueva } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -186,7 +182,7 @@ export function FormularioDeProducto({
     descuento.trim() !== "" ||
     descripcionTocada;
   const hayCambios = producto ? !sinCambios : algoEscrito;
-  useAvisoAlSalir(!enviando && hayCambios);
+  useLeaveWarning(!enviando && hayCambios);
 
   // Lo creado acá se suma a las opciones: guardarlo no repinta esta pantalla.
   const [creando, setCreando] = useState<{
@@ -201,10 +197,10 @@ export function FormularioDeProducto({
   // La descripción no es estado de React: se lee del editor al enviar.
   const editor = useRef<LexicalEditor | null>(null);
 
-  const borrador = useBorrador<Borrador>({
-    clave: `producto:${producto?.id ?? "nuevo"}`,
-    hayCambios,
-    leer: () => ({
+  const borrador = useDraft<Borrador>({
+    key: `producto:${producto?.id ?? "nuevo"}`,
+    hasChanges: hayCambios,
+    read: () => ({
       nombre,
       sku,
       marcaId,
@@ -215,7 +211,7 @@ export function FormularioDeProducto({
       activo,
       descripcion: descripcionTocada ? leerMarkdown(editor.current) : null,
     }),
-    reponer: (b) => {
+    restore: (b) => {
       setNombre(b.nombre);
       setSku(b.sku);
       setMarcaId(b.marcaId);
@@ -295,7 +291,7 @@ export function FormularioDeProducto({
         return;
       }
 
-      borrador.descartar();
+      borrador.discard();
 
       // Al editar avisa: el listado no distingue lo guardado. Al crear no: lo
       // confirma el drawer del primer color, y el aviso le taparía «Agregar».
@@ -331,7 +327,7 @@ export function FormularioDeProducto({
       {/* Una sola tarjeta con «Guardar» al pie (DESIGN.md). */}
       <form onSubmit={enviar} noValidate className="min-w-0">
         {/* En su lugar y no flotante: sigue a la vista mientras se revisa. */}
-        {borrador.recuperado ? (
+        {borrador.recovered ? (
           <p
             role="status"
             className="mb-4 rounded-panel-control bg-warning-tint px-3 py-2 text-body-sm text-ink"
@@ -342,7 +338,7 @@ export function FormularioDeProducto({
         ) : null}
 
         {/* Qué es. */}
-        <TarjetaDeSeccion id="datos" titulo="Datos del producto">
+        <SectionCard id="datos" title="Datos del producto">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={campo("name").id}>Nombre</Label>
             <Input
@@ -436,7 +432,7 @@ export function FormularioDeProducto({
           </div>
 
           {/* Cuánto sale. */}
-          <Apartado id="precio" titulo="Precio y oferta">
+          <CardSection id="precio" title="Precio y oferta">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={campo("price").id}>Precio</Label>
@@ -480,13 +476,13 @@ export function FormularioDeProducto({
             </div>
 
             <ResumenDePrecio vista={vista} />
-          </Apartado>
+          </CardSection>
 
           {/* Cómo se cuenta. */}
-          <Apartado
+          <CardSection
             id="descripcion"
-            titulo="Descripción"
-            ayuda="Podés usar negrita, cursiva, listas y un subtítulo."
+            title="Descripción"
+            hint="Podés usar negrita, cursiva, listas y un subtítulo."
           >
             <EditorDeDescripcion
               id={`${idBase}-description`}
@@ -503,10 +499,10 @@ export function FormularioDeProducto({
             <FieldError id={`${idBase}-description-error`}>
               {errores.fields.description}
             </FieldError>
-          </Apartado>
+          </CardSection>
 
           {/* Dónde se ve. */}
-          <Apartado id="publicacion" titulo="Publicación">
+          <CardSection id="publicacion" title="Publicación">
             <label className="flex items-start gap-3">
               <Checkbox
                 checked={activo}
@@ -540,18 +536,18 @@ export function FormularioDeProducto({
                 </span>
               </span>
             </label>
-          </Apartado>
+          </CardSection>
 
           <div ref={errorGeneral} tabIndex={-1} className="outline-none">
             <FieldError>{errores.general}</FieldError>
           </div>
 
           {/* «Cancelar» es un enlace: no hace nada, va a otro lado. */}
-          <PieDeGuardado>
+          <SaveFooter>
             {/* En el teléfono, en su propio renglón; vacía, en el alta, no
               deja uno en blanco. */}
-            <EstadoDeGuardado
-              estado={
+            <SaveStatus
+              status={
                 producto === null
                   ? null
                   : sinCambios
@@ -572,8 +568,8 @@ export function FormularioDeProducto({
             >
               {producto ? "Guardar cambios" : "Crear producto"}
             </Button>
-          </PieDeGuardado>
-        </TarjetaDeSeccion>
+          </SaveFooter>
+        </SectionCard>
       </form>
 
       {/* Afuera del `<form>` aunque vaya por portal: en React los eventos

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { SolapasDeCatalogo } from "@/components/admin/catalogo/tabs";
 
 export const metadata: Metadata = { title: "Catálogo" };
@@ -13,9 +13,9 @@ export default function CatalogoLayout({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Catálogo"
-        bajada="Marcas, categorías, colores y medios de pago."
+      <AdminHeader
+        title="Catálogo"
+        subtitle="Marcas, categorías, colores y medios de pago."
       />
 
       <SolapasDeCatalogo />

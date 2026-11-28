@@ -1,7 +1,7 @@
 import { ArrowRight, DropletOff, Droplets } from "lucide-react";
 import Link from "next/link";
 
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
+import { SectionCard } from "@/components/admin/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/button";
  */
 export function MarcaDeAguaEnConfiguracion({ activa }: { activa: boolean }) {
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="marca-de-agua-titulo"
-      titulo="Marca de agua"
-      insignias={
+      title="Marca de agua"
+      badges={
         activa ? (
           <Badge tone="success">
             <Droplets aria-hidden />
@@ -27,7 +27,7 @@ export function MarcaDeAguaEnConfiguracion({ activa }: { activa: boolean }) {
           </Badge>
         )
       }
-      ayuda={
+      hint={
         activa
           ? "Las fotos nuevas llevan tu marca; las que ya estaban, no."
           : "Tu logo sobre las fotos nuevas, para que no las copien."
@@ -39,7 +39,7 @@ export function MarcaDeAguaEnConfiguracion({ activa }: { activa: boolean }) {
           <ArrowRight aria-hidden />
         </Link>
       </Button>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 

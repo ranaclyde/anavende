@@ -5,11 +5,11 @@ import { useId, useState, useTransition } from "react";
 
 import { LOGO } from "@/components/admin/catalogo/copy";
 import {
-  LOGO_SIN_TOCAR,
-  SelectorDeLogo,
-  type AccionDeLogo,
+  LOGO_UNTOUCHED,
+  LogoSelector,
+  type LogoAction,
 } from "@/components/admin/logo/selector";
-import { Seccion, Secciones } from "@/components/admin/formulario";
+import { FormSection, FormSections } from "@/components/admin/form";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,7 +70,7 @@ export function EdicionDeMedioDePago({
   const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
   const [nombre, setNombre] = useState(medio?.name ?? "");
   const [descripcion, setDescripcion] = useState(medio?.description ?? "");
-  const [logo, setLogo] = useState<AccionDeLogo>(LOGO_SIN_TOCAR);
+  const [logo, setLogo] = useState<LogoAction>(LOGO_UNTOUCHED);
   const [errorDelLogo, setErrorDelLogo] = useState<string | null>(null);
 
   const enviar = (e: React.FormEvent<HTMLFormElement>) => {
@@ -91,11 +91,11 @@ export function EdicionDeMedioDePago({
         return;
       }
 
-      if (logo.tipo !== "mantener") {
+      if (logo.kind !== "mantener") {
         const id = medio?.id ?? resultado.data.id;
 
-        if (logo.tipo === "reemplazar") {
-          const fallo = await subirLogo(id, logo.archivo);
+        if (logo.kind === "reemplazar") {
+          const fallo = await subirLogo(id, logo.file);
           if (!fallo) {
             // Un `fetch`, a diferencia de una Server Action, no trae la vista
             // nueva: sin esto el listado sigue mostrando la fila sin el logo.
@@ -144,8 +144,8 @@ export function EdicionDeMedioDePago({
 
         <SheetForm onSubmit={enviar} noValidate>
           <SheetBody>
-            <Secciones>
-              <Seccion>
+            <FormSections>
+              <FormSection>
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={`${idBase}-name`}>Nombre</Label>
                   <Input
@@ -197,17 +197,17 @@ export function EdicionDeMedioDePago({
                   )}
                 </div>
 
-                <SelectorDeLogo
+                <LogoSelector
                   id={`${idBase}-logo`}
-                  guardado={medio?.logoUrl ?? null}
+                  saved={medio?.logoUrl ?? null}
                   logo={logo}
-                  alCambiar={setLogo}
+                  onChange={setLogo}
                   error={errorDelLogo}
-                  alError={setErrorDelLogo}
-                  deshabilitado={enviando}
+                  onError={setErrorDelLogo}
+                  disabled={enviando}
                 />
-              </Seccion>
-            </Secciones>
+              </FormSection>
+            </FormSections>
 
             <FieldError className="mt-5">{errores.general}</FieldError>
           </SheetBody>
@@ -221,7 +221,7 @@ export function EdicionDeMedioDePago({
               variant="brand"
               loading={enviando}
               loadingLabel={
-                logo.tipo === "reemplazar" ? LOGO.subiendo : "Guardando"
+                logo.kind === "reemplazar" ? LOGO.subiendo : "Guardando"
               }
             >
               {medio ? "Guardar" : "Crear"}

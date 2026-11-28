@@ -14,9 +14,9 @@ import {
 import Link from "next/link";
 
 import { EdicionDeItem } from "@/components/admin/catalogo/edicion";
-import { Seccion, Secciones } from "@/components/admin/formulario";
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { FormSection, FormSections } from "@/components/admin/form";
+import { SectionCard } from "@/components/admin/card";
+import { AdminEmpty } from "@/components/admin/empty";
 import { DescargarFotos } from "@/components/admin/productos/descargar-fotos";
 import { dondeEsta } from "@/components/admin/productos/donde-esta";
 import { ImagenesDeVariante } from "@/components/admin/productos/imagenes";
@@ -210,12 +210,12 @@ export function VariantesDelProducto({
   };
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="colores-y-stock"
-      titulo="Colores y stock"
-      insignias={<AvisoDeMarcaDeAgua activa={marcaDeAgua} />}
-      ayuda="Cada color lleva su stock y sus fotos."
-      acciones={
+      title="Colores y stock"
+      badges={<AvisoDeMarcaDeAgua activa={marcaDeAgua} />}
+      hint="Cada color lleva su stock y sus fotos."
+      actions={
         variantes.length === 0 ? null : (
           // Solo con alguna foto propia: un zip vacío no sirve.
           <div className="flex flex-wrap items-center gap-2">
@@ -384,7 +384,7 @@ export function VariantesDelProducto({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
@@ -611,11 +611,11 @@ function Reutilizar({
 
 function Vacio({ alAgregar }: { alAgregar: () => void }) {
   return (
-    <VacioDelPanel
-      dentro
-      icono={Palette}
-      titulo="Todavía no cargaste ningún color."
-      accion={
+    <AdminEmpty
+      inside
+      icon={Palette}
+      title="Todavía no cargaste ningún color."
+      action={
         /* Pizarra y no de marca: §6.3 admite una sola, y es «Guardar». */
         <Button variant="pizarra" size="sm" onClick={alAgregar}>
           <Plus aria-hidden />
@@ -625,7 +625,7 @@ function Vacio({ alAgregar }: { alAgregar: () => void }) {
     >
       Sin colores cargados no hay stock ni fotos, así que el producto no se
       puede vender.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }
 
@@ -858,8 +858,8 @@ function EdicionDeVariante({
             <SheetForm onSubmit={enviar} noValidate>
               <SheetBody>
                 {/* Dos secciones, por la regla del aire. */}
-                <Secciones>
-                  <Seccion>
+                <FormSections>
+                  <FormSection>
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor={`${idBase}-color`}>Color</Label>
                       <SelectorConBuscador
@@ -969,9 +969,9 @@ function EdicionDeVariante({
                         )}
                       </div>
                     )}
-                  </Seccion>
+                  </FormSection>
 
-                  <Seccion>
+                  <FormSection>
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor={`${idBase}-stock`}>Stock</Label>
                       <Input
@@ -1023,8 +1023,8 @@ function EdicionDeVariante({
                           : "El producto está inactivo, así que por ahora no se ve ningún color."}
                       </FieldHint>
                     </div>
-                  </Seccion>
-                </Secciones>
+                  </FormSection>
+                </FormSections>
 
                 <FieldError className="mt-5">{errores.general}</FieldError>
               </SheetBody>

@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState, useTransition } from "react";
 import type { LexicalEditor } from "lexical";
 
-import { useAvisoAlSalir } from "@/components/admin/aviso-al-salir";
-import { EstadoDeGuardado } from "@/components/admin/estado-de-guardado";
+import { useLeaveWarning } from "@/components/admin/leave-warning";
+import { SaveStatus } from "@/components/admin/save-status";
 import {
   EditorDeDescripcion,
   leerMarkdown,
 } from "@/components/admin/productos/editor";
-import { PieDeGuardado, TarjetaDeSeccion } from "@/components/admin/tarjeta";
+import { SaveFooter, SectionCard } from "@/components/admin/card";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
@@ -42,7 +42,7 @@ export function FormularioDeTextoLegal({
   const [tocado, setTocado] = useState(false);
   const tocar = useCallback(() => setTocado(true), []);
   const [seGuardoRecien, setSeGuardoRecien] = useState(false);
-  useAvisoAlSalir(tocado && !enviando);
+  useLeaveWarning(tocado && !enviando);
 
   const idDelCampo = `legal-${slug}`;
   const idDelError = `${idDelCampo}-error`;
@@ -71,11 +71,11 @@ export function FormularioDeTextoLegal({
 
   return (
     <form onSubmit={enviar} noValidate className="min-w-0">
-      <TarjetaDeSeccion
+      <SectionCard
         id={`${idDelCampo}-titulo`}
-        titulo={titulo}
-        ayuda={`Última modificación: ${actualizada}.`}
-        acciones={
+        title={titulo}
+        hint={`Última modificación: ${actualizada}.`}
+        actions={
           <Button asChild variant="tertiary" size="sm">
             <a
               href={`/legales/${slug}`}
@@ -105,9 +105,9 @@ export function FormularioDeTextoLegal({
         />
         <FieldError id={idDelError}>{error}</FieldError>
 
-        <PieDeGuardado>
-          <EstadoDeGuardado
-            estado={
+        <SaveFooter>
+          <SaveStatus
+            status={
               tocado
                 ? "sin-guardar"
                 : seGuardoRecien
@@ -124,8 +124,8 @@ export function FormularioDeTextoLegal({
           >
             Guardar cambios
           </Button>
-        </PieDeGuardado>
-      </TarjetaDeSeccion>
+        </SaveFooter>
+      </SectionCard>
     </form>
   );
 }

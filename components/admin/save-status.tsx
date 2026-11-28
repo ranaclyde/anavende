@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
  * El `<p>` está siempre, aunque no diga nada: una región `aria-live` que
  * aparece junto con su texto no se anuncia.
  */
-export type EstadoDeGuardado = "guardado" | "sin-guardar" | "actualizado";
+export type SaveStatus = "guardado" | "sin-guardar" | "actualizado";
 
-const LEYENDA = {
+const LEGEND = {
   guardado: {
     texto: "Guardado",
     Icono: CircleCheck,
@@ -28,28 +28,28 @@ const LEYENDA = {
   },
 } as const;
 
-export function EstadoDeGuardado({
-  estado,
+export function SaveStatus({
+  status,
   className,
 }: {
-  estado: EstadoDeGuardado | null;
+  status: SaveStatus | null;
   className?: string;
 }) {
-  const leyenda = estado ? LEYENDA[estado] : null;
+  const legend = status ? LEGEND[status] : null;
 
   return (
     <p
       aria-live="polite"
       className={cn(
         "mr-auto flex items-center gap-1.5 text-body-sm",
-        leyenda?.tono,
+        legend?.tono,
         className,
       )}
     >
-      {leyenda ? (
+      {legend ? (
         <>
-          <leyenda.Icono aria-hidden className="size-4 shrink-0" />
-          {leyenda.texto}
+          <legend.Icono aria-hidden className="size-4 shrink-0" />
+          {legend.texto}
         </>
       ) : null}
     </p>

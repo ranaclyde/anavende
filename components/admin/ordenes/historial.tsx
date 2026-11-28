@@ -1,4 +1,4 @@
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
+import { SectionCard } from "@/components/admin/card";
 import { nombreDelEstado } from "@/components/admin/ordenes/estado";
 import { dateWithTime } from "@/lib/dates";
 import type { HistoryEntry } from "@/modules/orders/queries-admin";
@@ -19,7 +19,7 @@ export function HistorialDeLaOrden({ entradas }: { entradas: HistoryEntry[] }) {
   const ultimas = plegadas.length ? entradas.slice(-ULTIMAS) : [];
 
   return (
-    <TarjetaDeSeccion id="historial" titulo="Historial">
+    <SectionCard id="historial" title="Historial">
       <ol className="flex flex-col gap-3">
         {primera.map((e, i) => (
           <Entrada key={`${e.at}-${i}`} entrada={e} />
@@ -44,7 +44,7 @@ export function HistorialDeLaOrden({ entradas }: { entradas: HistoryEntry[] }) {
           <Entrada key={`${e.at}-${i}`} entrada={e} />
         ))}
       </ol>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 

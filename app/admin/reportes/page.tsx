@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ChartColumn, Download, Minus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { BarraDePeriodo } from "@/components/admin/reportes/barra-de-periodo";
 import {
   BarraWebYManual,
@@ -10,9 +10,9 @@ import {
   GraficoDeRanking,
   GraficoDeVentas,
 } from "@/components/admin/reportes/graficos";
-import { SolapasDelPanel } from "@/components/admin/solapas";
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminTabs } from "@/components/admin/tabs";
+import { SectionCard } from "@/components/admin/card";
+import { AdminEmpty } from "@/components/admin/empty";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -87,10 +87,10 @@ export default async function Reportes({
     // contraer el menú también cuente.
     <div className="@container">
       <div className="flex max-w-admin-form flex-col gap-4 @min-[1100px]:max-w-none">
-        <EncabezadoDePanel
-          titulo="Reportes"
-          bajada="Lo vendido en el período: órdenes finalizadas, menos lo devuelto."
-          acciones={
+        <AdminHeader
+          title="Reportes"
+          subtitle="Lo vendido en el período: órdenes finalizadas, menos lo devuelto."
+          actions={
             // Un `<a>` y no un `Link`: es un archivo, y el enrutador del
             // cliente intentaría pintarlo.
             <Button asChild variant="secondary">
@@ -114,9 +114,9 @@ export default async function Reportes({
           // Columnas de CSS y no grilla: cada sección cae donde haya lugar
           // según su alto real, y el orden del DOM sigue al de lectura.
           <div className="@min-[1100px]:columns-2 @min-[1100px]:gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid [&>*:last-child]:mb-0">
-            <TarjetaDeSeccion
+            <SectionCard
               id="en-el-tiempo"
-              titulo={
+              title={
                 periodo.grouping === "dia" ? "Ventas por día" : "Ventas por mes"
               }
             >
@@ -129,7 +129,7 @@ export default async function Reportes({
                     : "Lo vendido cada mes del período"
                 }
               />
-            </TarjetaDeSeccion>
+            </SectionCard>
 
             {/* Acá y no al final: es chica y al fondo se perdía. */}
             <WebYManual origenes={origenes} />
@@ -150,10 +150,10 @@ export default async function Reportes({
             />
           </div>
         ) : (
-          <VacioDelPanel
-            icono={ChartColumn}
-            titulo="No hubo ventas en este período"
-            accion={
+          <AdminEmpty
+            icon={ChartColumn}
+            title="No hubo ventas en este período"
+            action={
               <Button asChild variant="secondary" size="sm">
                 <Link href="/admin/ordenes">Ver las órdenes activas</Link>
               </Button>
@@ -161,7 +161,7 @@ export default async function Reportes({
           >
             Una orden cuenta como venta el día en que se finaliza. Probá con
             otro período, o mirá las órdenes activas que todavía falta entregar.
-          </VacioDelPanel>
+          </AdminEmpty>
         )}
       </div>
     </div>
@@ -197,10 +197,10 @@ function TotalesDelPeriodo({
   const antes = (valor: string) => (huboAntes ? valor : null);
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="totales"
-      titulo="Totales"
-      ayuda={
+      title="Totales"
+      hint={
         <>
           Del {nombreDelRango(periodo)}, comparado con el{" "}
           {nombreDelRango(periodo.previous)}.
@@ -245,7 +245,7 @@ function TotalesDelPeriodo({
           nota="Lo que deja una orden, antes de devoluciones"
         />
       </dl>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
@@ -331,18 +331,18 @@ function MasVendidos({
   const porUnidades = periodo.ranking === "unidades";
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="mas-vendidos"
-      titulo="Más vendidos"
-      ayuda="Los diez primeros, netos de devoluciones, con el desglose por color."
-      acciones={
-        <SolapasDelPanel
-          etiqueta="Ordenar el ranking"
-          variante="segmentado"
-          solapas={RANKINGS.map((r) => ({
+      title="Más vendidos"
+      hint="Los diez primeros, netos de devoluciones, con el desglose por color."
+      actions={
+        <AdminTabs
+          label="Ordenar el ranking"
+          variant="segmentado"
+          tabs={RANKINGS.map((r) => ({
             href: urlWithRanking(periodo, r.value),
-            etiqueta: r.label,
-            activa: periodo.ranking === r.value,
+            label: r.label,
+            isActive: periodo.ranking === r.value,
           }))}
         />
       }
@@ -415,7 +415,7 @@ function MasVendidos({
           </div>
         </>
       )}
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
@@ -436,10 +436,10 @@ function Agrupadas({
   const recortado = filas.length > BARRAS_AGRUPADAS;
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id={id}
-      titulo={titulo}
-      ayuda={
+      title={titulo}
+      hint={
         recortado
           ? `En el gráfico, las ${BARRAS_AGRUPADAS} que más vendieron; en la tabla, todas.`
           : undefined
@@ -485,7 +485,7 @@ function Agrupadas({
           </TableBody>
         </Table>
       </div>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
@@ -504,10 +504,10 @@ function WebYManual({ origenes }: { origenes: ByOrigin[] }) {
     percentOf(manual.sold, total) !== null;
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="web-y-manual"
-      titulo="Web y carga manual"
-      ayuda="Lo que entró por la tienda, contra lo vendido por WhatsApp o en persona y cargado a mano."
+      title="Web y carga manual"
+      hint="Lo que entró por la tienda, contra lo vendido por WhatsApp o en persona y cargado a mano."
     >
       {dibujable ? (
         <BarraWebYManual web={web.sold} manual={manual.sold} />
@@ -544,6 +544,6 @@ function WebYManual({ origenes }: { origenes: ByOrigin[] }) {
           );
         })}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }

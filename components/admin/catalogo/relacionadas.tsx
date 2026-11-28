@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowUp, Search, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
-import { Seccion } from "@/components/admin/formulario";
+import { FormSection } from "@/components/admin/form";
 import { RELACIONADAS } from "@/components/admin/catalogo/copy";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -67,10 +67,10 @@ export function ListaDeRelacionadas({
   };
 
   return (
-    <Seccion
-      titulo={RELACIONADAS.etiqueta}
-      descripcion={RELACIONADAS.ayuda}
-      accion={
+    <FormSection
+      title={RELACIONADAS.etiqueta}
+      description={RELACIONADAS.ayuda}
+      action={
         hayParaElegir ? (
           <Button
             ref={refDelBoton}
@@ -203,7 +203,7 @@ export function ListaDeRelacionadas({
           )}
         </p>
       ) : null}
-    </Seccion>
+    </FormSection>
   );
 }
 

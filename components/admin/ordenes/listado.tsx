@@ -1,7 +1,7 @@
 import { ChevronRight, Plus, Receipt } from "lucide-react";
 import Link from "next/link";
 
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminEmpty } from "@/components/admin/empty";
 import {
   EstadoDeLaOrden,
   OrigenDeLaOrden,
@@ -152,15 +152,15 @@ function Fecha({ iso }: { iso: string }) {
 /** Sin resultados (§8): hay órdenes, pero ninguna coincide. */
 function SinResultados({ filtros }: { filtros: OrderFilters }) {
   return (
-    <VacioDelPanel
-      titulo={
+    <AdminEmpty
+      title={
         filtros.q
           ? `No encontramos ninguna orden para «${filtros.q}».`
           : hasFilters(filtros)
             ? "Ninguna orden coincide con los filtros."
             : "No hay órdenes en esta solapa."
       }
-      accion={
+      action={
         hasFilters(filtros) ? (
           <Button asChild variant="secondary" size="sm">
             <Link href={filtersUrl(withoutFilters(filtros))}>Limpiar todo</Link>
@@ -171,16 +171,16 @@ function SinResultados({ filtros }: { filtros: OrderFilters }) {
       {hasFilters(filtros)
         ? "Probá con menos filtros, o revisá cómo quedó escrito."
         : null}
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }
 
 export function SinOrdenes() {
   return (
-    <VacioDelPanel
-      icono={Receipt}
-      titulo="Todavía no hay ninguna orden."
-      accion={
+    <AdminEmpty
+      icon={Receipt}
+      title="Todavía no hay ninguna orden."
+      action={
         <Button asChild variant="secondary" size="sm">
           <Link href="/admin/ordenes/nueva">
             <Plus aria-hidden />
@@ -192,6 +192,6 @@ export function SinOrdenes() {
       Cuando alguien confirme un pedido en la tienda vas a verlo acá, y te va a
       llegar un email con el detalle. Las ventas por WhatsApp o en persona se
       cargan a mano, y también cuentan.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }

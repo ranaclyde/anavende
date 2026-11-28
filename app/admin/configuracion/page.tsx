@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { FormularioDeConfiguracion } from "@/components/admin/configuracion/formulario";
 import { ModoMantenimiento } from "@/components/admin/configuracion/mantenimiento";
 import { MarcaDeAguaEnConfiguracion } from "@/components/admin/configuracion/marca-de-agua";
@@ -29,9 +29,9 @@ export default async function ConfiguracionDelSitio() {
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Configuración"
-        bajada="Acá está toda la configuración de tu tienda."
+      <AdminHeader
+        title="Configuración"
+        subtitle="Acá está toda la configuración de tu tienda."
       />
 
       {/* A la izquierda lo que se guarda con un botón; al lado, lo que surte

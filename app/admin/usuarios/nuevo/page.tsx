@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { AltaDeUsuario } from "@/components/admin/usuarios/alta";
 import { requireAdmin } from "@/lib/session";
 
@@ -12,10 +12,10 @@ export default async function NuevaCuenta() {
 
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Nueva cuenta"
-        bajada="El usuario recibe un email para configurar su contraseña."
-        volver={{ href: "/admin/usuarios", etiqueta: "Usuarios" }}
+      <AdminHeader
+        title="Nueva cuenta"
+        subtitle="El usuario recibe un email para configurar su contraseña."
+        back={{ href: "/admin/usuarios", label: "Usuarios" }}
       />
 
       <AltaDeUsuario />

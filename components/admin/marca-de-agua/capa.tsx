@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { useId } from "react";
 
-import { Opcion } from "@/components/admin/formulario";
+import { Option } from "@/components/admin/form";
 import {
   CUADRICULA,
   type CapaEnPantalla,
@@ -276,13 +276,13 @@ function Cuerpo({
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {FORMAS.map((f) => (
-            <Opcion
+            <Option
               key={f.modo}
-              nombre={`${id}-forma`}
-              elegida={capa.mode === f.modo}
-              alElegir={() => alCambiar({ mode: f.modo })}
-              titulo={f.titulo}
-              detalle={f.detalle}
+              name={`${id}-forma`}
+              selected={capa.mode === f.modo}
+              onSelect={() => alCambiar({ mode: f.modo })}
+              title={f.titulo}
+              detail={f.detalle}
             />
           ))}
         </div>

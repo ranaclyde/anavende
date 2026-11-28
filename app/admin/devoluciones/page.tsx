@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { BarraDeFiltros } from "@/components/admin/devoluciones/filtros";
 import {
   ListadoDeDevoluciones,
   SinDevoluciones,
 } from "@/components/admin/devoluciones/listado";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
-import { SolapasDelPanel } from "@/components/admin/solapas";
+import { AdminPagination } from "@/components/admin/pagination";
+import { AdminTabs } from "@/components/admin/tabs";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
 import {
   STATUSES,
@@ -77,10 +77,10 @@ export default async function DevolucionesDelPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Devoluciones"
-        bajada="Las devoluciones de productos por órdenes."
-        acciones={
+      <AdminHeader
+        title="Devoluciones"
+        subtitle="Las devoluciones de productos por órdenes."
+        actions={
           hayAlguna ? (
             <AyudaGuiada
               id="panel-devoluciones"
@@ -97,17 +97,15 @@ export default async function DevolucionesDelPanel({
       ) : (
         <>
           {/* «Todas» es la de fábrica (`filters.ts`). */}
-          <SolapasDelPanel
-            etiqueta="Filtrar por estado"
-            variante="segmentado"
-            nombraElConteo={(n) =>
-              n === 1 ? "1 devolución" : `${n} devoluciones`
-            }
-            solapas={STATUSES.map(({ value, label }) => ({
+          <AdminTabs
+            label="Filtrar por estado"
+            variant="segmentado"
+            countLabel={(n) => (n === 1 ? "1 devolución" : `${n} devoluciones`)}
+            tabs={STATUSES.map(({ value, label }) => ({
               href: filtersUrl({ ...filtros, status: value, page: 1 }),
-              etiqueta: label,
-              activa: filtros.status === value,
-              cuantos: cuantasDe[value],
+              label: label,
+              isActive: filtros.status === value,
+              count: cuantasDe[value],
             }))}
           />
           <BarraDeFiltros
@@ -116,9 +114,9 @@ export default async function DevolucionesDelPanel({
             porPagina={PAGE_SIZE}
           />
           <ListadoDeDevoluciones devoluciones={returns} />
-          <PaginacionDelPanel
-            pagina={filtros.page}
-            paginas={paginas}
+          <AdminPagination
+            page={filtros.page}
+            pageCount={paginas}
             href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>

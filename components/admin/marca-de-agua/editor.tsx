@@ -3,9 +3,9 @@
 import { Droplets, DropletOff } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { useAvisoAlSalir } from "@/components/admin/aviso-al-salir";
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { EstadoDeGuardado } from "@/components/admin/estado-de-guardado";
+import { useLeaveWarning } from "@/components/admin/leave-warning";
+import { AdminHeader } from "@/components/admin/header";
+import { SaveStatus } from "@/components/admin/save-status";
 import { BibliotecaDeMarcas } from "@/components/admin/marca-de-agua/biblioteca";
 import { EditorDeCapa } from "@/components/admin/marca-de-agua/capa";
 import {
@@ -52,7 +52,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
   const [recienGuardado, setRecienGuardado] = useState(false);
   const [guardando, iniciarGuardado] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  useAvisoAlSalir(hayCambios);
+  useLeaveWarning(hayCambios);
 
   function cambiar(clave: string, cambios: Partial<CapaEnPantalla>) {
     setRecienGuardado(false);
@@ -108,16 +108,16 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
   });
 
   const encabezado = {
-    titulo: "Marca de agua",
-    volver: { href: "/admin/configuracion", etiqueta: "Configuración" },
-    bajada:
+    title: "Marca de agua",
+    back: { href: "/admin/configuracion", label: "Configuración" },
+    subtitle:
       "Lo que se pone sobre las fotos de productos que subís mientras está activada, para que no se puedan usar en otro lado.",
   };
 
   if (marca.library.length === 0) {
     return (
       <div className="flex w-full max-w-admin-form flex-col gap-4">
-        <EncabezadoDePanel {...encabezado} />
+        <AdminHeader {...encabezado} />
         <BibliotecaDeMarcas biblioteca={marca.library} usadaEn={usadaEn} />
       </div>
     );
@@ -126,9 +126,9 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
   return (
     <div className="flex w-full flex-col gap-4">
       {/* El interruptor va en el encabezado: surte efecto solo, sin «Guardar». */}
-      <EncabezadoDePanel
+      <AdminHeader
         {...encabezado}
-        insignias={
+        badges={
           marca.enabled ? (
             <Badge tone="success">
               <Droplets aria-hidden />
@@ -141,7 +141,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
             </Badge>
           )
         }
-        acciones={
+        actions={
           <Interruptor
             activa={marca.enabled}
             hayCapasGuardadas={marca.layers.length > 0}
@@ -241,8 +241,8 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
             )}
 
             <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
-              <EstadoDeGuardado
-                estado={
+              <SaveStatus
+                status={
                   hayCambios
                     ? "sin-guardar"
                     : recienGuardado

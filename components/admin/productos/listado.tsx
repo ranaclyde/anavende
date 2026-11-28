@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import { ReponerStock } from "@/components/admin/productos/reponer";
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminEmpty } from "@/components/admin/empty";
 import { dondeEsta } from "@/components/admin/productos/donde-esta";
 import { Badge } from "@/components/ui/badge";
 import { avisar, avisarConPero } from "@/components/ui/aviso";
@@ -492,29 +492,29 @@ function Acciones({
 
 function SinResultados({ filtros }: { filtros: ProductFilters }) {
   return (
-    <VacioDelPanel
-      titulo={
+    <AdminEmpty
+      title={
         filtros.q
           ? `No encontramos ningún producto para «${filtros.q}».`
           : "Ningún producto coincide con los filtros."
       }
-      accion={
+      action={
         <Button asChild variant="secondary" size="sm">
           <Link href={filtersUrl(withoutFilters(filtros))}>Limpiar todo</Link>
         </Button>
       }
     >
       Probá con menos filtros, o revisá cómo quedó escrito.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }
 
 export function SinProductos() {
   return (
-    <VacioDelPanel
-      icono={Package}
-      titulo="Todavía no cargaste ningún producto."
-      accion={
+    <AdminEmpty
+      icon={Package}
+      title="Todavía no cargaste ningún producto."
+      action={
         <Button asChild variant="brand" size="sm">
           <Link href="/admin/productos/nuevo">
             <Plus aria-hidden />
@@ -525,6 +525,6 @@ export function SinProductos() {
     >
       Es lo que se ve en la tienda. Cada uno lleva una marca y una categoría,
       que se cargan desde Catálogo, y después los colores y el stock.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }

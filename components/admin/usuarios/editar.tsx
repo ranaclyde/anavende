@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { Campo } from "@/components/admin/formulario";
+import { Field } from "@/components/admin/form";
 import { Button } from "@/components/ui/button";
 import { readErrors, NO_ERRORS } from "@/lib/form";
 import { localPhone } from "@/lib/phone";
@@ -78,19 +78,19 @@ export function EditarDatosDelUsuario({
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Campo
-          etiqueta="Nombre"
-          valor={firstName}
-          alCambiar={(v) => {
+        <Field
+          label="Nombre"
+          value={firstName}
+          onValueChange={(v) => {
             setFirstName(v);
             setGuardado(false);
           }}
           error={errores.fields.firstName}
         />
-        <Campo
-          etiqueta="Apellido"
-          valor={lastName}
-          alCambiar={(v) => {
+        <Field
+          label="Apellido"
+          value={lastName}
+          onValueChange={(v) => {
             setLastName(v);
             setGuardado(false);
           }}
@@ -98,16 +98,16 @@ export function EditarDatosDelUsuario({
         />
       </div>
 
-      <Campo
-        etiqueta="Teléfono"
+      <Field
+        label="Teléfono"
         type="tel"
-        valor={phone}
-        alCambiar={(v) => {
+        value={phone}
+        onValueChange={(v) => {
           setPhone(v);
           setGuardado(false);
         }}
         error={errores.fields.phone}
-        ayuda="Con característica, por ejemplo 11 5555 5555."
+        hint="Con característica, por ejemplo 11 5555 5555."
       />
 
       {errores.general === null ? null : (

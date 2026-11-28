@@ -5,11 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import {
-  Apartado,
-  PieDeGuardado,
-  TarjetaDeSeccion,
-} from "@/components/admin/tarjeta";
+import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
 import {
   CAMPOS_DE_DIRECCION,
   CamposDeDireccion,
@@ -18,7 +14,7 @@ import { BuscadorDeComprador } from "@/components/admin/ordenes/nueva/buscador-c
 import { AgregarProductos } from "@/components/admin/ordenes/nueva/buscador-variantes";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
-import { Campo, Opcion } from "@/components/admin/formulario";
+import { Field, Option } from "@/components/admin/form";
 import { todayInArgentina } from "@/lib/dates";
 import { FieldError } from "@/components/ui/field-error";
 import { Input, Textarea } from "@/components/ui/input";
@@ -206,12 +202,12 @@ export function AltaDeOrdenManual() {
 
   return (
     <form onSubmit={enviar} noValidate className="min-w-0">
-      <TarjetaDeSeccion id="datos-de-la-orden" titulo="Datos de la orden">
-        <Apartado
-          primero
+      <SectionCard id="datos-de-la-orden" title="Datos de la orden">
+        <CardSection
+          first
           id="comprador"
-          titulo="Comprador"
-          ayuda="Si tiene cuenta, asociala para que la vea en «Mis compras»."
+          title="Comprador"
+          hint="Si tiene cuenta, asociala para que la vea en «Mis compras»."
         >
           <BuscadorDeComprador
             elegido={cuenta}
@@ -220,35 +216,35 @@ export function AltaDeOrdenManual() {
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Campo
+            <Field
               id={`${idBase}-name`}
-              etiqueta="A nombre de"
-              valor={nombre}
-              alCambiar={setNombre}
+              label="A nombre de"
+              value={nombre}
+              onValueChange={setNombre}
               error={e.name}
               autoComplete="off"
             />
-            <Campo
+            <Field
               id={`${idBase}-phone`}
-              etiqueta="Teléfono"
-              valor={telefono}
-              alCambiar={setTelefono}
+              label="Teléfono"
+              value={telefono}
+              onValueChange={setTelefono}
               error={e.phone}
               type="tel"
-              ayuda="Con característica, por ejemplo 2920 55 5555."
+              hint="Con característica, por ejemplo 2920 55 5555."
             />
           </div>
-          <Campo
+          <Field
             id={`${idBase}-email`}
-            etiqueta="Email (opcional)"
-            valor={email}
-            alCambiar={setEmail}
+            label="Email (opcional)"
+            value={email}
+            onValueChange={setEmail}
             error={e.email}
             type="email"
           />
-        </Apartado>
+        </CardSection>
 
-        <Apartado id="productos" titulo="Productos">
+        <CardSection id="productos" title="Productos">
           {renglones.length === 0 ? (
             <p className="rounded-panel-card border border-dashed border-border px-3 py-6 text-center text-body-sm text-ink-secondary">
               Agregá los productos de la venta. Podés cambiarles el precio: lo
@@ -296,24 +292,24 @@ export function AltaDeOrdenManual() {
               </span>
             </div>
           ) : null}
-        </Apartado>
+        </CardSection>
 
-        <Apartado id="entrega" titulo="Entrega">
+        <CardSection id="entrega" title="Entrega">
           <div className="grid gap-2 sm:grid-cols-2">
-            <Opcion
+            <Option
               id={`${idBase}-delivery`}
-              nombre="entrega"
-              elegida={entrega === "retiro"}
-              alElegir={() => setEntrega("retiro")}
-              titulo="Retira"
-              detalle="Lo pasa a buscar por el punto de entrega."
+              name="entrega"
+              selected={entrega === "retiro"}
+              onSelect={() => setEntrega("retiro")}
+              title="Retira"
+              detail="Lo pasa a buscar por el punto de entrega."
             />
-            <Opcion
-              nombre="entrega"
-              elegida={entrega === "envio"}
-              alElegir={() => setEntrega("envio")}
-              titulo="Envío"
-              detalle="Hace falta la dirección: sin ella la orden se lee como retiro."
+            <Option
+              name="entrega"
+              selected={entrega === "envio"}
+              onSelect={() => setEntrega("envio")}
+              title="Envío"
+              detail="Hace falta la dirección: sin ella la orden se lee como retiro."
             />
           </div>
 
@@ -322,23 +318,23 @@ export function AltaDeOrdenManual() {
               {cuenta && cuenta.addresses.length > 0 ? (
                 <div className="flex flex-col gap-2">
                   {cuenta.addresses.map((d) => (
-                    <Opcion
+                    <Option
                       key={d.id}
-                      nombre="direccion"
-                      elegida={direccionGuardada === d.id}
-                      alElegir={() => setDireccionGuardada(d.id)}
-                      titulo={d.label}
-                      detalle={`${d.street} ${d.number}${
+                      name="direccion"
+                      selected={direccionGuardada === d.id}
+                      onSelect={() => setDireccionGuardada(d.id)}
+                      title={d.label}
+                      detail={`${d.street} ${d.number}${
                         d.apartment ? `, ${d.apartment}` : ""
                       } — ${d.city}`}
                     />
                   ))}
-                  <Opcion
-                    nombre="direccion"
-                    elegida={direccionGuardada === null}
-                    alElegir={() => setDireccionGuardada(null)}
-                    titulo="Otra dirección"
-                    detalle="Se escribe acá y no se guarda en su libreta."
+                  <Option
+                    name="direccion"
+                    selected={direccionGuardada === null}
+                    onSelect={() => setDireccionGuardada(null)}
+                    title="Otra dirección"
+                    detail="Se escribe acá y no se guarda en su libreta."
                   />
                 </div>
               ) : null}
@@ -359,29 +355,29 @@ export function AltaDeOrdenManual() {
               </FieldError>
             </div>
           ) : null}
-        </Apartado>
+        </CardSection>
 
-        <Apartado
+        <CardSection
           id="como-queda"
-          titulo="Cómo queda la orden"
-          ayuda="De esto depende qué pasa con el stock."
+          title="Cómo queda la orden"
+          hint="De esto depende qué pasa con el stock."
           data-ayuda="como-queda"
         >
           <div className="grid gap-2 sm:grid-cols-2">
-            <Opcion
+            <Option
               id={`${idBase}-status`}
-              nombre="estado"
-              elegida={estado === "finalizada"}
-              alElegir={() => setEstado("finalizada")}
-              titulo="Finalizada"
-              detalle="Ya se entregó y se cobró: descuenta el stock de una."
+              name="estado"
+              selected={estado === "finalizada"}
+              onSelect={() => setEstado("finalizada")}
+              title="Finalizada"
+              detail="Ya se entregó y se cobró: descuenta el stock de una."
             />
-            <Opcion
-              nombre="estado"
-              elegida={estado === "activa"}
-              alElegir={() => setEstado("activa")}
-              titulo="Activa"
-              detalle="Falta entregarla: reserva el stock hasta que la finalices."
+            <Option
+              name="estado"
+              selected={estado === "activa"}
+              onSelect={() => setEstado("activa")}
+              title="Activa"
+              detail="Falta entregarla: reserva el stock hasta que la finalices."
             />
           </div>
           <FieldError id={`${idBase}-status-error`}>{e.status}</FieldError>
@@ -389,21 +385,21 @@ export function AltaDeOrdenManual() {
           {estado === "finalizada" ? (
             // Sin límite hacia atrás: una venta olvidada puede llegar tarde.
             <div className="sm:max-w-56">
-              <Campo
+              <Field
                 id={`${idBase}-saleDate`}
-                etiqueta="Fecha de la venta"
+                label="Fecha de la venta"
                 type="date"
-                valor={fechaDeVenta}
-                alCambiar={setFechaDeVenta}
+                value={fechaDeVenta}
+                onValueChange={setFechaDeVenta}
                 max={hoy}
                 required
                 error={e.saleDate}
               />
             </div>
           ) : null}
-        </Apartado>
+        </CardSection>
 
-        <Apartado id="notas" titulo="Notas (opcional)">
+        <CardSection id="notas" title="Notas (opcional)">
           <Textarea
             id={`${idBase}-notes`}
             value={notas}
@@ -415,14 +411,14 @@ export function AltaDeOrdenManual() {
             placeholder="Lo que haga falta recordar de esta venta."
           />
           <FieldError id={`${idBase}-notes-error`}>{e.notes}</FieldError>
-        </Apartado>
+        </CardSection>
 
         <div ref={errorGeneral} tabIndex={-1} className="outline-none">
           <FieldError>{errores.general}</FieldError>
         </div>
 
         {/* Cancelar es un enlace: no hace nada, va a otro lado. */}
-        <PieDeGuardado>
+        <SaveFooter>
           <Button asChild variant="tertiary">
             <Link href="/admin/ordenes">Cancelar</Link>
           </Button>
@@ -434,8 +430,8 @@ export function AltaDeOrdenManual() {
           >
             Cargar la orden
           </Button>
-        </PieDeGuardado>
-      </TarjetaDeSeccion>
+        </SaveFooter>
+      </SectionCard>
     </form>
   );
 }

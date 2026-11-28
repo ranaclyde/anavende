@@ -1,4 +1,4 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -10,10 +10,10 @@ export default function CargandoOrdenes() {
   return (
     <div className="flex flex-col gap-4">
       {/* El botón primario está siempre en la página real. */}
-      <EsqueletoDeEncabezado
-        titulo="w-32"
-        bajada="w-80 max-w-full"
-        acciones={["w-32"]}
+      <HeaderSkeleton
+        title="w-32"
+        subtitle="w-80 max-w-full"
+        actions={["w-32"]}
       />
 
       <Skeleton className="h-10 w-72 max-w-full rounded-panel-control" />

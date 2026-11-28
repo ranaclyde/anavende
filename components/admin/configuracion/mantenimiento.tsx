@@ -10,7 +10,7 @@ import {
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
+import { SectionCard } from "@/components/admin/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,10 +36,10 @@ export function ModoMantenimiento({
   const cerrada = activo === true;
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="mantenimiento-titulo"
-      titulo="Tienda"
-      insignias={
+      title="Tienda"
+      badges={
         /* Con texto, no solo color (§9). Se omite sin fila: la frase de abajo
            lo explica. */
         activo === null ? null : cerrada ? (
@@ -54,14 +54,14 @@ export function ModoMantenimiento({
           </Badge>
         )
       }
-      ayuda={
+      hint={
         cerrada
           ? "Abrila cuando termines los cambios."
           : "Cerrala mientras hacés cambios."
       }
     >
       <InterruptorDeLaTienda activo={activo} />
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 

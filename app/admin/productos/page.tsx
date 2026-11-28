@@ -3,8 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
+import { AdminHeader } from "@/components/admin/header";
+import { AdminPagination } from "@/components/admin/pagination";
 import { BarraDeFiltros } from "@/components/admin/productos/filtros";
 import {
   ListadoDeProductos,
@@ -58,10 +58,10 @@ export default async function ProductosDelPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Productos"
-        bajada="Lo que se ve en la tienda: nombre, precio, stock y estado."
-        acciones={
+      <AdminHeader
+        title="Productos"
+        subtitle="Lo que se ve en la tienda: nombre, precio, stock y estado."
+        actions={
           /* Con el catálogo vacío lo ofrece el estado vacío: un solo botón de
              marca por pantalla (§6.3). */
           conteo.todos === 0 ? null : (
@@ -98,9 +98,9 @@ export default async function ProductosDelPanel({
             umbral={umbral}
           />
 
-          <PaginacionDelPanel
-            pagina={filtros.page}
-            paginas={paginas}
+          <AdminPagination
+            page={filtros.page}
+            pageCount={paginas}
             href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>

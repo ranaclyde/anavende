@@ -1,4 +1,4 @@
-import { SolapasDelPanel } from "@/components/admin/solapas";
+import { AdminTabs } from "@/components/admin/tabs";
 import type { OrderStatus } from "@/modules/orders/statuses";
 import {
   TABS,
@@ -17,15 +17,15 @@ export function SolapasDeEstado({
   const total = conteo.activa + conteo.finalizada + conteo.cancelada;
 
   return (
-    <SolapasDelPanel
-      etiqueta="Filtrar por estado"
-      variante="segmentado"
-      nombraElConteo={(n) => (n === 1 ? "1 orden" : `${n} órdenes`)}
-      solapas={TABS.map(({ value, label, status }) => ({
+    <AdminTabs
+      label="Filtrar por estado"
+      variant="segmentado"
+      countLabel={(n) => (n === 1 ? "1 orden" : `${n} órdenes`)}
+      tabs={TABS.map(({ value, label, status }) => ({
         href: filtersUrl({ ...filtros, tab: value, page: 1 }),
-        etiqueta: label,
-        activa: filtros.tab === value,
-        cuantos: status === null ? total : conteo[status],
+        label: label,
+        isActive: filtros.tab === value,
+        count: status === null ? total : conteo[status],
       }))}
     />
   );

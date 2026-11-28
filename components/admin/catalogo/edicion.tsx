@@ -15,11 +15,11 @@ import {
   EleccionDeRelacionadas,
   ListaDeRelacionadas,
 } from "@/components/admin/catalogo/relacionadas";
-import { Seccion, Secciones } from "@/components/admin/formulario";
+import { FormSection, FormSections } from "@/components/admin/form";
 import {
-  LOGO_SIN_TOCAR,
-  SelectorDeLogo,
-  type AccionDeLogo,
+  LOGO_UNTOUCHED,
+  LogoSelector,
+  type LogoAction,
 } from "@/components/admin/logo/selector";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
@@ -153,7 +153,7 @@ export function EdicionDeItem({
   const [eligiendo, setEligiendo] = useState(false);
   const botonElegir = useRef<HTMLButtonElement>(null);
   const disponibles = relacionables.filter((c) => c.id !== item?.id);
-  const [logo, setLogo] = useState<AccionDeLogo>(LOGO_SIN_TOCAR);
+  const [logo, setLogo] = useState<LogoAction>(LOGO_UNTOUCHED);
   const [errorDelLogo, setErrorDelLogo] = useState<string | null>(null);
 
   const direccion = item ? item.slug : slugify(nombre);
@@ -202,11 +202,11 @@ export function EdicionDeItem({
         alCrear?.({ id: resultado.data.id, name: nombre.trim(), hexCode: hex });
       }
 
-      if (tipo !== "color" && logo.tipo !== "mantener") {
+      if (tipo !== "color" && logo.kind !== "mantener") {
         const id = item?.id ?? resultado.data.id;
 
-        if (logo.tipo === "reemplazar") {
-          const fallo = await subirLogo(tipo, id, logo.archivo);
+        if (logo.kind === "reemplazar") {
+          const fallo = await subirLogo(tipo, id, logo.file);
           if (!fallo) {
             // Un `fetch`, a diferencia de una Server Action, no trae la vista
             // nueva: sin esto el listado sigue mostrando la fila sin el logo.
@@ -309,8 +309,8 @@ export function EdicionDeItem({
         className={eligiendo ? "hidden" : undefined}
       >
         <SheetBody>
-          <Secciones>
-            <Seccion>
+          <FormSections>
+            <FormSection>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor={`${idBase}-name`}>Nombre</Label>
                 <Input
@@ -372,21 +372,21 @@ export function EdicionDeItem({
                   </FieldError>
                 </div>
               ) : (
-                <SelectorDeLogo
+                <LogoSelector
                   id={`${idBase}-logo`}
-                  palabras={tipo === "categoria" ? IMAGEN_DE_CATEGORIA : LOGO}
-                  guardado={item?.logoUrl ?? null}
+                  words={tipo === "categoria" ? IMAGEN_DE_CATEGORIA : LOGO}
+                  saved={item?.logoUrl ?? null}
                   logo={logo}
-                  alCambiar={setLogo}
+                  onChange={setLogo}
                   error={errorDelLogo}
-                  alError={setErrorDelLogo}
-                  deshabilitado={enviando}
+                  onError={setErrorDelLogo}
+                  disabled={enviando}
                 />
               )}
-            </Seccion>
+            </FormSection>
 
             {tipo === "categoria" ? (
-              <Seccion>
+              <FormSection>
                 {/* El texto va antes de «Destacada»: es contenido, no orden. */}
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor={`${idBase}-texto`}>
@@ -430,7 +430,7 @@ export function EdicionDeItem({
                     {DESTACADO.ayuda}
                   </FieldHint>
                 </div>
-              </Seccion>
+              </FormSection>
             ) : null}
 
             {tipo === "categoria" && !alCrear ? (
@@ -446,7 +446,7 @@ export function EdicionDeItem({
                 refDelBoton={botonElegir}
               />
             ) : null}
-          </Secciones>
+          </FormSections>
 
           <FieldError className="mt-5">{errores.general}</FieldError>
         </SheetBody>
@@ -460,7 +460,7 @@ export function EdicionDeItem({
             variant="brand"
             loading={enviando}
             loadingLabel={
-              logo.tipo !== "reemplazar"
+              logo.kind !== "reemplazar"
                 ? "Guardando"
                 : tipo === "categoria"
                   ? IMAGEN_DE_CATEGORIA.subiendo

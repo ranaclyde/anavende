@@ -4,12 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import {
-  Apartado,
-  PieDeGuardado,
-  TarjetaDeSeccion,
-} from "@/components/admin/tarjeta";
-import { Campo, Opcion } from "@/components/admin/formulario";
+import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
+import { Field, Option } from "@/components/admin/form";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
@@ -80,75 +76,75 @@ export function AltaDeUsuario() {
   return (
     // Una sola tarjeta con el botón al pie (DESIGN.md, «Guardar»).
     <form onSubmit={enviar} noValidate className="min-w-0">
-      <TarjetaDeSeccion id="datos-persona" titulo="Datos de la persona">
+      <SectionCard id="datos-persona" title="Datos de la persona">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo
+          <Field
             id={`${idBase}-firstName`}
-            etiqueta="Nombre"
-            valor={firstName}
-            alCambiar={setFirstName}
+            label="Nombre"
+            value={firstName}
+            onValueChange={setFirstName}
             error={e.firstName}
             autoComplete="off"
           />
-          <Campo
+          <Field
             id={`${idBase}-lastName`}
-            etiqueta="Apellido"
-            valor={lastName}
-            alCambiar={setLastName}
+            label="Apellido"
+            value={lastName}
+            onValueChange={setLastName}
             error={e.lastName}
             autoComplete="off"
           />
         </div>
 
-        <Campo
+        <Field
           id={`${idBase}-email`}
-          etiqueta="Email"
+          label="Email"
           type="email"
-          valor={email}
-          alCambiar={setEmail}
+          value={email}
+          onValueChange={setEmail}
           error={e.email}
-          ayuda="No se puede cambiar después."
+          hint="No se puede cambiar después."
           autoComplete="off"
         />
 
-        <Campo
+        <Field
           id={`${idBase}-phone`}
-          etiqueta="Teléfono"
+          label="Teléfono"
           type="tel"
-          valor={phone}
-          alCambiar={setPhone}
+          value={phone}
+          onValueChange={setPhone}
           error={e.phone}
-          ayuda="Con característica, por ejemplo 11 5555 5555."
+          hint="Con característica, por ejemplo 11 5555 5555."
           autoComplete="off"
         />
 
-        <Apartado
+        <CardSection
           id="rol"
-          titulo="Rol"
-          ayuda="Define a qué puede entrar. Se puede cambiar después desde su ficha."
+          title="Rol"
+          hint="Define a qué puede entrar. Se puede cambiar después desde su ficha."
         >
           <div className="grid gap-2 sm:grid-cols-2">
             {ASSIGNABLE_ROLES.map((opcion, i) => (
-              <Opcion
+              <Option
                 key={opcion.value}
                 id={i === 0 ? `${idBase}-role` : undefined}
-                nombre="rol"
-                elegida={rol === opcion.value}
-                alElegir={() => setRol(opcion.value)}
-                titulo={opcion.label}
-                detalle={opcion.hint}
+                name="rol"
+                selected={rol === opcion.value}
+                onSelect={() => setRol(opcion.value)}
+                title={opcion.label}
+                detail={opcion.hint}
               />
             ))}
           </div>
           <FieldError id={`${idBase}-role-error`}>{e.role}</FieldError>
-        </Apartado>
+        </CardSection>
 
         <div ref={errorGeneral} tabIndex={-1} className="outline-none">
           <FieldError>{errores.general}</FieldError>
         </div>
 
         {/* Cancelar es un enlace: no hace nada, va a otro lado. */}
-        <PieDeGuardado>
+        <SaveFooter>
           <Button asChild variant="tertiary">
             <Link href="/admin/usuarios">Cancelar</Link>
           </Button>
@@ -160,8 +156,8 @@ export function AltaDeUsuario() {
           >
             Crear cuenta y mandar el email
           </Button>
-        </PieDeGuardado>
-      </TarjetaDeSeccion>
+        </SaveFooter>
+      </SectionCard>
     </form>
   );
 }

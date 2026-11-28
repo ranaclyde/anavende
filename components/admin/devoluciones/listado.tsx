@@ -1,7 +1,7 @@
 import { Undo2 } from "lucide-react";
 import Link from "next/link";
 
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminEmpty } from "@/components/admin/empty";
 import { TarjetaDeDevolucion } from "@/components/admin/devoluciones/tarjeta";
 import { Button } from "@/components/ui/button";
 import { EMPTY_FILTERS, filtersUrl } from "@/modules/returns/filters";
@@ -34,16 +34,16 @@ export function ListadoDeDevoluciones({
 /** Sin resultados (§8): hay devoluciones, pero ninguna con estos filtros. */
 function SinResultados() {
   return (
-    <VacioDelPanel
-      titulo="Ninguna devolución coincide con los filtros."
-      accion={
+    <AdminEmpty
+      title="Ninguna devolución coincide con los filtros."
+      action={
         <Button asChild variant="secondary" size="sm">
           <Link href={filtersUrl(EMPTY_FILTERS)}>Limpiar todo</Link>
         </Button>
       }
     >
       Probá con un rango de fechas más ancho.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }
 
@@ -53,10 +53,10 @@ function SinResultados() {
  */
 export function SinDevoluciones() {
   return (
-    <VacioDelPanel
-      icono={Undo2}
-      titulo="Todavía no registraste ninguna devolución."
-      accion={
+    <AdminEmpty
+      icon={Undo2}
+      title="Todavía no registraste ninguna devolución."
+      action={
         <Button asChild variant="secondary" size="sm">
           <Link href="/admin/ordenes?estado=finalizadas">
             Ver las órdenes finalizadas
@@ -67,6 +67,6 @@ export function SinDevoluciones() {
       Se registran desde la orden que se devuelve, y solo sobre órdenes
       finalizadas: abrí la orden y usá «Registrar devolución». Ahí elegís qué
       productos vuelven y cuáles vuelven al stock.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }

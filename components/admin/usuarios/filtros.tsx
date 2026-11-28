@@ -3,11 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import {
-  BuscadorDelPanel,
-  ContadorDeResultados,
-} from "@/components/admin/filtros";
-import { rangeLabel } from "@/components/admin/paginacion";
+import { AdminSearch, ResultCounter } from "@/components/admin/filters";
+import { rangeLabel } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
@@ -45,12 +42,12 @@ export function BarraDeFiltros({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-        <BuscadorDelPanel
-          etiqueta="Buscar por nombre o email"
-          marcador="Buscar por nombre o email…"
-          texto={texto}
-          alEscribir={setTexto}
-          alBuscar={buscar}
+        <AdminSearch
+          label="Buscar por nombre o email"
+          placeholder="Buscar por nombre o email…"
+          text={texto}
+          onType={setTexto}
+          onSearch={buscar}
         />
 
         <Select
@@ -70,14 +67,14 @@ export function BarraDeFiltros({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <ContadorDeResultados pendiente={pendiente}>
+        <ResultCounter isPending={pendiente}>
           {rangeLabel({
             page: filtros.page,
             perPage: porPagina,
             total,
             noun: { singular: "persona", plural: "personas" },
           })}
-        </ContadorDeResultados>
+        </ResultCounter>
         {hasFilters(filtros) ? (
           <Button
             variant="tertiary"

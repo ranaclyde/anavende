@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { BarraDeFiltros } from "@/components/admin/ordenes/filtros";
 import {
   ListadoDeOrdenes,
   SinOrdenes,
 } from "@/components/admin/ordenes/listado";
 import { SolapasDeEstado } from "@/components/admin/ordenes/solapas";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
+import { AdminPagination } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import {
   PAGE_SIZE,
@@ -51,10 +51,10 @@ export default async function OrdenesDelPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Órdenes"
-        bajada="Los pedidos de la tienda y los que cargues a mano, con su estado."
-        acciones={
+      <AdminHeader
+        title="Órdenes"
+        subtitle="Los pedidos de la tienda y los que cargues a mano, con su estado."
+        actions={
           /* RF-24: arriba, porque no actúa sobre lo que se está mirando. */
           <Button asChild variant="brand" size="sm">
             <Link href="/admin/ordenes/nueva">
@@ -77,9 +77,9 @@ export default async function OrdenesDelPanel({
             porPagina={PAGE_SIZE}
           />
           <ListadoDeOrdenes ordenes={orders} filtros={filtros} />
-          <PaginacionDelPanel
-            pagina={filtros.page}
-            paginas={paginas}
+          <AdminPagination
+            page={filtros.page}
+            pageCount={paginas}
             href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>

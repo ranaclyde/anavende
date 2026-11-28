@@ -1,4 +1,4 @@
-import { SolapasDelPanel } from "@/components/admin/solapas";
+import { AdminTabs } from "@/components/admin/tabs";
 import {
   STATUSES,
   filtersUrl,
@@ -19,15 +19,15 @@ export function SolapasDeEstadoDeProducto({
   conteo: Record<ProductStatusFilter, number>;
 }) {
   return (
-    <SolapasDelPanel
-      etiqueta="Filtrar por estado del producto"
-      variante="segmentado"
-      nombraElConteo={(n) => (n === 1 ? "1 producto" : `${n} productos`)}
-      solapas={STATUSES.map(({ value, label }) => ({
+    <AdminTabs
+      label="Filtrar por estado del producto"
+      variant="segmentado"
+      countLabel={(n) => (n === 1 ? "1 producto" : `${n} productos`)}
+      tabs={STATUSES.map(({ value, label }) => ({
         href: filtersUrl({ ...filtros, status: value, page: 1 }),
-        etiqueta: label,
-        activa: filtros.status === value,
-        cuantos: conteo[value],
+        label: label,
+        isActive: filtros.status === value,
+        count: conteo[value],
       }))}
     />
   );

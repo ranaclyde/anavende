@@ -1,4 +1,4 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { EsqueletoDeFormularioDeProducto } from "@/components/admin/productos/esqueleto";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function CargandoLaEdicion() {
   return (
     <div className="flex w-full flex-col gap-4">
-      <EsqueletoDeEncabezado titulo="w-64" volver="w-28" />
+      <HeaderSkeleton title="w-64" back="w-28" />
 
       <div className="@container">
         <div className="flex max-w-admin-form flex-col gap-4 @min-[1400px]:max-w-none @min-[1400px]:flex-row @min-[1400px]:items-start">

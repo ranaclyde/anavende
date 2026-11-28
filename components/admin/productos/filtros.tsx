@@ -4,11 +4,8 @@ import { ArrowDownWideNarrow, ArrowUpNarrowWide } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
-import {
-  BuscadorDelPanel,
-  ContadorDeResultados,
-} from "@/components/admin/filtros";
-import { rangeLabel } from "@/components/admin/paginacion";
+import { AdminSearch, ResultCounter } from "@/components/admin/filters";
+import { rangeLabel } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
@@ -72,12 +69,12 @@ export function BarraDeFiltros({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-        <BuscadorDelPanel
-          etiqueta="Buscar productos por nombre, marca o descripción"
-          marcador="Buscar por nombre, marca o descripción…"
-          texto={texto}
-          alEscribir={setTexto}
-          alBuscar={buscar}
+        <AdminSearch
+          label="Buscar productos por nombre, marca o descripción"
+          placeholder="Buscar por nombre, marca o descripción…"
+          text={texto}
+          onType={setTexto}
+          onSearch={buscar}
         />
 
         {/* En el teléfono, dos columnas: apilados dejan la tabla afuera. */}
@@ -130,7 +127,7 @@ export function BarraDeFiltros({
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="flex items-center gap-3">
           {/* Se anuncia: quien no ve la tabla se entera igual. */}
-          <ContadorDeResultados pendiente={pendiente}>
+          <ResultCounter isPending={pendiente}>
             {/* «Del 1 al 40 de 52 productos», «3 de 52…» o «52…». */}
             {mostrados > porPagina
               ? rangeLabel({
@@ -142,7 +139,7 @@ export function BarraDeFiltros({
               : filtrado
                 ? `${mostrados} de ${cuantos(total)}`
                 : cuantos(total)}
-          </ContadorDeResultados>
+          </ResultCounter>
           {filtrado ? (
             <Button variant="tertiary" size="sm" onClick={limpiarTodo}>
               Limpiar todo

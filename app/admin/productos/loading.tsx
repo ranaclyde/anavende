@@ -1,14 +1,14 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** También el encabezado y los filtros: si llegaran después, las filas saltarían. */
 export default function CargandoProductos() {
   return (
     <div className="flex flex-col gap-4">
-      <EsqueletoDeEncabezado
-        titulo="w-40"
-        bajada="w-72 max-w-full"
-        acciones={["w-36"]}
+      <HeaderSkeleton
+        title="w-40"
+        subtitle="w-72 max-w-full"
+        actions={["w-36"]}
       />
 
       <div className="flex flex-col gap-3">

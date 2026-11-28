@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { CapaGuardable } from "@/components/admin/marca-de-agua/tipos";
 import type { SamplePhoto } from "@/modules/watermark/queries";
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
+import { SectionCard } from "@/components/admin/card";
 import { Button } from "@/components/ui/button";
 import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
@@ -116,17 +116,17 @@ export function VistaPrevia({
   }
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="marca-vista-previa"
-      titulo="Vista previa"
-      ayuda={
+      title="Vista previa"
+      hint={
         foto
           ? "Así queda en la ficha del producto, con la foto que elegiste. No se guarda."
           : muestra
             ? `Así queda en la ficha del producto, con la última foto que subiste: «${muestra.product}».`
             : "Así queda en la ficha del producto. Probala con una foto tuya: no se guarda."
       }
-      acciones={
+      actions={
         hayFoto ? (
           <Button
             variant="secondary"
@@ -208,6 +208,6 @@ export function VistaPrevia({
           Sin capas, la foto sale como la subiste.
         </p>
       ) : null}
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }

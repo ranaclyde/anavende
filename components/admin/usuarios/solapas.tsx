@@ -1,4 +1,4 @@
-import { SolapasDelPanel } from "@/components/admin/solapas";
+import { AdminTabs } from "@/components/admin/tabs";
 import {
   STATUSES,
   filtersUrl,
@@ -19,15 +19,15 @@ export function SolapasDeEstadoDeCuenta({
   conteo: Record<StatusFilter, number>;
 }) {
   return (
-    <SolapasDelPanel
-      etiqueta="Filtrar por estado de la cuenta"
-      variante="segmentado"
-      nombraElConteo={(n) => (n === 1 ? "1 cuenta" : `${n} cuentas`)}
-      solapas={STATUSES.map(({ value, label }) => ({
+    <AdminTabs
+      label="Filtrar por estado de la cuenta"
+      variant="segmentado"
+      countLabel={(n) => (n === 1 ? "1 cuenta" : `${n} cuentas`)}
+      tabs={STATUSES.map(({ value, label }) => ({
         href: filtersUrl({ ...filtros, status: value, page: 1 }),
-        etiqueta: label,
-        activa: filtros.status === value,
-        cuantos: conteo[value],
+        label: label,
+        isActive: filtros.status === value,
+        count: conteo[value],
       }))}
     />
   );

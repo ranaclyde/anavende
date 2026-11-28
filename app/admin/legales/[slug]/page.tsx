@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { FormularioDeTextoLegal } from "@/components/admin/legales/formulario";
 import { SolapasDeLegales } from "@/components/admin/legales/solapas";
 import { dateWithTime } from "@/lib/dates";
@@ -25,10 +25,7 @@ export default async function EditarTextoLegal({ params }: Props) {
 
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Legales"
-        bajada="Páginas legales de la tienda."
-      />
+      <AdminHeader title="Legales" subtitle="Páginas legales de la tienda." />
 
       <SolapasDeLegales />
 

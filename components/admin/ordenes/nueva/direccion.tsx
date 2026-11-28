@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 
-import { Campo } from "@/components/admin/formulario";
+import { Field } from "@/components/admin/form";
 import { FieldError } from "@/components/ui/field-error";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -48,17 +48,17 @@ export function CamposDeDireccion({
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Campo
-          etiqueta="Recibe"
-          valor={valores.recipientName}
-          alCambiar={(v) => alCambiar({ recipientName: v })}
+        <Field
+          label="Recibe"
+          value={valores.recipientName}
+          onValueChange={(v) => alCambiar({ recipientName: v })}
           error={errores.recipientName}
           id={`${base}-recipientName`}
         />
-        <Campo
-          etiqueta="Teléfono de quien recibe"
-          valor={valores.phone}
-          alCambiar={(v) => alCambiar({ phone: v })}
+        <Field
+          label="Teléfono de quien recibe"
+          value={valores.phone}
+          onValueChange={(v) => alCambiar({ phone: v })}
           error={errores.phone}
           id={`${base}-phone`}
           type="tel"
@@ -66,24 +66,24 @@ export function CamposDeDireccion({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[1fr_8rem_8rem]">
-        <Campo
-          etiqueta="Calle"
-          valor={valores.street}
-          alCambiar={(v) => alCambiar({ street: v })}
+        <Field
+          label="Calle"
+          value={valores.street}
+          onValueChange={(v) => alCambiar({ street: v })}
           error={errores.street}
           id={`${base}-street`}
         />
-        <Campo
-          etiqueta="Altura"
-          valor={valores.number}
-          alCambiar={(v) => alCambiar({ number: v })}
+        <Field
+          label="Altura"
+          value={valores.number}
+          onValueChange={(v) => alCambiar({ number: v })}
           error={errores.number}
           id={`${base}-number`}
         />
-        <Campo
-          etiqueta="Piso / depto."
-          valor={valores.apartment}
-          alCambiar={(v) => alCambiar({ apartment: v })}
+        <Field
+          label="Piso / depto."
+          value={valores.apartment}
+          onValueChange={(v) => alCambiar({ apartment: v })}
           error={errores.apartment}
           id={`${base}-apartment`}
         />
@@ -107,10 +107,10 @@ export function CamposDeDireccion({
 
         {esOtra ? (
           <>
-            <Campo
-              etiqueta="¿Cuál?"
-              valor={valores.otherLocality}
-              alCambiar={(v) => alCambiar({ otherLocality: v })}
+            <Field
+              label="¿Cuál?"
+              value={valores.otherLocality}
+              onValueChange={(v) => alCambiar({ otherLocality: v })}
               error={errores.otherLocality}
               id={`${base}-otherLocality`}
             />
@@ -132,10 +132,10 @@ export function CamposDeDireccion({
         ) : null}
       </div>
 
-      <Campo
-        etiqueta="Referencias (opcional)"
-        valor={valores.notes}
-        alCambiar={(v) => alCambiar({ notes: v })}
+      <Field
+        label="Referencias (opcional)"
+        value={valores.notes}
+        onValueChange={(v) => alCambiar({ notes: v })}
         error={errores.notes}
         id={`${base}-notes`}
       />

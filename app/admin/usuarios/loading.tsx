@@ -1,14 +1,14 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CargandoUsuarios() {
   return (
     <div className="flex flex-col gap-4">
       {/* El botón primario está siempre en la página real. */}
-      <EsqueletoDeEncabezado
-        titulo="w-32"
-        bajada="w-96 max-w-full"
-        acciones={["w-36"]}
+      <HeaderSkeleton
+        title="w-32"
+        subtitle="w-96 max-w-full"
+        actions={["w-36"]}
       />
 
       {/* La tira de solapas: 40px, como el segmentado real. */}

@@ -6,7 +6,7 @@ import { ImagePlus, Images, Plus, Trash2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 
 import { CUADRICULA } from "@/components/admin/marca-de-agua/tipos";
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminEmpty } from "@/components/admin/empty";
 import { avisar, avisarConPero } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import {
@@ -144,15 +144,15 @@ export function BibliotecaDeMarcas({
     return (
       <section aria-label="Imágenes" className="flex flex-col gap-3">
         {entrada}
-        <VacioDelPanel
-          como="h2"
-          icono={Images}
-          titulo="Empezá por subir tu marca"
-          accion={subirBoton}
+        <AdminEmpty
+          as="h2"
+          icon={Images}
+          title="Empezá por subir tu marca"
+          action={subirBoton}
         >
           Tu logo, o la plantilla con el nombre de la tienda repetido, en PNG o
           WEBP con fondo transparente: lo que no es transparente tapa la foto.
-        </VacioDelPanel>
+        </AdminEmpty>
         {aviso}
       </section>
     );

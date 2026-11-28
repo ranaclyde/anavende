@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { SectionCard } from "@/components/admin/card";
+import { AdminHeader } from "@/components/admin/header";
 import { TarjetaDeDevolucion } from "@/components/admin/devoluciones/tarjeta";
 import {
   EstadoDeLaOrden,
@@ -119,16 +119,16 @@ export default async function DetalleDeLaOrden({ params }: Props) {
   return (
     <div className="flex flex-col gap-4">
       {/* Volver va al listado sin filtros: el atrás del navegador los conserva. */}
-      <EncabezadoDePanel
-        titulo={`Orden #${orden.orderNumber}`}
-        volver={{ href: "/admin/ordenes", etiqueta: "Órdenes" }}
-        insignias={
+      <AdminHeader
+        title={`Orden #${orden.orderNumber}`}
+        back={{ href: "/admin/ordenes", label: "Órdenes" }}
+        badges={
           <>
             <EstadoDeLaOrden estado={orden.status} />
             <OrigenDeLaOrden origen={orden.origin} />
           </>
         }
-        acciones={
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             {/* Siempre está: el teléfono es obligatorio en toda alta (RF-05).
                 Secundario porque el de marca es «Finalizar» (§6.3). */}
@@ -459,9 +459,9 @@ function Ficha({
   children: React.ReactNode;
 }) {
   return (
-    <TarjetaDeSeccion id={id} titulo={titulo}>
+    <SectionCard id={id} title={titulo}>
       {texto ? children : <dl className="flex flex-col gap-2.5">{children}</dl>}
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 

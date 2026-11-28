@@ -1,4 +1,4 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function CargandoElPanel() {
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EsqueletoDeEncabezado titulo="w-24" bajada="w-72 max-w-full" />
+      <HeaderSkeleton title="w-24" subtitle="w-72 max-w-full" />
 
       {/* La tienda: ícono, dos renglones y el botón */}
       <section className="flex flex-col gap-3 rounded-panel-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">

@@ -85,13 +85,13 @@ export const DESTACADO = {
 
 /** El logo de una marca o de un medio de pago: el trámite es el mismo. */
 export const LOGO = {
-  etiqueta: "Logo",
+  label: "Logo",
   opcional: "(opcional)",
   elegir: "Elegir archivo",
   cambiar: "Cambiar",
   quitar: "Quitar",
   ayuda: "JPG, PNG o WEBP, hasta 10 MB. Se guarda optimizado.",
-  sinLogo: "Sin logo",
+  noLogo: "Sin logo",
   subiendo: "Subiendo el logo",
   /**
    * Cuando la fila se creó pero su logo no pudo subirse. El sujeto y el verbo
@@ -103,8 +103,8 @@ export const LOGO = {
 
 /** La imagen de categoría: usa el selector del logo y sus botones. */
 export const IMAGEN_DE_CATEGORIA = {
-  etiqueta: "Imagen",
-  sinLogo: "Sin imagen",
+  label: "Imagen",
+  noLogo: "Sin imagen",
   subiendo: "Subiendo la imagen",
   falloTrasCrear:
     "La categoría se creó, pero la imagen no se pudo subir. Editala para intentar de nuevo.",

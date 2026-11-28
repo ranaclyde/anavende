@@ -5,7 +5,7 @@ import {
   EstadoDelUsuario,
   RolDelUsuario,
 } from "@/components/admin/usuarios/estado";
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminEmpty } from "@/components/admin/empty";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -147,13 +147,13 @@ export function ListadoDeUsuarios({
 /** Sin resultados (§8): se repite lo buscado para ver el error de tipeo. */
 function SinResultados({ filtros }: { filtros: UserFilters }) {
   return (
-    <VacioDelPanel
-      titulo={
+    <AdminEmpty
+      title={
         filtros.q
           ? `No encontramos a nadie para «${filtros.q}».`
           : "Nadie coincide con los filtros."
       }
-      accion={
+      action={
         hasFilters(filtros) ? (
           <Button asChild variant="secondary" size="sm">
             <Link href={filtersUrl(EMPTY_FILTERS)}>Limpiar todo</Link>
@@ -164,6 +164,6 @@ function SinResultados({ filtros }: { filtros: UserFilters }) {
       {hasFilters(filtros)
         ? "Probá con menos filtros, o revisá cómo quedó escrito."
         : null}
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }

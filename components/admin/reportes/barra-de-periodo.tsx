@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import { RangoDeFechas } from "@/components/admin/filtros";
-import { SolapasDelPanel } from "@/components/admin/solapas";
+import { DateRange } from "@/components/admin/filters";
+import { AdminTabs } from "@/components/admin/tabs";
 import {
   PRESETS,
   periodUrl,
@@ -24,24 +24,24 @@ export function BarraDePeriodo({ periodo }: { periodo: ReportPeriod }) {
       className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
       aria-busy={pendiente || undefined}
     >
-      <SolapasDelPanel
-        etiqueta="Período"
-        variante="segmentado"
-        solapas={PRESETS.map((a) => ({
+      <AdminTabs
+        label="Período"
+        variant="segmentado"
+        tabs={PRESETS.map((a) => ({
           href: periodUrl({ preset: a.value, ranking: periodo.ranking }),
-          etiqueta: a.label,
-          activa: periodo.preset === a.value,
+          label: a.label,
+          isActive: periodo.preset === a.value,
         }))}
       />
 
-      <RangoDeFechas
-        desde={periodo.from}
-        hasta={periodo.to}
-        alCambiar={(cambio) => {
+      <DateRange
+        from={periodo.from}
+        to={periodo.to}
+        onChange={(cambio) => {
           // Un campo vaciado no cambia el período: volver a «este mes» sin
           // pedirlo sería peor que no hacer nada.
-          const desde = "desde" in cambio ? cambio.desde : periodo.from;
-          const hasta = "hasta" in cambio ? cambio.hasta : periodo.to;
+          const desde = "from" in cambio ? cambio.from : periodo.from;
+          const hasta = "to" in cambio ? cambio.to : periodo.to;
           if (!desde || !hasta) return;
           iniciar(() =>
             router.push(

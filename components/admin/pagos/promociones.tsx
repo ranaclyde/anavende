@@ -3,7 +3,7 @@
 import { useId, useState, useTransition } from "react";
 import { CreditCard, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 
-import { Seccion, Secciones } from "@/components/admin/formulario";
+import { FormSection, FormSections } from "@/components/admin/form";
 import { avisar } from "@/components/ui/aviso";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -368,8 +368,8 @@ function Formulario({
 
       <SheetForm onSubmit={enviar} noValidate>
         <SheetBody>
-          <Secciones>
-            <Seccion titulo="Las cuotas">
+          <FormSections>
+            <FormSection title="Las cuotas">
               <Campo
                 id={`${id}-plan`}
                 etiqueta="Plan"
@@ -440,9 +440,9 @@ function Formulario({
                   Vacío o 0 es sin interés.
                 </FieldHint>
               )}
-            </Seccion>
+            </FormSection>
 
-            <Seccion titulo="Cuándo se ve">
+            <FormSection title="Cuándo se ve">
               <div className="grid grid-cols-2 gap-4">
                 <Campo
                   id={`${id}-desde`}
@@ -512,10 +512,10 @@ function Formulario({
                   </FieldHint>
                 )}
               </Campo>
-            </Seccion>
+            </FormSection>
 
             {previa ? (
-              <Seccion titulo="Así se ve en la ficha">
+              <FormSection title="Así se ve en la ficha">
                 <div className="flex flex-col gap-2 rounded-panel-card bg-surface-sunken p-3">
                   <p className="text-caption text-ink-secondary">
                     En un producto de {formatMoney(previa.precio)}
@@ -541,9 +541,9 @@ function Formulario({
                     </span>
                   </p>
                 </div>
-              </Seccion>
+              </FormSection>
             ) : null}
-          </Secciones>
+          </FormSections>
 
           <FieldError className="mt-5">{errores.general}</FieldError>
         </SheetBody>

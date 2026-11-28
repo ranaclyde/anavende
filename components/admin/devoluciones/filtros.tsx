@@ -3,11 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import {
-  RangoDeFechas,
-  ContadorDeResultados,
-} from "@/components/admin/filtros";
-import { rangeLabel } from "@/components/admin/paginacion";
+import { DateRange, ResultCounter } from "@/components/admin/filters";
+import { rangeLabel } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
@@ -58,27 +55,23 @@ export function BarraDeFiltros({
           ))}
         </Select>
 
-        <RangoDeFechas
-          desde={filtros.from}
-          hasta={filtros.to}
-          alCambiar={(cambio) =>
-            aplicar(
-              "desde" in cambio ? { from: cambio.desde } : { to: cambio.hasta },
-            )
-          }
+        <DateRange
+          from={filtros.from}
+          to={filtros.to}
+          onChange={(cambio) => aplicar(cambio)}
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         {/* Se anuncia a lectores de pantalla (§9). */}
-        <ContadorDeResultados pendiente={pendiente}>
+        <ResultCounter isPending={pendiente}>
           {rangeLabel({
             page: filtros.page,
             perPage: porPagina,
             total,
             noun: { singular: "devolución", plural: "devoluciones" },
           })}
-        </ContadorDeResultados>
+        </ResultCounter>
         {hasFilters(filtros) ? (
           <Button
             variant="tertiary"

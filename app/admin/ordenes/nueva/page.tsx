@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { AdminHeader } from "@/components/admin/header";
 import { AltaDeOrdenManual } from "@/components/admin/ordenes/nueva/alta";
 import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
 import { requireAdmin } from "@/lib/session";
@@ -31,11 +31,11 @@ export default async function NuevaOrden() {
 
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Nueva orden"
-        bajada="Para las ventas por WhatsApp, por teléfono o en persona."
-        volver={{ href: "/admin/ordenes", etiqueta: "Órdenes" }}
-        acciones={
+      <AdminHeader
+        title="Nueva orden"
+        subtitle="Para las ventas por WhatsApp, por teléfono o en persona."
+        back={{ href: "/admin/ordenes", label: "Órdenes" }}
+        actions={
           <AyudaGuiada
             id="panel-orden-nueva"
             pasos={PASOS_DE_LA_ORDEN_NUEVA}

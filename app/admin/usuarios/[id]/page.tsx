@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
+import { SectionCard } from "@/components/admin/card";
+import { AdminHeader } from "@/components/admin/header";
 import { EstadoDeLaOrden } from "@/components/admin/ordenes/estado";
 import { BajaDeLaCuenta } from "@/components/admin/usuarios/baja";
 import { BloqueoDeLaCuenta } from "@/components/admin/usuarios/bloqueo";
@@ -68,11 +68,11 @@ export default async function FichaDeUsuario({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo={usuario.name}
-        retrato={<Retrato usuario={usuario} />}
-        volver={{ href: "/admin/usuarios", etiqueta: "Usuarios" }}
-        insignias={
+      <AdminHeader
+        title={usuario.name}
+        portrait={<Retrato usuario={usuario} />}
+        back={{ href: "/admin/usuarios", label: "Usuarios" }}
+        badges={
           <>
             <RolDelUsuario rol={usuario.role} />
             <EstadoDelUsuario
@@ -85,7 +85,7 @@ export default async function FichaDeUsuario({ params }: Props) {
             ) : null}
           </>
         }
-        acciones={
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="secondary" size="sm">
               <a
@@ -116,15 +116,15 @@ export default async function FichaDeUsuario({ params }: Props) {
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex flex-col gap-4">
-          <TarjetaDeSeccion id="datos" titulo="Datos">
+          <SectionCard id="datos" title="Datos">
             <EditarDatosDelUsuario usuario={usuario} />
-          </TarjetaDeSeccion>
+          </SectionCard>
 
           <SusOrdenes usuario={usuario} />
         </div>
 
         <div className="flex flex-col gap-4">
-          <TarjetaDeSeccion id="rol" titulo="Rol">
+          <SectionCard id="rol" title="Rol">
             <RolDelUsuarioEditable
               id={usuario.id}
               rolActual={usuario.role as AssignableRole}
@@ -134,9 +134,9 @@ export default async function FichaDeUsuario({ params }: Props) {
                 usuario.role === "admin" && administradoras <= 1
               }
             />
-          </TarjetaDeSeccion>
+          </SectionCard>
 
-          <TarjetaDeSeccion id="estado" titulo="Estado de la cuenta">
+          <SectionCard id="estado" title="Estado de la cuenta">
             {usuario.banned ? (
               <div className="flex flex-col gap-1">
                 <p className="text-body-sm text-ink">
@@ -177,7 +177,7 @@ export default async function FichaDeUsuario({ params }: Props) {
             />
 
             <LaBaja usuario={usuario} />
-          </TarjetaDeSeccion>
+          </SectionCard>
 
           <HistorialDeEstado movimientos={usuario.statusHistory} />
         </div>
@@ -266,7 +266,7 @@ function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
   if (movimientos.length === 0) return null;
 
   return (
-    <TarjetaDeSeccion id="historial-cuenta" titulo="Historial de la cuenta">
+    <SectionCard id="historial-cuenta" title="Historial de la cuenta">
       <ul className="flex flex-col gap-3">
         {movimientos.map((m) => (
           <li key={m.date} className="flex flex-col gap-0.5">
@@ -287,7 +287,7 @@ function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
           </li>
         ))}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
@@ -295,19 +295,19 @@ function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
 function SusOrdenes({ usuario }: { usuario: AdminUser }) {
   if (usuario.orders === 0) {
     return (
-      <TarjetaDeSeccion id="sus-ordenes" titulo="Sus órdenes">
+      <SectionCard id="sus-ordenes" title="Sus órdenes">
         <p className="text-body-sm text-ink-secondary">
           Todavía no compró nada por la tienda. Si le vendiste por WhatsApp,
           podés cargar esa venta como orden manual y asociársela.
         </p>
-      </TarjetaDeSeccion>
+      </SectionCard>
     );
   }
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="sus-ordenes"
-      titulo={
+      title={
         <>
           Sus órdenes{" "}
           <span className="text-caption text-ink-secondary">
@@ -315,7 +315,7 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
           </span>
         </>
       }
-      acciones={
+      actions={
         usuario.orders > usuario.recentOrders.length ? (
           <Button asChild variant="tertiary" size="sm" className="-mr-2">
             {/* Al listado, buscando por su email. */}
@@ -355,6 +355,6 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
           </li>
         ))}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }

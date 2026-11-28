@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import {
-  BuscadorDelPanel,
-  RangoDeFechas,
-  ContadorDeResultados,
-} from "@/components/admin/filtros";
-import { rangeLabel } from "@/components/admin/paginacion";
+  AdminSearch,
+  DateRange,
+  ResultCounter,
+} from "@/components/admin/filters";
+import { rangeLabel } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
@@ -62,12 +62,12 @@ export function BarraDeFiltros({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
-        <BuscadorDelPanel
-          etiqueta="Buscar por número de orden, nombre o email del comprador"
-          marcador="Buscar por número, nombre o email…"
-          texto={texto}
-          alEscribir={setTexto}
-          alBuscar={buscar}
+        <AdminSearch
+          label="Buscar por número de orden, nombre o email del comprador"
+          placeholder="Buscar por número, nombre o email…"
+          text={texto}
+          onType={setTexto}
+          onSearch={buscar}
         />
 
         <Select
@@ -85,28 +85,24 @@ export function BarraDeFiltros({
           ))}
         </Select>
 
-        <RangoDeFechas
-          desde={filtros.from}
-          hasta={filtros.to}
-          alCambiar={(cambio) =>
-            aplicar(
-              "desde" in cambio ? { from: cambio.desde } : { to: cambio.hasta },
-            )
-          }
-          porQueFecha={FECHA_DE_LA_SOLAPA[filtros.tab]}
+        <DateRange
+          from={filtros.from}
+          to={filtros.to}
+          onChange={(cambio) => aplicar(cambio)}
+          byWhichDate={FECHA_DE_LA_SOLAPA[filtros.tab]}
         />
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         {/* Se anuncia a lectores de pantalla (§9). */}
-        <ContadorDeResultados pendiente={pendiente}>
+        <ResultCounter isPending={pendiente}>
           {rangeLabel({
             page: filtros.page,
             perPage: porPagina,
             total,
             noun: { singular: "orden", plural: "órdenes" },
           })}
-        </ContadorDeResultados>
+        </ResultCounter>
         {filtrado ? (
           <Button variant="tertiary" size="sm" onClick={limpiarTodo}>
             Limpiar todo

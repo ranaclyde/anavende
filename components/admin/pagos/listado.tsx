@@ -14,10 +14,10 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { VacioDelPanel } from "@/components/admin/vacio";
+import { AdminEmpty } from "@/components/admin/empty";
 import { EdicionDeMedioDePago } from "@/components/admin/pagos/edicion";
 import { PromocionesDeMedioDePago } from "@/components/admin/pagos/promociones";
-import { PaginacionDelPanel, rangeLabel } from "@/components/admin/paginacion";
+import { AdminPagination, rangeLabel } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
 import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
@@ -219,9 +219,9 @@ export function ListadoDeMediosDePago({
             ))}
           </ul>
 
-          <PaginacionDelPanel
-            pagina={pagina}
-            paginas={paginas}
+          <AdminPagination
+            page={pagina}
+            pageCount={paginas}
             href={(n) => pageUrl(base, n)}
           />
         </>
@@ -443,10 +443,10 @@ function Acciones({
 /** Estado vacío (§8): dice qué falta y ofrece la acción. */
 function Vacio({ alCrear }: { alCrear: () => void }) {
   return (
-    <VacioDelPanel
-      icono={CreditCard}
-      titulo="Todavía no cargaste ningún medio de pago."
-      accion={
+    <AdminEmpty
+      icon={CreditCard}
+      title="Todavía no cargaste ningún medio de pago."
+      action={
         <Button variant="brand" size="sm" onClick={alCrear}>
           <Plus aria-hidden />
           Cargar el primero
@@ -454,6 +454,6 @@ function Vacio({ alCrear }: { alCrear: () => void }) {
       }
     >
       Son los que ve el comprador para saber cómo puede pagar.
-    </VacioDelPanel>
+    </AdminEmpty>
   );
 }

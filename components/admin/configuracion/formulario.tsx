@@ -2,8 +2,8 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 
-import { EstadoDeGuardado } from "@/components/admin/estado-de-guardado";
-import { Apartado, TarjetaDeSeccion } from "@/components/admin/tarjeta";
+import { SaveStatus } from "@/components/admin/save-status";
+import { CardSection, SectionCard } from "@/components/admin/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field-error";
@@ -195,15 +195,15 @@ export function FormularioDeConfiguracion({
   return (
     // Una tarjeta con «Guardar» adentro y al pie (DESIGN.md, «Guardar»).
     <form onSubmit={enviar} noValidate className="min-w-0">
-      <TarjetaDeSeccion id="datos-de-la-tienda" titulo="Datos de la tienda">
+      <SectionCard id="datos-de-la-tienda" title="Datos de la tienda">
         {guardado === null ? <SinConfigurar umbral={umbralPorDefecto} /> : null}
 
         {/* Lo que ve el comprador */}
-        <Apartado
-          primero
+        <CardSection
+          first
           id="contacto"
-          titulo="Contacto"
-          ayuda="Por dónde te contactan los compradores."
+          title="Contacto"
+          hint="Por dónde te contactan los compradores."
         >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={campo("whatsappNumber").id}>
@@ -254,13 +254,13 @@ export function FormularioDeConfiguracion({
               </FieldError>
             </div>
           ))}
-        </Apartado>
+        </CardSection>
 
         {/* Las escenas por fecha */}
-        <Apartado
+        <CardSection
           id="fechas"
-          titulo="Fechas especiales"
-          ayuda="En estas fechas la tienda se decora sola."
+          title="Fechas especiales"
+          hint="En estas fechas la tienda se decora sola."
         >
           <ul className="flex flex-col gap-1">
             {FECHAS.map(({ escena, nombre, columna }) => (
@@ -291,13 +291,13 @@ export function FormularioDeConfiguracion({
               </li>
             ))}
           </ul>
-        </Apartado>
+        </CardSection>
 
         {/* Lo que ve solo la vendedora */}
-        <Apartado
+        <CardSection
           id="avisos"
-          titulo="Avisos"
-          ayuda="Los avisos que te manda la tienda."
+          title="Avisos"
+          hint="Los avisos que te manda la tienda."
         >
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={campo("adminNotificationEmail").id}>
@@ -356,7 +356,7 @@ export function FormularioDeConfiguracion({
               {errores.fields.lowStockThreshold}
             </FieldError>
           </div>
-        </Apartado>
+        </CardSection>
 
         <div ref={errorGeneral} tabIndex={-1} className="outline-none">
           <FieldError>{errores.general}</FieldError>
@@ -364,8 +364,8 @@ export function FormularioDeConfiguracion({
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
           {/* Por qué «Guardar» está apagado, escrito y no en un `title` (§8). */}
-          <EstadoDeGuardado
-            estado={
+          <SaveStatus
+            status={
               !sinCambios
                 ? "sin-guardar"
                 : seGuardoRecien
@@ -384,7 +384,7 @@ export function FormularioDeConfiguracion({
             Guardar cambios
           </Button>
         </div>
-      </TarjetaDeSeccion>
+      </SectionCard>
     </form>
   );
 }
