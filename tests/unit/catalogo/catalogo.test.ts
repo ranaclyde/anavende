@@ -285,7 +285,7 @@ describe("una variante de dos colores", () => {
       color: [slugDe.get(azul)!],
     });
     expect(pagina.products[0].colors).toEqual([
-      { nombre: `Azul ${T}/Amarillo ${T}`, hex: "#1c1e21", hex2: "#1c1e21" },
+      { name: `Azul ${T}/Amarillo ${T}`, hex: "#1c1e21", hex2: "#1c1e21" },
     ]);
   });
 });

@@ -119,11 +119,11 @@ describe("la lista", () => {
     expect(total).toBe(2);
     expect(lista.map((f) => f.id)).toEqual([nuevo.productId, viejo.productId]);
     expect(lista[1]).toMatchObject({
-      precio: "2500.00",
-      disponible: 3,
+      price: "2500.00",
+      available: 3,
       isActive: true,
     });
-    expect(lista[0]).toMatchObject({ disponible: 0, isActive: true });
+    expect(lista[0]).toMatchObject({ available: 0, isActive: true });
   });
 
   test("lo desactivado sigue en la lista, marcado como no activo", async () => {
