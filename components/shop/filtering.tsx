@@ -23,7 +23,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Cuenta una navegación de filtro mientras `pendiente` sea verdadero. */
+/** Cuenta una navegación de filtro mientras `pending` sea verdadero. */
 export function useReportFiltering(pending: boolean) {
   useEffect(() => {
     if (!pending) return;

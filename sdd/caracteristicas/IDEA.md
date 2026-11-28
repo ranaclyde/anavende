@@ -39,7 +39,7 @@ características** que filtran.
   está mirando, así que no hay que configurar nada por categoría.
 - **Todo valor tiene grupo.** Sin un grupo genérico para sueltas.
 - **El drawer del catálogo ya funciona así**: categoría, marca y color son
-  grupos (`components/shop/grupo-de-filtro.tsx`), dentro de un grupo las
+  grupos (`components/shop/filter-group.tsx`), dentro de un grupo las
   opciones se suman y entre grupos se cruzan, y cada grupo cuenta con los
   filtros de los otros (`readFilterOptions` en
   `modules/catalog/products/shop.ts`). Las características serían más grupos

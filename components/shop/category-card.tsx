@@ -87,7 +87,7 @@ export function SquareCategoryCard({
 
 /**
  * La fila de tarjetas cuadradas: en el teléfono se desliza, con la tercera
- * asomada; desde `sm`, la grilla de `grilla` (clases enteras, para que
+ * asomada; desde `sm`, la grilla de `gridClasses` (clases enteras, para que
  * Tailwind las encuentre). `-my-3 py-3`, para que no se recorte la sombra.
  */
 export function CategoryRow({

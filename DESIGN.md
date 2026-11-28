@@ -398,7 +398,7 @@ densidades. La escala no es una prop de componente: el panel marca
 la variante `admin:`. No existen dos botones ni dos campos.
 
 **La regla del portal.** Lo que se pinta fuera del árbol —diálogos, menús,
-globos— se lleva la escala puesta explícitamente (`components/ui/escala.tsx`).
+globos— se lleva la escala puesta explícitamente (`components/ui/scale.tsx`).
 Arriba de `document.body` ya no hay `data-scale`, y un diálogo abierto desde el
 panel se pintaría con la escala de la tienda aunque tenga sus clases `admin:`.
 
@@ -536,7 +536,7 @@ fondo blanco se fundan con la página.
 - **Lo que se guarda con un botón es una tarjeta, con el botón adentro y al pie.** Varias tarjetas con la barra afuera parecen cosas separadas, y lo que venga debajo de la barra parece colgar de un botón que no lo guarda. Las partes de adentro se separan con una línea y un subtítulo (un grupo con nombre, no una región). Lo que surte efecto solo —abrir la tienda, activar la marca de agua— va en su propia tarjeta o en el encabezado. Con lugar, la pantalla se parte en **dos mitades iguales** (`@min-[56rem]:grid-cols-2`, como Reportes): una mitad para lo que se guarda y la otra para lo demás o para mirar. Lo que todavía no puede usarse no se muestra: sin imágenes, la marca de agua es solo «subí tu marca». Configuración y la marca de agua (2026-11-11); el producto, la orden nueva, el usuario nuevo y Legales (2026-11-13). Las piezas son `CardSection` y `SaveFooter`, en `components/admin/card.tsx`.
 - **Error:** se marca con `aria-invalid`, que pinta el borde en peligro **y** lo anuncia al lector de pantalla. El atributo es el mecanismo, no una clase.
 - **Textarea:** mismo contrato, radio de imagen en vez de píldora, y crece con el contenido (`field-sizing-content`).
-- **Selector:** dos, y se elige por lo largo de la lista. **`Select`**, el `<select>` del navegador, para las cortas y cerradas —estado, rol, orden, localidad—: en el teléfono abre la rueda nativa. **`SelectorConBuscador`** (`components/ui/selector-con-buscador.tsx`, F2.11) para las que crecen con el catálogo —marca, categoría, color—: un campo con el mismo contrato que abre un globo con buscador (`cmdk` sobre el Popover), que filtra sin tildes y respeta el orden en que llegan las opciones. Cada opción puede llevar una muestra a la izquierda —la esfera del color— y una nota en tinta secundaria —«inactiva», «ya cargado»—; la elegida lleva tilde. Dentro de un diálogo el globo es modal, o la rueda del mouse no mueve la lista. Con `crear`, la lista termina en un renglón «Crear…» fijo debajo de las opciones, que lleva lo escrito al drawer del catálogo y deja elegido lo creado (F2.13); se esconde si lo escrito ya existe tal cual. DR §6.6.
+- **Selector:** dos, y se elige por lo largo de la lista. **`Select`**, el `<select>` del navegador, para las cortas y cerradas —estado, rol, orden, localidad—: en el teléfono abre la rueda nativa. **`SearchableSelect`** (`components/ui/searchable-select.tsx`, F2.11) para las que crecen con el catálogo —marca, categoría, color—: un campo con el mismo contrato que abre un globo con buscador (`cmdk` sobre el Popover), que filtra sin tildes y respeta el orden en que llegan las opciones. Cada opción puede llevar una muestra a la izquierda —la esfera del color— y una nota en tinta secundaria —«inactiva», «ya cargado»—; la elegida lleva tilde. Dentro de un diálogo el globo es modal, o la rueda del mouse no mueve la lista. Con `crear`, la lista termina en un renglón «Crear…» fijo debajo de las opciones, que lleva lo escrito al drawer del catálogo y deja elegido lo creado (F2.13); se esconde si lo escrito ya existe tal cual. DR §6.6.
 
 ### Chips / Etiquetas de estado
 
@@ -606,7 +606,7 @@ con secciones o con una lista que crece → drawer; confirmar o decidir →
 diálogo.** DR §6.14.3.
 
 **Los filtros del catálogo de la tienda también son un drawer a la derecha**
-(`components/shop/filtros-catalogo.tsx`, 2026-11-03), con el mismo contrato:
+(`components/shop/catalog-filters.tsx`, 2026-11-03), con el mismo contrato:
 alto entero, título y pie fijos, «Ver N productos» siempre a la vista. Es el
 mismo `Sheet` (`drawer-de-filtros.tsx`), así que entra y sale igual que los
 del panel, y mide lo mismo: 512px. Los filtros
@@ -711,7 +711,7 @@ foco. **Una página nueva hace fallar el primer test hasta que se suma a
    devuelve al botón al cerrarse. Después de una acción que hace desaparecer
    el elemento con foco, el foco cae en un lugar con sentido, no en `<body>`.
    Un borrado desde un diálogo ya lo resuelve el diálogo: si el botón que lo
-   abrió desaparece, el foco pasa a la fila siguiente (`useFocoQueVuelve`,
+   abrió desaparece, el foco pasa a la fila siguiente (`useFocusReturn`,
    F2.15).
 3. **El color.** Ningún estado, error ni selección se distingue solo por el
    color: lleva texto, ícono o forma. Se prueba mirando la pantalla en

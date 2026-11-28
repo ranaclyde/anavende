@@ -51,7 +51,7 @@ export function AddressForm({
   /** Solo al cargar una nueva: en vez de volver a la libreta, avisa el id. */
   onSave?: (id: string) => void;
   /**
-   * Cancelar sin navegar. Con `alGuardar` y sin esto no hay «Cancelar»: en el
+   * Cancelar sin navegar. Con `onSave` y sin esto no hay «Cancelar»: en el
    * checkout sin direcciones no tiene a dónde volver.
    */
   onCancel?: () => void;

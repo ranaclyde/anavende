@@ -31,7 +31,7 @@ export function SearchBox({
    * se dibuja (la regla está en `globals.css`).
    */
   primary?: boolean;
-  /** `compacto` es el del encabezado. */
+  /** `compact` es el del encabezado. */
   size?: "normal" | "compacto";
   /**
    * Conserva los filtros puestos al buscar. Por omisión se descartan: en el

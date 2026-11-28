@@ -26,8 +26,8 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * De la ficha y del visor (`compacta`). En la ficha se dibuja aunque haya una
- * sola foto (ver `Galeria`).
+ * De la ficha y del visor (`compact`). En la ficha se dibuja aunque haya una
+ * sola foto (ver `Gallery`).
  */
 export function Thumbnails({
   images,

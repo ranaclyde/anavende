@@ -67,7 +67,7 @@ export function ItemControls({
 
   return (
     <div className="flex flex-col gap-1">
-      {/* El `fieldset` apaga todo lo de adentro sin que `Cantidad` sepa de la pausa. */}
+      {/* El `fieldset` apaga todo lo de adentro sin que `QuantityPicker` sepa de la pausa. */}
       <fieldset
         disabled={paused}
         aria-describedby={paused ? PAUSE_NOTICE_ID : undefined}

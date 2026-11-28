@@ -27,7 +27,7 @@ export function ChangePasswordForm({
 }) {
   const [saving, startTransition] = useTransition();
   const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
-  // Se fija al guardar: definirla da vuelta `tieneContrasena` al refrescar, y
+  // Se fija al guardar: definirla da vuelta `hasPassword` al refrescar, y
   // calculado en cada render diría «cambiamos» a quien recién la definió.
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");

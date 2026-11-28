@@ -305,7 +305,7 @@
     }
   }
 
-  /* Adornos del logo por fecha (`components/shop/adorno-de-temporada.tsx`).
+  /* Adornos del logo por fecha (`components/shop/seasonal-ornament.tsx`).
      Terminan solos antes de los cinco segundos de WCAG 2.2.2. */
   --animate-foquito: foquito 900ms ease-in-out 4 both;
   --animate-arana: arana 1400ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
@@ -700,7 +700,7 @@ body:has([data-buscador-principal]:not([data-fuera-de-vista]))
   }
 }
 
-/* La palabra del hero (`components/shop/home/marca-del-hero.tsx`). Lo
+/* La palabra del hero (`components/shop/home/hero-logo.tsx`). Lo
    quieto es el estado final; la animación corre una vez por visita
    (`data-marca-vista` en <html>) y nunca con «reducir movimiento». */
 .marca-del-hero-grilla {

@@ -25,7 +25,7 @@ import { getIdentity } from "@/lib/session";
 
 /**
  * Lo que necesita la vista del catálogo. Aparte porque el encabezado de
- * `/productos` también usa las opciones. `favoritos` es `null` sin sesión.
+ * `/productos` también usa las opciones. `favorites` es `null` sin sesión.
  */
 export async function readCatalog(filters: ShopFilters) {
   const [page, options, favorites] = await Promise.all([
@@ -67,8 +67,8 @@ export function CatalogView({
     <>
       {/* Búsqueda, filtros y orden. */}
       <div className="relative flex flex-wrap items-center gap-3">
-        {/* `conservarFiltros`: buscar no borra los filtros que están a la vista. */}
-        {/* `principal`: mientras este se ve, el del encabezado se oculta. */}
+        {/* `keepFilters`: buscar no borra los filtros que están a la vista. */}
+        {/* `primary`: mientras este se ve, el del encabezado se oculta. */}
         <SearchBox
           className="min-w-60 flex-1"
           keepFilters

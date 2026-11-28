@@ -46,7 +46,7 @@ import {
 } from "@/modules/settings/queries";
 
 /**
- * Lo que cambia con el color vive en una isla de cliente (`Compra`); lo demás
+ * Lo que cambia con el color vive en una isla de cliente (`PurchasePanel`); lo demás
  * se pinta en el servidor y le entra como nodo. El precio llega formateado:
  * hacerlo en el navegador mandaría `decimal.js` entero.
  */

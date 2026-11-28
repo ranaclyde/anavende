@@ -13,7 +13,7 @@ export function HomeSection({
   children,
 }: {
   title: string;
-  /** `texto` es lo que se ve; `etiqueta`, lo que oye el lector de pantalla. */
+  /** `text` es lo que se ve; `label`, lo que oye el lector de pantalla. */
   link?: { href: string; label: string; text?: string };
   /** Un control en el lugar del enlace, como «Borrar historial». */
   action?: React.ReactNode;

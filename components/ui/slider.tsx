@@ -5,7 +5,7 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 
 import { cn } from "@/lib/utils";
 
-/** Con dos valores dibuja dos manijas; cada una necesita su nombre en `etiquetas`. */
+/** Con dos valores dibuja dos manijas; cada una necesita su nombre en `labels`. */
 function Slider({
   className,
   labels,

@@ -14,7 +14,7 @@ import { favoriteIds } from "@/modules/users/favorites/queries";
 
 /**
  * Los bloques de recomendados de la ficha (RF-32). Quien los usa los envuelve
- * en `<Suspense>` con `EsqueletoDeRecomendados`, para no demorar la ficha.
+ * en `<Suspense>` con `RecommendedSkeleton`, para no demorar la ficha.
  */
 export async function RecommendedProducts({
   productId,
@@ -152,8 +152,8 @@ function ComplementsBlock({
 }
 
 /**
- * Las tarjetas de un bloque, con su corazón. `favoritos` es `null` sin
- * sesión, y entonces el corazón manda a ingresar y vuelve a `ruta`.
+ * Las tarjetas de un bloque, con su corazón. `favorites` es `null` sin
+ * sesión, y entonces el corazón manda a ingresar y vuelve a `returnPath`.
  */
 export function ProductCards({
   products,

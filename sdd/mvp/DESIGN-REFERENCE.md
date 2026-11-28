@@ -160,7 +160,7 @@ RF-38, 2026-10-23): una guirnalda de luces en Navidad, una telaraña con una
 araña en Halloween y dos orejas de conejo que asoman por detrás del borde en
 Pascua, en el encabezado de la tienda y solo en su período. El
 isotipo sigue intacto debajo: el adorno es un dibujo aparte
-(`components/shop/adorno-de-temporada.tsx`), no tapa más que el borde de la
+(`components/shop/seasonal-ornament.tsx`), no tapa más que el borde de la
 cuadrícula, no cambia el nombre accesible del enlace, y lo que se mueve
 —las luces titilan, la araña baja, las orejas asoman— termina solo antes de los cinco segundos.
 En el pie, los emails y el panel no va nunca.
@@ -637,7 +637,7 @@ En esa pantalla el `<form>` convive con «Colores y stock», que es su hermana y
 
 ---
 
-**Lo que se pinta en un portal se lleva la escala puesta.** Diálogos, menús y globos de ayuda salen a `document.body` para que ningún `overflow` los recorte, y ahí arriba ya no hay `data-scale`: un diálogo abierto desde el panel se pintaba con la escala de la tienda —16px y campos con forma de píldora— aunque sus clases `admin:` estuvieran escritas. Se resuelve en `components/ui/escala.tsx`, que marca el atributo y además lo pasa por contexto, para que el contenido portaleado lo repita sobre sí mismo. El modo oscuro no tiene el problema: `data-theme` vive en `<html>`, y `body` está adentro.
+**Lo que se pinta en un portal se lleva la escala puesta.** Diálogos, menús y globos de ayuda salen a `document.body` para que ningún `overflow` los recorte, y ahí arriba ya no hay `data-scale`: un diálogo abierto desde el panel se pintaba con la escala de la tienda —16px y campos con forma de píldora— aunque sus clases `admin:` estuvieran escritas. Se resuelve en `components/ui/scale.tsx`, que marca el atributo y además lo pasa por contexto, para que el contenido portaleado lo repita sobre sí mismo. El modo oscuro no tiene el problema: `data-theme` vive en `<html>`, y `body` está adentro.
 
 ---
 
@@ -842,7 +842,7 @@ Color:  Negro
 
 - Muestras circulares de 32px con el hexadecimal del color, y **44px de área táctil** (§9): el relleno alrededor de la muestra es lo que concilia las dos medidas.
 - Los colores claros llevan un borde `--border` de 1px para no desaparecer sobre el blanco.
-- **Una variante de dos colores** («Negro/Rojo», 2026-10-05) lleva la muestra **partida en diagonal**, con corte neto y sin degradé: el primer color arriba a la izquierda y el segundo abajo a la derecha. El corte va de abajo a la izquierda a arriba a la derecha, la diagonal **opuesta** a la barra de «sin stock», así que las dos se cruzan en X y no se confunden. Es una sola pieza, `EsferaDeColor`, la misma en la ficha, la tarjeta y el panel.
+- **Una variante de dos colores** («Negro/Rojo», 2026-10-05) lleva la muestra **partida en diagonal**, con corte neto y sin degradé: el primer color arriba a la izquierda y el segundo abajo a la derecha. El corte va de abajo a la izquierda a arriba a la derecha, la diagonal **opuesta** a la barra de «sin stock», así que las dos se cruzan en X y no se confunden. Es una sola pieza, `ColorSwatch`, la misma en la ficha, la tarjeta y el panel.
 - **El nombre del color se muestra siempre** junto al selector: no se depende del color para identificar la opción.
 - **Un color sin stock SÍ se puede elegir**, con la barra diagonal y el 40% puestos. Decía lo contrario hasta el 2026-09-08, y el cambio tiene un motivo concreto: elegir el color agotado es lo que arma el mensaje de «Consultar disponibilidad» (§7.3, RF-03). Con el color bloqueado, ese estado no se alcanzaba desde ninguna parte de la pantalla. Lo que queda deshabilitado son las acciones de **compra**, no la elección.
 - El 40% va sobre el **relleno del color**, no sobre la muestra entera: con la opacidad afuera, el anillo burdeos del color elegido se destiñe con ella y un producto agotado en su único color se ve sin marcar.
@@ -861,7 +861,7 @@ Color:  Negro
 | Obligatorio | Se marcan los **opcionales** con «(opcional)», no los obligatorios con asterisco |
 | Teléfono | **Bandera argentina y «+54» adentro, a la izquierda**, en `--ink-secondary` (2026-10-21). Lo pone `Input` solo con `type="tel"`, en la tienda y en el panel. Es dibujo: no se envía ni se lee. Se escriben los diez dígitos —característica y número—, y lo guardado (`+549…`) se muestra sin el `+549` (`localPhone`) |
 
-**Las listas que crecen con el catálogo se eligen con buscador** (2026-10-27, F2.11). Marca, categoría y color pasaron del `<select>` nativo a `SelectorConBuscador`: con veinte o más opciones la rueda del teléfono no busca por una parte del nombre, y el `<select>` no puede pintar la esfera de un color al lado del nombre. El campo cerrado cumple esta misma tabla; abierto, es un globo con un buscador arriba que filtra sin tildes. Las listas cortas y cerradas —estado, rol, orden, localidad— siguen en el `<select>` nativo.
+**Las listas que crecen con el catálogo se eligen con buscador** (2026-10-27, F2.11). Marca, categoría y color pasaron del `<select>` nativo a `SearchableSelect`: con veinte o más opciones la rueda del teléfono no busca por una parte del nombre, y el `<select>` no puede pintar la esfera de un color al lado del nombre. El campo cerrado cumple esta misma tabla; abierto, es un globo con un buscador arriba que filtra sin tildes. Las listas cortas y cerradas —estado, rol, orden, localidad— siguen en el `<select>` nativo.
 
 **Lo que falta se crea desde el mismo selector** (2026-10-27, F2.13). En el producto y en su variante, el globo termina en un renglón «Crear…»: sin nada escrito dice «Crear una marca»; con algo escrito, «Crear la marca «Sony»». Va fijo debajo de las opciones y no al final del scroll, porque con el catálogo lleno quedaría escondido justo cuando más se busca. Abre el drawer del catálogo (§6.14.3) con el nombre puesto, y al guardar lo creado queda elegido sin perder nada de lo cargado. Desde el producto el drawer no ofrece las relacionadas: se eligen después, en Catálogo. En la variante no es otro drawer encima sino un paso adentro del mismo (§6.14.2), y Escape vuelve al formulario. Por eso «Nuevo producto» ya no pide cargar antes una marca y una categoría.
 
@@ -961,7 +961,7 @@ Ahora ese `div` lleva **`max-h-[calc(100svh-20rem)]`** y es el que scrollea. De 
 
 **En móvil las tablas se vuelven tarjetas**, no un scroll horizontal. Una tabla de siete columnas en un teléfono es inoperable.
 
-**Paginación: la misma de la tienda desde el 2026-11-05** (`components/ui/paginacion.tsx`, pedido tuyo): un número por página, «Anterior» y «Siguiente», y la actual con tinte. Con más de 7 páginas recorta —`1 … 4 5 6 … 73`, siempre siete lugares para que la barra no cambie de ancho—, que era lo que faltaba para usarla acá. **El tramo va en el contador de arriba del listado**, «Del 41 al 80 de 95 órdenes», y no se repite abajo; con una sola página el contador dice cuántos hay. *Lo que sigue es la regla anterior, reemplazada:* «Anterior / Página N de M / Siguiente», no un botón por página como la tienda (F7.1). Un listado del panel puede crecer sin techo —las órdenes se acumulan solas—, y una tira de cien números no sirve de nada: a una orden vieja se llega por la búsqueda o el rango de fechas, no acordándose de en qué página estaba. Los pasos que no existen —«anterior» en la primera— **no se dibujan apagados**: un enlace deshabilitado no se puede enfocar ni explica por qué no anda, y el «Página N de M» del medio ya dice dónde está el límite.
+**Paginación: la misma de la tienda desde el 2026-11-05** (`components/ui/pagination.tsx`, pedido tuyo): un número por página, «Anterior» y «Siguiente», y la actual con tinte. Con más de 7 páginas recorta —`1 … 4 5 6 … 73`, siempre siete lugares para que la barra no cambie de ancho—, que era lo que faltaba para usarla acá. **El tramo va en el contador de arriba del listado**, «Del 41 al 80 de 95 órdenes», y no se repite abajo; con una sola página el contador dice cuántos hay. *Lo que sigue es la regla anterior, reemplazada:* «Anterior / Página N de M / Siguiente», no un botón por página como la tienda (F7.1). Un listado del panel puede crecer sin techo —las órdenes se acumulan solas—, y una tira de cien números no sirve de nada: a una orden vieja se llega por la búsqueda o el rango de fechas, no acordándose de en qué página estaba. Los pasos que no existen —«anterior» en la primera— **no se dibujan apagados**: un enlace deshabilitado no se puede enfocar ni explica por qué no anda, y el «Página N de M» del medio ya dice dónde está el límite.
 
 **Solapas: son dos, y la diferencia significa algo** (decidido el 2026-09-21, al sacarlas a `AdminTabs` en `components/admin/tabs.tsx`). Hasta ese día existían las dos sin que nadie lo hubiera escrito, así que divergían en todo lo demás —alto, color de la activa, elemento contenedor— y parecían dos gustos en vez de dos trabajos.
 
@@ -1166,7 +1166,7 @@ Tres decisiones de integración, las tres con motivo:
 
 - **Sin `next-themes`.** La receta de shadcn lee el tema con `useTheme` y se lo pasa a `sonner` para que elija su paleta. Acá el tema es `data-theme` en `<html>` y los colores salen de los tokens, que ya se dan vuelta solos: dos fuentes para el mismo color es una de más.
 - **`unstyled`.** Los selectores de `sonner` —`[data-sonner-toast]`— pesan lo mismo que una utilidad de Tailwind, y quién gana depende del orden de las hojas. Apagadas sus reglas de aspecto no hay empate que resolver, y el aviso se dibuja con los tokens del panel. Lo que se conserva son sus reglas de posición y animación, que no dependen de ese interruptor.
-- **Adentro de `MarcoDeEscala` y no al final del `<body>`.** `sonner` **no usa un portal**: se dibuja donde se lo monta y se posiciona con `fixed`. Puesto adentro hereda el `data-scale="admin"` y no hace falta el truco de `escala.tsx`. Verificado: la tipografía del aviso sale a 14px, la del panel.
+- **Adentro de `ScaleFrame` y no al final del `<body>`.** `sonner` **no usa un portal**: se dibuja donde se lo monta y se posiciona con `fixed`. Puesto adentro hereda el `data-scale="admin"` y no hace falta el truco de `escala.tsx`. Verificado: la tipografía del aviso sale a 14px, la del panel.
 
 **El apilado no necesita ayuda.** `sonner` pone su lista en `z-index: 999999999`, y medido, ni ella ni la capa del diálogo tienen un ancestro que cree contexto de apilado: los dos están en el raíz, así que el aviso pinta encima. **Mientras el diálogo está abierto, el aviso se lee pero no se puede tocar**, porque Radix marca el `<body>` con `pointer-events: none`. Eso es lo correcto para un modal y no se corrige: el aviso se va solo a los cuatro segundos.
 

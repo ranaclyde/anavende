@@ -5,7 +5,7 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 /**
  * El `sonner` de shadcn, sin `next-themes` y `unstyled`: el aspecto sale de
- * los tokens (DR §6.15). Se monta dentro de `MarcoDeEscala`: no usa portal y
+ * los tokens (DR §6.15). Se monta dentro de `ScaleFrame`: no usa portal y
  * así hereda `data-scale`.
  */
 /**
@@ -68,7 +68,7 @@ export function Toaster(props: ToasterProps) {
           content: "flex min-w-0 flex-1 flex-col gap-0.5",
           title: "font-medium",
           description: "text-caption text-ink-secondary",
-          // Solo lo usa `avisarVersionNueva`. Con `unstyled` no trae aspecto ni
+          // Solo lo usa `notifyNewVersion`. Con `unstyled` no trae aspecto ni
           // anillo de foco: se los pone acá.
           actionButton: [
             "shrink-0 self-center rounded-panel-control bg-brand px-3 py-1.5",

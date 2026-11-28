@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * Encabezado de la tienda (DESIGN-REFERENCE §5.1). La lupa no se dibuja si la
- * página ya tiene su buscador a la vista (`SearchBox`, prop `principal`).
+ * página ya tiene su buscador a la vista (`SearchBox`, prop `primary`).
  */
 export function SiteHeader({
   cartCount = 0,

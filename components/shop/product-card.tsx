@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
  * fila de la base para que todas las pantallas usen la misma.
  *
  * Server Component a propósito: en una grilla de 24, hacerla cliente mandaría
- * 24 árboles a rehidratar. Lo interactivo entra por `accionFavorito`.
+ * 24 árboles a rehidratar. Lo interactivo entra por `favoriteAction`.
  */
 
 export type CardProduct = {

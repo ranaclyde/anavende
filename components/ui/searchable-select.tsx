@@ -27,7 +27,7 @@ export type SelectOption = {
  * cortas van en `Select`. Filtra acá y no en `cmdk` para respetar el orden de
  * las opciones y comparar sin tildes.
  *
- * Con `crear`, «Crear…» está siempre al final, no solo sin resultados, y se
+ * Con `create`, «Crear…» está siempre al final, no solo sin resultados, y se
  * esconde si lo escrito ya existe tal cual.
  *
  * El popover es modal: dentro de un diálogo, uno que no lo es deja la rueda

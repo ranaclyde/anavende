@@ -180,7 +180,7 @@ export function GuidedHints({
       doneBtnText: "Listo",
       closeBtnLabel: "Cerrar la guía",
       onPopoverRender: (popover) => stylePopover(popover, scale),
-      // El foco vuelve al botón; diferido, como en `vestir`.
+      // El foco vuelve al botón; diferido, como en `stylePopover`.
       onDestroyed: () => {
         driverRef.current = null;
         setTimeout(() => button.current?.focus());
@@ -202,7 +202,7 @@ export function GuidedHints({
       mounted.current = false;
       driverRef.current?.destroy();
     };
-    // `pasos` cambia de identidad en cada render del padre y volvería a abrirla.
+    // `hintSteps` cambia de identidad en cada render del padre y volvería a abrirla.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

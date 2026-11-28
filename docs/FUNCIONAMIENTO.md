@@ -28,15 +28,15 @@ categorías y la ficha de cada producto.
   que más se le parece (TS §10.1). La del panel, en cambio, busca solo lo
   que contiene la palabra.
   Los filtros se abren en un drawer a la derecha, y en el teléfono a
-  pantalla completa (`components/shop/filtros-catalogo.tsx`). Cada grupo
+  pantalla completa (`components/shop/catalog-filters.tsx`). Cada grupo
   muestra sus 8 opciones con más productos y un «Ver las N» para el resto,
-  con buscador cuando son más de 12 (`components/shop/grupo-de-filtro.tsx`).
+  con buscador cuando son más de 12 (`components/shop/filter-group.tsx`).
   Las opciones se ajustan a lo elegido: cada grupo ofrece solo lo que tiene
   productos con los filtros de los otros grupos, y lo ya elegido sigue a la
   vista para poder sacarlo (`readFilterOptions`). La casilla de ofertas
   también: si no hay nada en oferta con lo elegido, no aparece.
 - **Cada categoría tiene su página** (`/categorias/[slug]`): es el mismo
-  catálogo con la categoría fija (`components/shop/vista-del-catalogo.tsx`),
+  catálogo con la categoría fija (`components/shop/catalog-view.tsx`),
   con su texto opcional cargado desde el panel. Sin filtros se indexa y va
   en `sitemap.xml`; con filtros, no. La home, `/categorias`, la ficha y los
   recomendados llevan ahí. En el drawer, elegir otra categoría la suma y
@@ -46,14 +46,14 @@ categorías y la ficha de cada producto.
 - **La ficha** (`/productos/[slug]`) cambia de foto, stock y mensaje al
   elegir otro color, sin recargar. Si el producto tiene SKU, va entre el
   nombre y el precio con un botón para copiarlo
-  (`components/shop/ficha/sku.tsx`); un producto sin color muestra
+  (`components/shop/product-detail/sku.tsx`); un producto sin color muestra
   «Color: Único». El slug no cambia al renombrar un
   producto, para no romper los enlaces ya compartidos. Si la descripción
   pasa de unos doce renglones, se ven los primeros ocho y un «Mostrar más»
-  (`components/shop/ficha/descripcion-plegable.tsx`). El texto completo
+  (`components/shop/product-detail/collapsible-description.tsx`). El texto completo
   viene igual desde el servidor: solo se recorta. Debajo del precio van
   las **promociones de cuotas** vigentes (RF-40,
-  `components/shop/ficha/cuotas.tsx`): una a la vista, en verde hasta la cuota si es
+  `components/shop/product-detail/installments.tsx`): una a la vista, en verde hasta la cuota si es
   sin interés. Con dos o más, «Ver otras opciones» abre un modal
   con todas y el logo de cada medio, separadas en mismo precio y con
   recargo, de menos a más cuotas. No cambian el precio ni cobran nada.
@@ -112,7 +112,7 @@ flowchart LR
 **Las guías de uso** (RF-36) explican este camino la primera vez que alguien
 pasa por la ficha, el checkout, «Mis compras» y el detalle de un pedido en
 preparación: un globo que resalta cada parte, hecho con Driver.js
-(`components/ui/ayuda-guiada.tsx`). Lo visto se anota en el navegador, no
+(`components/ui/guided-hints.tsx`). Lo visto se anota en el navegador, no
 en la base, así que vale igual con o sin cuenta. «Ayuda» la vuelve a
 abrir; en la ficha es solo el ícono, a la derecha de las migas. Los pasos señalan elementos con `data-ayuda`: si se renombra uno, su
 paso deja de aparecer.
@@ -189,7 +189,7 @@ se cancela (`modules/returns/record.ts`).
    [Arquitectura](ARQUITECTURA.md#fotos)). Una variante puede reutilizar las
    fotos de otra del mismo producto. Tocar una miniatura, o «Ver más grande»
    en su menú, la abre en el mismo visor de la ficha
-   (`components/ui/visor-de-fotos.tsx`), con las fotos de ese color y el
+   (`components/ui/photo-viewer.tsx`), con las fotos de ese color y el
    zoom sobre la versión `detail`. Arriba de los colores se ve si la
    **marca de agua** está activada o desactivada, con un enlace a donde se
    arma; avisa y no frena la subida (abajo). **«Descargar fotos»** baja un

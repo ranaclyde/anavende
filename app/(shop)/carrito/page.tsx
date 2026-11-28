@@ -313,7 +313,7 @@ function Resumen({
 }
 
 /**
- * Copia, clase por clase, de `Vacio` en `vista-del-catalogo.tsx`: si cambia
+ * Copia, clase por clase, de `EmptyState` en `catalog-view.tsx`: si cambia
  * uno, cambia el otro.
  */
 function CarritoVacio() {

@@ -200,7 +200,7 @@ cuadrada, en `usuarios/{id}/`. Sin foto no hay archivo: el blobatar se arma
 en el servidor y la biblioteca no llega al navegador. En el panel viaja como
 un `data:` de unos 700 bytes; en el encabezado y en «Mis datos» va como SVG
 en la página, porque ahí se mueve al pasar el mouse
-(`components/shop/cara-animada.tsx`), y lo anima `blobatar/motion.css`.
+(`components/shop/animated-face.tsx`), y lo anima `blobatar/motion.css`.
 
 ## Emails
 
@@ -230,7 +230,7 @@ en la página, porque ahí se mueve al pasar el mouse
   volver a la pestaña, y si cambió pide recargar con un aviso que no se va
   (`components/admin/version-notice.tsx`). Si alguien guarda antes, la
   pantalla de error lo reconoce y recarga en vez de reintentar
-  (`components/ui/fallo-de-pantalla.tsx`). El formulario de producto ataja
+  (`components/ui/screen-error.tsx`). El formulario de producto ataja
   el error él mismo y guarda lo escrito al recargar, para reponerlo
   (`components/admin/draft.ts`).
 - La compilación no tiene acceso a la base. Por eso la conexión de

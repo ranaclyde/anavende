@@ -71,7 +71,7 @@ function AnimatedHeart({
   );
 }
 
-/** 36px a la vista y 44 de área táctil (`AREA`). */
+/** 36px a la vista y 44 de área táctil (`HIT_AREA`). */
 const CIRCLE =
   "grid size-9 place-items-center rounded-full bg-surface/92 text-ink shadow-sm group-focus-visible/favorito:shadow-focus motion-safe:transition-transform motion-safe:group-active/favorito:scale-90";
 

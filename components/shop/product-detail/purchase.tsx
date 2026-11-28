@@ -37,8 +37,8 @@ import { MAX_PER_ITEM } from "@/modules/cart/schemas";
 import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 
 // Una sola isla porque el color cambia imágenes, stock, tope y mensaje de
-// WhatsApp. Lo que no depende del color llega como nodo (`encabezado`,
-// `informacion`): adentro mandaría al navegador `decimal.js` y el parseador
+// WhatsApp. Lo que no depende del color llega como nodo (`header`,
+// `details`): adentro mandaría al navegador `decimal.js` y el parseador
 // de Markdown. `import type` porque `modules/catalog/products/product-detail` es
 // `server-only`.
 
@@ -238,7 +238,7 @@ type ResumedPurchase = {
  * Retoma la compra anotada antes de ingresar. La acción no recibe qué agregar
  * a propósito: sale de la cookie del servidor, no del navegador.
  *
- * Vive en `Compra` y no en el botón porque el botón puede no estar (sin
+ * Vive en `PurchasePanel` y no en el botón porque el botón puede no estar (sin
  * stock), y el intento igual tiene que ocurrir y contarse.
  */
 function useResumePending(hasPendingPurchase: boolean): ResumedPurchase {

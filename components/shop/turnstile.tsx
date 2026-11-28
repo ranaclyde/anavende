@@ -143,7 +143,7 @@ export function Turnstile({
       if (widget.current) window.turnstile?.remove(widget.current);
       widget.current = null;
     };
-    // `accion` no cambia en la vida de una pantalla.
+    // `action` no cambia en la vida de una pantalla.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -92,7 +92,7 @@ export function ProductList({
         setError(r.message);
         return;
       }
-      // Borrar sí avisa: la fila ya no está. Desactivar va con `avisarConPero`
+      // Borrar sí avisa: la fila ya no está. Desactivar va con `notifyWithCaveat`
       // para que no se lea como «listo, borrado».
       if (r.data.result === "borrado") {
         notify(`Borraste «${p.name}».`);

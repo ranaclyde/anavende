@@ -33,7 +33,7 @@ let lastTapped: { slug: string; src: string } | null = null;
 
 /**
  * Los atributos del lugar donde aterriza la foto de `slug`, o nada si no se
- * llegó tocando su tarjeta. En el servidor `ultima` está vacía: no rompe la
+ * llegó tocando su tarjeta. En el servidor `lastTapped` está vacía: no rompe la
  * hidratación.
  */
 export function photoArrival(slug: string): {

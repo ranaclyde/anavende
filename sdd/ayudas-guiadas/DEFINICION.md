@@ -126,7 +126,7 @@ había salido cuatro días antes.
 - El foco queda atrapado en el globo y el elemento resaltado.
 - Las flechas pasan de paso y Esc cierra.
 
-**Lo que hubo que corregir**, todo en `components/ui/ayuda-guiada.tsx`:
+**Lo que hubo que corregir**, todo en `components/ui/guided-hints.tsx`:
 
 | Problema | Corrección |
 |---|---|
@@ -269,7 +269,7 @@ que no quede ninguna vigente en la página.
 ### 7.4 Lo que cambia respecto de la tienda
 
 - **El componente se comparte.** Pasó de `components/shop/` a
-  `components/ui/ayuda-guiada.tsx`, y la tienda y el panel lo importan de
+  `components/ui/guided-hints.tsx`, y la tienda y el panel lo importan de
   ahí. La clave de `localStorage` es la misma: los ids del panel empiezan con
   `panel-` y no se pisan con los de la tienda.
 - **El modo oscuro llegó solo.** El globo se dibuja con las variables de
