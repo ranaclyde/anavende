@@ -15,8 +15,8 @@ import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { cn } from "@/lib/utils";
-import { confirmarPedido } from "@/modules/orders/actions";
-import type { FormaDeEntrega } from "@/modules/orders/entrega";
+import { confirmOrder } from "@/modules/orders/actions";
+import type { DeliveryMethod } from "@/modules/orders/delivery";
 import { enviarVerificacion } from "@/modules/users/actions";
 
 type Campo = "nombre" | "telefono" | "entrega" | "addressId";
@@ -73,7 +73,7 @@ export function Checkout({
   const [confirmando, iniciar] = useTransition();
   const [nombre, setNombre] = useState(nombreInicial);
   const [telefono, setTelefono] = useState(telefonoInicial);
-  const [entrega, setEntrega] = useState<FormaDeEntrega>("envio");
+  const [entrega, setEntrega] = useState<DeliveryMethod>("envio");
   const [direccionId, setDireccionId] = useState<string | null>(null);
   const [cargando, setCargando] = useState(direcciones.length === 0);
   const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
@@ -98,19 +98,19 @@ export function Checkout({
   function confirmar() {
     setErrores(NO_ERRORS);
     iniciar(async () => {
-      const r = await confirmarPedido({
+      const r = await confirmOrder({
         idempotencyKey: clave,
-        nombre,
-        telefono,
-        entrega,
+        name: nombre,
+        phone: telefono,
+        delivery: entrega,
         addressId: entrega === "envio" ? (elegida ?? undefined) : undefined,
-        esperado,
+        expected: esperado,
       });
 
       if (r.ok) {
         // `replace`: volver atrás no tiene que traer un checkout ya usado. El
         // refresco pone al día la píldora del carrito, que la navegación no toca.
-        router.replace(`/orden/${r.data.numero}`);
+        router.replace(`/orden/${r.data.orderNumber}`);
         router.refresh();
         return;
       }

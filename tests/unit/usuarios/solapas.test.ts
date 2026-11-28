@@ -6,7 +6,7 @@ import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
 /**
  * Las solapas de estado del listado de usuarios — RF-26, RF-34 · DR §6.9.
- * `contarPorEstado` (con `FILTER`) y `condiciones()` (con `WHERE`) repiten las
+ * `countByStatus` (con `FILTER`) y `condiciones()` (con `WHERE`) repiten las
  * mismas condiciones: si se separan, la solapa dice 3 y la tabla trae 2.
  */
 

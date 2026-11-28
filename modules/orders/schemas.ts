@@ -3,30 +3,30 @@ import { z } from "zod";
 import { isMoney } from "@/lib/money";
 import { argentinePhone } from "@/lib/phone";
 
-export const FORMAS_DE_ENTREGA = ["envio", "retiro"] as const;
+export const DELIVERY_METHODS = ["envio", "retiro"] as const;
 
-export const confirmacionSchema = z
+export const checkoutSchema = z
   .object({
     /** La genera la página al abrirse: un reintento trae la misma (§8.5). */
     idempotencyKey: z.uuid(),
     // Nombre y teléfono van al snapshot de la orden y no tocan la cuenta.
-    nombre: z
+    name: z
       .string()
       .trim()
       .min(2, "Escribí tu nombre.")
       .max(80, "Ese nombre es demasiado largo."),
-    telefono: argentinePhone({
+    phone: argentinePhone({
       required: "Necesitamos tu teléfono para coordinar la entrega.",
       invalid:
         "Ese teléfono no parece válido. Escribilo con característica, por ejemplo 2920 55 5555.",
     }),
-    entrega: z.enum(FORMAS_DE_ENTREGA, {
+    delivery: z.enum(DELIVERY_METHODS, {
       error: "Elegí si te lo enviamos o lo retirás.",
     }),
     /** Solo con envío. Con retiro se ignora aunque llegue. */
     addressId: z.uuid().optional(),
     /** Lo que el comprador vio en el resumen; si no coincide, reconfirma (§8.4). */
-    esperado: z
+    expected: z
       .array(
         z.object({
           variantId: z.uuid(),
@@ -38,7 +38,7 @@ export const confirmacionSchema = z
       .max(200),
   })
   .superRefine((v, ctx) => {
-    if (v.entrega === "envio" && !v.addressId) {
+    if (v.delivery === "envio" && !v.addressId) {
       ctx.addIssue({
         code: "custom",
         path: ["addressId"],
@@ -47,4 +47,4 @@ export const confirmacionSchema = z
     }
   });
 
-export type Confirmacion = z.output<typeof confirmacionSchema>;
+export type CheckoutInput = z.output<typeof checkoutSchema>;

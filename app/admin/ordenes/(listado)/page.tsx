@@ -13,15 +13,12 @@ import { SolapasDeEstado } from "@/components/admin/ordenes/solapas";
 import { PaginacionDelPanel } from "@/components/admin/paginacion";
 import { Button } from "@/components/ui/button";
 import {
-  POR_PAGINA,
-  leerFiltros,
-  urlDeFiltros,
+  PAGE_SIZE,
+  readFilters,
+  filtersUrl,
   type SearchParamsRecord,
-} from "@/modules/orders/filtros-panel";
-import {
-  contarPorEstado,
-  listarOrdenesDelPanel,
-} from "@/modules/orders/queries-panel";
+} from "@/modules/orders/filters-admin";
+import { countByStatus, listAdminOrders } from "@/modules/orders/queries-admin";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Órdenes" };
@@ -37,17 +34,17 @@ export default async function OrdenesDelPanel({
 }) {
   await requireAdmin();
 
-  const filtros = leerFiltros(await searchParams);
+  const filtros = readFilters(await searchParams);
 
-  const [{ ordenes, total }, conteo] = await Promise.all([
-    listarOrdenesDelPanel(filtros),
-    contarPorEstado(),
+  const [{ orders, total }, conteo] = await Promise.all([
+    listAdminOrders(filtros),
+    countByStatus(),
   ]);
 
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Una página que ya no existe lleva a la última que sí.
-  if (filtros.pagina > paginas) {
-    redirect(urlDeFiltros({ ...filtros, pagina: paginas }));
+  if (filtros.page > paginas) {
+    redirect(filtersUrl({ ...filtros, page: paginas }));
   }
 
   const hayOrdenes = conteo.activa + conteo.finalizada + conteo.cancelada > 0;
@@ -77,13 +74,13 @@ export default async function OrdenesDelPanel({
           <BarraDeFiltros
             filtros={filtros}
             total={total}
-            porPagina={POR_PAGINA}
+            porPagina={PAGE_SIZE}
           />
-          <ListadoDeOrdenes ordenes={ordenes} filtros={filtros} />
+          <ListadoDeOrdenes ordenes={orders} filtros={filtros} />
           <PaginacionDelPanel
-            pagina={filtros.pagina}
+            pagina={filtros.page}
             paginas={paginas}
-            href={(n) => urlDeFiltros({ ...filtros, pagina: n })}
+            href={(n) => filtersUrl({ ...filtros, page: n })}
           />
         </>
       )}

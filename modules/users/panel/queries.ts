@@ -5,7 +5,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import type { UserStatusEvent } from "@/db/schema";
 import type { Money } from "@/lib/money";
-import type { EstadoOrden } from "@/modules/orders/estados";
+import type { OrderStatus } from "@/modules/orders/statuses";
 import { caraDe } from "@/modules/users/avatar";
 import {
   POR_PAGINA,
@@ -138,7 +138,7 @@ export async function contarPorEstado(): Promise<
 
 export type OrdenDelUsuario = {
   numero: number;
-  estado: EstadoOrden;
+  estado: OrderStatus;
   creadaEn: string;
   total: Money;
   unidades: number;

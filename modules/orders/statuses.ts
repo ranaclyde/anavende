@@ -14,34 +14,34 @@ import { release, sell, type Transaction } from "@/modules/stock/operations";
  * tocar el stock. Con `SELECT` + `UPDATE` los dos pasarían y se descontaría dos veces.
  */
 
-export type EstadoOrden = "activa" | "finalizada" | "cancelada";
+export type OrderStatus = "activa" | "finalizada" | "cancelada";
 
 /** Se exporta para que la vista decida qué botones mostrar sin repetir la regla. */
-export const TRANSICIONES: Record<EstadoOrden, readonly EstadoOrden[]> = {
+export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   activa: ["finalizada", "cancelada"],
   finalizada: [],
   cancelada: [],
 };
 
-export function transicionPermitida(
-  desde: EstadoOrden,
-  hacia: EstadoOrden,
+export function isTransitionAllowed(
+  from: OrderStatus,
+  to: OrderStatus,
 ): boolean {
-  return TRANSICIONES[desde].includes(hacia);
+  return TRANSITIONS[from].includes(to);
 }
 
-type ItemDeOrden = {
+type OrderLine = {
   variantId: string | null;
   quantity: number;
 };
 
 /** Ordenados por `variant_id` para evitar *deadlocks* (TECHNICAL-SPEC §8.3). */
-async function itemsDeLaOrden(
+async function orderLines(
   tx: Transaction,
   orderId: string,
-): Promise<ItemDeOrden[]> {
+): Promise<OrderLine[]> {
   return [
-    ...(await tx.execute<ItemDeOrden>(sql`
+    ...(await tx.execute<OrderLine>(sql`
       SELECT variant_id AS "variantId", quantity
         FROM order_items
        WHERE order_id = ${orderId}
@@ -50,39 +50,39 @@ async function itemsDeLaOrden(
 }
 
 /** Cambia el estado y escribe el historial; devuelve los ítems ya ordenados. */
-async function transicionar(
+async function transition(
   tx: Transaction,
   args: {
     orderId: string;
-    hacia: Exclude<EstadoOrden, "activa">;
+    to: Exclude<OrderStatus, "activa">;
     actorUserId?: string | null;
     reason?: string | null;
   },
-): Promise<ItemDeOrden[]> {
-  const marcaDeTiempo =
-    args.hacia === "finalizada"
+): Promise<OrderLine[]> {
+  const timestampSet =
+    args.to === "finalizada"
       ? sql`finalized_at = now()`
       : sql`cancelled_at = now()`;
 
-  const filas = await tx.execute<{ desde: EstadoOrden }>(sql`
+  const rows = await tx.execute<{ from: OrderStatus }>(sql`
     UPDATE orders
-       SET status = ${args.hacia},
-           ${marcaDeTiempo},
+       SET status = ${args.to},
+           ${timestampSet},
            updated_at = now()
      WHERE id = ${args.orderId}
        AND status = 'activa'
-    RETURNING 'activa'::text AS desde`);
+    RETURNING 'activa'::text AS "from"`);
 
-  if (filas.length === 0) {
+  if (rows.length === 0) {
     // Cero filas no distingue «no existe» de «ya no está activa».
-    const [actual] = await tx.execute<{ status: EstadoOrden }>(sql`
+    const [current] = await tx.execute<{ status: OrderStatus }>(sql`
       SELECT status FROM orders WHERE id = ${args.orderId}`);
 
-    if (!actual) throw domainError("NOT_FOUND");
+    if (!current) throw domainError("NOT_FOUND");
 
     throw domainError("INVALID_ORDER_STATE", {
-      estadoActual: actual.status,
-      intentaba: args.hacia,
+      currentStatus: current.status,
+      attempted: args.to,
     });
   }
 
@@ -90,14 +90,14 @@ async function transicionar(
     INSERT INTO order_status_history
       (order_id, from_status, to_status, reason, actor_user_id)
     VALUES
-      (${args.orderId}, 'activa', ${args.hacia},
+      (${args.orderId}, 'activa', ${args.to},
        ${args.reason ?? null}, ${args.actorUserId ?? null})`);
 
-  return itemsDeLaOrden(tx, args.orderId);
+  return orderLines(tx, args.orderId);
 }
 
 /** Descuenta el stock real y suelta la reserva. Sólo la administradora. */
-export async function finalizarOrden(
+export async function finalizeOrder(
   tx: Transaction,
   args: {
     orderId: string;
@@ -105,7 +105,7 @@ export async function finalizarOrden(
     reason?: string | null;
   },
 ): Promise<void> {
-  const items = await transicionar(tx, { ...args, hacia: "finalizada" });
+  const items = await transition(tx, { ...args, to: "finalizada" });
 
   for (const item of items) {
     // Variante borrada: el ítem queda con `variant_id` NULL y no hay contador.
@@ -125,7 +125,7 @@ export async function finalizarOrden(
  * Suelta la reserva sin tocar el stock real. La dispara la administradora o el
  * comprador (RF-07); el permiso lo resuelve la capa de acciones.
  */
-export async function cancelarOrden(
+export async function cancelOrder(
   tx: Transaction,
   args: {
     orderId: string;
@@ -133,7 +133,7 @@ export async function cancelarOrden(
     reason?: string | null;
   },
 ): Promise<void> {
-  const items = await transicionar(tx, { ...args, hacia: "cancelada" });
+  const items = await transition(tx, { ...args, to: "cancelada" });
 
   for (const item of items) {
     if (!item.variantId) continue;

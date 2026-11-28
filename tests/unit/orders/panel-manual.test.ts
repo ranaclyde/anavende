@@ -23,9 +23,9 @@ vi.mock("@/lib/session", () => ({
 vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 vi.mock("next/cache", () => ({ refresh: () => undefined }));
 
-const { crearLaOrdenManualDelPanel, buscarVariantes, buscarCompradores } =
+const { createManualOrder, searchVariants, searchCustomers } =
   await import("@/modules/orders/actions-manual");
-const { leerOrdenDelPanel } = await import("@/modules/orders/queries-panel");
+const { readAdminOrder } = await import("@/modules/orders/queries-admin");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -49,12 +49,12 @@ function loQueSeCarga(
   cambios: Record<string, unknown> = {},
 ) {
   return {
-    items: [{ variantId, cantidad: 1, precio: "1000.00" }],
-    estado: "finalizada" as const,
-    fechaDeVenta: todayInArgentina(),
-    nombre: "Rosa Pereyra",
-    telefono: "2920555555",
-    entrega: "retiro" as const,
+    items: [{ variantId, quantity: 1, price: "1000.00" }],
+    status: "finalizada" as const,
+    saleDate: todayInArgentina(),
+    name: "Rosa Pereyra",
+    phone: "2920555555",
+    delivery: "retiro" as const,
     ...cambios,
   };
 }
@@ -73,14 +73,15 @@ describe("quién puede cargar una venta", () => {
   test("sin sesión no se carga ni se busca nada", async () => {
     const { variantId } = await unaVariante({ total: 5 });
 
-    expect(
-      await crearLaOrdenManualDelPanel(loQueSeCarga(variantId)),
-    ).toMatchObject({ ok: false, code: "FORBIDDEN" });
-    expect(await buscarVariantes({ q: "teclado" })).toMatchObject({
+    expect(await createManualOrder(loQueSeCarga(variantId))).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
-    expect(await buscarCompradores({ q: "rosa" })).toMatchObject({
+    expect(await searchVariants({ q: "teclado" })).toMatchObject({
+      ok: false,
+      code: "FORBIDDEN",
+    });
+    expect(await searchCustomers({ q: "rosa" })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
@@ -93,11 +94,12 @@ describe("quién puede cargar una venta", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(rosa.userId, "customer");
-    expect(
-      await crearLaOrdenManualDelPanel(loQueSeCarga(variantId)),
-    ).toMatchObject({ ok: false, code: "FORBIDDEN" });
+    expect(await createManualOrder(loQueSeCarga(variantId))).toMatchObject({
+      ok: false,
+      code: "FORBIDDEN",
+    });
     // El buscador también: devuelve precios y stock de todo el catálogo.
-    expect(await buscarVariantes({ q: "teclado" })).toMatchObject({
+    expect(await searchVariants({ q: "teclado" })).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });
@@ -110,20 +112,20 @@ describe("lo que escribe una persona (RF-24)", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
+    const r = await createManualOrder(
       loQueSeCarga(variantId, {
-        items: [{ variantId, cantidad: 2, precio: "1500,50" }],
+        items: [{ variantId, quantity: 2, price: "1500,50" }],
         email: "",
       }),
     );
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    creadas.push(r.data.numero);
+    creadas.push(r.data.orderNumber);
 
     // «1500,50» es lo que escribe cualquiera en Argentina; pedirle que use
     // punto sería pedirle que escriba como la base.
-    const quedo = (await leerOrdenDelPanel(r.data.numero))!;
+    const quedo = (await readAdminOrder(r.data.orderNumber))!;
     expect(quedo.total).toBe("3001.00");
     expect(quedo.customerEmail).toBeNull();
   });
@@ -133,9 +135,7 @@ describe("lo que escribe una persona (RF-24)", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
-      loQueSeCarga(variantId, { telefono: "" }),
-    );
+    const r = await createManualOrder(loQueSeCarga(variantId, { phone: "" }));
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
   });
@@ -145,9 +145,9 @@ describe("lo que escribe una persona (RF-24)", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
+    const r = await createManualOrder(
       loQueSeCarga(variantId, {
-        items: [{ variantId, cantidad: 1, precio: "-100.00" }],
+        items: [{ variantId, quantity: 1, price: "-100.00" }],
       }),
     );
 
@@ -158,13 +158,13 @@ describe("lo que escribe una persona (RF-24)", () => {
     const ana = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const r = await crearLaOrdenManualDelPanel({
+    const r = await createManualOrder({
       items: [],
-      estado: "finalizada",
-      fechaDeVenta: todayInArgentina(),
-      nombre: "Rosa Pereyra",
-      telefono: "2920555555",
-      entrega: "retiro",
+      status: "finalizada",
+      saleDate: todayInArgentina(),
+      name: "Rosa Pereyra",
+      phone: "2920555555",
+      delivery: "retiro",
     });
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
@@ -177,8 +177,8 @@ describe("con envío, la dirección es obligatoria (RF-24)", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
-      loQueSeCarga(variantId, { entrega: "envio" }),
+    const r = await createManualOrder(
+      loQueSeCarga(variantId, { delivery: "envio" }),
     );
 
     // Sin la regla, la orden se guardaría sin dirección y §5.6 la leería como
@@ -192,10 +192,10 @@ describe("con envío, la dirección es obligatoria (RF-24)", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
+    const r = await createManualOrder(
       loQueSeCarga(variantId, {
-        entrega: "envio",
-        direccion: {
+        delivery: "envio",
+        address: {
           recipientName: "Rosa Pereyra",
           phone: "2920555555",
           street: "Av. Siempreviva",
@@ -215,10 +215,10 @@ describe("con envío, la dirección es obligatoria (RF-24)", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
+    const r = await createManualOrder(
       loQueSeCarga(variantId, {
-        entrega: "envio",
-        direccion: {
+        delivery: "envio",
+        address: {
           recipientName: "Rosa Pereyra",
           phone: "2920555555",
           street: "Av. Siempreviva",
@@ -234,10 +234,10 @@ describe("con envío, la dirección es obligatoria (RF-24)", () => {
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    creadas.push(r.data.numero);
+    creadas.push(r.data.orderNumber);
 
     // La provincia y el CP NO se preguntan: se deducen de la localidad.
-    const quedo = (await leerOrdenDelPanel(r.data.numero))!;
+    const quedo = (await readAdminOrder(r.data.orderNumber))!;
     expect(quedo.shippingAddress).toMatchObject({
       street: "Av. Siempreviva",
       number: "742",
@@ -254,11 +254,11 @@ describe("con envío, la dirección es obligatoria (RF-24)", () => {
     const { variantId } = await unaVariante({ total: 5 });
 
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
+    const r = await createManualOrder(
       loQueSeCarga(variantId, {
-        entrega: "retiro",
+        delivery: "retiro",
         // Se escribió, se cambió de opinión y se guardó: manda la elección.
-        direccion: {
+        address: {
           recipientName: "Rosa Pereyra",
           phone: "2920555555",
           street: "Av. Siempreviva",
@@ -272,10 +272,10 @@ describe("con envío, la dirección es obligatoria (RF-24)", () => {
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    creadas.push(r.data.numero);
+    creadas.push(r.data.orderNumber);
 
     expect(
-      (await leerOrdenDelPanel(r.data.numero))!.shippingAddress,
+      (await readAdminOrder(r.data.orderNumber))!.shippingAddress,
     ).toBeNull();
   });
 });
@@ -291,14 +291,14 @@ describe("los buscadores", () => {
       SELECT name FROM products WHERE id = ${productId}`);
 
     comoSesion(ana.userId, "admin");
-    const r = await buscarVariantes({ q: producto.name.slice(0, 12) });
+    const r = await searchVariants({ q: producto.name.slice(0, 12) });
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const encontrada = r.data.resultados.find((v) => v.variantId === variantId);
+    const encontrada = r.data.results.find((v) => v.variantId === variantId);
     // Los dos, porque cada acción mira uno distinto (§8.1): finalizada
     // descuenta del stock y activa compromete el disponible.
-    expect(encontrada).toMatchObject({ stock: 7, disponible: 5 });
+    expect(encontrada).toMatchObject({ stock: 7, available: 5 });
   });
 
   test("el de compradores no ofrece cuentas bloqueadas ni en baja", async () => {
@@ -316,11 +316,11 @@ describe("los buscadores", () => {
        WHERE id = ${otra.userId}`);
 
     comoSesion(ana.userId, "admin");
-    const r = await buscarCompradores({ q: "Compradora" });
+    const r = await searchCustomers({ q: "Compradora" });
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const ids = r.data.resultados.map((c) => c.id);
+    const ids = r.data.results.map((c) => c.id);
     // Asociarle una orden a una cuenta que está saliendo del sistema es
     // prometerle un «Mis compras» que no va a poder abrir (RF-27, RF-34).
     expect(ids).not.toContain(rosa.userId);
@@ -331,8 +331,8 @@ describe("los buscadores", () => {
     const ana = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const r = await buscarVariantes({ q: "a" });
-    expect(r.ok && r.data.resultados).toEqual([]);
+    const r = await searchVariants({ q: "a" });
+    expect(r.ok && r.data.results).toEqual([]);
   });
 });
 
@@ -358,22 +358,20 @@ describe("la fecha de la venta (RF-24)", () => {
   async function cargar(variantId: string, cambios: Record<string, unknown>) {
     const ana = await unComprador();
     comoSesion(ana.userId, "admin");
-    const r = await crearLaOrdenManualDelPanel(
-      loQueSeCarga(variantId, cambios),
-    );
-    if (r.ok) creadas.push(r.data.numero);
+    const r = await createManualOrder(loQueSeCarga(variantId, cambios));
+    if (r.ok) creadas.push(r.data.orderNumber);
     return r;
   }
 
   test("una venta de días atrás queda finalizada ese día, y cargada hoy", async () => {
     const { variantId } = await unaVariante({ total: 5 });
-    const r = await cargar(variantId, { fechaDeVenta: haceDias(6) });
+    const r = await cargar(variantId, { saleDate: haceDias(6) });
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const orden = (await leerOrdenDelPanel(r.data.numero))!;
-    expect(await diaEnArgentina(orden.finalizadaEn!)).toBe(haceDias(6));
-    expect(await diaEnArgentina(orden.creadaEn)).toBe(todayInArgentina());
+    const orden = (await readAdminOrder(r.data.orderNumber))!;
+    expect(await diaEnArgentina(orden.finalizedAt!)).toBe(haceDias(6));
+    expect(await diaEnArgentina(orden.createdAt)).toBe(todayInArgentina());
   });
 
   test("con la fecha de hoy, la venta es de ahora", async () => {
@@ -383,15 +381,15 @@ describe("la fecha de la venta (RF-24)", () => {
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const orden = (await leerOrdenDelPanel(r.data.numero))!;
-    expect(new Date(orden.finalizadaEn!).getTime()).toBeGreaterThanOrEqual(
+    const orden = (await readAdminOrder(r.data.orderNumber))!;
+    expect(new Date(orden.finalizedAt!).getTime()).toBeGreaterThanOrEqual(
       antes - 5000,
     );
   });
 
   test("una fecha futura no se acepta", async () => {
     const { variantId } = await unaVariante({ total: 5 });
-    const r = await cargar(variantId, { fechaDeVenta: haceDias(-1) });
+    const r = await cargar(variantId, { saleDate: haceDias(-1) });
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
     expect((await contadores(variantId)).stockTotal).toBe(5);
@@ -399,7 +397,7 @@ describe("la fecha de la venta (RF-24)", () => {
 
   test("finalizada sin fecha no se acepta", async () => {
     const { variantId } = await unaVariante({ total: 5 });
-    const r = await cargar(variantId, { fechaDeVenta: undefined });
+    const r = await cargar(variantId, { saleDate: undefined });
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
   });
@@ -407,13 +405,13 @@ describe("la fecha de la venta (RF-24)", () => {
   test("una activa ignora la fecha: su venta es cuando se finalice", async () => {
     const { variantId } = await unaVariante({ total: 5 });
     const r = await cargar(variantId, {
-      estado: "activa",
-      fechaDeVenta: haceDias(3),
+      status: "activa",
+      saleDate: haceDias(3),
     });
 
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    const orden = (await leerOrdenDelPanel(r.data.numero))!;
-    expect(orden.finalizadaEn).toBeNull();
+    const orden = (await readAdminOrder(r.data.orderNumber))!;
+    expect(orden.finalizedAt).toBeNull();
   });
 });

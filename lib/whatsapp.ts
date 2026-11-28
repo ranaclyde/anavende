@@ -2,15 +2,15 @@
 // para no meter `decimal.js` en el navegador: los montos llegan formateados.
 
 export type ProductForMessage = {
-  nombre: string;
-  marca: string;
+  name: string;
+  brand: string;
   color: string | null;
   /** Absoluta, con el `?color=` puesto. */
   url: string;
 };
 
 function header(p: ProductForMessage): string[] {
-  const lines = [`${p.nombre} (${p.marca})`];
+  const lines = [`${p.name} (${p.brand})`];
   if (p.color) lines.push(`Color: ${p.color.toLowerCase()}`);
   return lines;
 }
@@ -52,10 +52,10 @@ export function whatsappLink(phone: string, message: string): string {
 
 /** Del snapshot (RN-12). Sin `url`: el producto pudo cambiar desde entonces. */
 export type OrderItemForMessage = {
-  nombre: string;
-  marca: string;
+  name: string;
+  brand: string;
   color: string | null;
-  cantidad: number;
+  quantity: number;
 };
 
 /** RF-12. `customerName` es el del pedido, no el de la cuenta. */
@@ -72,7 +72,7 @@ export function orderMessage(
     "",
     ...items.map(
       (i) =>
-        `${i.cantidad} × ${i.nombre} (${i.marca})` +
+        `${i.quantity} × ${i.name} (${i.brand})` +
         (i.color ? `, ${i.color.toLowerCase()}` : ""),
     ),
     `Total: ${total}`,

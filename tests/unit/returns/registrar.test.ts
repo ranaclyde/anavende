@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { finalizarOrden } from "@/modules/orders/estados";
+import { finalizeOrder } from "@/modules/orders/statuses";
 import { markReturnVoided, insertReturn } from "@/modules/returns/record";
 import {
   contadores,
@@ -42,7 +42,7 @@ async function ordenVendida(cantidad = 4) {
     total: 10,
     cantidad,
   });
-  await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+  await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
   const [renglon] = await renglonesDeLaOrden(orderId);
   return { orderId, variantId, orderItemId: renglon.id };
 }
@@ -115,7 +115,7 @@ describe("sin reposición", () => {
       { variantId: a.variantId, quantity: 3 },
       { variantId: b.variantId, quantity: 3 },
     ]);
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
     const renglones = await renglonesDeLaOrden(orderId);
 
     await enTransaccion((tx) =>

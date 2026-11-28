@@ -15,40 +15,40 @@ import { reserve, sell, type Transaction } from "@/modules/stock/operations";
  * finalizada, vende sin pasar por la reserva y el stock puede quedar negativo (§5.4).
  */
 
-export type ItemManual = {
+export type ManualItem = {
   variantId: string;
   quantity: number;
   /** El acordado, que puede no ser el del catálogo. */
   unitPrice: Money;
 };
 
-export type DatosDeOrdenManual = {
-  creadaPor: string;
+export type ManualOrderData = {
+  createdBy: string;
   userId: string | null;
-  estado: "activa" | "finalizada";
+  status: "activa" | "finalizada";
   /** `AAAA-MM-DD`, solo si nace finalizada. `null` u hoy es «ahora». */
-  fechaDeVenta?: string | null;
+  saleDate?: string | null;
   customerName: string;
   customerEmail: string | null;
   customerPhone: string;
   /** `null` es retiro. */
-  direccion: ShippingAddressSnapshot | null;
-  notas: string | null;
-  items: readonly ItemManual[];
+  address: ShippingAddressSnapshot | null;
+  notes: string | null;
+  items: readonly ManualItem[];
 };
 
-type VarianteParaLaOrden = {
+type VariantSnapshot = {
   variantId: string;
   productName: string;
   brandName: string;
   colorName: string | null;
 };
 
-async function snapshotDeLasVariantes(
+async function variantSnapshots(
   tx: Transaction,
   ids: readonly string[],
-): Promise<Map<string, VarianteParaLaOrden>> {
-  const filas = await tx.execute<VarianteParaLaOrden>(sql`
+): Promise<Map<string, VariantSnapshot>> {
+  const rows = await tx.execute<VariantSnapshot>(sql`
     SELECT v.id        AS "variantId",
            p.name      AS "productName",
            b.name      AS "brandName",
@@ -62,51 +62,51 @@ async function snapshotDeLasVariantes(
        sql`, `,
      )})`);
 
-  return new Map([...filas].map((f) => [f.variantId, f]));
+  return new Map([...rows].map((f) => [f.variantId, f]));
 }
 
 /**
  * El `finalized_at`: hoy es `now()`; un día anterior, ese día a las 12:00 de
  * Argentina, que no cambia de día con ninguna zona horaria (§5.6).
  */
-function cuandoSeVendio(datos: DatosDeOrdenManual): SQL {
-  if (datos.estado !== "finalizada") return sql`NULL`;
+function soldAtSql(data: ManualOrderData): SQL {
+  if (data.status !== "finalizada") return sql`NULL`;
 
-  const hoy = todayInArgentina();
-  const fecha = datos.fechaDeVenta;
-  if (!fecha || fecha === hoy) return sql`now()`;
+  const today = todayInArgentina();
+  const date = data.saleDate;
+  if (!date || date === today) return sql`now()`;
 
-  if (fecha > hoy) {
+  if (date > today) {
     throw domainError("VALIDATION", {
       message: "La fecha de la venta no puede ser futura.",
     });
   }
-  return sql`(${fecha}::date + time '12:00') AT TIME ZONE ${TIME_ZONE}`;
+  return sql`(${date}::date + time '12:00') AT TIME ZONE ${TIME_ZONE}`;
 }
 
 /** Abre su propia transacción: la orden entera, o ninguna. */
-export async function crearOrdenManual(
-  datos: DatosDeOrdenManual,
+export async function insertManualOrder(
+  data: ManualOrderData,
 ): Promise<{ orderId: string; orderNumber: number }> {
-  if (datos.items.length === 0) {
+  if (data.items.length === 0) {
     throw domainError("VALIDATION", {
       message: "Agregá al menos un producto a la orden.",
     });
   }
 
   // Por `variant_id`, para evitar deadlocks (§8.3).
-  const items = [...datos.items].sort((a, b) =>
+  const items = [...data.items].sort((a, b) =>
     a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0,
   );
 
   return db.transaction(async (tx) => {
-    const catalogo = await snapshotDeLasVariantes(
+    const catalog = await variantSnapshots(
       tx,
       items.map((i) => i.variantId),
     );
 
-    const faltante = items.find((i) => !catalogo.has(i.variantId));
-    if (faltante) {
+    const missing = items.find((i) => !catalog.has(i.variantId));
+    if (missing) {
       throw domainError("NOT_FOUND", {
         message:
           "Uno de los productos de la orden ya no está en el catálogo. " +
@@ -114,37 +114,37 @@ export async function crearOrdenManual(
       });
     }
 
-    const [orden] = await tx.execute<{ id: string; orderNumber: number }>(sql`
+    const [order] = await tx.execute<{ id: string; orderNumber: number }>(sql`
       INSERT INTO orders
         (user_id, origin, status, customer_name, customer_email,
          customer_phone, shipping_address, notes, created_by, finalized_at)
       VALUES
-        (${datos.userId}, 'manual', ${datos.estado}, ${datos.customerName},
-         ${datos.customerEmail}, ${datos.customerPhone},
-         ${datos.direccion ? JSON.stringify(datos.direccion) : null}::jsonb,
-         ${datos.notas}, ${datos.creadaPor},
-         ${cuandoSeVendio(datos)})
+        (${data.userId}, 'manual', ${data.status}, ${data.customerName},
+         ${data.customerEmail}, ${data.customerPhone},
+         ${data.address ? JSON.stringify(data.address) : null}::jsonb,
+         ${data.notes}, ${data.createdBy},
+         ${soldAtSql(data)})
       RETURNING id, order_number AS "orderNumber"`);
 
     for (const item of items) {
-      const v = catalogo.get(item.variantId)!;
+      const v = catalog.get(item.variantId)!;
 
       await tx.execute(sql`
         INSERT INTO order_items
           (order_id, variant_id, product_name, brand_name, color_name,
            unit_price, quantity)
         VALUES
-          (${orden.id}, ${item.variantId}, ${v.productName}, ${v.brandName},
+          (${order.id}, ${item.variantId}, ${v.productName}, ${v.brandName},
            ${v.colorName}, ${item.unitPrice}, ${item.quantity})`);
 
-      await moverElStock(tx, {
-        estado: datos.estado,
+      await moveStock(tx, {
+        status: data.status,
         item,
-        nombre: v.colorName
+        name: v.colorName
           ? `${v.productName} (${v.colorName.toLowerCase()})`
           : v.productName,
-        orderId: orden.id,
-        actorUserId: datos.creadaPor,
+        orderId: order.id,
+        actorUserId: data.createdBy,
       });
     }
 
@@ -152,16 +152,16 @@ export async function crearOrdenManual(
     await tx.execute(sql`
       UPDATE orders
          SET total = (SELECT COALESCE(SUM(subtotal), 0)
-                        FROM order_items WHERE order_id = ${orden.id})
-       WHERE id = ${orden.id}`);
+                        FROM order_items WHERE order_id = ${order.id})
+       WHERE id = ${order.id}`);
 
     // Una sola fila: si nace finalizada, nunca estuvo activa.
     await tx.execute(sql`
       INSERT INTO order_status_history
         (order_id, from_status, to_status, actor_user_id)
-      VALUES (${orden.id}, NULL, ${datos.estado}, ${datos.creadaPor})`);
+      VALUES (${order.id}, NULL, ${data.status}, ${data.createdBy})`);
 
-    return { orderId: orden.id, orderNumber: orden.orderNumber };
+    return { orderId: order.id, orderNumber: order.orderNumber };
   });
 }
 
@@ -169,17 +169,17 @@ export async function crearOrdenManual(
  * Activa reserva, y sin stock libre falla (no es el «advierte sin bloquear» de
  * RF-24). Finalizada vende sin reserva y el total puede quedar negativo.
  */
-async function moverElStock(
+async function moveStock(
   tx: Transaction,
   args: {
-    estado: "activa" | "finalizada";
-    item: ItemManual;
-    nombre: string;
+    status: "activa" | "finalizada";
+    item: ManualItem;
+    name: string;
     orderId: string;
     actorUserId: string;
   },
 ): Promise<void> {
-  const comun = {
+  const common = {
     variantId: args.item.variantId,
     quantity: args.item.quantity,
     orderId: args.orderId,
@@ -187,11 +187,11 @@ async function moverElStock(
   };
 
   try {
-    if (args.estado === "activa") {
-      await reserve(tx, { ...comun, note: "Orden manual" });
+    if (args.status === "activa") {
+      await reserve(tx, { ...common, note: "Orden manual" });
     } else {
       await sell(tx, {
-        ...comun,
+        ...common,
         fromReservation: false,
         note: "Orden manual finalizada",
       });
@@ -202,10 +202,10 @@ async function moverElStock(
     throw domainError("INSUFFICIENT_STOCK", {
       variantId: args.item.variantId,
       message:
-        args.estado === "activa"
-          ? `No hay stock libre suficiente de «${args.nombre}» para reservarlo. ` +
+        args.status === "activa"
+          ? `No hay stock libre suficiente de «${args.name}» para reservarlo. ` +
             "Si la venta ya se hizo, cargala como finalizada; si no, ajustá el stock primero."
-          : `Esa cantidad de «${args.nombre}» dejaría el stock por debajo de lo ` +
+          : `Esa cantidad de «${args.name}» dejaría el stock por debajo de lo ` +
             "reservado en órdenes activas. Resolvé esas órdenes primero.",
     });
   }

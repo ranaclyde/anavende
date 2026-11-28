@@ -2,8 +2,8 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { quitarItem, reducirCantidad } from "@/modules/orders/editar";
-import { finalizarOrden } from "@/modules/orders/estados";
+import { removeItem, decreaseQuantity } from "@/modules/orders/edit";
+import { finalizeOrder } from "@/modules/orders/statuses";
 import {
   contadores,
   limpiar,
@@ -54,10 +54,10 @@ describe("quitar un ítem", () => {
     const { orderId, a, b, renglones } = await ordenDeDos();
 
     const resultado = await enTransaccion((tx) =>
-      quitarItem(tx, { orderId, orderItemId: renglones[0].id }),
+      removeItem(tx, { orderId, orderItemId: renglones[0].id }),
     );
 
-    expect(resultado.ordenCancelada).toBe(false);
+    expect(resultado.orderCancelled).toBe(false);
     expect((await estadoDeLaOrden(orderId)).status).toBe("activa");
 
     // RF-22: vuelven a estar disponibles de inmediato.
@@ -88,7 +88,7 @@ describe("quitar un ítem", () => {
     const { orderId, renglones } = await ordenDeDos();
 
     await enTransaccion((tx) =>
-      quitarItem(tx, { orderId, orderItemId: renglones[0].id }),
+      removeItem(tx, { orderId, orderItemId: renglones[0].id }),
     );
 
     const [, edicion] = await historial(orderId);
@@ -105,7 +105,7 @@ describe("quitar el último ítem", () => {
     const [renglon] = await renglonesDeLaOrden(orderId);
 
     const fallo = (await enTransaccion((tx) =>
-      quitarItem(tx, { orderId, orderItemId: renglon.id }),
+      removeItem(tx, { orderId, orderItemId: renglon.id }),
     ).catch((e: unknown) => e)) as {
       code: string;
       details?: Record<string, unknown>;
@@ -113,7 +113,7 @@ describe("quitar el último ítem", () => {
 
     expect(fallo.code).toBe("VALIDATION");
     // La pantalla necesita saber POR QUÉ se negó para poder preguntar.
-    expect(fallo.details).toMatchObject({ cancelaLaOrden: true });
+    expect(fallo.details).toMatchObject({ cancelsOrder: true });
 
     expect(await renglonesDeLaOrden(orderId)).toHaveLength(1);
     expect(await contadores(variantId)).toEqual({
@@ -131,14 +131,14 @@ describe("quitar el último ítem", () => {
     const [renglon] = await renglonesDeLaOrden(orderId);
 
     const resultado = await enTransaccion((tx) =>
-      quitarItem(tx, {
+      removeItem(tx, {
         orderId,
         orderItemId: renglon.id,
-        permitirCancelar: true,
+        allowCancel: true,
       }),
     );
 
-    expect(resultado.ordenCancelada).toBe(true);
+    expect(resultado.orderCancelled).toBe(true);
 
     const orden = await estadoDeLaOrden(orderId);
     expect(orden.status).toBe("cancelada");
@@ -169,10 +169,10 @@ describe("reducir la cantidad", () => {
     const [renglon] = await renglonesDeLaOrden(orderId);
 
     await enTransaccion((tx) =>
-      reducirCantidad(tx, {
+      decreaseQuantity(tx, {
         orderId,
         orderItemId: renglon.id,
-        nuevaCantidad: 3,
+        newQuantity: 3,
       }),
     );
 
@@ -194,10 +194,10 @@ describe("reducir la cantidad", () => {
     const [renglon] = await renglonesDeLaOrden(orderId);
 
     await enTransaccion((tx) =>
-      reducirCantidad(tx, {
+      decreaseQuantity(tx, {
         orderId,
         orderItemId: renglon.id,
-        nuevaCantidad: 1,
+        newQuantity: 1,
       }),
     );
     expect((await renglonesDeLaOrden(orderId))[0].quantity).toBe(1);
@@ -205,10 +205,10 @@ describe("reducir la cantidad", () => {
     // Colarse a la cancelación por un cero sería cancelar sin preguntar.
     await expect(
       enTransaccion((tx) =>
-        reducirCantidad(tx, {
+        decreaseQuantity(tx, {
           orderId,
           orderItemId: renglon.id,
-          nuevaCantidad: 0,
+          newQuantity: 0,
         }),
       ),
     ).rejects.toMatchObject({ code: "VALIDATION" });
@@ -223,10 +223,10 @@ describe("reducir la cantidad", () => {
 
     await expect(
       enTransaccion((tx) =>
-        reducirCantidad(tx, {
+        decreaseQuantity(tx, {
           orderId,
           orderItemId: renglon.id,
-          nuevaCantidad: 5,
+          newQuantity: 5,
         }),
       ),
     ).rejects.toMatchObject({ code: "VALIDATION" });
@@ -245,10 +245,10 @@ describe("reducir la cantidad", () => {
     const [renglon] = await renglonesDeLaOrden(orderId);
 
     await enTransaccion((tx) =>
-      reducirCantidad(tx, {
+      decreaseQuantity(tx, {
         orderId,
         orderItemId: renglon.id,
-        nuevaCantidad: 4,
+        newQuantity: 4,
       }),
     );
 
@@ -261,24 +261,24 @@ describe("sólo órdenes activas", () => {
   test("una finalizada no se edita", async () => {
     const { orderId } = await unaOrdenDeUnItem({ total: 10, cantidad: 2 });
     const [renglon] = await renglonesDeLaOrden(orderId);
-    await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+    await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
 
     await expect(
       enTransaccion((tx) =>
-        quitarItem(tx, {
+        removeItem(tx, {
           orderId,
           orderItemId: renglon.id,
-          permitirCancelar: true,
+          allowCancel: true,
         }),
       ),
     ).rejects.toMatchObject({ code: "INVALID_ORDER_STATE" });
 
     await expect(
       enTransaccion((tx) =>
-        reducirCantidad(tx, {
+        decreaseQuantity(tx, {
           orderId,
           orderItemId: renglon.id,
-          nuevaCantidad: 1,
+          newQuantity: 1,
         }),
       ),
     ).rejects.toMatchObject({ code: "INVALID_ORDER_STATE" });
@@ -293,10 +293,10 @@ describe("sólo órdenes activas", () => {
 
     await expect(
       enTransaccion((tx) =>
-        quitarItem(tx, {
+        removeItem(tx, {
           orderId: propia.orderId,
           orderItemId: renglonAjeno.id,
-          permitirCancelar: true,
+          allowCancel: true,
         }),
       ),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -320,12 +320,12 @@ test("editar mientras se finaliza: gana una sola", async () => {
   const [renglon] = await renglonesDeLaOrden(orderId);
 
   const resultados = await dosALaVez(
-    (tx) => finalizarOrden(tx, { orderId }),
+    (tx) => finalizeOrder(tx, { orderId }),
     (tx) =>
-      reducirCantidad(tx, {
+      decreaseQuantity(tx, {
         orderId,
         orderItemId: renglon.id,
-        nuevaCantidad: 1,
+        newQuantity: 1,
       }),
   );
 

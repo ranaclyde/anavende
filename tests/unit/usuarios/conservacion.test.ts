@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { crearOrdenDesdeCarrito } from "@/modules/orders/crear";
+import { createOrderFromCart } from "@/modules/orders/create";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import {
   agregarAlCarrito,
@@ -33,14 +33,14 @@ test("un comprador con órdenes no se puede borrar, y el error dice por qué", a
   const { variantId } = await unaVariante({ total: 10 });
   await agregarAlCarrito(comprador.cartId, variantId, 2);
 
-  const { orderId } = await crearOrdenDesdeCarrito({
+  const { orderId } = await createOrderFromCart({
     userId: comprador.userId,
     idempotencyKey: randomUUID(),
-    entrega: { tipo: "envio", addressId: comprador.addressId },
+    delivery: { kind: "envio", addressId: comprador.addressId },
     customerName: "Compradora de prueba",
     customerEmail: "compradora@ejemplo.test",
     customerPhone: "+5491155550000",
-    esperado: [{ variantId, unitPrice: "1000.00", quantity: 2 }],
+    expected: [{ variantId, unitPrice: "1000.00", quantity: 2 }],
   });
 
   const fallo = await borrarIdentidad(comprador.userId);

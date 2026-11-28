@@ -23,11 +23,11 @@ vi.mock("@/modules/users/verificacion", () => ({
       .emailVerified,
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
-vi.mock("@/modules/orders/crear", () => ({
-  crearOrdenDesdeCarrito: crear.fn,
+vi.mock("@/modules/orders/create", () => ({
+  createOrderFromCart: crear.fn,
 }));
 
-const { confirmarPedido } = await import("@/modules/orders/actions");
+const { confirmOrder } = await import("@/modules/orders/actions");
 
 function unaSesion({ verificado = true } = {}) {
   return {
@@ -53,13 +53,13 @@ const VARIANTE = randomUUID();
 function pedido(cambios: Record<string, unknown> = {}) {
   return {
     idempotencyKey: randomUUID(),
-    nombre: "Ana Pérez",
-    telefono: "2920 55 5555",
-    entrega: "envio",
+    name: "Ana Pérez",
+    phone: "2920 55 5555",
+    delivery: "envio",
     addressId: DIRECCION,
-    esperado: [{ variantId: VARIANTE, unitPrice: "1000.00", quantity: 1 }],
+    expected: [{ variantId: VARIANTE, unitPrice: "1000.00", quantity: 1 }],
     ...cambios,
-  } as Parameters<typeof confirmarPedido>[0];
+  } as Parameters<typeof confirmOrder>[0];
 }
 
 beforeEach(() => {
@@ -68,19 +68,19 @@ beforeEach(() => {
   crear.fn.mockResolvedValue({
     orderId: "o1",
     orderNumber: 1043,
-    yaExistia: false,
+    alreadyExisted: false,
   });
 });
 
 describe("lo que tiene que funcionar", () => {
   test("el envío lleva la dirección elegida, y el teléfono sale normalizado", async () => {
-    const r = await confirmarPedido(pedido());
+    const r = await confirmOrder(pedido());
 
-    expect(r).toEqual({ ok: true, data: { numero: 1043 } });
+    expect(r).toEqual({ ok: true, data: { orderNumber: 1043 } });
     expect(crear.fn).toHaveBeenCalledWith(
       expect.objectContaining({
         userId: "u1",
-        entrega: { tipo: "envio", addressId: DIRECCION },
+        delivery: { kind: "envio", addressId: DIRECCION },
         customerName: "Ana Pérez",
         customerEmail: "ana@ejemplo.test",
         customerPhone: "+5492920555555",
@@ -89,12 +89,12 @@ describe("lo que tiene que funcionar", () => {
   });
 
   test("el retiro no pide dirección, y no la manda aunque llegue una", async () => {
-    await confirmarPedido(pedido({ entrega: "retiro" }));
+    await confirmOrder(pedido({ delivery: "retiro" }));
     expect(crear.fn).toHaveBeenCalledWith(
-      expect.objectContaining({ entrega: { tipo: "retiro" } }),
+      expect.objectContaining({ delivery: { kind: "retiro" } }),
     );
 
-    await confirmarPedido(pedido({ entrega: "retiro", addressId: undefined }));
+    await confirmOrder(pedido({ delivery: "retiro", addressId: undefined }));
     expect(crear.fn).toHaveBeenCalledTimes(2);
   });
 });
@@ -103,14 +103,14 @@ describe("lo que no deja confirmar", () => {
   test("con el email sin verificar no se crea nada (RF-11)", async () => {
     sesion.actual = unaSesion({ verificado: false });
 
-    const r = await confirmarPedido(pedido());
+    const r = await confirmOrder(pedido());
 
     expect(r).toMatchObject({ ok: false, code: "EMAIL_NOT_VERIFIED" });
     expect(crear.fn).not.toHaveBeenCalled();
   });
 
   test("el envío sin dirección se rechaza en su campo", async () => {
-    const r = await confirmarPedido(pedido({ addressId: undefined }));
+    const r = await confirmOrder(pedido({ addressId: undefined }));
 
     expect(r.ok).toBe(false);
     if (r.ok) return;
@@ -121,19 +121,19 @@ describe("lo que no deja confirmar", () => {
   });
 
   test("sin teléfono no hay pedido: es el canal de la venta", async () => {
-    const r = await confirmarPedido(pedido({ telefono: "  " }));
+    const r = await confirmOrder(pedido({ phone: "  " }));
 
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(readErrors(r).fields).toMatchObject({
-      telefono: "Necesitamos tu teléfono para coordinar la entrega.",
+      phone: "Necesitamos tu teléfono para coordinar la entrega.",
     });
   });
 
   test("la dirección borrada en otra pestaña se avisa en su campo (F6.2)", async () => {
     crear.fn.mockRejectedValue(domainError("NOT_FOUND"));
 
-    const r = await confirmarPedido(pedido());
+    const r = await confirmOrder(pedido());
 
     expect(r).toMatchObject({ ok: false, code: "NOT_FOUND" });
     if (r.ok) return;
@@ -147,8 +147,8 @@ describe("lo que no deja confirmar", () => {
   });
 
   test("la cantidad es parte de lo que vio: sin ella no se compara", async () => {
-    const r = await confirmarPedido(
-      pedido({ esperado: [{ variantId: VARIANTE, unitPrice: "1000.00" }] }),
+    const r = await confirmOrder(
+      pedido({ expected: [{ variantId: VARIANTE, unitPrice: "1000.00" }] }),
     );
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
@@ -156,8 +156,8 @@ describe("lo que no deja confirmar", () => {
   });
 
   test("un precio mal formado no llega a compararse", async () => {
-    const r = await confirmarPedido(
-      pedido({ esperado: [{ variantId: VARIANTE, unitPrice: "1.000,00" }] }),
+    const r = await confirmOrder(
+      pedido({ expected: [{ variantId: VARIANTE, unitPrice: "1.000,00" }] }),
     );
 
     expect(r).toMatchObject({ ok: false, code: "VALIDATION" });

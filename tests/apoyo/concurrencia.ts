@@ -46,7 +46,7 @@ export async function dosALaVez<A, B>(
 
 /**
  * Lo mismo para funciones que abren su propia transacción (como
- * `crearOrdenDesdeCarrito()`): una tercera transacción retiene el bloqueo de
+ * `createOrderFromCart()`): una tercera transacción retiene el bloqueo de
  * la fila hasta que las dos quedan esperándola, y recién ahí lo suelta.
  */
 export async function dosCompitiendo<A, B>(

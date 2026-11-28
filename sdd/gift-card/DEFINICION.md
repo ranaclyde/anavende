@@ -94,7 +94,7 @@ stateDiagram-v2
   código, muestra el monto y recalcula el «resta pagar». Si la tarjeta cubre
   más que la compra, avisa **antes de confirmar** que el sobrante se pierde
   (GC-04). Al confirmar el pedido, la tarjeta pasa a `aplicada` **en la misma
-  transacción** que crea la orden y reserva el stock (`modules/orders/crear.ts`).
+  transacción** que crea la orden y reserva el stock (`modules/orders/create.ts`).
 - **Sin cuenta, por WhatsApp.** Quien recibió la tarjeta le escribe a Ana con el
   código. Ana carga una **orden manual** (RF-24) y aplica ahí la tarjeta.
 - **Ana también puede aplicarla a una orden activa** desde el detalle de la

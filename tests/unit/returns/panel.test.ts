@@ -38,7 +38,7 @@ const { voidReturn, recordReturn } = await import("@/modules/returns/actions");
 const { orderReturns, returnedByItem, listReturns } =
   await import("@/modules/returns/queries");
 const { EMPTY_FILTERS } = await import("@/modules/returns/filters");
-const { finalizarOrden } = await import("@/modules/orders/estados");
+const { finalizeOrder } = await import("@/modules/orders/statuses");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -96,7 +96,7 @@ async function ordenVendida(
       quantity: renglones[i].cantidad,
     })),
   );
-  await db.transaction((tx) => finalizarOrden(tx, { orderId }));
+  await db.transaction((tx) => finalizeOrder(tx, { orderId }));
 
   const filas = await renglonesDeLaOrden(orderId);
   return {

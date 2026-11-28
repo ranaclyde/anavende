@@ -279,8 +279,8 @@ describe("varianteInicial (?color= de RF-03)", () => {
 
 describe("enlaces de WhatsApp (RF-04, RF-03)", () => {
   const producto = {
-    nombre: "Teclado Mecánico K120",
-    marca: "Logitech",
+    name: "Teclado Mecánico K120",
+    brand: "Logitech",
     color: "Negro",
     url: "https://anavende.test/productos/teclado-k120?color=negro",
   };

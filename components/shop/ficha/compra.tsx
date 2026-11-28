@@ -110,8 +110,8 @@ export function Compra({
   const cantidadValida = Math.min(Math.max(1, cantidad), Math.max(1, tope));
 
   const mensaje = {
-    nombre: producto.nombre,
-    marca: producto.marca,
+    name: producto.nombre,
+    brand: producto.marca,
     color: variante?.colorNombre ?? null,
     url: variante?.colorSlug
       ? `${producto.url}?color=${variante.colorSlug}`

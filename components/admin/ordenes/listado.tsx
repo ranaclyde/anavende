@@ -18,19 +18,19 @@ import {
 import { shortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import {
-  hayFiltros,
-  sinFiltros,
-  urlDeFiltros,
-  type FiltrosDeOrdenes,
-} from "@/modules/orders/filtros-panel";
-import type { OrdenDelListado } from "@/modules/orders/queries-panel";
+  hasFilters,
+  withoutFilters,
+  filtersUrl,
+  type OrderFilters,
+} from "@/modules/orders/filters-admin";
+import type { ListedOrder } from "@/modules/orders/queries-admin";
 
 export function ListadoDeOrdenes({
   ordenes,
   filtros,
 }: {
-  ordenes: OrdenDelListado[];
-  filtros: FiltrosDeOrdenes;
+  ordenes: ListedOrder[];
+  filtros: OrderFilters;
 }) {
   if (ordenes.length === 0) return <SinResultados filtros={filtros} />;
 
@@ -55,30 +55,30 @@ export function ListadoDeOrdenes({
           </TableHeader>
           <TableBody>
             {ordenes.map((orden) => (
-              <TableRow key={orden.numero}>
+              <TableRow key={orden.orderNumber}>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <Link
-                      href={`/admin/ordenes/${orden.numero}`}
+                      href={`/admin/ordenes/${orden.orderNumber}`}
                       className="font-medium text-ink hover:text-brand"
                     >
-                      #{orden.numero}
+                      #{orden.orderNumber}
                     </Link>
-                    <OrigenDeLaOrden origen={orden.origen} />
+                    <OrigenDeLaOrden origen={orden.origin} />
                   </div>
                 </TableCell>
                 <TableCell className="tabular-nums text-ink-secondary">
-                  <Fecha iso={orden.creadaEn} />
+                  <Fecha iso={orden.createdAt} />
                 </TableCell>
                 <TableCell>
                   <Comprador orden={orden} />
                 </TableCell>
-                <TableCell data-align="right">{orden.unidades}</TableCell>
+                <TableCell data-align="right">{orden.units}</TableCell>
                 <TableCell data-align="right" className="font-medium">
                   {formatMoney(orden.total)}
                 </TableCell>
                 <TableCell>
-                  <EstadoDeLaOrden estado={orden.estado} />
+                  <EstadoDeLaOrden estado={orden.status} />
                 </TableCell>
               </TableRow>
             ))}
@@ -89,23 +89,23 @@ export function ListadoDeOrdenes({
       {/* Móvil: la tarjeta entera es el enlace. */}
       <ul className="flex flex-col gap-2 md:hidden">
         {ordenes.map((orden) => (
-          <li key={orden.numero}>
+          <li key={orden.orderNumber}>
             <Link
-              href={`/admin/ordenes/${orden.numero}`}
+              href={`/admin/ordenes/${orden.orderNumber}`}
               className="flex items-center gap-3 rounded-panel-card border border-border bg-surface p-3 transition-colors duration-150 hover:bg-surface-sunken"
             >
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body-sm font-medium text-ink">
-                    #{orden.numero}
+                    #{orden.orderNumber}
                   </span>
-                  <EstadoDeLaOrden estado={orden.estado} />
-                  <OrigenDeLaOrden origen={orden.origen} />
+                  <EstadoDeLaOrden estado={orden.status} />
+                  <OrigenDeLaOrden origen={orden.origin} />
                 </div>
                 <Comprador orden={orden} />
                 <span className="text-caption text-ink-secondary tabular-nums">
-                  <Fecha iso={orden.creadaEn} /> · {orden.unidades}{" "}
-                  {orden.unidades === 1 ? "unidad" : "unidades"}
+                  <Fecha iso={orden.createdAt} /> · {orden.units}{" "}
+                  {orden.units === 1 ? "unidad" : "unidades"}
                 </span>
               </div>
               <div className="flex shrink-0 items-center gap-1">
@@ -126,7 +126,7 @@ export function ListadoDeOrdenes({
 }
 
 /** El nombre del snapshot, no el de la cuenta (RN-12). */
-function Comprador({ orden }: { orden: OrdenDelListado }) {
+function Comprador({ orden }: { orden: ListedOrder }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <span className="truncate text-body-sm text-ink">
@@ -150,25 +150,25 @@ function Fecha({ iso }: { iso: string }) {
 }
 
 /** Sin resultados (§8): hay órdenes, pero ninguna coincide. */
-function SinResultados({ filtros }: { filtros: FiltrosDeOrdenes }) {
+function SinResultados({ filtros }: { filtros: OrderFilters }) {
   return (
     <VacioDelPanel
       titulo={
         filtros.q
           ? `No encontramos ninguna orden para «${filtros.q}».`
-          : hayFiltros(filtros)
+          : hasFilters(filtros)
             ? "Ninguna orden coincide con los filtros."
             : "No hay órdenes en esta solapa."
       }
       accion={
-        hayFiltros(filtros) ? (
+        hasFilters(filtros) ? (
           <Button asChild variant="secondary" size="sm">
-            <Link href={urlDeFiltros(sinFiltros(filtros))}>Limpiar todo</Link>
+            <Link href={filtersUrl(withoutFilters(filtros))}>Limpiar todo</Link>
           </Button>
         ) : null
       }
     >
-      {hayFiltros(filtros)
+      {hasFilters(filtros)
         ? "Probá con menos filtros, o revisá cómo quedó escrito."
         : null}
     </VacioDelPanel>

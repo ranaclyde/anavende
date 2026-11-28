@@ -94,10 +94,10 @@ flowchart LR
 3. **El checkout** (`app/(shop)/checkout/`) pide los datos, la forma de
    entrega y muestra los medios de pago. La entrega es **envío**, con
    dirección, o **retiro**, sin ella; no hay columna para eso: se deduce de
-   la dirección (`modules/orders/entrega.ts`). Para confirmar hace falta el
+   la dirección (`modules/orders/delivery.ts`). Para confirmar hace falta el
    email verificado y el perfil completo.
 4. **Confirmar el pedido** crea la orden en una sola transacción
-   (`modules/orders/crear.ts`, TS §8.4): relee el carrito y el catálogo; si
+   (`modules/orders/create.ts`, TS §8.4): relee el carrito y el catálogo; si
    algo cambió respecto de lo que el comprador vio, frena y le pide
    reconfirmar; si no, guarda la orden con una foto de los precios y los
    datos, **reserva el stock** de cada renglón y vacía el carrito.
@@ -127,14 +127,14 @@ stateDiagram-v2
     finalizada --> finalizada: devoluciones
 ```
 
-- **Editar una orden activa** (`modules/orders/editar.ts`), para que coincida
+- **Editar una orden activa** (`modules/orders/edit.ts`), para que coincida
   con lo que se terminó acordando por WhatsApp. Quitar o reducir siempre se
   puede y libera la reserva. Sumar o agregar puede no poderse: hay que
   reservar, y si el stock no está, se niega y se dice cuánto hay.
 - **Finalizar** cuando se entregó y se cobró: descuenta del stock total.
   **Cancelar** si no se concretó: libera lo reservado. Las dos son finales.
   Dos clics simultáneos dan un ganador y un error, nunca un doble descuento
-  (`modules/orders/estados.ts`).
+  (`modules/orders/statuses.ts`).
 - **Cargar una orden manual** (`modules/orders/manual.ts`) para una venta que
   no pasó por la web, por WhatsApp o en persona. El precio lo pone Ana. Puede
   cargarse finalizada, y entonces descuenta directo; si eso deja el stock en

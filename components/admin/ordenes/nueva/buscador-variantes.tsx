@@ -19,12 +19,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatMoney } from "@/lib/money";
-import { buscarVariantes } from "@/modules/orders/actions-manual";
-import type { VarianteParaLaOrden } from "@/modules/orders/queries-manual";
+import { searchVariants } from "@/modules/orders/actions-manual";
+import type { VariantForOrder } from "@/modules/orders/queries-manual";
 
 async function buscar(q: string) {
-  const r = await buscarVariantes({ q });
-  return r.ok ? r.data.resultados : [];
+  const r = await searchVariants({ q });
+  return r.ok ? r.data.results : [];
 }
 
 /**
@@ -36,7 +36,7 @@ export function BuscadorDeVariantes({
   enLaOrden,
   id,
 }: {
-  alElegir: (variante: VarianteParaLaOrden) => void;
+  alElegir: (variante: VariantForOrder) => void;
   /** Cuántos renglones de cada color ya tiene la orden. */
   enLaOrden?: ReadonlyMap<string, number>;
   /** Para que quien lo contiene pueda devolverle el foco. */
@@ -76,14 +76,14 @@ export function BuscadorDeVariantes({
               <span className="flex min-w-0 flex-1 flex-col">
                 {/* Sin `truncate`: a 390px se comía el color. */}
                 <span className="text-body-sm text-ink">
-                  {v.nombre}
+                  {v.name}
                   {v.color ? (
                     <span className="text-ink-secondary"> · {v.color}</span>
                   ) : null}
                 </span>
                 <span className="text-caption text-ink-secondary">
-                  {v.marca}
-                  {v.inactiva ? " · dado de baja" : ""}
+                  {v.brand}
+                  {v.inactive ? " · dado de baja" : ""}
                 </span>
                 {yaEsta > 0 ? (
                   <span className="flex items-center gap-1 text-caption text-success">
@@ -96,17 +96,17 @@ export function BuscadorDeVariantes({
 
               <span className="shrink-0 text-right">
                 <span className="block text-body-sm text-ink tabular-nums">
-                  {formatMoney(v.precio)}
+                  {formatMoney(v.price)}
                 </span>
                 <span
                   className={
-                    v.disponible > 0
+                    v.available > 0
                       ? "block text-caption text-ink-secondary tabular-nums"
                       : "block text-caption text-danger tabular-nums"
                   }
                 >
-                  {v.disponible > 0
-                    ? `${v.disponible} disponible${v.disponible === 1 ? "" : "s"}`
+                  {v.available > 0
+                    ? `${v.available} disponible${v.available === 1 ? "" : "s"}`
                     : "sin stock"}
                 </span>
               </span>
@@ -129,7 +129,7 @@ export function AgregarProductos({
   id?: string;
   renglones: number;
   enLaOrden: ReadonlyMap<string, number>;
-  alElegir: (variante: VarianteParaLaOrden) => void;
+  alElegir: (variante: VariantForOrder) => void;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [ultimo, setUltimo] = useState("");
@@ -168,7 +168,7 @@ export function AgregarProductos({
           alElegir={(v) => {
             alElegir(v);
             setUltimo(
-              `Agregaste ${v.nombre}${v.color ? ` (${v.color.toLowerCase()})` : ""}.`,
+              `Agregaste ${v.name}${v.color ? ` (${v.color.toLowerCase()})` : ""}.`,
             );
           }}
         />

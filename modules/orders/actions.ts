@@ -6,14 +6,11 @@ import { z } from "zod";
 import { db } from "@/db";
 import { action } from "@/lib/action";
 import { domainError, isDomainError } from "@/lib/errors";
-import { avisarSinBloquear } from "@/modules/orders/avisar";
-import { crearOrdenDesdeCarrito, type Entrega } from "@/modules/orders/crear";
-import { cancelarOrden } from "@/modules/orders/estados";
-import { idDeMiOrden } from "@/modules/orders/queries";
-import {
-  confirmacionSchema,
-  type Confirmacion,
-} from "@/modules/orders/schemas";
+import { notifyInBackground } from "@/modules/orders/notify";
+import { createOrderFromCart, type Delivery } from "@/modules/orders/create";
+import { cancelOrder } from "@/modules/orders/statuses";
+import { myOrderId } from "@/modules/orders/queries";
+import { checkoutSchema, type CheckoutInput } from "@/modules/orders/schemas";
 import { emailConfirmado } from "@/modules/users/verificacion";
 
 /**
@@ -23,8 +20,8 @@ import { emailConfirmado } from "@/modules/users/verificacion";
  * No llama a `refresh()`: refrescaría el checkout, que con el carrito vacío
  * redirige al carrito y compite con la navegación a la orden.
  */
-export const confirmarPedido = action
-  .input(confirmacionSchema)
+export const confirmOrder = action
+  .input(checkoutSchema)
   .auth("customer")
   .handler(async ({ input, ctx }) => {
     const { identity, profile } = ctx.session;
@@ -34,22 +31,22 @@ export const confirmarPedido = action
       throw domainError("EMAIL_NOT_VERIFIED");
     }
 
-    const orden = await crearOrdenDesdeCarrito({
+    const order = await createOrderFromCart({
       userId: profile.id,
       idempotencyKey: input.idempotencyKey,
-      entrega: entregaElegida(input),
-      customerName: input.nombre,
+      delivery: chosenDelivery(input),
+      customerName: input.name,
       customerEmail: identity.email ?? profile.email,
-      customerPhone: input.telefono,
-      esperado: input.esperado,
+      customerPhone: input.phone,
+      expected: input.expected,
     }).catch((e: unknown) => {
       // El único NOT_FOUND posible es la dirección (borrada desde otra
       // pestaña): el aviso va en su campo.
       if (isDomainError(e) && e.code === "NOT_FOUND") {
         throw domainError("NOT_FOUND", {
-          message: DIRECCION_QUE_YA_NO_ESTA,
+          message: ADDRESS_GONE,
           fields: {
-            properties: { addressId: { errors: [DIRECCION_QUE_YA_NO_ESTA] } },
+            properties: { addressId: { errors: [ADDRESS_GONE] } },
           },
         });
       }
@@ -57,31 +54,31 @@ export const confirmarPedido = action
     });
 
     // Un reintento idempotente devuelve la orden existente: no se avisa de nuevo.
-    if (!orden.yaExistia) avisarSinBloquear(orden.orderId);
+    if (!order.alreadyExisted) notifyInBackground(order.orderId);
 
-    return { numero: orden.orderNumber };
+    return { orderNumber: order.orderNumber };
   });
 
-const DIRECCION_QUE_YA_NO_ESTA =
+const ADDRESS_GONE =
   "Esa dirección ya no está en tu libreta. Elegí otra o cargá una nueva.";
 
-function entregaElegida(input: Confirmacion): Entrega {
-  if (input.entrega === "retiro") return { tipo: "retiro" };
+function chosenDelivery(input: CheckoutInput): Delivery {
+  if (input.delivery === "retiro") return { kind: "retiro" };
   // El esquema ya lo exige; esto es para el tipo.
   if (!input.addressId) throw domainError("VALIDATION");
-  return { tipo: "envio", addressId: input.addressId };
+  return { kind: "envio", addressId: input.addressId };
 }
 
 /** El arrepentimiento del comprador (RF-34): sin motivo, y solo sobre su orden. */
-export const cancelarMiOrden = action
-  .input(z.object({ numero: z.number().int().positive() }))
+export const cancelMyOrder = action
+  .input(z.object({ orderNumber: z.number().int().positive() }))
   .auth("customer")
   .handler(async ({ input, ctx }) => {
-    const orderId = await idDeMiOrden(ctx.session.profile.id, input.numero);
+    const orderId = await myOrderId(ctx.session.profile.id, input.orderNumber);
     if (!orderId) throw domainError("NOT_FOUND");
 
     await db.transaction((tx) =>
-      cancelarOrden(tx, {
+      cancelOrder(tx, {
         orderId,
         // Que el autor sea el comprador distingue el arrepentimiento en el panel.
         actorUserId: ctx.session.profile.id,
@@ -89,5 +86,5 @@ export const cancelarMiOrden = action
     );
 
     refresh();
-    return { cancelada: input.numero };
+    return { cancelled: input.orderNumber };
   });

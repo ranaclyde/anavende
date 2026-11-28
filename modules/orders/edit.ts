@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { domainError, isDomainError } from "@/lib/errors";
-import { cancelarOrden } from "@/modules/orders/estados";
+import { cancelOrder } from "@/modules/orders/statuses";
 import { release, reserve, type Transaction } from "@/modules/stock/operations";
 
 /**
@@ -17,40 +17,40 @@ import { release, reserve, type Transaction } from "@/modules/stock/operations";
  * Las ediciones se anotan en `order_status_history` como `activa → activa`.
  */
 
-type Contexto = {
+type ItemContext = {
   orderId: string;
   orderItemId: string;
   actorUserId?: string | null;
 };
 
-type ItemVivo = {
+type LiveItem = {
   variantId: string | null;
   quantity: number;
   productName: string;
   colorName: string | null;
 };
 
-async function exigirOrdenActiva(
+async function requireActiveOrder(
   tx: Transaction,
   orderId: string,
 ): Promise<void> {
-  const [orden] = await tx.execute<{ status: string }>(sql`
+  const [order] = await tx.execute<{ status: string }>(sql`
     SELECT status FROM orders WHERE id = ${orderId} FOR UPDATE`);
 
-  if (!orden) throw domainError("NOT_FOUND");
+  if (!order) throw domainError("NOT_FOUND");
 
-  if (orden.status !== "activa") {
+  if (order.status !== "activa") {
     throw domainError("INVALID_ORDER_STATE", {
-      estadoActual: orden.status,
+      currentStatus: order.status,
       message: "Solo se pueden editar órdenes activas. Actualizá la página.",
     });
   }
 }
 
-async function elItem(tx: Transaction, ctx: Contexto): Promise<ItemVivo> {
+async function readItem(tx: Transaction, ctx: ItemContext): Promise<LiveItem> {
   // El `order_id` no es redundante: sin él, un ítem de otra orden se editaría
   // con el bloqueo y los chequeos de esta.
-  const [item] = await tx.execute<ItemVivo>(sql`
+  const [item] = await tx.execute<LiveItem>(sql`
     SELECT variant_id   AS "variantId",
            quantity,
            product_name AS "productName",
@@ -62,19 +62,13 @@ async function elItem(tx: Transaction, ctx: Contexto): Promise<ItemVivo> {
   return item;
 }
 
-async function cuantosItemsQuedan(
-  tx: Transaction,
-  orderId: string,
-): Promise<number> {
-  const [fila] = await tx.execute<{ n: number }>(sql`
+async function countItems(tx: Transaction, orderId: string): Promise<number> {
+  const [row] = await tx.execute<{ n: number }>(sql`
     SELECT count(*)::int AS n FROM order_items WHERE order_id = ${orderId}`);
-  return fila.n;
+  return row.n;
 }
 
-async function recalcularTotal(
-  tx: Transaction,
-  orderId: string,
-): Promise<void> {
+async function recomputeTotal(tx: Transaction, orderId: string): Promise<void> {
   await tx.execute(sql`
     UPDATE orders
        SET total = (SELECT COALESCE(SUM(subtotal), 0)
@@ -83,7 +77,7 @@ async function recalcularTotal(
      WHERE id = ${orderId}`);
 }
 
-async function anotarEnElHistorial(
+async function logEdit(
   tx: Transaction,
   args: { orderId: string; reason: string; actorUserId?: string | null },
 ): Promise<void> {
@@ -96,32 +90,32 @@ async function anotarEnElHistorial(
 }
 
 /** «Teclado Mecánico (Negro)». */
-function nombrar(item: ItemVivo): string {
+function describeItem(item: LiveItem): string {
   return item.colorName
     ? `${item.productName} (${item.colorName})`
     : item.productName;
 }
 
-export type ResultadoDeQuitar = {
-  ordenCancelada: boolean;
+export type RemoveResult = {
+  orderCancelled: boolean;
 };
 
-export async function quitarItem(
+export async function removeItem(
   tx: Transaction,
-  args: Contexto & {
+  args: ItemContext & {
     /** Sin `true`, quitar el último ítem se rechaza en vez de cancelar la orden. */
-    permitirCancelar?: boolean;
+    allowCancel?: boolean;
     reason?: string | null;
   },
-): Promise<ResultadoDeQuitar> {
-  await exigirOrdenActiva(tx, args.orderId);
-  const item = await elItem(tx, args);
+): Promise<RemoveResult> {
+  await requireActiveOrder(tx, args.orderId);
+  const item = await readItem(tx, args);
 
-  const esElUltimo = (await cuantosItemsQuedan(tx, args.orderId)) === 1;
+  const isLast = (await countItems(tx, args.orderId)) === 1;
 
-  if (esElUltimo && !args.permitirCancelar) {
+  if (isLast && !args.allowCancel) {
     throw domainError("VALIDATION", {
-      cancelaLaOrden: true,
+      cancelsOrder: true,
       message:
         "Es el único producto de la orden: quitarlo la cancela. Confirmá la cancelación.",
     });
@@ -137,39 +131,39 @@ export async function quitarItem(
       quantity: item.quantity,
       orderId: args.orderId,
       actorUserId: args.actorUserId,
-      note: `Se quitó «${nombrar(item)}» de la orden`,
+      note: `Se quitó «${describeItem(item)}» de la orden`,
     });
   }
 
-  if (esElUltimo) {
-    // El renglón ya se borró, así que `cancelarOrden` no tiene nada que
+  if (isLast) {
+    // El renglón ya se borró, así que `cancelOrder` no tiene nada que
     // liberar. Al revés, se liberaría dos veces.
-    await cancelarOrden(tx, {
+    await cancelOrder(tx, {
       orderId: args.orderId,
       actorUserId: args.actorUserId,
       reason:
         args.reason ??
-        `Se quitó «${nombrar(item)}», que era el único producto de la orden`,
+        `Se quitó «${describeItem(item)}», que era el único producto de la orden`,
     });
-    await recalcularTotal(tx, args.orderId);
-    return { ordenCancelada: true };
+    await recomputeTotal(tx, args.orderId);
+    return { orderCancelled: true };
   }
 
-  await recalcularTotal(tx, args.orderId);
-  await anotarEnElHistorial(tx, {
+  await recomputeTotal(tx, args.orderId);
+  await logEdit(tx, {
     orderId: args.orderId,
-    reason: args.reason ?? `Se quitó «${nombrar(item)}»`,
+    reason: args.reason ?? `Se quitó «${describeItem(item)}»`,
     actorUserId: args.actorUserId,
   });
 
-  return { ordenCancelada: false };
+  return { orderCancelled: false };
 }
 
-export async function reducirCantidad(
+export async function decreaseQuantity(
   tx: Transaction,
-  args: Contexto & { nuevaCantidad: number; reason?: string | null },
+  args: ItemContext & { newQuantity: number; reason?: string | null },
 ): Promise<void> {
-  if (!Number.isInteger(args.nuevaCantidad) || args.nuevaCantidad < 1) {
+  if (!Number.isInteger(args.newQuantity) || args.newQuantity < 1) {
     // Bajar a cero sería quitar el ítem, y podría cancelar la orden sin preguntar.
     throw domainError("VALIDATION", {
       message:
@@ -177,59 +171,55 @@ export async function reducirCantidad(
     });
   }
 
-  await exigirOrdenActiva(tx, args.orderId);
-  const item = await elItem(tx, args);
+  await requireActiveOrder(tx, args.orderId);
+  const item = await readItem(tx, args);
 
-  if (args.nuevaCantidad > item.quantity) {
-    // Subir tiene que reservar: es `aumentarCantidad`.
+  if (args.newQuantity > item.quantity) {
+    // Subir tiene que reservar: es `increaseQuantity`.
     throw domainError("VALIDATION", {
       message: `No se pueden agregar unidades desde acá: la orden tiene ${item.quantity} y solo se puede bajar.`,
     });
   }
 
-  const deMenos = item.quantity - args.nuevaCantidad;
-  if (deMenos === 0) return;
+  const fewer = item.quantity - args.newQuantity;
+  if (fewer === 0) return;
 
   await tx.execute(sql`
-    UPDATE order_items SET quantity = ${args.nuevaCantidad}
+    UPDATE order_items SET quantity = ${args.newQuantity}
      WHERE id = ${args.orderItemId}`);
 
   if (item.variantId) {
     await release(tx, {
       variantId: item.variantId,
-      quantity: deMenos,
+      quantity: fewer,
       orderId: args.orderId,
       actorUserId: args.actorUserId,
-      note: `«${nombrar(item)}» pasó de ${item.quantity} a ${args.nuevaCantidad}`,
+      note: `«${describeItem(item)}» pasó de ${item.quantity} a ${args.newQuantity}`,
     });
   }
 
-  await recalcularTotal(tx, args.orderId);
-  await anotarEnElHistorial(tx, {
+  await recomputeTotal(tx, args.orderId);
+  await logEdit(tx, {
     orderId: args.orderId,
     reason:
       args.reason ??
-      `«${nombrar(item)}» pasó de ${item.quantity} a ${args.nuevaCantidad}`,
+      `«${describeItem(item)}» pasó de ${item.quantity} a ${args.newQuantity}`,
     actorUserId: args.actorUserId,
   });
 }
 
-const MAXIMO_POR_RENGLON = 9999;
+const MAX_PER_LINE = 9999;
 
-function exigirCantidad(cantidad: number, que: string): void {
-  if (
-    !Number.isInteger(cantidad) ||
-    cantidad < 1 ||
-    cantidad > MAXIMO_POR_RENGLON
-  ) {
+function requirePositiveQuantity(quantity: number, label: string): void {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_PER_LINE) {
     throw domainError("VALIDATION", {
-      message: `${que} tiene que ser un número de 1 a ${MAXIMO_POR_RENGLON}.`,
+      message: `${label} tiene que ser un número de 1 a ${MAX_PER_LINE}.`,
     });
   }
 }
 
 /** Si la reserva no alcanza, el `INSUFFICIENT_STOCK` dice cuál es y cuántas quedan. */
-async function reservarODecirCuantoHay(
+async function reserveOrExplain(
   tx: Transaction,
   args: {
     variantId: string;
@@ -237,7 +227,7 @@ async function reservarODecirCuantoHay(
     orderId: string;
     actorUserId?: string | null;
     note: string;
-    nombre: string;
+    name: string;
   },
 ): Promise<void> {
   try {
@@ -251,109 +241,109 @@ async function reservarODecirCuantoHay(
   } catch (e: unknown) {
     if (!isDomainError(e) || e.code !== "INSUFFICIENT_STOCK") throw e;
 
-    const [fila] = await tx.execute<{ disponible: number }>(sql`
-      SELECT stock_total - reserved_stock AS disponible
+    const [row] = await tx.execute<{ available: number }>(sql`
+      SELECT stock_total - reserved_stock AS available
         FROM product_variants WHERE id = ${args.variantId}`);
-    const hay = fila?.disponible ?? 0;
+    const left = row?.available ?? 0;
 
     throw domainError("INSUFFICIENT_STOCK", {
       variantId: args.variantId,
       message:
-        hay > 0
-          ? `Solo ${hay === 1 ? "queda 1 unidad" : `quedan ${hay} unidades`} de «${args.nombre}», y hacen falta ${args.quantity}. Si va a entrar mercadería, cargá el stock primero.`
-          : `No queda stock de «${args.nombre}». Si va a entrar mercadería, cargá el stock primero.`,
+        left > 0
+          ? `Solo ${left === 1 ? "queda 1 unidad" : `quedan ${left} unidades`} de «${args.name}», y hacen falta ${args.quantity}. Si va a entrar mercadería, cargá el stock primero.`
+          : `No queda stock de «${args.name}». Si va a entrar mercadería, cargá el stock primero.`,
     });
   }
 }
 
 /** Reserva la diferencia; las unidades nuevas van al precio del renglón. */
-export async function aumentarCantidad(
+export async function increaseQuantity(
   tx: Transaction,
-  args: Contexto & { nuevaCantidad: number },
+  args: ItemContext & { newQuantity: number },
 ): Promise<void> {
-  exigirCantidad(args.nuevaCantidad, "La cantidad");
+  requirePositiveQuantity(args.newQuantity, "La cantidad");
 
-  await exigirOrdenActiva(tx, args.orderId);
-  const item = await elItem(tx, args);
+  await requireActiveOrder(tx, args.orderId);
+  const item = await readItem(tx, args);
 
-  if (args.nuevaCantidad < item.quantity) {
+  if (args.newQuantity < item.quantity) {
     throw domainError("VALIDATION", {
       message: `Esto solo sube: la orden tiene ${item.quantity}. Para bajar, usá el botón de quitar unidades.`,
     });
   }
 
-  const deMas = args.nuevaCantidad - item.quantity;
-  if (deMas === 0) return;
+  const extra = args.newQuantity - item.quantity;
+  if (extra === 0) return;
 
   // Variante borrada: no hay contador donde reservar.
   if (!item.variantId) {
     throw domainError("VALIDATION", {
-      message: `«${nombrar(item)}» ya no está en el catálogo, así que no se le pueden sumar unidades.`,
+      message: `«${describeItem(item)}» ya no está en el catálogo, así que no se le pueden sumar unidades.`,
     });
   }
 
-  const paso = `«${nombrar(item)}» pasó de ${item.quantity} a ${args.nuevaCantidad}`;
+  const changeNote = `«${describeItem(item)}» pasó de ${item.quantity} a ${args.newQuantity}`;
 
-  await reservarODecirCuantoHay(tx, {
+  await reserveOrExplain(tx, {
     variantId: item.variantId,
-    quantity: deMas,
+    quantity: extra,
     orderId: args.orderId,
     actorUserId: args.actorUserId,
-    note: paso,
-    nombre: nombrar(item),
+    note: changeNote,
+    name: describeItem(item),
   });
 
   await tx.execute(sql`
-    UPDATE order_items SET quantity = ${args.nuevaCantidad}
+    UPDATE order_items SET quantity = ${args.newQuantity}
      WHERE id = ${args.orderItemId}`);
 
-  await recalcularTotal(tx, args.orderId);
-  await anotarEnElHistorial(tx, {
+  await recomputeTotal(tx, args.orderId);
+  await logEdit(tx, {
     orderId: args.orderId,
-    reason: paso,
+    reason: changeNote,
     actorUserId: args.actorUserId,
   });
 }
 
-export type ResultadoDeAgregar = {
+export type AddResult = {
   /** `true` si la variante ya estaba y se sumó sobre su renglón. */
-  sumadoAlRenglon: boolean;
-  cantidad: number;
+  mergedIntoLine: boolean;
+  quantity: number;
 };
 
 /**
  * Si la variante ya está, suma sobre su renglón y a su precio; si no, entra
  * un renglón nuevo al precio vigente.
  */
-export async function agregarItem(
+export async function addItem(
   tx: Transaction,
   args: {
     orderId: string;
     variantId: string;
-    cantidad: number;
+    quantity: number;
     actorUserId?: string | null;
   },
-): Promise<ResultadoDeAgregar> {
-  exigirCantidad(args.cantidad, "La cantidad");
-  await exigirOrdenActiva(tx, args.orderId);
+): Promise<AddResult> {
+  requirePositiveQuantity(args.quantity, "La cantidad");
+  await requireActiveOrder(tx, args.orderId);
 
   // Una orden manual puede tener la misma variante en dos renglones: el más viejo.
-  const [existente] = await tx.execute<{ id: string; quantity: number }>(sql`
+  const [existing] = await tx.execute<{ id: string; quantity: number }>(sql`
     SELECT id, quantity
       FROM order_items
      WHERE order_id = ${args.orderId} AND variant_id = ${args.variantId}
      ORDER BY created_at, id
      LIMIT 1`);
 
-  if (existente) {
-    const cantidad = existente.quantity + args.cantidad;
-    await aumentarCantidad(tx, {
+  if (existing) {
+    const quantity = existing.quantity + args.quantity;
+    await increaseQuantity(tx, {
       orderId: args.orderId,
-      orderItemId: existente.id,
+      orderItemId: existing.id,
       actorUserId: args.actorUserId,
-      nuevaCantidad: cantidad,
+      newQuantity: quantity,
     });
-    return { sumadoAlRenglon: true, cantidad };
+    return { mergedIntoLine: true, quantity };
   }
 
   const [v] = await tx.execute<{
@@ -374,17 +364,17 @@ export async function agregarItem(
 
   if (!v) throw domainError("NOT_FOUND");
 
-  const nombre = v.colorName
+  const name = v.colorName
     ? `${v.productName} (${v.colorName})`
     : v.productName;
 
-  await reservarODecirCuantoHay(tx, {
+  await reserveOrExplain(tx, {
     variantId: args.variantId,
-    quantity: args.cantidad,
+    quantity: args.quantity,
     orderId: args.orderId,
     actorUserId: args.actorUserId,
-    note: `Se agregó «${nombre}» ×${args.cantidad}`,
-    nombre,
+    note: `Se agregó «${name}» ×${args.quantity}`,
+    name,
   });
 
   await tx.execute(sql`
@@ -393,14 +383,14 @@ export async function agregarItem(
        unit_price, quantity)
     VALUES
       (${args.orderId}, ${args.variantId}, ${v.productName}, ${v.brandName},
-       ${v.colorName}, ${v.finalPrice}, ${args.cantidad})`);
+       ${v.colorName}, ${v.finalPrice}, ${args.quantity})`);
 
-  await recalcularTotal(tx, args.orderId);
-  await anotarEnElHistorial(tx, {
+  await recomputeTotal(tx, args.orderId);
+  await logEdit(tx, {
     orderId: args.orderId,
-    reason: `Se agregó «${nombre}» ×${args.cantidad}`,
+    reason: `Se agregó «${name}» ×${args.quantity}`,
     actorUserId: args.actorUserId,
   });
 
-  return { sumadoAlRenglon: false, cantidad: args.cantidad };
+  return { mergedIntoLine: false, quantity: args.quantity };
 }

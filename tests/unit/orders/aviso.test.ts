@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import { formatMoney } from "@/lib/money";
-import { avisarNuevaOrden, datosDelAviso } from "@/modules/orders/avisar";
-import { crearOrdenDesdeCarrito } from "@/modules/orders/crear";
+import { notifyNewOrder, noticeData } from "@/modules/orders/notify";
+import { createOrderFromCart } from "@/modules/orders/create";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import {
   agregarAlCarrito,
@@ -19,7 +19,7 @@ import { limpiarOrdenes } from "@/tests/apoyo/ordenes";
 /**
  * E4, el aviso de nueva orden (RF-30 · TS §14): si falla, la orden se crea
  * igual. Se prueban los datos y no el HTML: `react-dom/server` no existe bajo
- * la condición `react-server` con la que corren los tests (ver `avisar.tsx`).
+ * la condición `react-server` con la que corren los tests (ver `notify.tsx`).
  */
 
 const CASILLA = "avisos-de-prueba@ejemplo.test";
@@ -65,17 +65,17 @@ async function ordenDe(
   items: { variantId: string; unitPrice: string; quantity: number }[],
   entrega: "envio" | "retiro" = "envio",
 ): Promise<string> {
-  const { orderId } = await crearOrdenDesdeCarrito({
+  const { orderId } = await createOrderFromCart({
     userId: comprador.userId,
     idempotencyKey: randomUUID(),
-    entrega:
+    delivery:
       entrega === "envio"
-        ? { tipo: "envio", addressId: comprador.addressId }
-        : { tipo: "retiro" },
+        ? { kind: "envio", addressId: comprador.addressId }
+        : { kind: "retiro" },
     customerName: "Rosa Pereyra",
     customerEmail: "rosa@ejemplo.test",
     customerPhone: "+5492920111111",
-    esperado: items,
+    expected: items,
   });
   return orderId;
 }
@@ -101,7 +101,7 @@ describe("lo que dice el aviso", () => {
 
   test("va a la casilla configurada, con el número en el asunto", async () => {
     const orderId = await unaOrdenDePrueba();
-    const aviso = (await datosDelAviso(orderId))!;
+    const aviso = (await noticeData(orderId))!;
 
     expect(aviso.to).toBe(CASILLA);
     // El número primero: es por lo que se busca en una bandeja llena.
@@ -113,7 +113,7 @@ describe("lo que dice el aviso", () => {
 
   test("lleva comprador, teléfono, ítems y total (RF-30)", async () => {
     const orderId = await unaOrdenDePrueba();
-    const { props } = (await datosDelAviso(orderId))!;
+    const { props } = (await noticeData(orderId))!;
 
     expect(props.customer).toBe("Rosa Pereyra");
     expect(props.phone).toBe("+5492920111111");
@@ -134,7 +134,7 @@ describe("lo que dice el aviso", () => {
   });
 
   test("con envío dice la dirección entera; con retiro no dice dónde", async () => {
-    const conEnvio = (await datosDelAviso(await unaOrdenDePrueba("envio")))!;
+    const conEnvio = (await noticeData(await unaOrdenDePrueba("envio")))!;
     // Entera: es lo que se le copia al mensajero.
     expect(conEnvio.props.delivery).toBe(
       "Envío a Av. Siempreviva 742, Rosario, Santa Fe, S2000",
@@ -144,7 +144,7 @@ describe("lo que dice el aviso", () => {
     await limpiarCompradores();
     await limpiar();
 
-    const conRetiro = (await datosDelAviso(await unaOrdenDePrueba("retiro")))!;
+    const conRetiro = (await noticeData(await unaOrdenDePrueba("retiro")))!;
     // RN-10: el punto de entrega lo pasa ella por WhatsApp, no el email.
     expect(conRetiro.props.delivery).toBe("Retira en el punto de entrega");
   });
@@ -155,14 +155,14 @@ describe("lo que no puede hacer nunca", () => {
     await db.execute(sql`DELETE FROM site_settings WHERE id = 1`);
     const orderId = await unaOrdenDePrueba();
 
-    expect(await datosDelAviso(orderId)).toBeNull();
+    expect(await noticeData(orderId)).toBeNull();
     // Y el que llama tampoco ve una excepción: la orden ya está creada.
-    expect(await avisarNuevaOrden(orderId)).toBe(false);
+    expect(await notifyNewOrder(orderId)).toBe(false);
   });
 
   test("una orden que no existe devuelve false, no una excepción", async () => {
     await configurarLaCasilla();
-    expect(await avisarNuevaOrden(randomUUID())).toBe(false);
+    expect(await notifyNewOrder(randomUUID())).toBe(false);
   });
 
   /**
@@ -173,7 +173,7 @@ describe("lo que no puede hacer nunca", () => {
     await configurarLaCasilla();
     const orderId = await unaOrdenDePrueba();
 
-    expect(await avisarNuevaOrden(orderId)).toBe(false);
+    expect(await notifyNewOrder(orderId)).toBe(false);
 
     const [fila] = await db.execute<{ status: string }>(sql`
       SELECT status FROM orders WHERE id = ${orderId}`);

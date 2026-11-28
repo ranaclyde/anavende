@@ -12,16 +12,16 @@ import { rangeLabel } from "@/components/admin/paginacion";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
-  ORIGENES,
-  hayFiltros,
-  sinFiltros,
-  urlDeFiltros,
-  type FiltrosDeOrdenes,
-  type Solapa,
-} from "@/modules/orders/filtros-panel";
+  ORIGINS,
+  hasFilters,
+  withoutFilters,
+  filtersUrl,
+  type OrderFilters,
+  type Tab,
+} from "@/modules/orders/filters-admin";
 
-/** La regla vive en `queries-panel.ts`; esto es cómo se dice. */
-const FECHA_DE_LA_SOLAPA: Record<Solapa, string> = {
+/** La regla vive en `queries-admin.ts`; esto es cómo se dice. */
+const FECHA_DE_LA_SOLAPA: Record<Tab, string> = {
   activas: "fecha de carga",
   finalizadas: "fecha de entrega",
   canceladas: "fecha de cancelación",
@@ -37,7 +37,7 @@ export function BarraDeFiltros({
   total,
   porPagina,
 }: {
-  filtros: FiltrosDeOrdenes;
+  filtros: OrderFilters;
   /** Cuántas hay con estos filtros, no cuántas entran en esta página. */
   total: number;
   porPagina: number;
@@ -46,20 +46,18 @@ export function BarraDeFiltros({
   const [pendiente, iniciar] = useTransition();
   const [texto, setTexto] = useState(filtros.q);
 
-  const aplicar = (cambios: Partial<FiltrosDeOrdenes>) => {
-    iniciar(() =>
-      router.push(urlDeFiltros({ ...filtros, ...cambios, pagina: 1 })),
-    );
+  const aplicar = (cambios: Partial<OrderFilters>) => {
+    iniciar(() => router.push(filtersUrl({ ...filtros, ...cambios, page: 1 })));
   };
 
   const buscar = (q: string) => aplicar({ q });
 
   const limpiarTodo = () => {
     setTexto("");
-    iniciar(() => router.push(urlDeFiltros(sinFiltros(filtros))));
+    iniciar(() => router.push(filtersUrl(withoutFilters(filtros))));
   };
 
-  const filtrado = hayFiltros(filtros);
+  const filtrado = hasFilters(filtros);
 
   return (
     <div className="flex flex-col gap-3">
@@ -74,13 +72,13 @@ export function BarraDeFiltros({
 
         <Select
           aria-label="Filtrar por origen"
-          value={filtros.origen}
+          value={filtros.origin}
           onChange={(e) =>
-            aplicar({ origen: e.target.value as FiltrosDeOrdenes["origen"] })
+            aplicar({ origin: e.target.value as OrderFilters["origin"] })
           }
           className="md:w-44"
         >
-          {ORIGENES.map((o) => (
+          {ORIGINS.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
@@ -88,10 +86,14 @@ export function BarraDeFiltros({
         </Select>
 
         <RangoDeFechas
-          desde={filtros.desde}
-          hasta={filtros.hasta}
-          alCambiar={aplicar}
-          porQueFecha={FECHA_DE_LA_SOLAPA[filtros.solapa]}
+          desde={filtros.from}
+          hasta={filtros.to}
+          alCambiar={(cambio) =>
+            aplicar(
+              "desde" in cambio ? { from: cambio.desde } : { to: cambio.hasta },
+            )
+          }
+          porQueFecha={FECHA_DE_LA_SOLAPA[filtros.tab]}
         />
       </div>
 
@@ -99,7 +101,7 @@ export function BarraDeFiltros({
         {/* Se anuncia a lectores de pantalla (§9). */}
         <ContadorDeResultados pendiente={pendiente}>
           {rangeLabel({
-            page: filtros.pagina,
+            page: filtros.page,
             perPage: porPagina,
             total,
             noun: { singular: "orden", plural: "órdenes" },

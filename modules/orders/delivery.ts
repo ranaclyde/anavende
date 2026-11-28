@@ -5,10 +5,10 @@
  * Sin `server-only`: la pantalla también la usa.
  */
 
-export type FormaDeEntrega = "envio" | "retiro";
+export type DeliveryMethod = "envio" | "retiro";
 
-export function formaDeEntrega(orden: {
+export function deliveryMethod(order: {
   shippingAddress: object | null;
-}): FormaDeEntrega {
-  return orden.shippingAddress ? "envio" : "retiro";
+}): DeliveryMethod {
+  return order.shippingAddress ? "envio" : "retiro";
 }

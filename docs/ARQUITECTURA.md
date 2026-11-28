@@ -250,7 +250,7 @@ en la página, porque ahí se mueve al pasar el mouse
 | --------------------------------------- | ----------------------------------------------------------------- |
 | El modelo de datos, tabla por tabla     | TS §5 y `db/schema/`                                              |
 | Las reglas de negocio                   | [Especificación funcional](../sdd/mvp/FUNCTIONAL-SPEC.md) y TS §7 |
-| La creación de una orden, paso a paso   | TS §8.4 y `modules/orders/crear.ts`                               |
+| La creación de una orden, paso a paso   | TS §8.4 y `modules/orders/create.ts`                              |
 | Búsqueda y catálogo                     | TS §10                                                            |
 | Seguridad                               | TS §16                                                            |
 | Qué se apartó de lo planeado, y por qué | La tabla de desviaciones de [PROGRESO.md](../PROGRESO.md)         |

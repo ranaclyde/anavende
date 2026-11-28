@@ -5,43 +5,41 @@ import { z } from "zod";
 
 import { action } from "@/lib/action";
 import type { ShippingAddressSnapshot } from "@/db/schema/orders";
-import { crearOrdenManual } from "@/modules/orders/manual";
+import { insertManualOrder } from "@/modules/orders/manual";
 import {
-  buscarCompradoresParaLaOrden,
-  buscarVariantesParaLaOrden,
+  findCustomersForOrder,
+  findVariantsForOrder,
 } from "@/modules/orders/queries-manual";
 import {
-  ordenManualSchema,
-  type OrdenManualValidada,
+  manualOrderSchema,
+  type ValidManualOrder,
 } from "@/modules/orders/schemas-manual";
 import { ubicacionGuardada } from "@/modules/users/direcciones/schemas";
 
-const loQueSeEscribio = z.object({
+const searchInput = z.object({
   q: z.string().trim().max(80),
 });
 
-export const buscarVariantes = action
-  .input(loQueSeEscribio)
+export const searchVariants = action
+  .input(searchInput)
   .auth("admin")
   .handler(async ({ input }) => ({
-    resultados: await buscarVariantesParaLaOrden(input.q),
+    results: await findVariantsForOrder(input.q),
   }));
 
-export const buscarCompradores = action
-  .input(loQueSeEscribio)
+export const searchCustomers = action
+  .input(searchInput)
   .auth("admin")
   .handler(async ({ input }) => ({
-    resultados: await buscarCompradoresParaLaOrden(input.q),
+    results: await findCustomersForOrder(input.q),
   }));
 
-/** Con retiro devuelve `null`, que es lo que marca la orden como retiro (`entrega.ts`). */
-function direccionDeLaOrden(
-  input: OrdenManualValidada,
-): ShippingAddressSnapshot | null {
-  if (input.entrega !== "envio" || !input.direccion) return null;
+/** Con retiro devuelve `null`, que es lo que marca la orden como retiro (`delivery.ts`). */
+function orderAddress(input: ValidManualOrder): ShippingAddressSnapshot | null {
+  if (input.delivery !== "envio" || !input.address) return null;
 
   // Vacío es `null`, no la cadena vacía.
-  const d = input.direccion;
+  const d = input.address;
   return {
     recipientName: d.recipientName,
     phone: d.phone,
@@ -58,27 +56,27 @@ function direccionDeLaOrden(
 }
 
 /** Sin clave de idempotencia: el doble clic lo evita la pantalla deshabilitando el botón. */
-export const crearLaOrdenManualDelPanel = action
-  .input(ordenManualSchema)
+export const createManualOrder = action
+  .input(manualOrderSchema)
   .auth("admin")
   .handler(async ({ input, ctx }) => {
-    const orden = await crearOrdenManual({
-      creadaPor: ctx.session.profile.id,
-      userId: input.cuentaId ?? null,
-      estado: input.estado,
-      fechaDeVenta: input.fechaDeVenta ?? null,
-      customerName: input.nombre,
+    const order = await insertManualOrder({
+      createdBy: ctx.session.profile.id,
+      userId: input.accountId ?? null,
+      status: input.status,
+      saleDate: input.saleDate ?? null,
+      customerName: input.name,
       customerEmail: input.email || null,
-      customerPhone: input.telefono,
-      direccion: direccionDeLaOrden(input),
-      notas: input.notas || null,
+      customerPhone: input.phone,
+      address: orderAddress(input),
+      notes: input.notes || null,
       items: input.items.map((i) => ({
         variantId: i.variantId,
-        quantity: i.cantidad,
-        unitPrice: i.precio,
+        quantity: i.quantity,
+        unitPrice: i.price,
       })),
     });
 
     refresh();
-    return { numero: orden.orderNumber };
+    return { orderNumber: order.orderNumber };
   });

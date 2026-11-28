@@ -8,25 +8,25 @@ import { problemasDeUbicacion } from "@/modules/users/direcciones/schemas";
 // Sin `server-only`: el formulario usa los topes. El stock no se valida acá,
 // sino en el dominio con el `UPDATE` condicional (§8.2).
 
-export const MAXIMO_DE_RENGLONES = 50;
-export const MAXIMO_DE_NOTAS = 500;
+export const MAX_LINES = 50;
+export const MAX_NOTES_LENGTH = 500;
 
 /** Acepta la coma decimal y se valida como texto, nunca como `number` (§7.1). */
-const monto = z
+const amount = z
   .string()
   .transform(normalizeAmount)
   .refine(isMoney, { message: "Poné un precio, con hasta dos decimales." })
   .transform(money);
 
-const renglon = z.object({
+const line = z.object({
   variantId: z.uuid(),
-  cantidad: z
+  quantity: z
     .number()
     .int()
     .min(1, "La cantidad tiene que ser al menos 1.")
     .max(9999, "Esa cantidad es demasiado grande."),
   /** Cero es válido (un regalo igual mueve stock); negativo no. */
-  precio: monto.refine((v) => !v.startsWith("-"), {
+  price: amount.refine((v) => !v.startsWith("-"), {
     message: "El precio no puede ser negativo.",
   }),
 });
@@ -35,11 +35,11 @@ const renglon = z.object({
  * Sin `.transform()` a `null`: el envoltorio tipa la entrada con la salida del
  * esquema y obligaría a mandar el campo. La cadena vacía la convierte la acción.
  */
-const opcional = (max: number, mensaje: string) =>
-  z.string().trim().max(max, mensaje).optional();
+const optionalText = (max: number, message: string) =>
+  z.string().trim().max(max, message).optional();
 
 /** Los campos de la libreta sin `label`: es un snapshot, no una dirección guardada. */
-export const direccionDeOrdenManual = z.object({
+export const manualOrderAddress = z.object({
   recipientName: z
     .string()
     .trim()
@@ -60,37 +60,40 @@ export const direccionDeOrdenManual = z.object({
     .trim()
     .min(1, "Escribí la altura. Si no tiene, poné «S/N».")
     .max(10, "Esa altura es demasiado larga."),
-  apartment: opcional(
+  apartment: optionalText(
     30,
     "Eso es demasiado largo para un piso o departamento.",
   ),
   localidad: z.string(),
-  otraLocalidad: opcional(60, "Ese nombre es demasiado largo."),
+  otraLocalidad: optionalText(60, "Ese nombre es demasiado largo."),
   provinciaDeOtra: z.string().optional(),
-  notes: opcional(200, "Las referencias pueden tener hasta 200 caracteres."),
+  notes: optionalText(
+    200,
+    "Las referencias pueden tener hasta 200 caracteres.",
+  ),
 });
 
-export const FORMAS_DE_ENTREGA = ["envio", "retiro"] as const;
-export const ESTADOS_INICIALES = ["activa", "finalizada"] as const;
+export const DELIVERY_METHODS = ["envio", "retiro"] as const;
+export const INITIAL_STATUSES = ["activa", "finalizada"] as const;
 
-const campos = z.object({
+const fields = z.object({
   items: z
-    .array(renglon)
+    .array(line)
     .min(1, "Agregá al menos un producto.")
-    .max(MAXIMO_DE_RENGLONES, "Son demasiados renglones para una sola orden."),
+    .max(MAX_LINES, "Son demasiados renglones para una sola orden."),
   /** Sin valor por omisión: decide qué contador de stock se mueve. */
-  estado: z.enum(ESTADOS_INICIALES, {
+  status: z.enum(INITIAL_STATUSES, {
     error: "Elegí si la orden queda activa o finalizada.",
   }),
   /** Solo con `finalizada`; obligatoria y no futura lo valida el `superRefine`. */
-  fechaDeVenta: z.iso.date({ error: "Elegí la fecha de la venta." }).optional(),
-  cuentaId: z.uuid().optional(),
-  nombre: z
+  saleDate: z.iso.date({ error: "Elegí la fecha de la venta." }).optional(),
+  accountId: z.uuid().optional(),
+  name: z
     .string()
     .trim()
     .min(2, "Escribí el nombre del comprador.")
     .max(80, "Ese nombre es demasiado largo."),
-  telefono: argentinePhone({
+  phone: argentinePhone({
     required: "El teléfono es obligatorio, también en las órdenes manuales.",
     invalid:
       "Ese teléfono no parece válido. Escribilo con característica, por ejemplo 2920 55 5555.",
@@ -98,13 +101,13 @@ const campos = z.object({
   email: z
     .union([z.literal(""), z.email("Ese email no parece válido.")])
     .optional(),
-  entrega: z.enum(FORMAS_DE_ENTREGA, {
+  delivery: z.enum(DELIVERY_METHODS, {
     error: "Elegí si se envía o se retira.",
   }),
-  direccion: direccionDeOrdenManual.optional(),
-  notas: opcional(
-    MAXIMO_DE_NOTAS,
-    `Las notas pueden tener hasta ${MAXIMO_DE_NOTAS} caracteres.`,
+  address: manualOrderAddress.optional(),
+  notes: optionalText(
+    MAX_NOTES_LENGTH,
+    `Las notas pueden tener hasta ${MAX_NOTES_LENGTH} caracteres.`,
   ),
 });
 
@@ -112,15 +115,15 @@ const campos = z.object({
  * Con envío la dirección es obligatoria: una orden sin dirección se lee como
  * retiro. Con retiro se ignora aunque llegue.
  */
-export const ordenManualSchema = campos.superRefine((v, ctx) => {
-  if (v.estado === "finalizada") {
-    if (!v.fechaDeVenta) {
+export const manualOrderSchema = fields.superRefine((v, ctx) => {
+  if (v.status === "finalizada") {
+    if (!v.saleDate) {
       ctx.addIssue({
         code: "custom",
         path: ["fechaDeVenta"],
         message: "Elegí la fecha de la venta.",
       });
-    } else if (v.fechaDeVenta > todayInArgentina()) {
+    } else if (v.saleDate > todayInArgentina()) {
       ctx.addIssue({
         code: "custom",
         path: ["fechaDeVenta"],
@@ -130,9 +133,9 @@ export const ordenManualSchema = campos.superRefine((v, ctx) => {
     }
   }
 
-  if (v.entrega !== "envio") return;
+  if (v.delivery !== "envio") return;
 
-  if (!v.direccion) {
+  if (!v.address) {
     ctx.addIssue({
       code: "custom",
       path: ["direccion"],
@@ -141,18 +144,18 @@ export const ordenManualSchema = campos.superRefine((v, ctx) => {
     return;
   }
 
-  for (const problema of problemasDeUbicacion({
-    localidad: v.direccion.localidad,
-    otraLocalidad: v.direccion.otraLocalidad ?? null,
-    provinciaDeOtra: v.direccion.provinciaDeOtra,
+  for (const problem of problemasDeUbicacion({
+    localidad: v.address.localidad,
+    otraLocalidad: v.address.otraLocalidad ?? null,
+    provinciaDeOtra: v.address.provinciaDeOtra,
   })) {
     ctx.addIssue({
       code: "custom",
-      path: ["direccion", problema.campo],
-      message: problema.mensaje,
+      path: ["direccion", problem.campo],
+      message: problem.mensaje,
     });
   }
 });
 
-export type OrdenManualInput = z.input<typeof ordenManualSchema>;
-export type OrdenManualValidada = z.output<typeof ordenManualSchema>;
+export type ManualOrderInput = z.input<typeof manualOrderSchema>;
+export type ValidManualOrder = z.output<typeof manualOrderSchema>;

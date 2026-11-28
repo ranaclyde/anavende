@@ -5,7 +5,7 @@ import { refresh } from "next/cache";
 import { db } from "@/db";
 import { action } from "@/lib/action";
 import { domainError } from "@/lib/errors";
-import { idDeLaOrden } from "@/modules/orders/queries-panel";
+import { orderIdByNumber } from "@/modules/orders/queries-admin";
 import { markReturnVoided, insertReturn } from "@/modules/returns/record";
 import { voidReturnInput, adminReturnInput } from "@/modules/returns/schemas";
 
@@ -20,7 +20,7 @@ export const recordReturn = action
   .input(adminReturnInput)
   .auth("admin")
   .handler(async ({ input, ctx }) => {
-    const orderId = await idDeLaOrden(input.orderNumber);
+    const orderId = await orderIdByNumber(input.orderNumber);
     if (!orderId) throw domainError("NOT_FOUND");
 
     const { returnId } = await db.transaction((tx) =>

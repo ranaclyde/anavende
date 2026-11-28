@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, expect, test } from "vitest";
 
 import { db } from "@/db";
-import { finalizarOrden } from "@/modules/orders/estados";
+import { finalizeOrder } from "@/modules/orders/statuses";
 import {
   adjust,
   release,
@@ -176,7 +176,7 @@ test("el libro cuadra después de una vida entera de la variante", async () => {
   await enTransaccion((tx) => reserve(tx, { variantId, quantity: 5 }));
   const { orderId } = await unaOrdenActiva([{ variantId, quantity: 5 }]);
 
-  await enTransaccion((tx) => finalizarOrden(tx, { orderId }));
+  await enTransaccion((tx) => finalizeOrder(tx, { orderId }));
   const [renglon] = await renglonesDeLaOrden(orderId);
 
   const { returnId } = await enTransaccion((tx) =>
