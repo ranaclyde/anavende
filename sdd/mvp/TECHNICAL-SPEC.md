@@ -1138,7 +1138,7 @@ Se muestra a 32px en el encabezado y a 96px en «Mi cuenta», y 256 cubre las do
 
 Dos tamaños y no tres: un logo se muestra chico —hoy solo en el listado del panel (RF-18, RF-19)— y `-detail`, pensado para la galería de una ficha a 1400px, no tiene dónde usarse. Se reutilizan los anchos de `-thumb` y `-card` en vez de inventar dos números nuevos: 200px cubre el listado en cualquier densidad de pantalla, y 600px queda para las franjas de la tienda —la de marcas y la de medios de pago (RF-01)—. `brands.logo_key` y `payment_methods.logo_key` guardan la base, igual que `variant_images.storage_key`.
 
-**Una sola implementación para los dos.** El logo de marca (RF-18) y el de medio de pago (RF-19) no se distinguen en nada que importe: uno por fila, en una columna; reemplazarlo borra el anterior; borrar la fila se lleva los archivos. Lo delicado es el ORDEN de esas operaciones —subir, apuntar la fila al nuevo, recién ahí borrar el viejo—, y una segunda copia de esa secuencia es donde aparece el archivo huérfano. `modules/media/subir.ts` tiene la secuencia una vez y una tabla que dice, por destino, cómo se lee y cómo se escribe su columna.
+**Una sola implementación para los dos.** El logo de marca (RF-18) y el de medio de pago (RF-19) no se distinguen en nada que importe: uno por fila, en una columna; reemplazarlo borra el anterior; borrar la fila se lleva los archivos. Lo delicado es el ORDEN de esas operaciones —subir, apuntar la fila al nuevo, recién ahí borrar el viejo—, y una segunda copia de esa secuencia es donde aparece el archivo huérfano. `modules/media/upload.ts` tiene la secuencia una vez y una tabla que dice, por destino, cómo se lee y cómo se escribe su columna.
 
 `variant_images.storage_key` guarda la base (`…/{imageId}`) y el sufijo se agrega al construir la URL. Se redimensiona con `fit: 'inside'` y sin ampliar (`withoutEnlargement`), preservando la relación de aspecto. Se descartan los metadatos EXIF, salvo la orientación, que se aplica antes de recortar.
 
@@ -1199,7 +1199,7 @@ Borrar la variante fuente pone `images_source_id` en NULL en las que la reutiliz
 
 ### 9.6 Marca de agua (RF-39)
 
-La marca se pone **al procesar**, dentro de `procesarImagen` (§9.1), y en ningún otro lado: sobre la versión ya redimensionada, antes de codificarla. Es la misma función la que arma la vista previa del panel, así que lo que Ana ve es exactamente lo que se va a guardar.
+La marca se pone **al procesar**, dentro de `processImage` (§9.1), y en ningún otro lado: sobre la versión ya redimensionada, antes de codificarla. Es la misma función la que arma la vista previa del panel, así que lo que Ana ve es exactamente lo que se va a guardar.
 
 ```
 original ──▶ autoOrient + resize (por tamaño) ──▶ ¿tamaño con marca? ──sí──▶ composite(capas) ──▶ WEBP

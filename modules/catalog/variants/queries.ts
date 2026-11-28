@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { urlDeImagen } from "@/modules/media/subir";
+import { imageUrlFor } from "@/modules/media/upload";
 
 export type ImagenDeVariante = {
   id: string;
@@ -113,8 +113,8 @@ export async function variantesDelProducto(
     const lista = porVariante.get(i.variantId) ?? [];
     lista.push({
       id: i.id,
-      url: urlDeImagen(i.storageKey, "thumb"),
-      grande: urlDeImagen(i.storageKey, "detail"),
+      url: imageUrlFor(i.storageKey, "thumb"),
+      grande: imageUrlFor(i.storageKey, "detail"),
       altText: i.altText,
       sortOrder: i.sortOrder,
       width: i.width,

@@ -11,14 +11,14 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { buildZip } from "@/lib/zip";
 import {
-  fotosDelProducto,
-  nombresEnElZip,
-  zipDeFotos,
-} from "@/modules/media/descargar";
+  readProductPhotos,
+  zipEntryNames,
+  photosZip,
+} from "@/modules/media/download";
 import {
-  borrarImagenDeVariante,
-  publicarImagenDeVariante,
-} from "@/modules/media/subir";
+  deleteVariantImage,
+  publishVariantImage,
+} from "@/modules/media/upload";
 import { limpiar, unaVariante, unProducto } from "@/tests/apoyo/catalogo";
 import { jpeg, png } from "@/tests/apoyo/imagenes";
 
@@ -104,7 +104,7 @@ describe("nombresEnElZip", () => {
 
   test("una carpeta por color, numeradas desde 1 en el orden que llegan", () => {
     expect(
-      nombresEnElZip([
+      zipEntryNames([
         { color: "Negro", storageKey: k },
         { color: "Negro", storageKey: k },
         { color: "Rojo/Blanco", storageKey: k },
@@ -120,7 +120,7 @@ describe("nombresEnElZip", () => {
 
   test("sin color, sueltas", () => {
     expect(
-      nombresEnElZip([
+      zipEntryNames([
         { color: null, storageKey: k },
         { color: null, storageKey: k },
       ]),
@@ -129,7 +129,7 @@ describe("nombresEnElZip", () => {
 
   test("dos colores que dan la misma carpeta no se pisan", () => {
     expect(
-      nombresEnElZip([
+      zipEntryNames([
         { color: "Negro/Rojo", storageKey: k },
         { color: "Negro Rojo", storageKey: k },
         { color: "Negro/Rojo", storageKey: k },
@@ -165,24 +165,24 @@ describe("las fotos de un producto, contra la base y Storage", () => {
       [gris.id, await png(600, 800)],
       [gris.id, await jpeg(500, 500)],
     ] as const) {
-      const subida = await publicarImagenDeVariante({
+      const subida = await publishVariantImage({
         productId,
         variantId,
-        archivo,
+        file: archivo,
       });
       subidas.push(subida.id);
     }
   });
 
   afterAll(async () => {
-    for (const id of subidas) await borrarImagenDeVariante(id);
+    for (const id of subidas) await deleteVariantImage(id);
     await limpiar();
     await db.execute(sql`DELETE FROM colors WHERE id = ${colorId}`);
   });
 
   test("trae las propias de cada color, en el orden del panel", async () => {
-    const producto = await fotosDelProducto(productId);
-    expect(producto?.fotos.map((f) => f.color)).toEqual([
+    const producto = await readProductPhotos(productId);
+    expect(producto?.photos.map((f) => f.color)).toEqual([
       null,
       expect.stringMatching(/^Gris /),
       expect.stringMatching(/^Gris /),
@@ -190,8 +190,8 @@ describe("las fotos de un producto, contra la base y Storage", () => {
   });
 
   test("el zip trae JPG de la versión grande, con el orden y las carpetas", async () => {
-    const producto = await fotosDelProducto(productId);
-    const zip = await zipDeFotos(producto!);
+    const producto = await readProductPhotos(productId);
+    const zip = await photosZip(producto!);
     const ruta = enDisco(zip!);
 
     const nombres = nombresSegunUnzip(ruta);
@@ -218,8 +218,8 @@ describe("las fotos de un producto, contra la base y Storage", () => {
          AND v.product_id = ${productId}
       RETURNING id`);
     try {
-      const producto = await fotosDelProducto(productId);
-      expect(producto?.fotos).toHaveLength(3);
+      const producto = await readProductPhotos(productId);
+      expect(producto?.photos).toHaveLength(3);
     } finally {
       if (prestada) {
         await db.execute(
@@ -231,9 +231,9 @@ describe("las fotos de un producto, contra la base y Storage", () => {
 
   test("sin fotos no hay zip, y un producto que no existe es null", async () => {
     const vacio = await unProducto();
-    const producto = await fotosDelProducto(vacio);
-    expect(producto?.fotos).toEqual([]);
-    expect(await zipDeFotos(producto!)).toBeNull();
-    expect(await fotosDelProducto(randomUUID())).toBeNull();
+    const producto = await readProductPhotos(vacio);
+    expect(producto?.photos).toEqual([]);
+    expect(await photosZip(producto!)).toBeNull();
+    expect(await readProductPhotos(randomUUID())).toBeNull();
   });
 });

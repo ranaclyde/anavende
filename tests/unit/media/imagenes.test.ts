@@ -4,15 +4,15 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import { brands, categories, products } from "@/db/schema";
-import { procesarImagen } from "@/modules/media/procesar";
+import { processImage } from "@/modules/media/process";
 import {
-  borrarImagenDeVariante,
-  clavesDelLogo,
-  publicarImagenDeVariante,
-  publicarLogo,
-  quitarLogo,
-} from "@/modules/media/subir";
-import { clave, TAMANOS, TAMANOS_LOGO } from "@/modules/media/tamanos";
+  deleteVariantImage,
+  logoKeys,
+  publishVariantImage,
+  publishLogo,
+  removeLogo,
+} from "@/modules/media/upload";
+import { fileKey, SIZES, LOGO_SIZES } from "@/modules/media/sizes";
 import { rechazaLlamada } from "@/tests/apoyo/errores";
 import { almacen, existe, jpeg } from "@/tests/apoyo/imagenes";
 
@@ -24,13 +24,13 @@ import { almacen, existe, jpeg } from "@/tests/apoyo/imagenes";
 
 describe("conversión (§9.2)", () => {
   let grande: Buffer;
-  let procesada: Awaited<ReturnType<typeof procesarImagen>>;
+  let procesada: Awaited<ReturnType<typeof processImage>>;
 
   beforeAll(async () => {
     // Calidad 100 y ruido: con un color plano el JPG pesaría 40 KB y no
     // ejercitaría nada de lo que pesa.
     grande = await jpeg(3000, 2000, 100);
-    procesada = await procesarImagen(grande);
+    procesada = await processImage(grande);
   });
 
   test("el JPG de entrada pesa varios MB de verdad", () => {
@@ -38,33 +38,33 @@ describe("conversión (§9.2)", () => {
   });
 
   test("salen exactamente cuatro versiones", () => {
-    expect(procesada.versiones).toHaveLength(4);
+    expect(procesada.versions).toHaveLength(4);
   });
 
   test.each(
-    TAMANOS.filter((t) => t.sufijo !== "og").map(
-      (t) => [t.sufijo, t.ancho] as const,
+    SIZES.filter((t) => t.suffix !== "og").map(
+      (t) => [t.suffix, t.width] as const,
     ),
   )("%s: es WEBP y mide %ipx de ancho", (sufijo, ancho) => {
-    const v = procesada.versiones.find((x) => x.sufijo === sufijo)!;
+    const v = procesada.versions.find((x) => x.suffix === sufijo)!;
     // «RIFF» abre todo WEBP; la extensión la pone quien guarda.
-    expect(v.cuerpo.subarray(0, 4).toString("ascii")).toBe("RIFF");
-    expect(v.ancho).toBe(ancho);
+    expect(v.body.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expect(v.width).toBe(ancho);
   });
 
   // La única que NO es WEBP: si esto se cae, la ficha se comparte sin foto.
   test("og: es JPEG y mide exactamente 1200×630", () => {
-    const og = procesada.versiones.find((x) => x.sufijo === "og")!;
+    const og = procesada.versions.find((x) => x.suffix === "og")!;
     // FF D8 FF: los tres primeros bytes de todo JPEG.
-    expect([...og.cuerpo.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
-    expect({ ancho: og.ancho, alto: og.alto }).toEqual({
+    expect([...og.body.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect({ ancho: og.width, alto: og.height }).toEqual({
       ancho: 1200,
       alto: 630,
     });
   });
 
   test("las cuatro pesan menos que el original", () => {
-    expect(procesada.versiones.every((v) => v.bytes < grande.byteLength)).toBe(
+    expect(procesada.versions.every((v) => v.bytes < grande.byteLength)).toBe(
       true,
     );
   });
@@ -76,9 +76,9 @@ describe("`withoutEnlargement` (§9.2)", () => {
 
   beforeAll(async () => {
     const chico = await jpeg(300, 200, 100);
-    const p = await procesarImagen(chico);
-    anchoDe = (sufijo) => p.versiones.find((v) => v.sufijo === sufijo)!.ancho;
-    medidas = { ancho: p.ancho, alto: p.alto };
+    const p = await processImage(chico);
+    anchoDe = (sufijo) => p.versions.find((v) => v.suffix === sufijo)!.width;
+    medidas = { ancho: p.width, alto: p.height };
   });
 
   test("una imagen de 300px sí se reduce a 200px en el thumb", () => {
@@ -133,8 +133,8 @@ describe("EXIF (§9.2, §16)", () => {
   });
 
   test("una foto con orientación EXIF sale derecha (400×200 → 200×400)", async () => {
-    const orientada = await procesarImagen(await rotada());
-    expect({ ancho: orientada.ancho, alto: orientada.alto }).toEqual({
+    const orientada = await processImage(await rotada());
+    expect({ ancho: orientada.width, alto: orientada.height }).toEqual({
       ancho: 200,
       alto: 400,
     });
@@ -150,26 +150,26 @@ describe("EXIF (§9.2, §16)", () => {
    * sacó: publicar el catálogo publicaría la casa de Ana (§16).
    */
   test("el resto del EXIF no viaja: no queda marca ni modelo del equipo", async () => {
-    const procesada = await procesarImagen(await conExif());
-    const detail = procesada.versiones.find((v) => v.sufijo === "detail")!;
-    expect((await sharp(detail.cuerpo).metadata()).exif).toBeFalsy();
+    const procesada = await processImage(await conExif());
+    const detail = procesada.versions.find((v) => v.suffix === "detail")!;
+    expect((await sharp(detail.body).metadata()).exif).toBeFalsy();
   });
 });
 
 describe("lo que no se acepta (§9.1, RF-17)", () => {
   test("un archivo vacío", async () => {
-    await rechazaLlamada(() => procesarImagen(Buffer.alloc(0)));
+    await rechazaLlamada(() => processImage(Buffer.alloc(0)));
   });
 
   test("un HTML disfrazado de .jpg", async () => {
     await rechazaLlamada(() =>
-      procesarImagen(Buffer.from("<html><script>alert(1)</script></html>")),
+      processImage(Buffer.from("<html><script>alert(1)</script></html>")),
     );
   });
 
   test("un GIF, que no está entre los formatos aceptados", async () => {
     await rechazaLlamada(() =>
-      procesarImagen(Buffer.from("GIF89a" + " ".repeat(64), "binary")),
+      processImage(Buffer.from("GIF89a" + " ".repeat(64), "binary")),
     );
   });
 
@@ -178,7 +178,7 @@ describe("lo que no se acepta (§9.1, RF-17)", () => {
     // decodifica de verdad, así que un archivo que empieza bien y sigue mal
     // no pasa.
     await rechazaLlamada(() =>
-      procesarImagen(
+      processImage(
         Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(500)]),
       ),
     );
@@ -186,7 +186,7 @@ describe("lo que no se acepta (§9.1, RF-17)", () => {
 
   test("un archivo de más de 10 MB", async () => {
     await rechazaLlamada(() =>
-      procesarImagen(
+      processImage(
         Buffer.concat([
           Buffer.from([0xff, 0xd8, 0xff]),
           Buffer.alloc(11 * 1024 * 1024),
@@ -206,7 +206,7 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
   let variante = "";
   let grande: Buffer;
   let extra: Buffer;
-  let publicada: Awaited<ReturnType<typeof publicarImagenDeVariante>>;
+  let publicada: Awaited<ReturnType<typeof publishVariantImage>>;
 
   async function unaFila(consulta: ReturnType<typeof sql>) {
     const [f] = await db.execute<{ id: string }>(consulta);
@@ -242,7 +242,7 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
          sql`, `,
        )}])`);
     for (const r of restantes) {
-      await borrarImagenDeVariante(r.id).catch(() => {});
+      await deleteVariantImage(r.id).catch(() => {});
     }
 
     await db.delete(products).where(inArray(products.id, productosDePrueba));
@@ -252,19 +252,19 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
 
   describe("de punta a punta", () => {
     test("los tres WEBP están en Storage y se leen por HTTPS", async () => {
-      publicada = await publicarImagenDeVariante({
+      publicada = await publishVariantImage({
         productId: producto,
         variantId: variante,
-        archivo: grande,
+        file: grande,
         altText: "Imagen de prueba",
       });
 
       const presentes = await Promise.all(
-        TAMANOS.map(({ sufijo }) =>
-          existe(clave(publicada.storageKey, sufijo)),
+        SIZES.map(({ suffix }) =>
+          existe(fileKey(publicada.storageKey, suffix)),
         ),
       );
-      expect(presentes).toEqual(TAMANOS.map(() => true));
+      expect(presentes).toEqual(SIZES.map(() => true));
     });
 
     test("queda la fila, con la clave base y en la posición 0", async () => {
@@ -285,18 +285,18 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
 
     test("la sexta imagen de una variante se rechaza (RF-17)", async () => {
       for (let i = 1; i < 5; i++) {
-        await publicarImagenDeVariante({
+        await publishVariantImage({
           productId: producto,
           variantId: variante,
-          archivo: extra,
+          file: extra,
         });
       }
 
       await rechazaLlamada(() =>
-        publicarImagenDeVariante({
+        publishVariantImage({
           productId: producto,
           variantId: variante,
-          archivo: extra,
+          file: extra,
         }),
       );
     });
@@ -335,10 +335,10 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
 
       try {
         await rechazaLlamada(() =>
-          publicarImagenDeVariante({
+          publishVariantImage({
             productId: producto2,
             variantId: vacia,
-            archivo: extra,
+            file: extra,
           }),
         );
       } finally {
@@ -364,17 +364,17 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
     let delSegundo: string[] = [];
 
     test("genera DOS tamaños, no tres, y no genera `-detail`", async () => {
-      ({ logoKey } = await publicarLogo({
-        destino: "marca",
+      ({ logoKey } = await publishLogo({
+        target: "marca",
         id: marcaId,
-        archivo: await jpeg(900, 300, 100),
+        file: await jpeg(900, 300, 100),
       }));
-      delLogo = TAMANOS_LOGO.map((t) => clave(logoKey, t.sufijo));
+      delLogo = LOGO_SIZES.map((t) => fileKey(logoKey, t.suffix));
 
       expect(delLogo).toHaveLength(2);
       // Un logo no tiene dónde usar 1400px: sería un archivo por marca que
       // nadie pide nunca.
-      expect(await existe(clave(logoKey, "detail"))).toBe(false);
+      expect(await existe(fileKey(logoKey, "detail"))).toBe(false);
       expect(await Promise.all(delLogo.map(existe))).toEqual([true, true]);
     });
 
@@ -391,12 +391,12 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
      * juego de archivos que nadie muestra y nadie encuentra.
      */
     test("reemplazar genera una clave nueva y borra los archivos del anterior", async () => {
-      ({ logoKey: segundo } = await publicarLogo({
-        destino: "marca",
+      ({ logoKey: segundo } = await publishLogo({
+        target: "marca",
         id: marcaId,
-        archivo: await jpeg(600, 600, 100),
+        file: await jpeg(600, 600, 100),
       }));
-      delSegundo = TAMANOS_LOGO.map((t) => clave(segundo, t.sufijo));
+      delSegundo = LOGO_SIZES.map((t) => fileKey(segundo, t.suffix));
 
       expect(segundo).not.toBe(logoKey);
       expect(await Promise.all(delLogo.map(existe))).toEqual([false, false]);
@@ -404,11 +404,11 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
     });
 
     test("`clavesDelLogo` devuelve lo que hay que borrar al borrar la marca", async () => {
-      expect(await clavesDelLogo("marca", marcaId)).toHaveLength(2);
+      expect(await logoKeys("marca", marcaId)).toHaveLength(2);
     });
 
     test("quitar el logo borra los archivos, no solo la referencia", async () => {
-      await quitarLogo("marca", marcaId);
+      await removeLogo("marca", marcaId);
 
       expect(await Promise.all(delSegundo.map(existe))).toEqual([false, false]);
 
@@ -419,7 +419,7 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
     });
 
     test("una marca sin logo no tiene nada que borrar", async () => {
-      expect(await clavesDelLogo("marca", marcaId)).toHaveLength(0);
+      expect(await logoKeys("marca", marcaId)).toHaveLength(0);
     });
   });
 
@@ -433,16 +433,16 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
     let segunda = "";
 
     test("se guarda en `categories.image_key`, bajo `categorias/`", async () => {
-      ({ logoKey: primera } = await publicarLogo({
-        destino: "categoria",
+      ({ logoKey: primera } = await publishLogo({
+        target: "categoria",
         id: categoriaId,
-        archivo: await jpeg(800, 800, 100),
+        file: await jpeg(800, 800, 100),
       }));
 
       expect(primera.startsWith(`categorias/${categoriaId}/`)).toBe(true);
       expect(
         await Promise.all(
-          TAMANOS_LOGO.map((t) => existe(clave(primera, t.sufijo))),
+          LOGO_SIZES.map((t) => existe(fileKey(primera, t.suffix))),
         ),
       ).toEqual([true, true]);
 
@@ -453,26 +453,26 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
     });
 
     test("reemplazarla borra los archivos de la anterior", async () => {
-      ({ logoKey: segunda } = await publicarLogo({
-        destino: "categoria",
+      ({ logoKey: segunda } = await publishLogo({
+        target: "categoria",
         id: categoriaId,
-        archivo: await jpeg(600, 600, 100),
+        file: await jpeg(600, 600, 100),
       }));
 
       expect(
         await Promise.all(
-          TAMANOS_LOGO.map((t) => existe(clave(primera, t.sufijo))),
+          LOGO_SIZES.map((t) => existe(fileKey(primera, t.suffix))),
         ),
       ).toEqual([false, false]);
-      expect(await clavesDelLogo("categoria", categoriaId)).toHaveLength(2);
+      expect(await logoKeys("categoria", categoriaId)).toHaveLength(2);
     });
 
     test("quitarla borra los archivos y deja la columna en NULL", async () => {
-      await quitarLogo("categoria", categoriaId);
+      await removeLogo("categoria", categoriaId);
 
       expect(
         await Promise.all(
-          TAMANOS_LOGO.map((t) => existe(clave(segunda, t.sufijo))),
+          LOGO_SIZES.map((t) => existe(fileKey(segunda, t.suffix))),
         ),
       ).toEqual([false, false]);
 
@@ -485,15 +485,15 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
 
   describe("borrar quita los archivos, no solo la fila (RF-17)", () => {
     test("borrar la imagen la saca también de Storage, y saca la fila", async () => {
-      const claves = TAMANOS.map(({ sufijo }) =>
-        clave(publicada.storageKey, sufijo),
+      const claves = SIZES.map(({ suffix }) =>
+        fileKey(publicada.storageKey, suffix),
       );
 
-      await borrarImagenDeVariante(publicada.id);
+      await deleteVariantImage(publicada.id);
 
       // Derivado de la tabla: una lista a mano no vería una versión nueva.
       expect(await Promise.all(claves.map(existe))).toEqual(
-        TAMANOS.map(() => false),
+        SIZES.map(() => false),
       );
 
       const quedan = await db.execute(

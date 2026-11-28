@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { db } from "@/db";
 import type { CategoriaDeLaPagina } from "@/modules/catalog/products/categorias";
-import { urlDeLogo } from "@/modules/media/subir";
+import { logoUrlFor } from "@/modules/media/upload";
 
 /**
  * Solo las que tienen algún producto activo. La cantidad cuenta activos con o
@@ -38,8 +38,8 @@ export async function leerCategoriasDeLaTienda(): Promise<
 
   return filas.map(({ imageKey, ...categoria }) => ({
     ...categoria,
-    miniaturaUrl: urlDeLogo(imageKey, "thumb"),
-    imagenUrl: urlDeLogo(imageKey, "card"),
+    miniaturaUrl: logoUrlFor(imageKey, "thumb"),
+    imagenUrl: logoUrlFor(imageKey, "card"),
   }));
 }
 

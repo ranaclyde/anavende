@@ -8,7 +8,7 @@ import { products } from "@/db/schema/catalog";
 import { action } from "@/lib/action";
 import { domainError } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
-import { borrarArchivos, clavesDeProducto } from "@/modules/media/subir";
+import { deleteFiles, productKeys } from "@/modules/media/upload";
 import {
   cambioDeDestacadoDeProducto,
   cambioDeEstadoDeProducto,
@@ -251,7 +251,7 @@ export const eliminarUnProducto = action
 
     // Antes del DELETE: la cascada borra `variant_images`, la única referencia
     // a los archivos en Storage.
-    const archivos = await clavesDeProducto(input.id);
+    const archivos = await productKeys(input.id);
 
     const filas = await db
       .delete(products)
@@ -261,7 +261,7 @@ export const eliminarUnProducto = action
     if (!filas.length) throw domainError("NOT_FOUND");
 
     // Después del DELETE y sin fallar hacia afuera: el producto ya se borró.
-    if (archivos.length) await borrarArchivos(archivos);
+    if (archivos.length) await deleteFiles(archivos);
 
     refrescar();
     return {

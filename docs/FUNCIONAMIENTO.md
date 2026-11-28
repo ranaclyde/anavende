@@ -195,7 +195,7 @@ se cancela (`modules/returns/registrar.ts`).
    arma; avisa y no frena la subida (abajo). **«Descargar fotos»** baja un
    zip con todas, una carpeta por color, en JPG y tal como están —con la
    marca de agua si la tienen— (`/api/admin/productos/[id]/fotos`,
-   `modules/media/descargar.ts`).
+   `modules/media/download.ts`).
 4. **Activarlo.** No se puede activar un producto con la marca, la categoría
    o un color desactivados, y no se puede desactivar una marca, una
    categoría o un color mientras haya un producto activo que lo use. Así,
@@ -262,7 +262,7 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
   el token todavía sea válido (`modules/users/acceso.ts`).
 - **Foto de perfil** (`/mi-cuenta`, «Mis datos»): opcional, y no se pide en
   el alta. Se guarda al elegirla, por `/api/mi-cuenta/foto`, como una sola
-  versión cuadrada de 256px (`modules/media/subir.ts`); cambiarla o quitarla
+  versión cuadrada de 256px (`modules/media/upload.ts`); cambiarla o quitarla
   borra el archivo anterior. Sin foto, la cuenta se ve con un **blobatar**
   sacado de su id, siempre el mismo (`modules/users/avatar.ts`). **Quien se
   da de alta con Google** empieza con su foto de Google, bajada y procesada

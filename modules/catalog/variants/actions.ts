@@ -8,11 +8,11 @@ import { productVariants } from "@/db/schema/catalog";
 import { action } from "@/lib/action";
 import { domainError } from "@/lib/errors";
 import {
-  borrarArchivos,
-  borrarImagenDeVariante,
-  clavesDeVariante,
-  reordenarImagenesDeVariante,
-} from "@/modules/media/subir";
+  deleteFiles,
+  deleteVariantImage,
+  variantKeys,
+  reorderVariantImages,
+} from "@/modules/media/upload";
 import { adjust } from "@/modules/stock/operations";
 import { variantesParaReponer } from "@/modules/catalog/variants/queries";
 import {
@@ -289,7 +289,7 @@ export const eliminarUnaVariante = action
 
     // Antes del DELETE: la cascada borra `variant_images`, la única referencia
     // a los archivos en Storage.
-    const archivos = await clavesDeVariante(input.id);
+    const archivos = await variantKeys(input.id);
 
     const filas = await db
       .delete(productVariants)
@@ -299,7 +299,7 @@ export const eliminarUnaVariante = action
     if (!filas.length) throw domainError("NOT_FOUND");
 
     // Después del DELETE y sin fallar hacia afuera: la variante ya se borró.
-    if (archivos.length) await borrarArchivos(archivos);
+    if (archivos.length) await deleteFiles(archivos);
 
     refrescar();
     return {
@@ -389,7 +389,7 @@ export const ordenarImagenes = action
   .input(ordenDeImagenes)
   .auth("admin")
   .handler(async ({ input }) => {
-    await reordenarImagenesDeVariante(input.variantId, input.ids);
+    await reorderVariantImages(input.variantId, input.ids);
     refrescar();
     return { variantId: input.variantId };
   });
@@ -398,7 +398,7 @@ export const borrarUnaImagen = action
   .input(soloImagen)
   .auth("admin")
   .handler(async ({ input }) => {
-    await borrarImagenDeVariante(input.id);
+    await deleteVariantImage(input.id);
     refrescar();
     return { id: input.id };
   });

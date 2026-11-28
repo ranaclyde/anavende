@@ -23,7 +23,7 @@ const {
   leerDeGoogle,
   nombreDeGoogle,
 } = await import("@/modules/users/datos-de-google");
-const { quitarFotoDePerfil } = await import("@/modules/media/subir");
+const { removeAvatar } = await import("@/modules/media/upload");
 
 const FOTO = "https://lh3.googleusercontent.com/a/ACg8ocFoto=s100";
 const fetchReal = globalThis.fetch;
@@ -245,7 +245,7 @@ describe("importarFotoDeGoogle", () => {
     expect(clave?.startsWith(`usuarios/${yo.userId}/`)).toBe(true);
     expect(anotacion).toBeNull();
 
-    await quitarFotoDePerfil(yo.userId);
+    await removeAvatar(yo.userId);
   });
 
   test("si Google no devuelve una imagen, blobatar, y la anotación se va igual", async () => {

@@ -13,7 +13,7 @@ import { domainError } from "@/lib/errors";
 import { rateLimitOrThrow } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { quitarFotoDePerfil } from "@/modules/media/subir";
+import { removeAvatar } from "@/modules/media/upload";
 import { isShopClosedFor } from "@/modules/settings/maintenance";
 import { sinDatos } from "@/modules/users/baja/schemas";
 import { coincideLaContrasena } from "@/modules/users/contrasena";
@@ -322,7 +322,7 @@ export const quitarMiFoto = action
   .input(sinDatos)
   .auth("customer")
   .handler(async ({ ctx }) => {
-    await quitarFotoDePerfil(ctx.session.profile.id);
+    await removeAvatar(ctx.session.profile.id);
     refresh();
     return { quitada: true };
   });

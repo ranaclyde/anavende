@@ -23,10 +23,10 @@ vi.mock("@sentry/nextjs", () => ({ captureException: () => undefined }));
 vi.mock("next/cache", () => ({ refresh: () => undefined }));
 vi.mock("next/navigation", () => ({ redirect: () => undefined }));
 
-const { procesarImagen } = await import("@/modules/media/procesar");
-const { publicarFotoDePerfil, quitarFotoDePerfil, urlDeFotoDePerfil } =
-  await import("@/modules/media/subir");
-const { clave, TAMANOS_PERFIL } = await import("@/modules/media/tamanos");
+const { processImage } = await import("@/modules/media/process");
+const { publishAvatar, removeAvatar, avatarUrlFor } =
+  await import("@/modules/media/upload");
+const { fileKey, AVATAR_SIZES } = await import("@/modules/media/sizes");
 const { caraDe } = await import("@/modules/users/avatar");
 const { quitarMiFoto } = await import("@/modules/users/actions");
 
@@ -44,74 +44,77 @@ async function laClave(userId: string): Promise<string | null> {
   return fila.clave;
 }
 
-const archivo = (base: string) => clave(base, TAMANOS_PERFIL[0].sufijo);
+const archivo = (base: string) => fileKey(base, AVATAR_SIZES[0].suffix);
 
 describe("la conversión", () => {
   test("una foto vertical sale cuadrada, de 256px y en WEBP", async () => {
-    const p = await procesarImagen(await jpeg(900, 1200, 90), TAMANOS_PERFIL);
+    const p = await processImage(await jpeg(900, 1200, 90), AVATAR_SIZES);
 
-    expect(p.versiones).toHaveLength(1);
-    const [v] = p.versiones;
-    expect(v.cuerpo.subarray(0, 4).toString("ascii")).toBe("RIFF");
-    expect({ ancho: v.ancho, alto: v.alto }).toEqual({ ancho: 256, alto: 256 });
+    expect(p.versions).toHaveLength(1);
+    const [v] = p.versions;
+    expect(v.body.subarray(0, 4).toString("ascii")).toBe("RIFF");
+    expect({ ancho: v.width, alto: v.height }).toEqual({
+      ancho: 256,
+      alto: 256,
+    });
   });
 
   // Con `withoutEnlargement` una foto chica conserva su proporción y el
   // círculo la deforma.
   test("una foto más chica que 256px también sale cuadrada", async () => {
-    const p = await procesarImagen(await jpeg(100, 200, 90), TAMANOS_PERFIL);
-    const meta = await sharp(p.versiones[0].cuerpo).metadata();
+    const p = await processImage(await jpeg(100, 200, 90), AVATAR_SIZES);
+    const meta = await sharp(p.versions[0].body).metadata();
     expect([meta.width, meta.height]).toEqual([256, 256]);
   });
 
   test("pesa una fracción de una foto de producto", async () => {
-    const p = await procesarImagen(await jpeg(3000, 4000, 90), TAMANOS_PERFIL);
+    const p = await processImage(await jpeg(3000, 4000, 90), AVATAR_SIZES);
     // Ruido aleatorio: el peor caso para cualquier compresor.
-    expect(p.versiones[0].bytes).toBeLessThan(60 * 1024);
+    expect(p.versions[0].bytes).toBeLessThan(60 * 1024);
   });
 });
 
 describe("publicar, cambiar y quitar", () => {
   test("se guarda la clave bajo `usuarios/{id}/`, no la URL", async () => {
     const yo = await unComprador();
-    const { avatarKey } = await publicarFotoDePerfil({
+    const { avatarKey } = await publishAvatar({
       userId: yo.userId,
-      archivo: await jpeg(600, 800),
+      file: await jpeg(600, 800),
     });
 
     expect(avatarKey.startsWith(`usuarios/${yo.userId}/`)).toBe(true);
     expect(await laClave(yo.userId)).toBe(avatarKey);
     expect(await existe(archivo(avatarKey))).toBe(true);
 
-    await quitarFotoDePerfil(yo.userId);
+    await removeAvatar(yo.userId);
   });
 
   test("cambiarla borra el archivo de la anterior", async () => {
     const yo = await unComprador();
-    const primera = await publicarFotoDePerfil({
+    const primera = await publishAvatar({
       userId: yo.userId,
-      archivo: await jpeg(600, 800),
+      file: await jpeg(600, 800),
     });
-    const segunda = await publicarFotoDePerfil({
+    const segunda = await publishAvatar({
       userId: yo.userId,
-      archivo: await jpeg(600, 800),
+      file: await jpeg(600, 800),
     });
 
     expect(segunda.avatarKey).not.toBe(primera.avatarKey);
     expect(await existe(archivo(primera.avatarKey))).toBe(false);
     expect(await existe(archivo(segunda.avatarKey))).toBe(true);
 
-    await quitarFotoDePerfil(yo.userId);
+    await removeAvatar(yo.userId);
   });
 
   test("quitarla deja la columna en NULL y borra el archivo", async () => {
     const yo = await unComprador();
-    const { avatarKey } = await publicarFotoDePerfil({
+    const { avatarKey } = await publishAvatar({
       userId: yo.userId,
-      archivo: await jpeg(600, 800),
+      file: await jpeg(600, 800),
     });
 
-    await quitarFotoDePerfil(yo.userId);
+    await removeAvatar(yo.userId);
 
     expect(await laClave(yo.userId)).toBeNull();
     expect(await existe(archivo(avatarKey))).toBe(false);
@@ -119,15 +122,15 @@ describe("publicar, cambiar y quitar", () => {
 
   test("quitar sin foto no hace nada", async () => {
     const yo = await unComprador();
-    await expect(quitarFotoDePerfil(yo.userId)).resolves.toBeUndefined();
+    await expect(removeAvatar(yo.userId)).resolves.toBeUndefined();
   });
 
   test("un archivo que no es imagen no deja nada", async () => {
     const yo = await unComprador();
     await expect(
-      publicarFotoDePerfil({
+      publishAvatar({
         userId: yo.userId,
-        archivo: Buffer.from("<html>no soy una foto</html>"),
+        file: Buffer.from("<html>no soy una foto</html>"),
       }),
     ).rejects.toMatchObject({ code: "VALIDATION" });
     expect(await laClave(yo.userId)).toBeNull();
@@ -149,8 +152,8 @@ describe("la cara que se muestra", () => {
 
   test("con foto, la URL pública de su única versión", () => {
     const base = "usuarios/x/y";
-    expect(caraDe({ id: "x", avatarKey: base })).toBe(urlDeFotoDePerfil(base));
-    expect(urlDeFotoDePerfil(base)).toMatch(/usuarios\/x\/y-avatar\.webp$/);
+    expect(caraDe({ id: "x", avatarKey: base })).toBe(avatarUrlFor(base));
+    expect(avatarUrlFor(base)).toMatch(/usuarios\/x\/y-avatar\.webp$/);
   });
 });
 
@@ -171,7 +174,7 @@ describe("«Quitar foto» desde «Mis datos»", () => {
 
   test("quita la foto de la cuenta de la sesión", async () => {
     const yo = await unComprador();
-    await publicarFotoDePerfil({ userId: yo.userId, archivo: await jpeg() });
+    await publishAvatar({ userId: yo.userId, file: await jpeg() });
     comoSesion(yo.userId, false);
 
     expect(await quitarMiFoto({})).toMatchObject({ ok: true });
@@ -181,7 +184,7 @@ describe("«Quitar foto» desde «Mis datos»", () => {
   // Con la baja pedida la cuenta es de solo lectura (RF-34): la foto también.
   test("con la baja pedida no se puede", async () => {
     const yo = await unComprador();
-    await publicarFotoDePerfil({ userId: yo.userId, archivo: await jpeg() });
+    await publishAvatar({ userId: yo.userId, file: await jpeg() });
     comoSesion(yo.userId, true);
 
     expect(await quitarMiFoto({})).toMatchObject({
@@ -190,7 +193,7 @@ describe("«Quitar foto» desde «Mis datos»", () => {
     });
     expect(await laClave(yo.userId)).not.toBeNull();
 
-    await quitarFotoDePerfil(yo.userId);
+    await removeAvatar(yo.userId);
   });
 
   test("sin sesión no se puede", async () => {

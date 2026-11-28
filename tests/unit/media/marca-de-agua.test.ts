@@ -2,11 +2,11 @@ import sharp from "sharp";
 import { describe, expect, test } from "vitest";
 
 import {
-  ponerMarca,
-  ubicar,
-  type CapaLista,
-} from "@/modules/media/marca-de-agua";
-import { procesarImagen } from "@/modules/media/procesar";
+  applyWatermark,
+  place,
+  type ReadyLayer,
+} from "@/modules/media/watermark";
+import { processImage } from "@/modules/media/process";
 
 /**
  * La composición de la marca de agua (RF-39, TECHNICAL-SPEC §9.6), sin Storage
@@ -41,7 +41,9 @@ async function cuadradoRojo(lado = 100): Promise<Buffer> {
     .toBuffer();
 }
 
-const capa = (cambios: Partial<CapaLista> & { image: Buffer }): CapaLista => ({
+const capa = (
+  cambios: Partial<ReadyLayer> & { image: Buffer },
+): ReadyLayer => ({
   mode: "posicion",
   anchor: "abajo-derecha",
   sizePct: 20,
@@ -72,7 +74,7 @@ const esGris = (p: { r: number; g: number; b: number }) =>
   Math.abs(p.b - 128) < 12;
 
 describe("dónde cae una capa en una posición", () => {
-  const lienzo = { ancho: 1000, alto: 600 };
+  const lienzo = { width: 1000, height: 600 };
   const mide = { w: 200, h: 100 };
 
   test.each([
@@ -86,11 +88,11 @@ describe("dónde cae una capa en una posición", () => {
     ["abajo", 400, 470],
     ["abajo-derecha", 770, 470],
   ] as const)("%s", (ancla, left, top) => {
-    expect(ubicar(ancla, mide, lienzo, 30)).toEqual({ left, top });
+    expect(place(ancla, mide, lienzo, 30)).toEqual({ left, top });
   });
 
   test("nunca queda afuera del lienzo", () => {
-    expect(ubicar("abajo-derecha", { w: 1000, h: 600 }, lienzo, 30)).toEqual({
+    expect(place("abajo-derecha", { w: 1000, h: 600 }, lienzo, 30)).toEqual({
       left: 0,
       top: 0,
     });
@@ -103,7 +105,7 @@ describe("la composición", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const salida = await (
-      await ponerMarca(version, [
+      await applyWatermark(version, [
         capa({
           image: await cuadradoRojo(),
           sizePct: 10,
@@ -125,7 +127,7 @@ describe("la composición", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const salida = await (
-      await ponerMarca(version, [
+      await applyWatermark(version, [
         capa({ image: await cuadradoRojo(), mode: "estirar", opacityPct: 50 }),
       ])
     )
@@ -156,7 +158,9 @@ describe("la composición", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const salida = await (
-      await ponerMarca(version, [capa({ image: conHueco, mode: "estirar" })])
+      await applyWatermark(version, [
+        capa({ image: conHueco, mode: "estirar" }),
+      ])
     )
       .png()
       .toBuffer();
@@ -170,7 +174,7 @@ describe("la composición", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const salida = await (
-      await ponerMarca(version, [
+      await applyWatermark(version, [
         capa({ image: await cuadradoRojo(), mode: "mosaico", sizePct: 10 }),
       ])
     )
@@ -189,7 +193,7 @@ describe("la composición", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const salida = await (
-      await ponerMarca(version, [
+      await applyWatermark(version, [
         capa({ image: await cuadradoRojo(), mode: "cubrir" }),
       ])
     )
@@ -215,7 +219,7 @@ describe("la composición", () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const salida = await (
-      await ponerMarca(version, [
+      await applyWatermark(version, [
         capa({ image: await cuadradoRojo(), mode: "estirar" }),
         capa({ image: azul, mode: "estirar" }),
       ])
@@ -231,10 +235,10 @@ describe("la composición", () => {
 
 describe("en qué versiones de una foto de producto", () => {
   test("tarjeta y detalle llevan la marca; miniatura y vista previa no", async () => {
-    const p = await procesarImagen(await fotoGris(1600, 1200), undefined, [
+    const p = await processImage(await fotoGris(1600, 1200), undefined, [
       capa({ image: await cuadradoRojo(), mode: "estirar" }),
     ]);
-    const por = new Map(p.versiones.map((v) => [v.sufijo, v.cuerpo]));
+    const por = new Map(p.versions.map((v) => [v.suffix, v.body]));
 
     expect(esRojo(await pixel(por.get("card")!, 300, 200))).toBe(true);
     expect(esRojo(await pixel(por.get("detail")!, 700, 500))).toBe(true);
@@ -244,20 +248,20 @@ describe("en qué versiones de una foto de producto", () => {
   });
 
   test("sin capas, la foto sale como siempre", async () => {
-    const p = await procesarImagen(await fotoGris(1600, 1200));
-    for (const v of p.versiones.filter((v) => v.sufijo !== "og")) {
-      expect(esGris(await pixel(v.cuerpo, 10, 10))).toBe(true);
+    const p = await processImage(await fotoGris(1600, 1200));
+    for (const v of p.versions.filter((v) => v.suffix !== "og")) {
+      expect(esGris(await pixel(v.body, 10, 10))).toBe(true);
     }
   });
 
   test("las medidas guardadas no cambian por la marca", async () => {
-    const sin = await procesarImagen(await fotoGris(1600, 1200));
-    const con = await procesarImagen(await fotoGris(1600, 1200), undefined, [
+    const sin = await processImage(await fotoGris(1600, 1200));
+    const con = await processImage(await fotoGris(1600, 1200), undefined, [
       capa({ image: await cuadradoRojo(), mode: "mosaico" }),
     ]);
-    expect({ ancho: con.ancho, alto: con.alto }).toEqual({
-      ancho: sin.ancho,
-      alto: sin.alto,
+    expect({ ancho: con.width, alto: con.height }).toEqual({
+      ancho: sin.width,
+      alto: sin.height,
     });
   });
 });

@@ -7,8 +7,8 @@ import { isDomainError } from "@/lib/errors";
 import { consume } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
 import { uploadWatermarkImage } from "@/modules/watermark/service";
-import { publicarImagenDeVariante, publicarLogo } from "@/modules/media/subir";
-import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
+import { publishVariantImage, publishLogo } from "@/modules/media/upload";
+import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /**
  * Route Handler y no Server Action: una acción pasaría el binario a base64
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Por tamaño ANTES de `arrayBuffer()`, que carga el archivo entero.
-  if (archivo.size > TAMANO_MAXIMO) {
+  if (archivo.size > MAX_FILE_SIZE) {
     const mb = (archivo.size / 1024 / 1024).toFixed(1);
     return NextResponse.json(
       {
@@ -140,27 +140,27 @@ export async function POST(request: NextRequest) {
       campos.data.destino === "marca-de-agua"
         ? await uploadWatermarkImage(bytes, archivo.name)
         : campos.data.destino === "marca"
-          ? await publicarLogo({
-              destino: "marca",
+          ? await publishLogo({
+              target: "marca",
               id: campos.data.brandId,
-              archivo: bytes,
+              file: bytes,
             })
           : campos.data.destino === "medio-de-pago"
-            ? await publicarLogo({
-                destino: "medio-de-pago",
+            ? await publishLogo({
+                target: "medio-de-pago",
                 id: campos.data.paymentMethodId,
-                archivo: bytes,
+                file: bytes,
               })
             : campos.data.destino === "categoria"
-              ? await publicarLogo({
-                  destino: "categoria",
+              ? await publishLogo({
+                  target: "categoria",
                   id: campos.data.categoryId,
-                  archivo: bytes,
+                  file: bytes,
                 })
-              : await publicarImagenDeVariante({
+              : await publishVariantImage({
                   productId: campos.data.productId,
                   variantId: campos.data.variantId,
-                  archivo: bytes,
+                  file: bytes,
                   altText: campos.data.altText,
                 });
 

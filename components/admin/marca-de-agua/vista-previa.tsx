@@ -7,7 +7,7 @@ import type { CapaGuardable } from "@/components/admin/marca-de-agua/tipos";
 import type { SamplePhoto } from "@/modules/watermark/queries";
 import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
 import { Button } from "@/components/ui/button";
-import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
+import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /** Cuánto se espera a que se deje de mover un control antes de pedir. */
 const ESPERA_MS = 300;
@@ -104,7 +104,7 @@ export function VistaPrevia({
   );
 
   async function elegir(archivo: File) {
-    if (!archivo.type.startsWith("image/") || archivo.size > TAMANO_MAXIMO) {
+    if (!archivo.type.startsWith("image/") || archivo.size > MAX_FILE_SIZE) {
       setError("Elegí una foto JPG, PNG o WEBP de hasta 10 MB.");
       return;
     }

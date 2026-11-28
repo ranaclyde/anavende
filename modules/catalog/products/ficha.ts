@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { db } from "@/db";
 import type { Money } from "@/lib/money";
-import { rutaDeVistaPrevia, urlDeImagen } from "@/modules/media/subir";
+import { previewPath, imageUrlFor } from "@/modules/media/upload";
 
 // Una sola consulta con variantes e imágenes adentro, para no encadenar tres
 // viajes. No filtra por marca o categoría activas: RN-11b lo sostiene la base.
@@ -149,11 +149,11 @@ export const leerFicha = cache(async function leerFicha(
       colorHex: v.colorHex,
       colorHex2: v.colorHex2,
       disponible: v.disponible,
-      // Acá y no en la galería: `urlDeImagen` es de servidor.
+      // Acá y no en la galería: `imageUrlFor` es de servidor.
       imagenes: v.imagenes.map((i) => ({
-        grande: urlDeImagen(i.key, "detail"),
-        miniatura: urlDeImagen(i.key, "thumb"),
-        og: rutaDeVistaPrevia(i.key),
+        grande: imageUrlFor(i.key, "detail"),
+        miniatura: imageUrlFor(i.key, "thumb"),
+        og: previewPath(i.key),
         alt: i.alt,
       })),
     })),

@@ -6,7 +6,7 @@ import { cache } from "react";
 import { db } from "@/db";
 import { ALL_ALLOWED, type AllowedScenes } from "@/lib/scenes";
 import { POR_PAGINA } from "@/modules/catalog/filtros-panel";
-import { urlDeLogo } from "@/modules/media/subir";
+import { logoUrlFor } from "@/modules/media/upload";
 import type { ActivePromotion } from "@/modules/settings/promotions";
 
 /**
@@ -157,7 +157,7 @@ export async function listPaymentMethods(
   return {
     items: rows.map(({ logoKey, ...row }) => ({
       ...row,
-      logoUrl: urlDeLogo(logoKey, "thumb"),
+      logoUrl: logoUrlFor(logoKey, "thumb"),
     })),
     total: countRow?.total ?? 0,
   };
@@ -243,7 +243,7 @@ export const readActivePromotions = cache(
     `);
     return rows.map(({ logoKey, ...p }) => ({
       ...p,
-      logoUrl: urlDeLogo(logoKey, "thumb"),
+      logoUrl: logoUrlFor(logoKey, "thumb"),
     }));
   },
 );
@@ -270,7 +270,7 @@ export async function listShopPaymentMethods(): Promise<ShopPaymentMethod[]> {
   return rows.map((f) => ({
     id: f.id,
     name: f.name,
-    logoUrl: urlDeLogo(f.logoKey, "thumb"),
+    logoUrl: logoUrlFor(f.logoKey, "thumb"),
   }));
 }
 

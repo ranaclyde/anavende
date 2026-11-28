@@ -6,7 +6,7 @@ import { db } from "@/db";
 import { argentinaDayNumber } from "@/lib/scenes";
 import { dailyPick } from "@/lib/daily-pick";
 import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
-import { urlDeLogo } from "@/modules/media/subir";
+import { logoUrlFor } from "@/modules/media/upload";
 import {
   aTarjeta,
   COLUMNAS_DE_TARJETA,
@@ -166,7 +166,7 @@ export async function leerHome(): Promise<DatosDeLaHome> {
     ofertas: ofertas.map(aTarjeta),
     masCategorias: masCategorias.map(({ imageKey, ...categoria }) => ({
       ...categoria,
-      imagenUrl: urlDeLogo(imageKey, "card"),
+      imagenUrl: logoUrlFor(imageKey, "card"),
     })),
     delHero: dailyPick(
       conProductosActivos,
@@ -174,10 +174,10 @@ export async function leerHome(): Promise<DatosDeLaHome> {
       argentinaDayNumber(),
     ).map(({ imageKey, ...categoria }) => ({
       ...categoria,
-      imagenUrl: urlDeLogo(imageKey, "card"),
+      imagenUrl: logoUrlFor(imageKey, "card"),
     })),
     mediosDePago: mediosDePago.flatMap(({ logoKey, ...medio }) => {
-      const logoUrl = urlDeLogo(logoKey, "thumb");
+      const logoUrl = logoUrlFor(logoKey, "thumb");
       return logoUrl ? [{ ...medio, logoUrl }] : [];
     }),
   };

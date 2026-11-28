@@ -14,55 +14,55 @@ import { userProfiles } from "@/db/schema/users";
 import { domainError } from "@/lib/errors";
 import { getStorage } from "@/lib/storage";
 import { layersForUpload } from "@/modules/watermark/service";
-import { procesarImagen } from "@/modules/media/procesar";
+import { processImage } from "@/modules/media/process";
 import {
-  claveBase,
-  claveDeFotoDePerfil,
-  claveDeLogo,
-  clave,
-  MAXIMO_POR_VARIANTE,
-  TAMANOS,
-  TAMANOS_LOGO,
-  TAMANOS_PERFIL,
-  tipoDe,
-  type DestinoDeLogo,
-  type Tamano,
-} from "@/modules/media/tamanos";
+  variantImageKey,
+  avatarKeyFor,
+  logoKeyFor,
+  fileKey,
+  MAX_PER_VARIANT,
+  SIZES,
+  LOGO_SIZES,
+  AVATAR_SIZES,
+  mimeTypeOf,
+  type LogoTarget,
+  type Size,
+} from "@/modules/media/sizes";
 
 /**
  * Si una versión falla, borra las ya subidas. Devuelve las claves para que
  * quien llama las limpie si falla lo que viene después.
  */
-async function subirVersiones(
+async function uploadVersions(
   base: string,
-  versiones: { sufijo: string; cuerpo: Buffer }[],
+  versions: { suffix: string; body: Buffer }[],
 ): Promise<string[]> {
   const store = getStorage();
-  const subidas: string[] = [];
+  const uploaded: string[] = [];
 
   try {
-    for (const v of versiones) {
-      const key = clave(base, v.sufijo);
+    for (const v of versions) {
+      const key = fileKey(base, v.suffix);
       // El tipo sale de la tabla: un JPEG servido como `image/webp` es lo que
       // WhatsApp no dibuja.
-      await store.put(key, v.cuerpo, tipoDe(v.sufijo));
-      subidas.push(key);
+      await store.put(key, v.body, mimeTypeOf(v.suffix));
+      uploaded.push(key);
     }
-    return subidas;
+    return uploaded;
   } catch (e) {
-    await borrarClaves(subidas);
+    await deleteKeys(uploaded);
     throw e;
   }
 }
 
 /** Borra sin quejarse: en la limpieza, la excepción que importa es otra. */
-async function borrarClaves(claves: string[]): Promise<void> {
+async function deleteKeys(keys: string[]): Promise<void> {
   const store = getStorage();
-  await Promise.all(claves.map((k) => store.delete(k).catch(() => {})));
+  await Promise.all(keys.map((k) => store.delete(k).catch(() => {})));
 }
 
-function clavesDe(base: string, tamanos: readonly Tamano[]): string[] {
-  return tamanos.map((t) => clave(base, t.sufijo));
+function keysOf(base: string, sizes: readonly Size[]): string[] {
+  return sizes.map((t) => fileKey(base, t.suffix));
 }
 
 /**
@@ -70,29 +70,29 @@ function clavesDe(base: string, tamanos: readonly Tamano[]): string[] {
  * y en la base, o no quedó nada. Si la limpieza falla, gana el error original.
  */
 
-export type ImagenPublicada = {
+export type PublishedImage = {
   id: string;
   storageKey: string;
-  ancho: number;
-  alto: number;
+  width: number;
+  height: number;
   bytes: number;
   sortOrder: number;
 };
 
-export async function publicarImagenDeVariante({
+export async function publishVariantImage({
   productId,
   variantId,
-  archivo,
+  file,
   altText,
 }: {
   productId: string;
   variantId: string;
-  archivo: Buffer;
+  file: Buffer;
   altText?: string | null;
-}): Promise<ImagenPublicada> {
+}): Promise<PublishedImage> {
   // Todo lo que hay que saber antes de convertir, para no procesar una foto
   // de 8 MB que después no entra.
-  const [estado] = await db.execute<{
+  const [variantState] = await db.execute<{
     productId: string;
     imagesSourceId: string | null;
     n: number;
@@ -105,62 +105,62 @@ export async function publicarImagenDeVariante({
      WHERE v.id = ${variantId}
      GROUP BY v.id`);
 
-  if (!estado) throw domainError("NOT_FOUND");
+  if (!variantState) throw domainError("NOT_FOUND");
 
   // El `productId` llega del formulario y arma la clave de Storage: sin esto,
   // el archivo quedaría en una carpeta donde nadie lo busca al borrar.
-  if (estado.productId !== productId) {
+  if (variantState.productId !== productId) {
     throw domainError("NOT_FOUND");
   }
 
   // Una variante que reutiliza las de otra no muestra las propias (§9.5).
-  if (estado.imagesSourceId) {
+  if (variantState.imagesSourceId) {
     throw domainError("VALIDATION", {
       message:
         "Ese color usa las fotos de otro. Dejá de reutilizarlas para poder subirle las propias.",
     });
   }
 
-  if (estado.n >= MAXIMO_POR_VARIANTE) {
+  if (variantState.n >= MAX_PER_VARIANT) {
     throw domainError("VALIDATION", {
-      message: `Ese color ya tiene ${MAXIMO_POR_VARIANTE} fotos, que son las que entran. Borrá una para subir otra.`,
+      message: `Ese color ya tiene ${MAX_PER_VARIANT} fotos, que son las que entran. Borrá una para subir otra.`,
     });
   }
 
-  const marca = await layersForUpload();
-  const procesada = await procesarImagen(archivo, undefined, marca);
+  const watermarkLayers = await layersForUpload();
+  const processed = await processImage(file, undefined, watermarkLayers);
 
   // El id se genera acá porque la clave de Storage lo necesita antes de la fila.
   const imageId = crypto.randomUUID();
-  const base = claveBase(productId, variantId, imageId);
+  const base = variantImageKey(productId, variantId, imageId);
 
-  const subidas = await subirVersiones(base, procesada.versiones);
+  const uploaded = await uploadVersions(base, processed.versions);
 
   try {
-    const [fila] = await db
+    const [row] = await db
       .insert(variantImages)
       .values({
         variantId,
         storageKey: base,
         altText: altText ?? null,
-        width: procesada.ancho,
-        height: procesada.alto,
-        bytes: procesada.bytes,
-        sortOrder: estado.n,
-        hasWatermark: marca.length > 0,
+        width: processed.width,
+        height: processed.height,
+        bytes: processed.bytes,
+        sortOrder: variantState.n,
+        hasWatermark: watermarkLayers.length > 0,
       })
       .returning();
 
     return {
-      id: fila.id,
-      storageKey: fila.storageKey,
-      ancho: fila.width,
-      alto: fila.height,
-      bytes: fila.bytes,
-      sortOrder: fila.sortOrder,
+      id: row.id,
+      storageKey: row.storageKey,
+      width: row.width,
+      height: row.height,
+      bytes: row.bytes,
+      sortOrder: row.sortOrder,
     };
   } catch (e) {
-    await borrarClaves(subidas);
+    await deleteKeys(uploaded);
     throw e;
   }
 }
@@ -169,7 +169,7 @@ export async function publicarImagenDeVariante({
  * No es cosmética: la próxima subida toma la cantidad como `sortOrder`, y con
  * huecos dos imágenes quedarían con el mismo número y la portada cambiaría sola.
  */
-async function renumerar(variantId: string): Promise<void> {
+async function renumber(variantId: string): Promise<void> {
   await db.execute(sql`
     WITH ordenadas AS (
       SELECT id,
@@ -187,8 +187,8 @@ async function renumerar(variantId: string): Promise<void> {
  * Primero la fila y después los archivos: al revés, un fallo en el medio
  * dejaría una imagen rota en la ficha.
  */
-export async function borrarImagenDeVariante(imageId: string): Promise<void> {
-  const [fila] = await db
+export async function deleteVariantImage(imageId: string): Promise<void> {
+  const [row] = await db
     .delete(variantImages)
     .where(eq(variantImages.id, imageId))
     .returning({
@@ -196,35 +196,35 @@ export async function borrarImagenDeVariante(imageId: string): Promise<void> {
       variantId: variantImages.variantId,
     });
 
-  if (!fila) throw domainError("NOT_FOUND");
+  if (!row) throw domainError("NOT_FOUND");
 
-  await renumerar(fila.variantId);
+  await renumber(row.variantId);
 
   // La fila ya no está: si algún archivo sobrevive es basura, no un error.
-  await borrarClaves(clavesDe(fila.storageKey, TAMANOS));
+  await deleteKeys(keysOf(row.storageKey, SIZES));
 }
 
 /**
  * La principal es la de la posición 0 (TECHNICAL-SPEC §5.4). Llega el orden
  * completo: si no coincide con lo que hay en la base, se rechaza entero.
  */
-export async function reordenarImagenesDeVariante(
+export async function reorderVariantImages(
   variantId: string,
   ids: string[],
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    const actuales = await tx
+    const current = await tx
       .select({ id: variantImages.id })
       .from(variantImages)
       .where(eq(variantImages.variantId, variantId));
 
-    const enLaBase = new Set(actuales.map((f) => f.id));
-    const pedidos = new Set(ids);
+    const stored = new Set(current.map((f) => f.id));
+    const requested = new Set(ids);
 
     if (
-      enLaBase.size !== pedidos.size ||
-      ids.length !== pedidos.size ||
-      ids.some((id) => !enLaBase.has(id))
+      stored.size !== requested.size ||
+      ids.length !== requested.size ||
+      ids.some((id) => !stored.has(id))
     ) {
       throw domainError("VALIDATION", {
         message:
@@ -234,7 +234,7 @@ export async function reordenarImagenesDeVariante(
 
     // Una sentencia y no una por imagen, para no dejar la galería a medio
     // ordenar. Los ids van como parámetros aunque ya se comprobaron.
-    const orden = sql.join(
+    const orderValues = sql.join(
       ids.map((id, i) => sql`(${id}::uuid, ${i}::int)`),
       sql`, `,
     );
@@ -242,7 +242,7 @@ export async function reordenarImagenesDeVariante(
     await tx.execute(sql`
       UPDATE ${variantImages} i
          SET sort_order = o.n
-        FROM (VALUES ${orden}) AS o(id, n)
+        FROM (VALUES ${orderValues}) AS o(id, n)
        WHERE i.id = o.id AND i.variant_id = ${variantId}`);
   });
 }
@@ -251,27 +251,27 @@ export async function reordenarImagenesDeVariante(
  * Se leen antes del DELETE: después `variant_images` cae por cascada y las
  * claves se van con ella.
  */
-export async function clavesDeVariante(variantId: string): Promise<string[]> {
-  const filas = await db
+export async function variantKeys(variantId: string): Promise<string[]> {
+  const rows = await db
     .select({ storageKey: variantImages.storageKey })
     .from(variantImages)
     .where(eq(variantImages.variantId, variantId));
 
-  return filas.flatMap((f) => clavesDe(f.storageKey, TAMANOS));
+  return rows.flatMap((f) => keysOf(f.storageKey, SIZES));
 }
 
-export async function clavesDeProducto(productId: string): Promise<string[]> {
-  const filas = await db.execute<{ storageKey: string }>(sql`
+export async function productKeys(productId: string): Promise<string[]> {
+  const rows = await db.execute<{ storageKey: string }>(sql`
     SELECT i.storage_key AS "storageKey"
       FROM ${variantImages} i
       JOIN ${productVariants} v ON v.id = i.variant_id
      WHERE v.product_id = ${productId}`);
 
-  return filas.flatMap((f) => clavesDe(f.storageKey, TAMANOS));
+  return rows.flatMap((f) => keysOf(f.storageKey, SIZES));
 }
 
-export function urlDeImagen(storageKey: string, sufijo: string): string {
-  return getStorage().publicUrl(clave(storageKey, sufijo));
+export function imageUrlFor(storageKey: string, suffix: string): string {
+  return getStorage().publicUrl(fileKey(storageKey, suffix));
 }
 
 /**
@@ -279,30 +279,30 @@ export function urlDeImagen(storageKey: string, sufijo: string): string {
  * Storage WhatsApp no la dibujaba. Relativa a propósito: la completa
  * `metadataBase`.
  */
-export function rutaDeVistaPrevia(storageKey: string): string {
-  return `/vista-previa/${clave(storageKey, "og")}`;
+export function previewPath(storageKey: string): string {
+  return `/vista-previa/${fileKey(storageKey, "og")}`;
 }
 
 // Logos: marca, medio de pago e imagen de categoría. Uno por fila, en una
 // columna, y el nuevo reemplaza y borra al anterior. Una sola implementación
 // porque lo delicado es el orden: subir, apuntar la fila, recién ahí borrar.
 
-const LOGOS: Record<
-  DestinoDeLogo,
+const LOGO_TARGETS: Record<
+  LogoTarget,
   {
-    leer: (id: string) => Promise<string | null | undefined>;
-    escribir: (id: string, logoKey: string | null) => Promise<boolean>;
+    read: (id: string) => Promise<string | null | undefined>;
+    write: (id: string, logoKey: string | null) => Promise<boolean>;
   }
 > = {
   marca: {
-    leer: async (id) =>
+    read: async (id) =>
       (
         await db
           .select({ logoKey: brands.logoKey })
           .from(brands)
           .where(eq(brands.id, id))
       )[0]?.logoKey,
-    escribir: async (id, logoKey) =>
+    write: async (id, logoKey) =>
       (
         await db
           .update(brands)
@@ -312,7 +312,7 @@ const LOGOS: Record<
       ).length > 0,
   },
   "medio-de-pago": {
-    leer: async (id) =>
+    read: async (id) =>
       (
         await db
           .select({ logoKey: paymentMethods.logoKey })
@@ -320,7 +320,7 @@ const LOGOS: Record<
           .where(eq(paymentMethods.id, id))
       )[0]?.logoKey,
     // `payment_methods` no tiene `updated_at` (§5.9).
-    escribir: async (id, logoKey) =>
+    write: async (id, logoKey) =>
       (
         await db
           .update(paymentMethods)
@@ -330,14 +330,14 @@ const LOGOS: Record<
       ).length > 0,
   },
   categoria: {
-    leer: async (id) =>
+    read: async (id) =>
       (
         await db
           .select({ imageKey: categories.imageKey })
           .from(categories)
           .where(eq(categories.id, id))
       )[0]?.imageKey,
-    escribir: async (id, imageKey) =>
+    write: async (id, imageKey) =>
       (
         await db
           .update(categories)
@@ -349,41 +349,41 @@ const LOGOS: Record<
 };
 
 /** `undefined` = la fila no existe; `null` = existe y no tiene logo. */
-async function claveActual(
-  destino: DestinoDeLogo,
+async function currentKey(
+  target: LogoTarget,
   id: string,
 ): Promise<string | null | undefined> {
-  return LOGOS[destino].leer(id);
+  return LOGO_TARGETS[target].read(id);
 }
 
-export async function publicarLogo({
-  destino,
+export async function publishLogo({
+  target,
   id,
-  archivo,
+  file,
 }: {
-  destino: DestinoDeLogo;
+  target: LogoTarget;
   id: string;
-  archivo: Buffer;
+  file: Buffer;
 }): Promise<{ logoKey: string }> {
-  const anterior = await claveActual(destino, id);
-  if (anterior === undefined) throw domainError("NOT_FOUND");
+  const previous = await currentKey(target, id);
+  if (previous === undefined) throw domainError("NOT_FOUND");
 
-  const procesada = await procesarImagen(archivo, TAMANOS_LOGO);
+  const processed = await processImage(file, LOGO_SIZES);
 
-  const base = claveDeLogo(destino, id, crypto.randomUUID());
-  const subidas = await subirVersiones(base, procesada.versiones);
+  const base = logoKeyFor(target, id, crypto.randomUUID());
+  const uploaded = await uploadVersions(base, processed.versions);
 
   try {
-    await LOGOS[destino].escribir(id, base);
+    await LOGO_TARGETS[target].write(id, base);
   } catch (e) {
-    await borrarClaves(subidas);
+    await deleteKeys(uploaded);
     throw e;
   }
 
   // El anterior se borra después de que la fila apunte al nuevo: al revés, un
   // fallo en el medio dejaría un logo roto.
-  if (anterior) {
-    await borrarClaves(clavesDe(anterior, TAMANOS_LOGO));
+  if (previous) {
+    await deleteKeys(keysOf(previous, LOGO_SIZES));
   }
 
   return { logoKey: base };
@@ -393,52 +393,54 @@ export async function publicarLogo({
  * La clave se lee antes del UPDATE: `returning` devolvería el valor nuevo,
  * `null`, y los archivos quedarían sin nada que los nombre.
  */
-export async function quitarLogo(
-  destino: DestinoDeLogo,
+export async function removeLogo(
+  target: LogoTarget,
   id: string,
 ): Promise<void> {
-  const anterior = await claveActual(destino, id);
+  const previous = await currentKey(target, id);
 
-  if (anterior === undefined) throw domainError("NOT_FOUND");
-  if (!anterior) return;
+  if (previous === undefined) throw domainError("NOT_FOUND");
+  if (!previous) return;
 
-  await LOGOS[destino].escribir(id, null);
+  await LOGO_TARGETS[target].write(id, null);
 
-  await borrarClaves(clavesDe(anterior, TAMANOS_LOGO));
+  await deleteKeys(keysOf(previous, LOGO_SIZES));
 }
 
 /** Se leen antes del DELETE: después la clave se perdió con la fila. */
-export async function clavesDelLogo(
-  destino: DestinoDeLogo,
+export async function logoKeys(
+  target: LogoTarget,
   id: string,
 ): Promise<string[]> {
-  const actual = await claveActual(destino, id);
-  return actual ? clavesDe(actual, TAMANOS_LOGO) : [];
+  const current = await currentKey(target, id);
+  return current ? keysOf(current, LOGO_SIZES) : [];
 }
 
-export async function borrarArchivos(claves: string[]): Promise<void> {
-  await borrarClaves(claves);
+export async function deleteFiles(keys: string[]): Promise<void> {
+  await deleteKeys(keys);
 }
 
-export function urlDeLogo(
+export function logoUrlFor(
   logoKey: string | null,
-  sufijo: "thumb" | "card" = "thumb",
+  suffix: "thumb" | "card" = "thumb",
 ): string | null {
-  return logoKey ? getStorage().publicUrl(clave(logoKey, sufijo)) : null;
+  return logoKey ? getStorage().publicUrl(fileKey(logoKey, suffix)) : null;
 }
 
-// Foto de perfil: el mismo orden que un logo, pero fuera de `LOGOS` porque la
+// Foto de perfil: el mismo orden que un logo, pero fuera de `LOGO_TARGETS` porque la
 // escribe cada persona sobre su cuenta, con otra ruta y otro control de acceso.
 
-async function fotoActual(userId: string): Promise<string | null | undefined> {
-  const [fila] = await db
+async function currentAvatarKey(
+  userId: string,
+): Promise<string | null | undefined> {
+  const [row] = await db
     .select({ avatarKey: userProfiles.avatarKey })
     .from(userProfiles)
     .where(eq(userProfiles.id, userId));
-  return fila?.avatarKey;
+  return row?.avatarKey;
 }
 
-async function apuntarFoto(
+async function setAvatarKey(
   userId: string,
   avatarKey: string | null,
 ): Promise<void> {
@@ -448,50 +450,50 @@ async function apuntarFoto(
     .where(eq(userProfiles.id, userId));
 }
 
-export async function publicarFotoDePerfil({
+export async function publishAvatar({
   userId,
-  archivo,
+  file,
 }: {
   userId: string;
-  archivo: Buffer;
+  file: Buffer;
 }): Promise<{ avatarKey: string }> {
-  const anterior = await fotoActual(userId);
-  if (anterior === undefined) throw domainError("NOT_FOUND");
+  const previous = await currentAvatarKey(userId);
+  if (previous === undefined) throw domainError("NOT_FOUND");
 
-  const procesada = await procesarImagen(archivo, TAMANOS_PERFIL);
+  const processed = await processImage(file, AVATAR_SIZES);
 
-  const base = claveDeFotoDePerfil(userId, crypto.randomUUID());
-  const subidas = await subirVersiones(base, procesada.versiones);
+  const base = avatarKeyFor(userId, crypto.randomUUID());
+  const uploaded = await uploadVersions(base, processed.versions);
 
   try {
-    await apuntarFoto(userId, base);
+    await setAvatarKey(userId, base);
   } catch (e) {
-    await borrarClaves(subidas);
+    await deleteKeys(uploaded);
     throw e;
   }
 
   // Después de apuntar a la nueva, como en el logo.
-  if (anterior) await borrarClaves(clavesDe(anterior, TAMANOS_PERFIL));
+  if (previous) await deleteKeys(keysOf(previous, AVATAR_SIZES));
 
   return { avatarKey: base };
 }
 
 /** La usan «Quitar foto» y la baja ejecutada. Sin foto no hace nada. */
-export async function quitarFotoDePerfil(userId: string): Promise<void> {
-  const anterior = await fotoActual(userId);
-  if (!anterior) return;
+export async function removeAvatar(userId: string): Promise<void> {
+  const previous = await currentAvatarKey(userId);
+  if (!previous) return;
 
-  await apuntarFoto(userId, null);
-  await borrarClaves(clavesDe(anterior, TAMANOS_PERFIL));
+  await setAvatarKey(userId, null);
+  await deleteKeys(keysOf(previous, AVATAR_SIZES));
 }
 
 /** Para la baja ejecutada, que borra los archivos después de confirmar su transacción. */
-export async function borrarArchivosDeFoto(avatarKey: string): Promise<void> {
-  await borrarClaves(clavesDe(avatarKey, TAMANOS_PERFIL));
+export async function deleteAvatarFiles(avatarKey: string): Promise<void> {
+  await deleteKeys(keysOf(avatarKey, AVATAR_SIZES));
 }
 
-export function urlDeFotoDePerfil(avatarKey: string | null): string | null {
+export function avatarUrlFor(avatarKey: string | null): string | null {
   return avatarKey
-    ? getStorage().publicUrl(clave(avatarKey, TAMANOS_PERFIL[0].sufijo))
+    ? getStorage().publicUrl(fileKey(avatarKey, AVATAR_SIZES[0].suffix))
     : null;
 }

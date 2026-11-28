@@ -11,12 +11,12 @@ import {
 } from "@/db/schema/settings";
 import { domainError } from "@/lib/errors";
 import { getStorage } from "@/lib/storage";
-import type { Capa, CapaLista } from "@/modules/media/marca-de-agua";
-import { MAXIMO_DE_CAPAS } from "@/modules/media/marca-de-agua";
-import { clave } from "@/modules/media/tamanos";
-import { validarArchivo } from "@/modules/media/validar";
+import type { Layer, ReadyLayer } from "@/modules/media/watermark";
+import { MAX_LAYERS } from "@/modules/media/watermark";
+import { fileKey } from "@/modules/media/sizes";
+import { validateFile } from "@/modules/media/validate";
 
-// La composición vive en `modules/media/marca-de-agua.ts`; esto guarda, lee y
+// La composición vive en `modules/media/watermark.ts`; esto guarda, lee y
 // entrega las capas (TECHNICAL-SPEC §9.6).
 
 export const WATERMARK_SUFFIX = "marca";
@@ -28,7 +28,7 @@ export function watermarkKey(imageId: string): string {
 }
 
 export function watermarkFile(base: string): string {
-  return clave(base, WATERMARK_SUFFIX);
+  return fileKey(base, WATERMARK_SUFFIX);
 }
 
 /**
@@ -96,7 +96,7 @@ export async function uploadWatermarkImage(
   file: Buffer,
   name: string,
 ): Promise<WatermarkImage> {
-  const mimeType = validarArchivo(file);
+  const mimeType = validateFile(file);
   if (mimeType === "image/jpeg") {
     throw domainError("VALIDATION", {
       message:
@@ -180,15 +180,15 @@ export async function deleteWatermarkImage(
   return { turnedOff: result.turnedOff };
 }
 
-export type SavedLayer = Capa & { imageId: string };
+export type SavedLayer = Layer & { imageId: string };
 
 /** Llega la lista completa y reemplaza todas las capas. Sin capas, la marca se apaga. */
 export async function saveLayers(
   layers: readonly SavedLayer[],
 ): Promise<{ turnedOff: boolean }> {
-  if (layers.length > MAXIMO_DE_CAPAS) {
+  if (layers.length > MAX_LAYERS) {
     throw domainError("VALIDATION", {
-      message: `Entran hasta ${MAXIMO_DE_CAPAS} capas.`,
+      message: `Entran hasta ${MAX_LAYERS} capas.`,
     });
   }
 
@@ -235,7 +235,7 @@ export async function saveLayers(
 /** Recibe la lista y no la lee porque la vista previa manda capas sin guardar. */
 export async function prepareLayers(
   layers: readonly SavedLayer[],
-): Promise<CapaLista[]> {
+): Promise<ReadyLayer[]> {
   if (layers.length === 0) return [];
 
   const ids = [...new Set(layers.map((c) => c.imageId))];
@@ -245,7 +245,7 @@ export async function prepareLayers(
     .where(inArray(watermarkImages.id, ids));
   const keys = new Map(images.map((i) => [i.id, i.storageKey]));
 
-  const ready: CapaLista[] = [];
+  const ready: ReadyLayer[] = [];
   for (const c of layers) {
     const storageKey = keys.get(c.imageId);
     if (!storageKey) {
@@ -281,7 +281,7 @@ export async function readLayers(): Promise<SavedLayer[]> {
 }
 
 /** Se lee en cada subida: un cambio surte efecto en la siguiente sin invalidar nada. */
-export async function layersForUpload(): Promise<CapaLista[]> {
+export async function layersForUpload(): Promise<ReadyLayer[]> {
   if (!(await isEnabled())) return [];
   return prepareLayers(await readLayers());
 }

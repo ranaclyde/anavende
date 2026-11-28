@@ -172,7 +172,7 @@ escribe los contadores.
 Las fotos se convierten **al subirlas**, no al mostrarlas (TS §9).
 
 1. El panel sube el original a `app/api/admin/upload`.
-2. `modules/media/procesar.ts` lo pasa por sharp, en memoria: tres WEBP de
+2. `modules/media/process.ts` lo pasa por sharp, en memoria: tres WEBP de
    distintos tamaños para la pantalla y un JPEG para la vista previa al
    compartir. **El original no se guarda.**
 3. `lib/storage/` los sube a Storage. El resto del código maneja claves,
@@ -182,9 +182,9 @@ Las fotos se convierten **al subirlas**, no al mostrarlas (TS §9).
    de la tienda (`app/vista-previa/`) porque desde el de Storage WhatsApp no
    la mostraba.
 
-**La marca de agua** (RF-39, TS §9.6) se pone dentro de `procesarImagen`,
+**La marca de agua** (RF-39, TS §9.6) se pone dentro de `processImage`,
 sobre cada versión ya redimensionada y antes de codificarla
-(`modules/media/marca-de-agua.ts`). Solo la piden las fotos de producto, y
+(`modules/media/watermark.ts`). Solo la piden las fotos de producto, y
 solo en `card` y `detail`. La configuración se lee en cada subida
 (`modules/watermark/service.ts`), sin caché que invalidar. Las imágenes
 de la biblioteca se guardan una vez en `marcas-de-agua/`, en WEBP sin

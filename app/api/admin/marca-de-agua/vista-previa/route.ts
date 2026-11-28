@@ -10,12 +10,12 @@ import { getSession } from "@/lib/session";
 import { getStorage } from "@/lib/storage";
 import { prepareLayers } from "@/modules/watermark/service";
 import { layers as esquemaDeCapas } from "@/modules/watermark/schemas";
-import { procesarImagen } from "@/modules/media/procesar";
-import { clave, TAMANO_MAXIMO, TAMANOS } from "@/modules/media/tamanos";
+import { processImage } from "@/modules/media/process";
+import { fileKey, MAX_FILE_SIZE, SIZES } from "@/modules/media/sizes";
 
 /**
  * Vista previa de la marca de agua (§9.6) con las capas sin guardar, armada
- * por la misma `procesarImagen` que la subida. La foto no se guarda. En vez
+ * por la misma `processImage` que la subida. La foto no se guarda. En vez
  * de la foto puede venir `muestra`, el id de una foto de producto sin marca.
  */
 export const runtime = "nodejs";
@@ -23,7 +23,7 @@ export const runtime = "nodejs";
 /** Más holgado que la subida: arrastrar un deslizador dispara varias. */
 const VISTAS = { tope: 120, ventanaMs: 60_000 };
 
-const DETALLE = TAMANOS.filter((t) => t.sufijo === "detail");
+const DETALLE = SIZES.filter((t) => t.suffix === "detail");
 
 const ES_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,7 +41,7 @@ async function bytesDeMuestra(id: string): Promise<Buffer | null> {
     .where(and(eq(variantImages.id, id), eq(variantImages.hasWatermark, false)))
     .limit(1);
   if (!fila) return null;
-  return getStorage().get(clave(fila.storageKey, "detail"));
+  return getStorage().get(fileKey(fila.storageKey, "detail"));
 }
 
 export async function POST(request: NextRequest) {
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
 
   const foto = form.get("foto");
   const muestra = form.get("muestra");
-  if (foto instanceof File && foto.size > TAMANO_MAXIMO) {
+  if (foto instanceof File && foto.size > MAX_FILE_SIZE) {
     return error("La foto pesa más de 10 MB. Probá con una más chica.", 413);
   }
   if (!(foto instanceof File) && typeof muestra !== "string") {
@@ -95,10 +95,10 @@ export async function POST(request: NextRequest) {
       return error("Esa foto ya no está. Elegí otra para probar.", 400);
     }
     const listas = await prepareLayers(capas.data);
-    const { versiones } = await procesarImagen(original, DETALLE, listas);
-    const [detalle] = versiones;
+    const { versions } = await processImage(original, DETALLE, listas);
+    const [detalle] = versions;
 
-    return new NextResponse(new Uint8Array(detalle.cuerpo), {
+    return new NextResponse(new Uint8Array(detalle.body), {
       status: 200,
       headers: {
         "Content-Type": "image/webp",

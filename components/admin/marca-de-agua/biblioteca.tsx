@@ -19,8 +19,8 @@ import {
 } from "@/components/ui/dialog";
 import { deleteFromLibrary } from "@/modules/watermark/actions";
 import type { LibraryImage } from "@/modules/watermark/queries";
-import { subirImagen } from "@/modules/media/cliente";
-import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
+import { uploadImage } from "@/modules/media/client";
+import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /** Solo las que guardan transparencia: un JPG sería un recuadro blanco. */
 const ACEPTADAS = ["image/png", "image/webp"];
@@ -32,7 +32,7 @@ function motivoDeRechazo(archivo: File): string | null {
   if (!ACEPTADAS.includes(archivo.type)) {
     return `«${archivo.name}» no es una imagen PNG ni WEBP.`;
   }
-  if (archivo.size > TAMANO_MAXIMO) {
+  if (archivo.size > MAX_FILE_SIZE) {
     return `«${archivo.name}» pesa más de 10 MB. Probá con una más chica.`;
   }
   return null;
@@ -73,7 +73,7 @@ export function BibliotecaDeMarcas({
     setSubiendo(true);
     // De a una: el tope de subidas por minuto es por persona (`/api/admin/upload`).
     for (const archivo of archivos) {
-      const r = await subirImagen({ destino: "marca-de-agua" }, archivo);
+      const r = await uploadImage({ destino: "marca-de-agua" }, archivo);
       if (!r.ok) {
         setError(r.message);
         break;

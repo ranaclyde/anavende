@@ -4,12 +4,12 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { paymentMethods } from "@/db/schema";
 import {
-  borrarArchivos,
-  clavesDelLogo,
-  publicarLogo,
-  quitarLogo,
-} from "@/modules/media/subir";
-import { clave, TAMANOS_LOGO } from "@/modules/media/tamanos";
+  deleteFiles,
+  logoKeys,
+  publishLogo,
+  removeLogo,
+} from "@/modules/media/upload";
+import { fileKey, LOGO_SIZES } from "@/modules/media/sizes";
 import { listPaymentMethods } from "@/modules/settings/queries";
 import {
   createPaymentMethodInput,
@@ -149,7 +149,7 @@ describe("contra la base y contra Storage", () => {
         .delete(paymentMethods)
         .where(inArray(paymentMethods.id, creados));
     }
-    await borrarArchivos(archivos);
+    await deleteFiles(archivos);
   });
 
   describe("el orden (RF-19)", () => {
@@ -202,29 +202,29 @@ describe("contra la base y contra Storage", () => {
     let reemplazo: { logoKey: string };
 
     test("se guarda bajo su propia carpeta (§9.2)", async () => {
-      subido = await publicarLogo({
-        destino: "medio-de-pago",
+      subido = await publishLogo({
+        target: "medio-de-pago",
         id: a.id,
-        archivo: await png(),
+        file: await png(),
       });
       archivos.push(
-        ...TAMANOS_LOGO.map((t) => clave(subido.logoKey, t.sufijo)),
+        ...LOGO_SIZES.map((t) => fileKey(subido.logoKey, t.suffix)),
       );
 
       expect(subido.logoKey).toMatch(new RegExp(`^medios-de-pago/${a.id}/`));
     });
 
-    test(`suben los ${TAMANOS_LOGO.length} tamaños del logo`, async () => {
+    test(`suben los ${LOGO_SIZES.length} tamaños del logo`, async () => {
       const estan = await Promise.all(
-        TAMANOS_LOGO.map((t) => existe(clave(subido.logoKey, t.sufijo))),
+        LOGO_SIZES.map((t) => existe(fileKey(subido.logoKey, t.suffix))),
       );
-      expect(estan).toEqual(TAMANOS_LOGO.map(() => true));
+      expect(estan).toEqual(LOGO_SIZES.map(() => true));
     });
 
     test("…y el tamaño `detail` no se genera: un logo no tiene dónde usarlo", async () => {
       // Generarlo sería un archivo de 1400px por logo que nadie pide nunca,
       // ocupando lugar para siempre.
-      expect(await existe(clave(subido.logoKey, "detail"))).toBe(false);
+      expect(await existe(fileKey(subido.logoKey, "detail"))).toBe(false);
     });
 
     test("la fila guarda la CLAVE, no la URL (§9.4)", async () => {
@@ -244,30 +244,30 @@ describe("contra la base y contra Storage", () => {
     });
 
     test("reemplazar el logo escribe una clave nueva", async () => {
-      reemplazo = await publicarLogo({
-        destino: "medio-de-pago",
+      reemplazo = await publishLogo({
+        target: "medio-de-pago",
         id: a.id,
-        archivo: await png(240, 240),
+        file: await png(240, 240),
       });
       archivos.push(
-        ...TAMANOS_LOGO.map((t) => clave(reemplazo.logoKey, t.sufijo)),
+        ...LOGO_SIZES.map((t) => fileKey(reemplazo.logoKey, t.suffix)),
       );
 
       expect(reemplazo.logoKey).not.toBe(subido.logoKey);
     });
 
     test("…y borra los archivos del anterior, que si no quedan para siempre", async () => {
-      expect(await existe(clave(subido.logoKey, "thumb"))).toBe(false);
+      expect(await existe(fileKey(subido.logoKey, "thumb"))).toBe(false);
     });
 
     test("quitar el logo deja la columna en NULL y se lleva los archivos", async () => {
-      await quitarLogo("medio-de-pago", a.id);
+      await removeLogo("medio-de-pago", a.id);
 
       const [f] = await db.execute<{ logoKey: string | null }>(
         sql`SELECT logo_key AS "logoKey" FROM payment_methods WHERE id = ${a.id}`,
       );
       expect(f.logoKey).toBeNull();
-      expect(await existe(clave(reemplazo.logoKey, "thumb"))).toBe(false);
+      expect(await existe(fileKey(reemplazo.logoKey, "thumb"))).toBe(false);
     });
   });
 
@@ -276,27 +276,27 @@ describe("contra la base y contra Storage", () => {
     let aBorrar: string[];
 
     test("se leen las claves ANTES del DELETE", async () => {
-      conArchivos = await publicarLogo({
-        destino: "medio-de-pago",
+      conArchivos = await publishLogo({
+        target: "medio-de-pago",
         id: b.id,
-        archivo: await png(),
+        file: await png(),
       });
       archivos.push(
-        ...TAMANOS_LOGO.map((t) => clave(conArchivos.logoKey, t.sufijo)),
+        ...LOGO_SIZES.map((t) => fileKey(conArchivos.logoKey, t.suffix)),
       );
 
       // Antes del DELETE: después la fila ya no está, las claves no se pueden
       // averiguar y los archivos quedarían huérfanos en el bucket.
-      aBorrar = await clavesDelLogo("medio-de-pago", b.id);
-      expect(aBorrar).toHaveLength(TAMANOS_LOGO.length);
+      aBorrar = await logoKeys("medio-de-pago", b.id);
+      expect(aBorrar).toHaveLength(LOGO_SIZES.length);
     });
 
     test("borrar el medio de pago se lleva su logo de Storage", async () => {
       await db.delete(paymentMethods).where(inArray(paymentMethods.id, [b.id]));
       creados.splice(creados.indexOf(b.id), 1);
-      await borrarArchivos(aBorrar);
+      await deleteFiles(aBorrar);
 
-      expect(await existe(clave(conArchivos.logoKey, "thumb"))).toBe(false);
+      expect(await existe(fileKey(conArchivos.logoKey, "thumb"))).toBe(false);
     });
 
     test("borrar uno del medio renumera al resto", async () => {

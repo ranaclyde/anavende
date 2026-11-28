@@ -30,11 +30,11 @@ import {
 } from "@/modules/catalog/variants/actions";
 import type { ImagenDeVariante } from "@/modules/catalog/variants/queries";
 import {
-  motivoDeRechazo,
-  subirImagen,
-  type Progreso,
-} from "@/modules/media/cliente";
-import { MAXIMO_POR_VARIANTE, TIPOS_ACEPTADOS } from "@/modules/media/tamanos";
+  rejectionReason,
+  uploadImage,
+  type UploadProgress,
+} from "@/modules/media/client";
+import { MAX_PER_VARIANT, ACCEPTED_TYPES } from "@/modules/media/sizes";
 
 /**
  * La principal es la de la posición 0 (TECHNICAL-SPEC «La imagen principal»).
@@ -46,7 +46,7 @@ type Subida = {
   nombre: string;
   archivo: File;
   vistaPrevia: string;
-  fase: Progreso["fase"];
+  fase: UploadProgress["phase"];
   porcentaje: number;
 };
 
@@ -106,7 +106,7 @@ export function ImagenesDeVariante({
     return imagen ? [imagen] : [];
   });
 
-  const espacio = MAXIMO_POR_VARIANTE - visibles.length - subiendo.length;
+  const espacio = MAX_PER_VARIANT - visibles.length - subiendo.length;
 
   const agregar = (elegidos: File[]) => {
     setError(null);
@@ -114,7 +114,7 @@ export function ImagenesDeVariante({
 
     if (espacio <= 0) {
       setError(
-        `Ya hay ${MAXIMO_POR_VARIANTE} imágenes, que son las que entran. Borrá una para subir otra.`,
+        `Ya hay ${MAX_PER_VARIANT} imágenes, que son las que entran. Borrá una para subir otra.`,
       );
       return;
     }
@@ -124,7 +124,7 @@ export function ImagenesDeVariante({
     let rechazados = 0;
 
     for (const archivo of elegidos) {
-      const motivo = motivoDeRechazo(archivo);
+      const motivo = rejectionReason(archivo);
       if (motivo) {
         primerMotivo ??= `«${archivo.name}»: ${motivo}`;
         rechazados++;
@@ -144,7 +144,7 @@ export function ImagenesDeVariante({
       );
     } else if (sobran > 0) {
       setError(
-        `Entran ${MAXIMO_POR_VARIANTE} imágenes por color, así que subimos ${entran.length} y dejamos ${sobran} afuera.`,
+        `Entran ${MAX_PER_VARIANT} imágenes por color, así que subimos ${entran.length} y dejamos ${sobran} afuera.`,
       );
     }
 
@@ -173,7 +173,7 @@ export function ImagenesDeVariante({
     let fallo: string | null = null;
 
     for (const item of cola) {
-      const resultado = await subirImagen(
+      const resultado = await uploadImage(
         { destino: "variante", productId, variantId },
         item.archivo,
         (avance) =>
@@ -502,7 +502,7 @@ export function ImagenesDeVariante({
         ref={campoDeArchivo}
         type="file"
         multiple
-        accept={TIPOS_ACEPTADOS.join(",")}
+        accept={ACCEPTED_TYPES.join(",")}
         aria-label={`Imágenes para ${etiqueta}`}
         // Se llega por el botón «Agregar».
         tabIndex={-1}

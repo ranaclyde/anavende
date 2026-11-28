@@ -2,7 +2,7 @@ import "server-only";
 
 import { blobatarUri } from "blobatar/uri";
 
-import { urlDeFotoDePerfil } from "@/modules/media/subir";
+import { avatarUrlFor } from "@/modules/media/upload";
 
 /**
  * La foto, o un blobatar determinístico del `id` (TECHNICAL-SPEC §5.3). Se
@@ -14,7 +14,7 @@ export function caraDe(cuenta: {
   avatarKey: string | null;
 }): string {
   return (
-    urlDeFotoDePerfil(cuenta.avatarKey) ??
+    avatarUrlFor(cuenta.avatarKey) ??
     blobatarUri(cuenta.id, { background: "square" })
   );
 }

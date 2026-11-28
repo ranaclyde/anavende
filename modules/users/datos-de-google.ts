@@ -3,8 +3,8 @@ import "server-only";
 import * as Sentry from "@sentry/nextjs";
 
 import { createServiceClient } from "@/lib/supabase/service";
-import { publicarFotoDePerfil } from "@/modules/media/subir";
-import { TAMANO_MAXIMO } from "@/modules/media/tamanos";
+import { publishAvatar } from "@/modules/media/upload";
+import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /**
  * La foto y el nombre de Google, solo en el alta. Va en dos tiempos porque la
@@ -187,12 +187,12 @@ export async function importarFotoDeGoogle(userId: string): Promise<boolean> {
       }
 
       const archivo = Buffer.from(await respuesta.arrayBuffer());
-      if (archivo.byteLength > TAMANO_MAXIMO) {
+      if (archivo.byteLength > MAX_FILE_SIZE) {
         throw new Error("La foto es demasiado grande.");
       }
 
       // sharp rechaza lo que no sea una imagen, como en una foto subida.
-      await publicarFotoDePerfil({ userId, archivo });
+      await publishAvatar({ userId, file: archivo });
       guardada = true;
     } catch (error) {
       Sentry.captureException(error, {

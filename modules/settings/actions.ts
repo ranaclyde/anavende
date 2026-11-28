@@ -7,11 +7,7 @@ import { db } from "@/db";
 import { paymentMethods, paymentPromotions } from "@/db/schema/settings";
 import { action } from "@/lib/action";
 import { domainError } from "@/lib/errors";
-import {
-  borrarArchivos,
-  clavesDelLogo,
-  quitarLogo,
-} from "@/modules/media/subir";
+import { deleteFiles, logoKeys, removeLogo } from "@/modules/media/upload";
 import { forgetMaintenanceSwitch } from "@/modules/settings/maintenance";
 import {
   writeMaintenanceMode,
@@ -153,7 +149,7 @@ export const removePaymentMethodLogo = action
   .input(paymentMethodIdInput)
   .auth("admin")
   .handler(async ({ input }) => {
-    await quitarLogo("medio-de-pago", input.id);
+    await removeLogo("medio-de-pago", input.id);
     revalidateCatalog();
     return { id: input.id };
   });
@@ -163,7 +159,7 @@ export const deletePaymentMethod = action
   .auth("admin")
   .handler(async ({ input }) => {
     // Antes del DELETE: después la fila ya no está y las claves se pierden.
-    const files = await clavesDelLogo("medio-de-pago", input.id);
+    const files = await logoKeys("medio-de-pago", input.id);
 
     await db.transaction(async (tx) => {
       const rows = await tx
@@ -178,7 +174,7 @@ export const deletePaymentMethod = action
 
     // No puede fallar hacia afuera: la fila ya se borró, y un archivo que
     // sobreviva es basura, no un error para la vendedora.
-    if (files.length) await borrarArchivos(files);
+    if (files.length) await deleteFiles(files);
 
     revalidateCatalog();
     return { id: input.id };

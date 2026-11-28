@@ -34,9 +34,9 @@ if (!esStackLocal(baseUrl) || !esApiDelStackLocal(apiUrl)) {
 }
 
 const postgres = (await import("postgres")).default;
-const { publicarImagenDeVariante } = await import("../modules/media/subir.ts");
-const { clavesDeProducto, clavesDelLogo, publicarLogo, borrarArchivos } =
-  await import("../modules/media/subir.ts");
+const { publishVariantImage } = await import("../modules/media/upload.ts");
+const { productKeys, logoKeys, publishLogo, deleteFiles } =
+  await import("../modules/media/upload.ts");
 
 const sql = postgres(baseUrl, { max: 1 });
 
@@ -64,8 +64,8 @@ async function limpiar() {
   // Los archivos se leen ANTES del DELETE: la cascada se lleva variant_images
   // y con ella la única referencia a lo que hay en el bucket.
   for (const p of productos) {
-    const claves = await clavesDeProducto(p.id);
-    if (claves.length) await borrarArchivos(claves);
+    const claves = await productKeys(p.id);
+    if (claves.length) await deleteFiles(claves);
   }
 
   const borrados = {
@@ -82,8 +82,8 @@ async function limpiar() {
     SELECT id FROM payment_methods WHERE description = ${MARCA_DE_DEMO}`;
 
   for (const pago of pagos) {
-    const claves = await clavesDelLogo("medio-de-pago", pago.id);
-    if (claves.length) await borrarArchivos(claves);
+    const claves = await logoKeys("medio-de-pago", pago.id);
+    if (claves.length) await deleteFiles(claves);
   }
 
   if (pagos.length) {
@@ -449,10 +449,10 @@ async function sembrar() {
         RETURNING id`;
 
       for (let i = 0; i < (v.fotos ?? 0); i++) {
-        await publicarImagenDeVariante({
+        await publishVariantImage({
           productId: p.id,
           variantId: variante.id,
-          archivo: await foto(s.nombre, v.color ?? "Único", n + i),
+          file: await foto(s.nombre, v.color ?? "Único", n + i),
           altText: `${s.nombre} ${s.marca}${v.color ? `, ${v.color.toLowerCase()}` : ""}`,
         });
       }
@@ -510,10 +510,10 @@ async function sembrarMediosDePago() {
     creados++;
 
     if (medio.conLogo) {
-      await publicarLogo({
-        destino: "medio-de-pago",
+      await publishLogo({
+        target: "medio-de-pago",
         id: fila.id,
-        archivo: await logoDePago(medio.nombre, creados + 2),
+        file: await logoDePago(medio.nombre, creados + 2),
       });
       logos++;
     }

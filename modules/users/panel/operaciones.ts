@@ -7,7 +7,7 @@ import { userProfiles } from "@/db/schema";
 import { getSiteUrl } from "@/lib/env";
 import { domainError } from "@/lib/errors";
 import { createServiceClient } from "@/lib/supabase/service";
-import { borrarArchivosDeFoto } from "@/modules/media/subir";
+import { deleteAvatarFiles } from "@/modules/media/upload";
 import { contarAdministradoras } from "@/modules/users/panel/queries";
 import type { RolAsignable } from "@/modules/users/panel/schemas";
 
@@ -371,7 +371,7 @@ export async function ejecutarBaja(datos: {
   if (!hecha) return { ejecutada: false, errorDeAuth: null };
 
   // Recién después del commit: antes, un rollback dejaría la foto rota.
-  if (hecha.foto) await borrarArchivosDeFoto(hecha.foto);
+  if (hecha.foto) await deleteAvatarFiles(hecha.foto);
 
   return {
     ejecutada: true,

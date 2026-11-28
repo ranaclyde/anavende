@@ -23,7 +23,7 @@ import {
   saveWatermarkLayers,
 } from "@/modules/watermark/actions";
 import type { AdminWatermark } from "@/modules/watermark/queries";
-import { MAXIMO_DE_CAPAS } from "@/modules/media/capas-de-marca";
+import { MAX_LAYERS } from "@/modules/media/watermark-layers";
 
 /**
  * La pantalla de la marca de agua — RF-39, TS §9.6. Las capas se guardan
@@ -62,7 +62,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
   }
 
   function agregar(imageId: string) {
-    if (capas.length >= MAXIMO_DE_CAPAS) return;
+    if (capas.length >= MAX_LAYERS) return;
     const nueva = capaNueva(imageId);
     setRecienGuardado(false);
     setCapas((actuales) => [...actuales, nueva]);
@@ -159,7 +159,7 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
               biblioteca={marca.library}
               usadaEn={usadaEn}
               alAgregarCapa={agregar}
-              entranMasCapas={capas.length < MAXIMO_DE_CAPAS}
+              entranMasCapas={capas.length < MAX_LAYERS}
             />
 
             <section
@@ -225,9 +225,9 @@ export function EditorDeMarcaDeAgua({ marca }: { marca: AdminWatermark }) {
                       </ul>
                     </Accordion>
                   )}
-                  {capas.length < MAXIMO_DE_CAPAS ? null : (
+                  {capas.length < MAX_LAYERS ? null : (
                     <p className="text-caption text-ink-secondary">
-                      Entran hasta {MAXIMO_DE_CAPAS} capas.
+                      Entran hasta {MAX_LAYERS} capas.
                     </p>
                   )}
                 </>

@@ -2,7 +2,7 @@ import { Blobatar } from "blobatar/react";
 
 import { Avatar, TAMANOS_DE_AVATAR } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { urlDeFotoDePerfil } from "@/modules/media/subir";
+import { avatarUrlFor } from "@/modules/media/upload";
 
 /**
  * La cara de una cuenta, con el blobatar que se mueve al pasar el mouse por
@@ -20,7 +20,7 @@ export function CaraAnimada({
   tamano?: keyof typeof TAMANOS_DE_AVATAR;
   arriba?: boolean;
 }) {
-  const foto = urlDeFotoDePerfil(cuenta.avatarKey);
+  const foto = avatarUrlFor(cuenta.avatarKey);
   if (foto) return <Avatar src={foto} tamano={tamano} arriba={arriba} />;
 
   // El círculo lo pone el `span`: el dibujo crece al moverse y no se sale.

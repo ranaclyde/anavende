@@ -48,8 +48,8 @@ const { leerUsuarioDelPanel, listarUsuarios } =
 const { FILTROS_VACIOS } = await import("@/modules/users/panel/filtros");
 const { tieneElAccesoCortado } = await import("@/modules/users/acceso");
 const { ingresar } = await import("@/modules/users/actions");
-const { publicarFotoDePerfil } = await import("@/modules/media/subir");
-const { clave, TAMANOS_PERFIL } = await import("@/modules/media/tamanos");
+const { publishAvatar } = await import("@/modules/media/upload");
+const { fileKey, AVATAR_SIZES } = await import("@/modules/media/sizes");
 
 function comoSesion(userId: string, role: "admin" | "customer") {
   sesion.actual = {
@@ -205,11 +205,11 @@ describe("ejecutar la baja (RF-34)", () => {
     const otro = await unComprador();
     comoSesion(ana.userId, "admin");
 
-    const { avatarKey } = await publicarFotoDePerfil({
+    const { avatarKey } = await publishAvatar({
       userId: otro.userId,
-      archivo: await jpeg(600, 800),
+      file: await jpeg(600, 800),
     });
-    const archivo = clave(avatarKey, TAMANOS_PERFIL[0].sufijo);
+    const archivo = fileKey(avatarKey, AVATAR_SIZES[0].suffix);
     expect(await existe(archivo)).toBe(true);
 
     await pedirBaja(otro.userId, "Chau");

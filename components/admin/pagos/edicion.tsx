@@ -26,7 +26,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { subirImagen } from "@/modules/media/cliente";
+import { uploadImage } from "@/modules/media/client";
 import {
   createPaymentMethod,
   editPaymentMethod,
@@ -38,7 +38,7 @@ type Campo = "name" | "description";
 
 /** Lo mismo que el logo de marca, por el Route Handler (TS §9.1). */
 async function subirLogo(id: string, archivo: File): Promise<string | null> {
-  const r = await subirImagen(
+  const r = await uploadImage(
     { destino: "medio-de-pago", paymentMethodId: id },
     archivo,
   );

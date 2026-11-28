@@ -15,10 +15,10 @@ import {
   type SavedLayer,
 } from "@/modules/watermark/service";
 import {
-  borrarImagenDeVariante,
-  publicarImagenDeVariante,
-} from "@/modules/media/subir";
-import { clave } from "@/modules/media/tamanos";
+  deleteVariantImage,
+  publishVariantImage,
+} from "@/modules/media/upload";
+import { fileKey } from "@/modules/media/sizes";
 import { almacen, existe, jpeg } from "@/tests/apoyo/imagenes";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import { rechazaLlamada } from "@/tests/apoyo/errores";
@@ -144,10 +144,10 @@ describe("la subida de una foto de producto", () => {
     await switchWatermark(true);
     const { productId, variantId } = await unaVariante();
 
-    const subida = await publicarImagenDeVariante({
+    const subida = await publishVariantImage({
       productId,
       variantId,
-      archivo: await jpeg(800, 600),
+      file: await jpeg(800, 600),
     });
 
     try {
@@ -156,12 +156,12 @@ describe("la subida de una foto de producto", () => {
       expect(fila.marca).toBe(true);
 
       for (const sufijo of ["card", "detail"]) {
-        const p = await centro(clave(subida.storageKey, sufijo));
+        const p = await centro(fileKey(subida.storageKey, sufijo));
         expect(p.r).toBeGreaterThan(200);
         expect(p.g).toBeLessThan(60);
       }
     } finally {
-      await borrarImagenDeVariante(subida.id);
+      await deleteVariantImage(subida.id);
     }
   });
 
@@ -170,10 +170,10 @@ describe("la subida de una foto de producto", () => {
     expect(await layersForUpload()).toEqual([]);
 
     const { productId, variantId } = await unaVariante();
-    const subida = await publicarImagenDeVariante({
+    const subida = await publishVariantImage({
       productId,
       variantId,
-      archivo: await jpeg(800, 600),
+      file: await jpeg(800, 600),
     });
 
     try {
@@ -182,7 +182,7 @@ describe("la subida de una foto de producto", () => {
       expect(fila.marca).toBe(false);
       expect(await readLayers()).toHaveLength(1);
     } finally {
-      await borrarImagenDeVariante(subida.id);
+      await deleteVariantImage(subida.id);
     }
   });
 });

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { MAXIMO_POR_VARIANTE } from "@/modules/media/tamanos";
+import { MAX_PER_VARIANT } from "@/modules/media/sizes";
 
 // No es `server-only`: el formulario lo usa para avisar antes de enviar.
 
@@ -92,7 +92,7 @@ export const fuenteDeImagenes = z.object({
 /** El orden completo, no un movimiento: si no coincide con la base, se rechaza. */
 export const ordenDeImagenes = z.object({
   variantId: z.uuid(),
-  ids: z.array(z.uuid()).min(1).max(MAXIMO_POR_VARIANTE),
+  ids: z.array(z.uuid()).min(1).max(MAX_PER_VARIANT),
 });
 
 export const soloImagen = z.object({ id: z.uuid() });

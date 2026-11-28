@@ -19,14 +19,18 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import type { LibraryImage } from "@/modules/watermark/queries";
-import { ANCLAS, type Ancla, type Modo } from "@/modules/media/capas-de-marca";
+import {
+  ANCHORS,
+  type Anchor,
+  type Mode,
+} from "@/modules/media/watermark-layers";
 
 /**
  * Los controles que no aplican a la forma elegida no se muestran, en vez de
  * quedar apagados.
  */
 
-const FORMAS: { modo: Modo; titulo: string; detalle: string }[] = [
+const FORMAS: { modo: Mode; titulo: string; detalle: string }[] = [
   {
     modo: "posicion",
     titulo: "En un lugar",
@@ -49,7 +53,7 @@ const FORMAS: { modo: Modo; titulo: string; detalle: string }[] = [
   },
 ];
 
-const NOMBRE_DEL_LUGAR: Record<Ancla, string> = {
+const NOMBRE_DEL_LUGAR: Record<Anchor, string> = {
   "arriba-izquierda": "Arriba a la izquierda",
   arriba: "Arriba al centro",
   "arriba-derecha": "Arriba a la derecha",
@@ -62,7 +66,7 @@ const NOMBRE_DEL_LUGAR: Record<Ancla, string> = {
 };
 
 /** Dónde va el puntito dentro de cada casilla de la grilla. */
-const PUNTO: Record<Ancla, string> = {
+const PUNTO: Record<Anchor, string> = {
   "arriba-izquierda": "items-start justify-start",
   arriba: "items-start justify-center",
   "arriba-derecha": "items-start justify-end",
@@ -294,7 +298,7 @@ function Cuerpo({
           </legend>
           {/* Nueve casillas de 44px, el área táctil de §9; los nombres, para el lector. */}
           <div className="grid w-fit grid-cols-3 gap-1 rounded-panel-control border border-border bg-surface-sunken p-1">
-            {ANCLAS.map((ancla) => (
+            {ANCHORS.map((ancla) => (
               <label
                 key={ancla}
                 title={NOMBRE_DEL_LUGAR[ancla]}

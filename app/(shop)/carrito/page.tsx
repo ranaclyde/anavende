@@ -23,7 +23,7 @@ import { getIdentity, getSession } from "@/lib/session";
 import { readCart, type CartItem } from "@/modules/cart/queries";
 import { reviewCart } from "@/modules/cart/review";
 import { MAX_PER_ITEM } from "@/modules/cart/schemas";
-import { urlDeImagen } from "@/modules/media/subir";
+import { imageUrlFor } from "@/modules/media/upload";
 
 export const metadata: Metadata = {
   title: "Tu carrito",
@@ -139,7 +139,7 @@ function Renglon({ item }: { item: CartItem }) {
         <div className="relative size-20 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
           {item.imageKey ? (
             <Image
-              src={urlDeImagen(item.imageKey, "thumb")}
+              src={imageUrlFor(item.imageKey, "thumb")}
               alt={alt}
               fill
               sizes="80px"

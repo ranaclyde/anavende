@@ -13,7 +13,7 @@ import { getIdentity, getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
 import { readCart, type CartItem } from "@/modules/cart/queries";
 import { reviewCart } from "@/modules/cart/review";
-import { urlDeImagen } from "@/modules/media/subir";
+import { imageUrlFor } from "@/modules/media/upload";
 import { listShopPaymentMethods } from "@/modules/settings/queries";
 import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
 import { listarDirecciones } from "@/modules/users/direcciones/operaciones";
@@ -168,7 +168,7 @@ function Resumen({
             <div className="relative size-16 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
               {item.imageKey ? (
                 <Image
-                  src={urlDeImagen(item.imageKey, "thumb")}
+                  src={imageUrlFor(item.imageKey, "thumb")}
                   alt=""
                   fill
                   sizes="64px"

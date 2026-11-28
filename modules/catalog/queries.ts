@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { brands, categories, colors } from "@/db/schema/catalog";
-import { urlDeLogo } from "@/modules/media/subir";
+import { logoUrlFor } from "@/modules/media/upload";
 import { POR_PAGINA } from "@/modules/catalog/filtros-panel";
 
 // Cada listado trae cuántos productos activos e inactivos usan el ítem: eso
@@ -69,7 +69,7 @@ export async function listarMarcas(
   return {
     items: filas.map(({ logoKey, ...fila }) => ({
       ...fila,
-      logoUrl: urlDeLogo(logoKey, "thumb"),
+      logoUrl: logoUrlFor(logoKey, "thumb"),
     })),
     total: await contar(sql`${brands}`),
   };
@@ -111,7 +111,7 @@ export async function listarCategorias(
   return {
     items: filas.map(({ imageKey, ...fila }) => ({
       ...fila,
-      logoUrl: urlDeLogo(imageKey, "thumb"),
+      logoUrl: logoUrlFor(imageKey, "thumb"),
     })),
     total: await contar(sql`${categories}`),
   };

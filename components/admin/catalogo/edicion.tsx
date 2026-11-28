@@ -56,7 +56,7 @@ import {
   quitarElLogo,
   quitarLaImagenDeCategoria,
 } from "@/modules/catalog/actions";
-import { subirImagen } from "@/modules/media/cliente";
+import { uploadImage } from "@/modules/media/client";
 import {
   TOPE_DEL_TEXTO_DE_CATEGORIA,
   type TipoDeItem,
@@ -90,7 +90,7 @@ async function subirLogo(
   id: string,
   archivo: File,
 ): Promise<string | null> {
-  const r = await subirImagen(
+  const r = await uploadImage(
     tipo === "marca"
       ? { destino: "marca", brandId: id }
       : { destino: "categoria", categoryId: id },

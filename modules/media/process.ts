@@ -3,19 +3,15 @@ import "server-only";
 import sharp from "sharp";
 
 import { domainError } from "@/lib/errors";
-import { ponerMarca, type CapaLista } from "@/modules/media/marca-de-agua";
-import {
-  SUFIJOS_CON_MARCA,
-  TAMANOS,
-  type Tamano,
-} from "@/modules/media/tamanos";
-import { validarArchivo } from "@/modules/media/validar";
+import { applyWatermark, type ReadyLayer } from "@/modules/media/watermark";
+import { WATERMARKED_SUFFIXES, SIZES, type Size } from "@/modules/media/sizes";
+import { validateFile } from "@/modules/media/validate";
 
 // Se convierte al subir y no al servir (TECHNICAL-SPEC §9.0): el original no
 // se guarda ni se sirve nunca.
 
 /** El `--brand` de DESIGN-REFERENCE §3.1, el mismo fondo de `scripts/derivar-og.mts`. */
-const FONDO_OG = { r: 0x83, g: 0x28, b: 0x33, alpha: 1 };
+const OG_BACKGROUND = { r: 0x83, g: 0x28, b: 0x33, alpha: 1 };
 
 /**
  * Para la memoria del servidor (TECHNICAL-SPEC R3). Vale para todo el proceso:
@@ -27,34 +23,34 @@ sharp.concurrency(1);
 sharp.cache(false);
 
 export type Version = {
-  sufijo: string;
-  cuerpo: Buffer;
-  ancho: number;
-  alto: number;
+  suffix: string;
+  body: Buffer;
+  width: number;
+  height: number;
   bytes: number;
 };
 
-export type ImagenProcesada = {
-  versiones: Version[];
+export type ProcessedImage = {
+  versions: Version[];
   /** Los de la versión de galería más ancha. */
-  ancho: number;
-  alto: number;
+  width: number;
+  height: number;
   bytes: number;
 };
 
-export async function procesarImagen(
-  entrada: Buffer,
-  tamanos: readonly Tamano[] = TAMANOS,
-  /** Solo las fotos de producto; se aplica a `SUFIJOS_CON_MARCA`. */
-  marca: readonly CapaLista[] = [],
-): Promise<ImagenProcesada> {
-  validarArchivo(entrada);
+export async function processImage(
+  input: Buffer,
+  sizes: readonly Size[] = SIZES,
+  /** Solo las fotos de producto; se aplica a `WATERMARKED_SUFFIXES`. */
+  watermarkLayers: readonly ReadyLayer[] = [],
+): Promise<ProcessedImage> {
+  validateFile(input);
 
   // Segunda puerta, después de los magic bytes: firma correcta y contenido
   // corrupto mueren acá con un mensaje claro.
   let original;
   try {
-    original = await sharp(entrada).metadata();
+    original = await sharp(input).metadata();
   } catch {
     original = null;
   }
@@ -67,60 +63,64 @@ export async function procesarImagen(
 
   // Una versión tras otra: cada una lee el original entero, y en paralelo el
   // pico de memoria se multiplica.
-  const versiones: Version[] = [];
-  for (const { sufijo, ancho, alto, calidad, formato, cuadrado } of tamanos) {
+  const versions: Version[] = [];
+  for (const { suffix, width, height, quality, format, square } of sizes) {
     // `autoOrient` antes de redimensionar. Sin `keepMetadata`, sharp descarta
     // el resto del EXIF, incluidas las coordenadas (§16).
-    const recortada = sharp(entrada)
+    const resized = sharp(input)
       .autoOrient()
       .resize(
-        alto
+        height
           ? // `og`: lienzo fijo; `contain` deja la foto entera sobre el burdeos.
             {
-              width: ancho,
-              height: alto,
+              width: width,
+              height: height,
               fit: "contain",
-              background: FONDO_OG,
+              background: OG_BACKGROUND,
               withoutEnlargement: true,
             }
-          : cuadrado
+          : square
             ? // `attention` suele encontrar la cara; centrado, un retrato
               // vertical perdía la frente. Sin `withoutEnlargement`: una foto
               // de menos de 256px saldría con su proporción y el círculo la
               // deformaría.
               {
-                width: ancho,
-                height: ancho,
+                width: width,
+                height: width,
                 fit: "cover",
                 position: sharp.strategy.attention,
               }
-            : { width: ancho, fit: "inside", withoutEnlargement: true },
+            : { width: width, fit: "inside", withoutEnlargement: true },
       );
 
     // Con marca, primero a píxeles crudos: el tamaño de cada capa sale del
     // tamaño final.
-    const conMarca =
-      marca.length > 0 && formato !== "jpeg" && SUFIJOS_CON_MARCA.has(sufijo);
-    const lista = conMarca
-      ? await ponerMarca(
-          await recortada.raw().toBuffer({ resolveWithObject: true }),
-          marca,
+    const withWatermark =
+      watermarkLayers.length > 0 &&
+      format !== "jpeg" &&
+      WATERMARKED_SUFFIXES.has(suffix);
+    const pipeline = withWatermark
+      ? await applyWatermark(
+          await resized.raw().toBuffer({ resolveWithObject: true }),
+          watermarkLayers,
         )
-      : recortada;
+      : resized;
 
     const { data, info } = await (
-      formato === "jpeg"
+      format === "jpeg"
         ? // Sin aplanar, JPEG pone negro donde había transparencia.
-          lista.flatten({ background: FONDO_OG }).jpeg({ quality: calidad })
-        : lista.webp({ quality: calidad })
+          pipeline
+            .flatten({ background: OG_BACKGROUND })
+            .jpeg({ quality: quality })
+        : pipeline.webp({ quality: quality })
     ).toBuffer({ resolveWithObject: true });
 
-    versiones.push({
-      sufijo,
-      cuerpo: data,
+    versions.push({
+      suffix,
+      body: data,
       // Del resultado, no del cálculo: con `withoutEnlargement` puede ser más chica.
-      ancho: info.width,
-      alto: info.height,
+      width: info.width,
+      height: info.height,
       bytes: info.size,
     });
   }
@@ -128,18 +128,18 @@ export async function procesarImagen(
   // Las de lienzo fijo (`og`) no cuentan: con una foto chica, 1200×630 pasaría
   // por la más grande. El respaldo no sobra: si se piden solo versiones de
   // lienzo fijo no hay ninguna de galería, y reducir un arreglo vacío revienta.
-  const deGaleria = new Set(
-    tamanos.filter((t) => !t.alto).map((t) => t.sufijo),
+  const gallerySuffixes = new Set(
+    sizes.filter((t) => !t.height).map((t) => t.suffix),
   );
-  const candidatas = versiones.filter((v) => deGaleria.has(v.sufijo));
-  const mayor = (candidatas.length > 0 ? candidatas : versiones).reduce(
-    (a, b) => (b.ancho > a.ancho ? b : a),
+  const candidates = versions.filter((v) => gallerySuffixes.has(v.suffix));
+  const largest = (candidates.length > 0 ? candidates : versions).reduce(
+    (a, b) => (b.width > a.width ? b : a),
   );
 
   return {
-    versiones,
-    ancho: mayor.ancho,
-    alto: mayor.alto,
-    bytes: mayor.bytes,
+    versions,
+    width: largest.width,
+    height: largest.height,
+    bytes: largest.bytes,
   };
 }

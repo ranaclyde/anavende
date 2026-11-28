@@ -8,11 +8,7 @@ import { brands, categories, colors } from "@/db/schema/catalog";
 import { action } from "@/lib/action";
 import { domainError } from "@/lib/errors";
 import { slugify } from "@/lib/slug";
-import {
-  borrarArchivos,
-  clavesDelLogo,
-  quitarLogo,
-} from "@/modules/media/subir";
+import { deleteFiles, logoKeys, removeLogo } from "@/modules/media/upload";
 import {
   cambioDeDestacada,
   cambioDeEstado,
@@ -288,7 +284,7 @@ export const quitarElLogo = action
   .input(soloId)
   .auth("admin")
   .handler(async ({ input }) => {
-    await quitarLogo("marca", input.id);
+    await removeLogo("marca", input.id);
     refrescar();
     return { id: input.id };
   });
@@ -297,7 +293,7 @@ export const quitarLaImagenDeCategoria = action
   .input(soloId)
   .auth("admin")
   .handler(async ({ input }) => {
-    await quitarLogo("categoria", input.id);
+    await removeLogo("categoria", input.id);
     refrescar();
     return { id: input.id };
   });
@@ -322,7 +318,7 @@ export const eliminar = action
     }
 
     // Antes del DELETE: la fila es la única referencia a los archivos.
-    const archivos = tipo === "color" ? [] : await clavesDelLogo(tipo, id);
+    const archivos = tipo === "color" ? [] : await logoKeys(tipo, id);
 
     const tabla = TABLAS[tipo];
     const filas = await db
@@ -333,7 +329,7 @@ export const eliminar = action
     if (!filas.length) throw domainError("NOT_FOUND");
 
     // Después del DELETE y sin fallar hacia afuera: el ítem ya se borró.
-    if (archivos.length) await borrarArchivos(archivos);
+    if (archivos.length) await deleteFiles(archivos);
 
     refrescar();
     return { id };

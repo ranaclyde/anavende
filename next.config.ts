@@ -139,7 +139,7 @@ const nextConfig: NextConfig = {
 
   // El optimizador carga el mismo sharp que la subida de fotos y fija sus
   // valores para todo el proceso: sin esto pisaría los de
-  // `modules/media/procesar.ts`.
+  // `modules/media/process.ts`.
   experimental: {
     imgOptConcurrency: 1,
     imgOptOperationCache: false,
