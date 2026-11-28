@@ -21,7 +21,7 @@ import {
   AREA_PROVINCES,
 } from "@/modules/users/addresses/constants";
 
-type Campo =
+type Field =
   | "label"
   | "recipientName"
   | "phone"
@@ -33,70 +33,70 @@ type Campo =
   | "otherProvince"
   | "notes";
 
-export type ValoresDeDireccion = Record<Campo, string>;
+export type AddressValues = Record<Field, string>;
 
 /**
  * Cargar o editar una dirección; también lo usa el checkout. Sin provincia ni
  * código postal: se deducen de la localidad, salvo con «Otra localidad cercana».
  */
-export function FormularioDeDireccion({
+export function AddressForm({
   id,
-  inicial,
-  alGuardar,
-  alCancelar,
+  initialValues,
+  onSave,
+  onCancel,
 }: {
   /** Con id, edita esa dirección; sin id, carga una nueva. */
   id?: string;
-  inicial: ValoresDeDireccion;
+  initialValues: AddressValues;
   /** Solo al cargar una nueva: en vez de volver a la libreta, avisa el id. */
-  alGuardar?: (id: string) => void;
+  onSave?: (id: string) => void;
   /**
    * Cancelar sin navegar. Con `alGuardar` y sin esto no hay «Cancelar»: en el
    * checkout sin direcciones no tiene a dónde volver.
    */
-  alCancelar?: () => void;
+  onCancel?: () => void;
 }) {
   const router = useRouter();
-  const [guardando, iniciar] = useTransition();
-  const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
+  const [saving, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
   // Controlada solo para mostrar u ocultar los campos de «Otra».
-  const [localidad, setLocalidad] = useState(inicial.locality);
-  const esOtra = localidad === OTHER_LOCALITY;
+  const [locality, setLocality] = useState(initialValues.locality);
+  const isOther = locality === OTHER_LOCALITY;
 
-  const enviar = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formulario = new FormData(e.currentTarget);
-    const valor = (campo: Campo) => String(formulario.get(campo) ?? "");
-    setErrores(NO_ERRORS);
+    const formData = new FormData(e.currentTarget);
+    const fieldValue = (field: Field) => String(formData.get(field) ?? "");
+    setErrors(NO_ERRORS);
 
-    const datos = {
-      label: valor("label"),
-      recipientName: valor("recipientName"),
-      phone: valor("phone"),
-      street: valor("street"),
-      number: valor("number"),
-      apartment: valor("apartment"),
-      locality: localidad,
-      otherLocality: esOtra ? valor("otherLocality") : "",
-      otherProvince: esOtra ? valor("otherProvince") : "",
-      notes: valor("notes"),
+    const data = {
+      label: fieldValue("label"),
+      recipientName: fieldValue("recipientName"),
+      phone: fieldValue("phone"),
+      street: fieldValue("street"),
+      number: fieldValue("number"),
+      apartment: fieldValue("apartment"),
+      locality,
+      otherLocality: isOther ? fieldValue("otherLocality") : "",
+      otherProvince: isOther ? fieldValue("otherProvince") : "",
+      notes: fieldValue("notes"),
     };
 
-    iniciar(async () => {
+    startTransition(async () => {
       if (id) {
-        const r = await saveAddressChanges({ id, ...datos });
+        const r = await saveAddressChanges({ id, ...data });
         if (!r.ok) {
-          setErrores(readErrors<Campo>(r));
+          setErrors(readErrors<Field>(r));
           return;
         }
       } else {
-        const r = await saveNewAddress(datos);
+        const r = await saveNewAddress(data);
         if (!r.ok) {
-          setErrores(readErrors<Campo>(r));
+          setErrors(readErrors<Field>(r));
           return;
         }
-        if (alGuardar) {
-          alGuardar(r.data.id);
+        if (onSave) {
+          onSave(r.data.id);
           return;
         }
       }
@@ -105,60 +105,60 @@ export function FormularioDeDireccion({
     });
   };
 
-  const e = errores.fields;
+  const e = errors.fields;
 
   return (
-    <form onSubmit={enviar} className="flex flex-col gap-5" noValidate>
-      <CampoDeTexto
-        nombre="label"
-        etiqueta="Nombre de la dirección"
-        valor={inicial.label}
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      <TextField
+        name="label"
+        label="Nombre de la dirección"
+        fieldValue={initialValues.label}
         error={e.label}
-        ayuda="Para reconocerla cuando elijas a dónde enviar: Casa, Trabajo…"
+        hint="Para reconocerla cuando elijas a dónde enviar: Casa, Trabajo…"
         placeholder="Casa"
       />
 
-      <Fila>
-        <CampoDeTexto
-          nombre="recipientName"
-          etiqueta="Quién la recibe"
-          valor={inicial.recipientName}
+      <FieldRow>
+        <TextField
+          name="recipientName"
+          label="Quién la recibe"
+          fieldValue={initialValues.recipientName}
           error={e.recipientName}
           autoComplete="name"
         />
-        <CampoDeTexto
-          nombre="phone"
-          etiqueta="Teléfono"
-          valor={inicial.phone}
+        <TextField
+          name="phone"
+          label="Teléfono"
+          fieldValue={initialValues.phone}
           error={e.phone}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
         />
-      </Fila>
+      </FieldRow>
 
-      <Fila>
-        <CampoDeTexto
-          nombre="street"
-          etiqueta="Calle"
-          valor={inicial.street}
+      <FieldRow>
+        <TextField
+          name="street"
+          label="Calle"
+          fieldValue={initialValues.street}
           error={e.street}
           autoComplete="address-line1"
         />
-        <CampoDeTexto
-          nombre="number"
-          etiqueta="Altura"
-          valor={inicial.number}
+        <TextField
+          name="number"
+          label="Altura"
+          fieldValue={initialValues.number}
           error={e.number}
           className="sm:max-w-32"
           inputMode="numeric"
         />
-      </Fila>
+      </FieldRow>
 
-      <CampoDeTexto
-        nombre="apartment"
-        etiqueta="Piso o departamento (opcional)"
-        valor={inicial.apartment}
+      <TextField
+        name="apartment"
+        label="Piso o departamento (opcional)"
+        fieldValue={initialValues.apartment}
         error={e.apartment}
         autoComplete="address-line2"
         placeholder="3° B"
@@ -169,8 +169,8 @@ export function FormularioDeDireccion({
         <Select
           id="locality"
           name="locality"
-          value={localidad}
-          onChange={(ev) => setLocalidad(ev.target.value)}
+          value={locality}
+          onChange={(ev) => setLocality(ev.target.value)}
           aria-invalid={!!e.locality || undefined}
         >
           <option value="" disabled>
@@ -192,14 +192,14 @@ export function FormularioDeDireccion({
         )}
       </div>
 
-      {esOtra ? (
-        <Fila>
-          <CampoDeTexto
-            nombre="otherLocality"
-            etiqueta="Nombre de la localidad"
-            valor={inicial.otherLocality}
+      {isOther ? (
+        <FieldRow>
+          <TextField
+            name="otherLocality"
+            label="Nombre de la localidad"
+            fieldValue={initialValues.otherLocality}
             error={e.otherLocality}
-            ayuda="La entrega se coordina con la vendedora por WhatsApp."
+            hint="La entrega se coordina con la vendedora por WhatsApp."
             autoComplete="address-level2"
           />
           <div className="flex flex-1 flex-col gap-2">
@@ -207,7 +207,7 @@ export function FormularioDeDireccion({
             <Select
               id="otherProvince"
               name="otherProvince"
-              defaultValue={inicial.otherProvince}
+              defaultValue={initialValues.otherProvince}
               aria-invalid={!!e.otherProvince || undefined}
             >
               <option value="" disabled>
@@ -221,7 +221,7 @@ export function FormularioDeDireccion({
             </Select>
             <FieldError>{e.otherProvince}</FieldError>
           </div>
-        </Fila>
+        </FieldRow>
       ) : null}
 
       <div className="flex flex-col gap-2">
@@ -229,7 +229,7 @@ export function FormularioDeDireccion({
         <Textarea
           id="notes"
           name="notes"
-          defaultValue={inicial.notes}
+          defaultValue={initialValues.notes}
           maxLength={200}
           aria-invalid={!!e.notes || undefined}
         />
@@ -242,7 +242,7 @@ export function FormularioDeDireccion({
         )}
       </div>
 
-      <FieldError>{errores.general}</FieldError>
+      <FieldError>{errors.general}</FieldError>
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
         <Button
@@ -250,21 +250,16 @@ export function FormularioDeDireccion({
           variant="brand"
           size="lg"
           className="w-full sm:w-auto"
-          loading={guardando}
+          loading={saving}
           loadingLabel="Guardando"
         >
           Guardar dirección
         </Button>
-        {alCancelar ? (
-          <Button
-            type="button"
-            variant="tertiary"
-            size="lg"
-            onClick={alCancelar}
-          >
+        {onCancel ? (
+          <Button type="button" variant="tertiary" size="lg" onClick={onCancel}>
             Cancelar
           </Button>
-        ) : alGuardar ? null : (
+        ) : onSave ? null : (
           <Button asChild variant="tertiary" size="lg">
             <Link href="/mi-cuenta/direcciones">Cancelar</Link>
           </Button>
@@ -274,42 +269,42 @@ export function FormularioDeDireccion({
   );
 }
 
-function Fila({ children }: { children: React.ReactNode }) {
+function FieldRow({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-5 sm:flex-row sm:gap-4">{children}</div>
   );
 }
 
-function CampoDeTexto({
-  nombre,
-  etiqueta,
-  valor,
+function TextField({
+  name,
+  label,
+  fieldValue,
   error,
-  ayuda,
+  hint,
   className,
   ...props
 }: {
-  nombre: Campo;
-  etiqueta: string;
-  valor: string;
+  name: Field;
+  label: string;
+  fieldValue: string;
   error?: string;
-  ayuda?: string;
+  hint?: string;
   className?: string;
 } & Omit<React.ComponentProps<"input">, "name" | "defaultValue" | "id">) {
   return (
     <div className={cn("flex flex-1 flex-col gap-2", className)}>
-      <Label htmlFor={nombre}>{etiqueta}</Label>
+      <Label htmlFor={name}>{label}</Label>
       <Input
-        id={nombre}
-        name={nombre}
-        defaultValue={valor}
+        id={name}
+        name={name}
+        defaultValue={fieldValue}
         aria-invalid={!!error || undefined}
         {...props}
       />
       {error ? (
         <FieldError>{error}</FieldError>
-      ) : ayuda ? (
-        <FieldHint>{ayuda}</FieldHint>
+      ) : hint ? (
+        <FieldHint>{hint}</FieldHint>
       ) : null}
     </div>
   );

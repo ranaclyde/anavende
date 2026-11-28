@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
-import { EstadoDeLaOrden } from "@/components/shop/compras/estado";
+import { OrderStatusBadge } from "@/components/shop/purchases/status";
 import { Pagination } from "@/components/ui/pagination";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
@@ -132,7 +132,7 @@ function RenglonDeCompra({
             Pedido #{compra.orderNumber}
           </span>
           <span data-ayuda={primera ? "estado-compra" : undefined}>
-            <EstadoDeLaOrden estado={compra.status} />
+            <OrderStatusBadge status={compra.status} />
           </span>
         </div>
         <p className="truncate text-body-sm text-ink-secondary">

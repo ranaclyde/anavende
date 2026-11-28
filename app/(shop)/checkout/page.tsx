@@ -5,7 +5,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 
 import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
-import { Avisos } from "@/components/shop/carrito/avisos";
+import { CartNotices } from "@/components/shop/cart/notices";
 import { Checkout } from "@/components/shop/checkout/checkout";
 import { formatMoney, type Money } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
@@ -95,26 +95,26 @@ export default async function PaginaDelCheckout() {
 
       {avisos.length > 0 ? (
         <div className="pb-6">
-          <Avisos avisos={avisos} />
+          <CartNotices notices={avisos} />
         </div>
       ) : null}
 
       <Checkout
-        clave={randomUUID()}
+        idempotencyKey={randomUUID()}
         email={identity.email ?? profile.email}
-        emailVerificado={identity.emailVerified}
-        nombreInicial={profile.fullName}
-        telefonoInicial={localPhone(profile.phone)}
-        direcciones={direcciones.map((d) => ({
+        emailVerified={identity.emailVerified}
+        initialName={profile.fullName}
+        initialPhone={localPhone(profile.phone)}
+        addresses={direcciones.map((d) => ({
           id: d.id,
-          nombre: d.label,
-          detalle:
+          name: d.label,
+          detail:
             `${d.street} ${d.number}` +
             (d.apartment ? `, ${d.apartment}` : "") +
             ` · ${d.city} · Recibe ${d.recipientName}`,
         }))}
-        maximoAlcanzado={direcciones.length >= MAX_ADDRESSES}
-        nuevaDireccion={{
+        maxReached={direcciones.length >= MAX_ADDRESSES}
+        newAddress={{
           label: "",
           recipientName: profile.fullName,
           phone: localPhone(profile.phone),
@@ -126,13 +126,13 @@ export default async function PaginaDelCheckout() {
           otherProvince: "",
           notes: "",
         }}
-        esperado={carrito.items.map((i) => ({
+        expected={carrito.items.map((i) => ({
           variantId: i.variantId,
           unitPrice: i.finalPrice,
           quantity: i.quantity,
         }))}
-        mediosDePago={mediosDePago.map((m) => ({ id: m.id, nombre: m.name }))}
-        resumen={
+        paymentMethods={mediosDePago.map((m) => ({ id: m.id, name: m.name }))}
+        summary={
           <Resumen
             items={carrito.items}
             total={carrito.total}

@@ -5,7 +5,7 @@ import type { CartNotice } from "@/modules/cart/review";
  * Lo que cambió en precio y stock (RF-08). Sale una sola vez —la revisión deja
  * el carrito al día— y no frena nada: lo de abajo ya está corregido.
  */
-export function Avisos({ avisos }: { avisos: CartNotice[] }) {
+export function CartNotices({ notices }: { notices: CartNotice[] }) {
   return (
     <section
       role="status"
@@ -16,19 +16,21 @@ export function Avisos({ avisos }: { avisos: CartNotice[] }) {
         Tu carrito cambió desde la última vez
       </h2>
       <ul className="flex list-disc flex-col gap-1 pl-5 text-body-sm text-ink">
-        {avisos.map((aviso) => (
-          <li key={`${aviso.kind}-${aviso.variantId}`}>{textoDe(aviso)}</li>
+        {notices.map((notice) => (
+          <li key={`${notice.kind}-${notice.variantId}`}>
+            {noticeText(notice)}
+          </li>
         ))}
       </ul>
     </section>
   );
 }
 
-function textoDe(aviso: CartNotice): string {
-  if (aviso.kind === "precio") {
-    return `El precio de ${aviso.name} pasó de ${formatMoney(aviso.before)} a ${formatMoney(aviso.now)}.`;
+function noticeText(notice: CartNotice): string {
+  if (notice.kind === "precio") {
+    return `El precio de ${notice.name} pasó de ${formatMoney(notice.before)} a ${formatMoney(notice.now)}.`;
   }
-  return aviso.remaining === 1
-    ? `Queda 1 sola unidad de ${aviso.name}: dejamos 1 en tu carrito.`
-    : `Quedan ${aviso.remaining} unidades de ${aviso.name}: ajustamos la cantidad a ${aviso.remaining}.`;
+  return notice.remaining === 1
+    ? `Queda 1 sola unidad de ${notice.name}: dejamos 1 en tu carrito.`
+    : `Quedan ${notice.remaining} unidades de ${notice.name}: ajustamos la cantidad a ${notice.remaining}.`;
 }

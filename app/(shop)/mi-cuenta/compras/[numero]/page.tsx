@@ -4,9 +4,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
-import { CancelarLaOrden } from "@/components/shop/compras/cancelar";
-import { EstadoDeLaOrden } from "@/components/shop/compras/estado";
-import { RenglonDelPedido } from "@/components/shop/compras/renglon";
+import { CancelOrderButton } from "@/components/shop/purchases/cancel";
+import { OrderStatusBadge } from "@/components/shop/purchases/status";
+import { OrderItemRow } from "@/components/shop/purchases/row";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { formatMoney } from "@/lib/money";
@@ -91,7 +91,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
         <h2 id="titulo" className="text-heading text-ink">
           Pedido #{orden.orderNumber}
         </h2>
-        <EstadoDeLaOrden estado={orden.status} />
+        <OrderStatusBadge status={orden.status} />
       </header>
 
       {/* Una cancelada dice que el stock volvió: si no, queda la duda de si
@@ -118,7 +118,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
       <div className="flex w-full flex-col gap-4 rounded-card bg-surface p-5 shadow-md">
         <ul className="flex flex-col gap-3">
           {orden.items.map((item) => (
-            <RenglonDelPedido key={item.id} item={item} />
+            <OrderItemRow key={item.id} item={item} />
           ))}
         </ul>
 
@@ -172,7 +172,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
             </Button>
           ) : null}
 
-          <CancelarLaOrden numero={orden.orderNumber} total={total} />
+          <CancelOrderButton orderNumber={orden.orderNumber} total={total} />
         </div>
       ) : null}
     </section>

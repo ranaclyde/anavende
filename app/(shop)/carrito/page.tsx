@@ -4,11 +4,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 
-import {
-  ControlesDelItem,
-  VaciarCarrito,
-} from "@/components/shop/carrito/acciones";
-import { Avisos } from "@/components/shop/carrito/avisos";
+import { ItemControls, EmptyCartButton } from "@/components/shop/cart/actions";
+import { CartNotices } from "@/components/shop/cart/notices";
 import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
 import { Price } from "@/components/shop/price";
 import {
@@ -75,7 +72,7 @@ export default async function PaginaDelCarrito() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
           <div className="flex flex-col gap-6">
-            {avisos.length > 0 ? <Avisos avisos={avisos} /> : null}
+            {avisos.length > 0 ? <CartNotices notices={avisos} /> : null}
 
             {enElPedido.length > 0 ? (
               <ul className="flex flex-col gap-3">
@@ -187,12 +184,12 @@ function Renglon({ item }: { item: CartItem }) {
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <ControlesDelItem
+            <ItemControls
               variantId={item.variantId}
-              nombre={item.name}
-              cantidad={item.quantity}
-              maximo={maximo}
-              soloQuitar={!vigente}
+              name={item.name}
+              quantity={item.quantity}
+              max={maximo}
+              removeOnly={!vigente}
             />
             {vigente ? (
               <p className="text-body font-medium text-ink tabular-nums">
@@ -309,7 +306,7 @@ function Resumen({
           </>
         )}
 
-        <VaciarCarrito renglones={renglones} />
+        <EmptyCartButton rowCount={renglones} />
       </div>
     </section>
   );

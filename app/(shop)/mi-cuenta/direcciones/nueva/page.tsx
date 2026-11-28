@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { FormularioDeDireccion } from "@/components/shop/direcciones/formulario";
+import { AddressForm } from "@/components/shop/addresses/form";
 import {
   Card,
   CardContent,
@@ -50,8 +50,8 @@ export default async function NuevaDireccion() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <FormularioDeDireccion
-          inicial={{
+        <AddressForm
+          initialValues={{
             label: "",
             recipientName: profile.fullName,
             phone: localPhone(profile.phone),

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { FavoriteButton } from "@/components/shop/favorite";
-import { BotonDeVista } from "@/components/shop/favoritos/boton-de-vista";
-import { RenglonDeFavorito } from "@/components/shop/favoritos/renglon";
+import { ViewToggleButton } from "@/components/shop/favorites/view-button";
+import { FavoriteRow } from "@/components/shop/favorites/row";
 import { Pagination } from "@/components/ui/pagination";
 import { ProductCard } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
@@ -88,7 +88,7 @@ export default async function Favoritos({ searchParams }: Props) {
             </p>
           ) : null}
         </div>
-        {total > 0 ? <BotonDeVista vista={vista} /> : null}
+        {total > 0 ? <ViewToggleButton view={vista} /> : null}
       </header>
 
       {total === 0 ? (
@@ -97,7 +97,7 @@ export default async function Favoritos({ searchParams }: Props) {
         <ul className="flex flex-col gap-3">
           {favorites.map((f) => (
             <li key={f.id}>
-              <RenglonDeFavorito favorito={f} accionFavorito={corazon(f)} />
+              <FavoriteRow favorite={f} favoriteAction={corazon(f)} />
             </li>
           ))}
         </ul>

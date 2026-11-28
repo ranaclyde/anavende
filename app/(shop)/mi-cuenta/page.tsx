@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { RetirarPedidoDeBaja } from "@/components/shop/baja/retirar";
+import { WithdrawClosureButton } from "@/components/shop/closure/withdraw";
 import { ChangePasswordForm } from "@/components/shop/change-password-form";
 import { AnimatedFace } from "@/components/shop/animated-face";
 import { ProfileAvatar } from "@/components/shop/profile-avatar";
@@ -153,7 +153,7 @@ function BajaDeLaCuenta({
                   Tu motivo: «{motivo}»
                 </p>
               ) : null}
-              <RetirarPedidoDeBaja />
+              <WithdrawClosureButton />
             </>
           ) : (
             <Button

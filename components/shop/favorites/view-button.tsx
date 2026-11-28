@@ -16,12 +16,12 @@ import type { FavoritesView } from "@/modules/users/favorites/schemas";
  * Muestra la vista a la que lleva, no la actual. Si la acción falla no se dice
  * nada a propósito: la vista queda como estaba y se puede volver a probar.
  */
-export function BotonDeVista({ vista }: { vista: FavoritesView }) {
-  const [enCurso, iniciar] = useTransition();
+export function ViewToggleButton({ view }: { view: FavoritesView }) {
+  const [isPending, startTransition] = useTransition();
 
-  const otra = vista === "lista" ? "tarjetas" : "lista";
-  const etiqueta = otra === "tarjetas" ? "Ver como tarjetas" : "Ver como lista";
-  const Icono = otra === "tarjetas" ? LayoutGrid : List;
+  const other = view === "lista" ? "tarjetas" : "lista";
+  const label = other === "tarjetas" ? "Ver como tarjetas" : "Ver como lista";
+  const Icon = other === "tarjetas" ? LayoutGrid : List;
 
   return (
     <Tooltip>
@@ -29,19 +29,19 @@ export function BotonDeVista({ vista }: { vista: FavoritesView }) {
         <Button
           variant="secondary"
           size="icon"
-          loading={enCurso}
+          loading={isPending}
           loadingLabel="Cambiando la vista"
           onClick={() =>
-            iniciar(async () => {
-              await chooseFavoritesView({ view: otra });
+            startTransition(async () => {
+              await chooseFavoritesView({ view: other });
             })
           }
         >
-          <Icono aria-hidden className="size-5" />
-          <span className="sr-only">{etiqueta}</span>
+          <Icon aria-hidden className="size-5" />
+          <span className="sr-only">{label}</span>
         </Button>
       </TooltipTrigger>
-      <TooltipContent>{etiqueta}</TooltipContent>
+      <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
 }

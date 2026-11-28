@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 import { withdrawClosureRequest } from "@/modules/users/closure/actions";
 
 /** Sin confirmación a propósito: deshacer una baja no rompe nada. */
-export function RetirarPedidoDeBaja() {
-  const [enCurso, iniciar] = useTransition();
+export function WithdrawClosureButton() {
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  function retirar() {
+  function withdraw() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await withdrawClosureRequest({});
       if (!r.ok) setError(r.message);
     });
@@ -24,9 +24,9 @@ export function RetirarPedidoDeBaja() {
       <Button
         variant="secondary"
         size="md"
-        loading={enCurso}
+        loading={isPending}
         loadingLabel="Retirando el pedido"
-        onClick={retirar}
+        onClick={withdraw}
       >
         <Undo2 aria-hidden />
         Retirar el pedido de baja

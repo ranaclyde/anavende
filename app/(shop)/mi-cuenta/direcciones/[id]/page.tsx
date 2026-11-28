@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { FormularioDeDireccion } from "@/components/shop/direcciones/formulario";
+import { AddressForm } from "@/components/shop/addresses/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
@@ -44,9 +44,9 @@ export default async function EditarDireccion({
         <CardTitle>Editar «{d.label}»</CardTitle>
       </CardHeader>
       <CardContent>
-        <FormularioDeDireccion
+        <AddressForm
           id={d.id}
-          inicial={{
+          initialValues={{
             label: d.label,
             recipientName: d.recipientName,
             phone: localPhone(d.phone),

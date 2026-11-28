@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { FormularioDeBaja } from "@/components/shop/baja/formulario";
+import { ClosureForm } from "@/components/shop/closure/form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
@@ -103,7 +103,7 @@ export default async function PedirLaBaja() {
             <CardTitle>El motivo</CardTitle>
           </CardHeader>
           <CardContent>
-            <FormularioDeBaja />
+            <ClosureForm />
           </CardContent>
         </Card>
       )}

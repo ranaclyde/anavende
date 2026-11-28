@@ -23,38 +23,38 @@ import {
  * Eliminar avisa qué dirección pasa a ser la predeterminada: que cambie sin
  * avisar es un pedido que sale para la casa equivocada.
  */
-export function AccionesDeDireccion({
+export function AddressActions({
   id,
-  etiqueta,
-  predeterminada,
-  siguientePredeterminada,
+  label,
+  isDefault,
+  nextDefault,
 }: {
   id: string;
-  etiqueta: string;
-  predeterminada: boolean;
+  label: string;
+  isDefault: boolean;
   /** La que toma el lugar si se elimina esta, cuando esta es la predeterminada. */
-  siguientePredeterminada: string | null;
+  nextDefault: string | null;
 }) {
-  const [enCurso, iniciar] = useTransition();
-  const [confirmando, setConfirmando] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Con la baja pedida la libreta se mira y no se cambia.
-  const enPausa = usePausedAccount();
-  const pausa = pauseProps(enPausa);
+  const paused = usePausedAccount();
+  const pause = pauseProps(paused);
 
-  function elegir() {
+  function choose() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await makeDefault({ id });
       if (!r.ok) setError(r.message);
     });
   }
 
-  function eliminar() {
+  function remove() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await deleteTheAddress({ id });
-      if (r.ok) setConfirmando(false);
+      if (r.ok) setConfirming(false);
       else setError(r.message);
     });
   }
@@ -62,61 +62,61 @@ export function AccionesDeDireccion({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-1">
-        {predeterminada ? null : (
+        {isDefault ? null : (
           <Button
             variant="tertiary"
             size="md"
-            disabled={enCurso}
-            onClick={elegir}
-            {...pausa}
+            disabled={isPending}
+            onClick={choose}
+            {...pause}
           >
             <Star aria-hidden />
             Usar como predeterminada
-            <span className="sr-only"> «{etiqueta}»</span>
+            <span className="sr-only"> «{label}»</span>
           </Button>
         )}
-        {enPausa ? (
+        {paused ? (
           // Un enlace no se apaga: se dibuja el botón, apagado y con motivo.
-          <Button variant="tertiary" size="md" {...pausa}>
+          <Button variant="tertiary" size="md" {...pause}>
             <Pencil aria-hidden />
             Editar
-            <span className="sr-only"> «{etiqueta}»</span>
+            <span className="sr-only"> «{label}»</span>
           </Button>
         ) : (
           <Button asChild variant="tertiary" size="md">
             <Link href={`/mi-cuenta/direcciones/${id}`}>
               <Pencil aria-hidden />
               Editar
-              <span className="sr-only"> «{etiqueta}»</span>
+              <span className="sr-only"> «{label}»</span>
             </Link>
           </Button>
         )}
         <Button
           variant="tertiary"
           size="md"
-          disabled={enCurso}
-          onClick={() => setConfirmando(true)}
-          {...pausa}
+          disabled={isPending}
+          onClick={() => setConfirming(true)}
+          {...pause}
         >
           <Trash2 aria-hidden />
           Eliminar
-          <span className="sr-only"> «{etiqueta}»</span>
+          <span className="sr-only"> «{label}»</span>
         </Button>
       </div>
 
-      {error === null || confirmando ? null : (
+      {error === null || confirming ? null : (
         <p role="alert" className="text-caption text-danger">
           {error}
         </p>
       )}
 
-      <Dialog open={confirmando} onOpenChange={setConfirmando}>
+      <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Eliminar «{etiqueta}»?</DialogTitle>
+            <DialogTitle>¿Eliminar «{label}»?</DialogTitle>
             <DialogDescription>
-              {predeterminada && siguientePredeterminada
-                ? `Es tu dirección predeterminada: «${siguientePredeterminada}» pasa a serlo. `
+              {isDefault && nextDefault
+                ? `Es tu dirección predeterminada: «${nextDefault}» pasa a serlo. `
                 : null}
               Las compras que ya hiciste con esta dirección no cambian.
             </DialogDescription>
@@ -129,14 +129,14 @@ export function AccionesDeDireccion({
           )}
 
           <DialogFooter>
-            <Button variant="tertiary" onClick={() => setConfirmando(false)}>
+            <Button variant="tertiary" onClick={() => setConfirming(false)}>
               Cancelar
             </Button>
             <Button
               variant="destructive-solid"
-              loading={enCurso}
+              loading={isPending}
               loadingLabel="Eliminando la dirección"
-              onClick={eliminar}
+              onClick={remove}
             >
               Eliminar
             </Button>

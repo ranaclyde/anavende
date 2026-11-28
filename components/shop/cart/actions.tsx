@@ -28,38 +28,38 @@ import {
  * La cantidad es optimista: si el servidor la rechaza, `useOptimistic` vuelve
  * solo al valor de verdad al terminar la transición.
  */
-export function ControlesDelItem({
+export function ItemControls({
   variantId,
-  nombre,
-  cantidad,
-  maximo,
-  soloQuitar = false,
+  name,
+  quantity,
+  max,
+  removeOnly = false,
 }: {
   variantId: string;
-  nombre: string;
-  cantidad: number;
+  name: string;
+  quantity: number;
   /** El tope del selector: lo disponible, sin bajar de lo que ya hay. */
-  maximo: number;
+  max: number;
   /** Sin stock o ya no disponible: queda solo «Quitar». */
-  soloQuitar?: boolean;
+  removeOnly?: boolean;
 }) {
-  const [enCurso, iniciar] = useTransition();
-  const [mostrada, setMostrada] = useOptimistic(cantidad);
+  const [isPending, startTransition] = useTransition();
+  const [shownQuantity, setShownQuantity] = useOptimistic(quantity);
   const [error, setError] = useState<string | null>(null);
-  const enPausa = usePausedAccount();
+  const paused = usePausedAccount();
 
-  function cambiar(n: number) {
+  function change(n: number) {
     setError(null);
-    iniciar(async () => {
-      setMostrada(n);
+    startTransition(async () => {
+      setShownQuantity(n);
       const r = await changeCartQuantity({ variantId, cantidad: n });
       if (!r.ok) setError(r.message);
     });
   }
 
-  function quitar() {
+  function remove() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await removeFromCart({ variantId });
       if (!r.ok) setError(r.message);
     });
@@ -69,28 +69,28 @@ export function ControlesDelItem({
     <div className="flex flex-col gap-1">
       {/* El `fieldset` apaga todo lo de adentro sin que `Cantidad` sepa de la pausa. */}
       <fieldset
-        disabled={enPausa}
-        aria-describedby={enPausa ? PAUSE_NOTICE_ID : undefined}
+        disabled={paused}
+        aria-describedby={paused ? PAUSE_NOTICE_ID : undefined}
         className="contents"
       >
         <div className="flex flex-wrap items-center gap-1">
-          {soloQuitar ? null : (
+          {removeOnly ? null : (
             <QuantityPicker
-              value={mostrada}
-              max={maximo}
-              onChange={cambiar}
-              label={`Cantidad de ${nombre}`}
+              value={shownQuantity}
+              max={max}
+              onChange={change}
+              label={`Cantidad de ${name}`}
             />
           )}
           <Button
             variant="tertiary"
             size="md"
-            disabled={enCurso}
-            onClick={quitar}
+            disabled={isPending}
+            onClick={remove}
           >
             <Trash2 aria-hidden />
             Quitar
-            <span className="sr-only"> {nombre} del carrito</span>
+            <span className="sr-only"> {name} del carrito</span>
           </Button>
         </div>
       </fieldset>
@@ -105,17 +105,17 @@ export function ControlesDelItem({
 }
 
 /** Con confirmación, a diferencia de «Quitar»: vaciar no se puede deshacer. */
-export function VaciarCarrito({ renglones }: { renglones: number }) {
-  const [abierto, setAbierto] = useState(false);
-  const [enCurso, iniciar] = useTransition();
+export function EmptyCartButton({ rowCount }: { rowCount: number }) {
+  const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const pausa = pauseProps(usePausedAccount());
+  const pause = pauseProps(usePausedAccount());
 
-  function vaciar() {
+  function empty() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await emptyCart({});
-      if (r.ok) setAbierto(false);
+      if (r.ok) setOpen(false);
       else setError(r.message);
     });
   }
@@ -125,21 +125,21 @@ export function VaciarCarrito({ renglones }: { renglones: number }) {
       <Button
         variant="tertiary"
         size="md"
-        onClick={() => setAbierto(true)}
-        {...pausa}
+        onClick={() => setOpen(true)}
+        {...pause}
       >
         <Trash2 aria-hidden />
         Vaciar el carrito
       </Button>
 
-      <Dialog open={abierto} onOpenChange={setAbierto}>
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>¿Vaciar el carrito?</DialogTitle>
             <DialogDescription>
-              {renglones === 1
+              {rowCount === 1
                 ? "Se quita el producto que agregaste."
-                : `Se quitan los ${renglones} productos que agregaste.`}{" "}
+                : `Se quitan los ${rowCount} productos que agregaste.`}{" "}
               No se puede deshacer.
             </DialogDescription>
           </DialogHeader>
@@ -151,14 +151,14 @@ export function VaciarCarrito({ renglones }: { renglones: number }) {
           )}
 
           <DialogFooter>
-            <Button variant="tertiary" onClick={() => setAbierto(false)}>
+            <Button variant="tertiary" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
             <Button
               variant="destructive-solid"
-              loading={enCurso}
+              loading={isPending}
               loadingLabel="Vaciando el carrito"
-              onClick={vaciar}
+              onClick={empty}
             >
               Vaciar
             </Button>

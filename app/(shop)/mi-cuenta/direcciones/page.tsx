@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
-import { AccionesDeDireccion } from "@/components/shop/direcciones/acciones";
+import { AddressActions } from "@/components/shop/addresses/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -133,11 +133,11 @@ function TarjetaDeDireccion({
           ) : null}
         </div>
 
-        <AccionesDeDireccion
+        <AddressActions
           id={d.id}
-          etiqueta={d.label}
-          predeterminada={d.isDefault}
-          siguientePredeterminada={d.isDefault ? siguiente : null}
+          label={d.label}
+          isDefault={d.isDefault}
+          nextDefault={d.isDefault ? siguiente : null}
         />
       </CardContent>
     </Card>

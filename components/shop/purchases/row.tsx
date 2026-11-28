@@ -6,7 +6,7 @@ import type { OrderItem } from "@/modules/orders/queries";
  * snapshot (RN-12) no guarda imágenes, y la del producto de hoy al lado del
  * precio de ayer podría ser otro producto.
  */
-export function RenglonDelPedido({ item }: { item: OrderItem }) {
+export function OrderItemRow({ item }: { item: OrderItem }) {
   return (
     <li className="flex gap-3">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">

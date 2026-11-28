@@ -13,15 +13,15 @@ import type { Favorite } from "@/modules/users/favorites/queries";
  * La tarjeta de producto en un renglón. Toda la fila lleva a la ficha con un
  * enlace estirado; el corazón queda encima, fuera del ancla.
  */
-export function RenglonDeFavorito({
-  favorito: f,
-  accionFavorito,
+export function FavoriteRow({
+  favorite: f,
+  favoriteAction,
 }: {
-  favorito: Favorite;
-  accionFavorito: ReactNode;
+  favorite: Favorite;
+  favoriteAction: ReactNode;
 }) {
-  const noDisponible = !f.isActive;
-  const sinStock = !noDisponible && f.available <= 0;
+  const unavailable = !f.isActive;
+  const outOfStock = !unavailable && f.available <= 0;
 
   const alt =
     `${f.name} ${f.brand}` + (f.color ? `, ${f.color.toLowerCase()}` : "");
@@ -31,7 +31,7 @@ export function RenglonDeFavorito({
       className={cn(
         "relative flex items-center gap-4 rounded-card bg-surface p-3 shadow-md sm:p-4",
         "has-[a:focus-visible]:shadow-focus transition-shadow duration-200",
-        noDisponible ? "" : "hover:shadow-lg",
+        unavailable ? "" : "hover:shadow-lg",
       )}
     >
       <div className="relative size-20 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
@@ -43,8 +43,8 @@ export function RenglonDeFavorito({
             sizes="80px"
             className={cn(
               "object-cover",
-              sinStock ? "opacity-55" : "",
-              noDisponible ? "opacity-55 grayscale" : "",
+              outOfStock ? "opacity-55" : "",
+              unavailable ? "opacity-55 grayscale" : "",
             )}
           />
         ) : null}
@@ -55,7 +55,7 @@ export function RenglonDeFavorito({
           {f.brand}
         </p>
         <h3 className="text-body-sm font-medium text-ink">
-          {noDisponible ? (
+          {unavailable ? (
             f.name
           ) : (
             <Link
@@ -68,7 +68,7 @@ export function RenglonDeFavorito({
         </h3>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {noDisponible ? null : (
+          {unavailable ? null : (
             <Price
               price={f.price}
               discount={f.discount}
@@ -76,15 +76,15 @@ export function RenglonDeFavorito({
             />
           )}
           <ColorDots colors={f.colors ?? []} />
-          {noDisponible ? (
+          {unavailable ? (
             <Badge tone="neutral">No disponible</Badge>
-          ) : sinStock ? (
+          ) : outOfStock ? (
             <Badge tone="danger">Sin stock</Badge>
           ) : null}
         </div>
       </div>
 
-      <div className="relative z-10 shrink-0">{accionFavorito}</div>
+      <div className="relative z-10 shrink-0">{favoriteAction}</div>
     </article>
   );
 }
