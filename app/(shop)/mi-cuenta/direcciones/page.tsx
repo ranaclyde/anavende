@@ -10,11 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
-import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
+import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
 import {
-  listarDirecciones,
-  type Direccion,
-} from "@/modules/users/direcciones/operaciones";
+  listAddresses,
+  type Address,
+} from "@/modules/users/addresses/operations";
 
 export const metadata: Metadata = { title: "Direcciones" };
 
@@ -31,8 +31,8 @@ export default async function Direcciones() {
     redirect("/ingresar?volver=/mi-cuenta/direcciones");
   }
 
-  const direcciones = await listarDirecciones(sesion.profile.id);
-  const llena = direcciones.length >= MAXIMO_DE_DIRECCIONES;
+  const direcciones = await listAddresses(sesion.profile.id);
+  const llena = direcciones.length >= MAX_ADDRESSES;
   // Con la baja pedida la libreta se mira y no se cambia.
   const enPausa = sesion.profile.closureRequestedAt !== null;
 
@@ -48,8 +48,8 @@ export default async function Direcciones() {
             Direcciones
           </h2>
           <p className="text-body text-ink-secondary">
-            Podés guardar hasta {MAXIMO_DE_DIRECCIONES}. La predeterminada es la
-            que aparece elegida al comprar.
+            Podés guardar hasta {MAX_ADDRESSES}. La predeterminada es la que
+            aparece elegida al comprar.
           </p>
         </div>
 
@@ -70,7 +70,7 @@ export default async function Direcciones() {
               Agregar dirección
             </Button>
             <p className="text-caption text-ink-secondary">
-              Llegaste a {MAXIMO_DE_DIRECCIONES}. Eliminá una para agregar otra.
+              Llegaste a {MAX_ADDRESSES}. Eliminá una para agregar otra.
             </p>
           </div>
         ) : (
@@ -102,7 +102,7 @@ function TarjetaDeDireccion({
   direccion: d,
   siguiente,
 }: {
-  direccion: Direccion;
+  direccion: Address;
   siguiente: string | null;
 }) {
   return (

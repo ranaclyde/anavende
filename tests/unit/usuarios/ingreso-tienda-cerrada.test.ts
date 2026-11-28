@@ -40,7 +40,7 @@ vi.mock("@/lib/supabase/server", async () => {
   };
 });
 
-const { ingresar } = await import("@/modules/users/actions");
+const { signInUser } = await import("@/modules/users/actions");
 const { isShopClosedFor, forgetMaintenanceSwitch } =
   await import("@/modules/settings/maintenance");
 
@@ -71,7 +71,7 @@ async function unaCuenta(rol: "customer" | "admin") {
 }
 
 const entrar = (email: string) =>
-  ingresar({ email, password: CONTRASENA, captcha: CAPTCHA_DE_PRUEBA });
+  signInUser({ email, password: CONTRASENA, captcha: CAPTCHA_DE_PRUEBA });
 
 beforeAll(async () => {
   const [fila] = await db.execute<{ activo: boolean }>(sql`
@@ -134,7 +134,7 @@ describe("el ingreso con contraseña", () => {
     const compradora = await unaCuenta("customer");
     await tienda(true);
 
-    const r = await ingresar({
+    const r = await signInUser({
       email: compradora.email,
       password: "otra-cosa",
       captcha: CAPTCHA_DE_PRUEBA,

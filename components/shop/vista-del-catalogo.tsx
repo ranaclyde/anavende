@@ -23,7 +23,7 @@ import {
   readFilterOptions,
   readCatalogPageProducts,
 } from "@/modules/catalog/products/shop";
-import { idsDeFavoritos } from "@/modules/users/favoritos/queries";
+import { favoriteIds } from "@/modules/users/favorites/queries";
 import { getIdentity } from "@/lib/session";
 
 /**
@@ -34,7 +34,7 @@ export async function leerElCatalogo(filtros: ShopFilters) {
   const [pagina, opciones, favoritos] = await Promise.all([
     readCatalogPageProducts(filtros),
     readFilterOptions(filtros),
-    getIdentity().then((i) => (i ? idsDeFavoritos(i.userId) : null)),
+    getIdentity().then((i) => (i ? favoriteIds(i.userId) : null)),
   ]);
   return { pagina, opciones, favoritos };
 }

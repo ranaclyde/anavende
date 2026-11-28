@@ -259,14 +259,14 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
   las que tienen órdenes.
 - **Bloquear** (panel, «Usuarios»): corta todo en el momento. Las acciones se
   rechazan porque releen el perfil, y las pantallas cierran la sesión aunque
-  el token todavía sea válido (`modules/users/acceso.ts`).
+  el token todavía sea válido (`modules/users/access.ts`).
 - **Foto de perfil** (`/mi-cuenta`, «Mis datos»): opcional, y no se pide en
   el alta. Se guarda al elegirla, por `/api/mi-cuenta/foto`, como una sola
   versión cuadrada de 256px (`modules/media/upload.ts`); cambiarla o quitarla
   borra el archivo anterior. Sin foto, la cuenta se ve con un **blobatar**
   sacado de su id, siempre el mismo (`modules/users/avatar.ts`). **Quien se
   da de alta con Google** empieza con su foto de Google, bajada y procesada
-  como una subida al completar el perfil (`modules/users/datos-de-google.ts`);
+  como una subida al completar el perfil (`modules/users/google-profile.ts`);
   si no eligió ninguna en Google, o algo falla, con su blobatar. Se ve en
   «Mi cuenta», en el encabezado, en el menú del panel y en «Usuarios», y no
   la ve ningún otro comprador.

@@ -17,7 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field-error";
-import { enviarVerificacion } from "@/modules/users/actions";
+import { resendVerification } from "@/modules/users/actions";
 
 /**
  * «Revisá tu email» (RF-05). Hasta abrir el enlace no se puede entrar: por eso
@@ -45,9 +45,9 @@ export function AvisoDeVerificacion({
     if (!email) return;
     setError(null);
     iniciar(async () => {
-      const r = await enviarVerificacion({
+      const r = await resendVerification({
         email,
-        volver,
+        returnTo: volver,
         captcha: captcha ?? undefined,
       });
       turnstile.current?.reiniciar();

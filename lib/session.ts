@@ -50,12 +50,12 @@ export const getIdentity = cache(async (): Promise<Identity | null> => {
     userId: claims.sub,
     email: typeof claims.email === "string" ? claims.email : null,
     // Para mostrar, no para decidir: `user_metadata` lo escribe el propio
-    // usuario. RF-11 se mira con `emailConfirmado`.
+    // usuario. RF-11 se mira con `isEmailConfirmed`.
     emailVerified:
       claims.email_verified === true || metadata?.email_verified === true,
     suggestedName: metadata?.full_name ?? metadata?.name ?? null,
     // GoTrue no suma `email` a `providers` cuando una cuenta de Google define
-    // contraseña: eso lo anota la aplicación (`anotarContrasenaDefinida`).
+    // contraseña: eso lo anota la aplicación (`markPasswordSet`).
     hasPassword:
       !providers ||
       providers.includes("email") ||

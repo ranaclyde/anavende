@@ -3,7 +3,7 @@ import { z } from "zod";
 import { todayInArgentina } from "@/lib/dates";
 import { normalizeAmount, isMoney, money } from "@/lib/money";
 import { argentinePhone } from "@/lib/phone";
-import { problemasDeUbicacion } from "@/modules/users/direcciones/schemas";
+import { locationProblems } from "@/modules/users/addresses/schemas";
 
 // Sin `server-only`: el formulario usa los topes. El stock no se valida acá,
 // sino en el dominio con el `UPDATE` condicional (§8.2).
@@ -64,9 +64,9 @@ export const manualOrderAddress = z.object({
     30,
     "Eso es demasiado largo para un piso o departamento.",
   ),
-  localidad: z.string(),
-  otraLocalidad: optionalText(60, "Ese nombre es demasiado largo."),
-  provinciaDeOtra: z.string().optional(),
+  locality: z.string(),
+  otherLocality: optionalText(60, "Ese nombre es demasiado largo."),
+  otherProvince: z.string().optional(),
   notes: optionalText(
     200,
     "Las referencias pueden tener hasta 200 caracteres.",
@@ -144,15 +144,15 @@ export const manualOrderSchema = fields.superRefine((v, ctx) => {
     return;
   }
 
-  for (const problem of problemasDeUbicacion({
-    localidad: v.address.localidad,
-    otraLocalidad: v.address.otraLocalidad ?? null,
-    provinciaDeOtra: v.address.provinciaDeOtra,
+  for (const problem of locationProblems({
+    locality: v.address.locality,
+    otherLocality: v.address.otherLocality ?? null,
+    otherProvince: v.address.otherProvince,
   })) {
     ctx.addIssue({
       code: "custom",
-      path: ["address", problem.campo],
-      message: problem.mensaje,
+      path: ["address", problem.field],
+      message: problem.message,
     });
   }
 });

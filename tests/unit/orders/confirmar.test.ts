@@ -17,8 +17,8 @@ const crear = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock("@/lib/session", () => ({ getSession: async () => sesion.actual }));
 // RF-11 se mira en `auth.users`; acá sale de la sesión simulada. Que manda la
 // base lo prueba `tests/unit/usuarios/verificacion.test.ts`.
-vi.mock("@/modules/users/verificacion", () => ({
-  emailConfirmado: async () =>
+vi.mock("@/modules/users/verification", () => ({
+  isEmailConfirmed: async () =>
     (sesion.actual as { identity: { emailVerified: boolean } }).identity
       .emailVerified,
 }));

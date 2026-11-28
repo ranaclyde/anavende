@@ -15,9 +15,9 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { definirContrasena } from "@/modules/users/actions";
+import { definePassword } from "@/modules/users/actions";
 
-type Campo = "nueva" | "repetida";
+type Campo = "newPassword" | "repeated";
 
 /**
  * Definición de una contraseña nueva (RF-05). También es el destino del email
@@ -33,14 +33,17 @@ export function UpdatePasswordForm() {
   const noCoinciden = repetida.length > 0 && password !== repetida;
   const errorRepetida = noCoinciden
     ? "Las dos contraseñas tienen que ser iguales."
-    : errores.fields.repetida;
+    : errores.fields.repeated;
 
   const guardar = (e: React.FormEvent) => {
     e.preventDefault();
     setErrores(NO_ERRORS);
 
     iniciar(async () => {
-      const r = await definirContrasena({ nueva: password, repetida });
+      const r = await definePassword({
+        newPassword: password,
+        repeated: repetida,
+      });
 
       if (!r.ok) {
         setErrores(readErrors<Campo>(r));
@@ -71,16 +74,16 @@ export function UpdatePasswordForm() {
               autoComplete="new-password"
               minLength={8}
               required
-              aria-invalid={errores.fields.nueva ? true : undefined}
+              aria-invalid={errores.fields.newPassword ? true : undefined}
               aria-describedby={
-                errores.fields.nueva ? "password-error" : "password-ayuda"
+                errores.fields.newPassword ? "password-error" : "password-ayuda"
               }
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            {errores.fields.nueva ? (
+            {errores.fields.newPassword ? (
               <FieldError id="password-error">
-                {errores.fields.nueva}
+                {errores.fields.newPassword}
               </FieldError>
             ) : (
               <FieldHint id="password-ayuda">Al menos 8 caracteres.</FieldHint>

@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
 import {
-  mensajeDeOrdenesActivas,
-  ordenesActivas,
-} from "@/modules/users/baja/operaciones";
+  activeOrdersMessage,
+  activeOrders,
+} from "@/modules/users/closure/operations";
 
 export const metadata: Metadata = { title: "Pedir la baja" };
 
@@ -28,7 +28,7 @@ export default async function PedirLaBaja() {
   if (sesion.role !== "customer") redirect("/mi-cuenta");
   if (sesion.profile.closureRequestedAt) redirect("/mi-cuenta#baja");
 
-  const activas = await ordenesActivas(sesion.profile.id);
+  const activas = await activeOrders(sesion.profile.id);
 
   return (
     <section aria-labelledby="titulo" className="flex max-w-2xl flex-col gap-6">
@@ -90,7 +90,7 @@ export default async function PedirLaBaja() {
             />
             <span>
               <span className="font-medium">Todavía no podés pedirla.</span>{" "}
-              {mensajeDeOrdenesActivas(activas)}
+              {activeOrdersMessage(activas)}
             </span>
           </p>
           <Button asChild variant="secondary" size="md">

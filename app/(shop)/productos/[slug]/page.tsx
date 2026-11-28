@@ -38,7 +38,7 @@ import {
   initialVariant,
   type ProductDetail,
 } from "@/modules/catalog/products/product-detail";
-import { esFavorito } from "@/modules/users/favoritos/queries";
+import { isFavorite } from "@/modules/users/favorites/queries";
 import { promotionsForPrice } from "@/modules/settings/promotions";
 import {
   readWhatsappNumber,
@@ -166,7 +166,7 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   // borrarlas, así que la consume la acción. Es una sola y global: si es de
   // otro producto, se queda para cuando vuelva a esa ficha.
   const [pendiente, guardado] = identidad
-    ? await Promise.all([peek(), esFavorito(identidad.userId, ficha.id)])
+    ? await Promise.all([peek(), isFavorite(identidad.userId, ficha.id)])
     : [null, false];
   const iPendiente = pendiente
     ? ficha.variants.findIndex((v) => v.id === pendiente.variantId)

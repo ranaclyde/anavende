@@ -5,9 +5,9 @@ import { FormularioDeDireccion } from "@/components/shop/direcciones/formulario"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
-import { valoresDeUbicacion } from "@/modules/users/direcciones/constantes";
-import { leerDireccion } from "@/modules/users/direcciones/operaciones";
-import { soloIdSchema } from "@/modules/users/direcciones/schemas";
+import { locationValues } from "@/modules/users/addresses/constants";
+import { readAddress } from "@/modules/users/addresses/operations";
+import { idOnlySchema } from "@/modules/users/addresses/schemas";
 
 export const metadata: Metadata = { title: "Editar dirección" };
 
@@ -30,12 +30,12 @@ export default async function EditarDireccion({
     );
   }
 
-  if (!soloIdSchema.safeParse({ id }).success) notFound();
+  if (!idOnlySchema.safeParse({ id }).success) notFound();
 
   // Con la baja pedida la libreta se mira y no se cambia.
   if (sesion.profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
 
-  const d = await leerDireccion(sesion.profile.id, id);
+  const d = await readAddress(sesion.profile.id, id);
   if (!d) notFound();
 
   return (
@@ -53,7 +53,7 @@ export default async function EditarDireccion({
             street: d.street,
             number: d.number,
             apartment: d.apartment ?? "",
-            ...valoresDeUbicacion(d.city, d.province),
+            ...locationValues(d.city, d.province),
             notes: d.notes ?? "",
           }}
         />

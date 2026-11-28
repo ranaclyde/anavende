@@ -9,7 +9,7 @@ import {
   canSeeClosedShop,
   RETRY_AFTER_SECONDS,
 } from "@/modules/settings/maintenance";
-import { tieneElAccesoCortado } from "@/modules/users/acceso";
+import { isAccessBlocked } from "@/modules/users/access";
 
 // Esto no es el control de acceso (TECHNICAL-SPEC §13.7): solo evita que
 // alguien sin cookie pinte una pantalla privada. La autorización real va en
@@ -71,7 +71,7 @@ export async function updateSession(request: NextRequest) {
   // sesión. El token ya emitido se verifica localmente y sigue valiendo hasta
   // que vence. Solo en rutas privadas, para no pagar una consulta por visita.
   if (isPrivate && typeof data?.claims?.sub === "string") {
-    if (await tieneElAccesoCortado(data.claims.sub)) {
+    if (await isAccessBlocked(data.claims.sub)) {
       return toSignIn(request, pathname, { signingOut: true });
     }
   }

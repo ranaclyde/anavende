@@ -18,12 +18,12 @@ import {
 } from "@/components/ui/table";
 import { shortDate } from "@/lib/dates";
 import {
-  FILTROS_VACIOS,
-  hayFiltros,
-  urlDeFiltros,
-  type FiltrosDeUsuarios,
-} from "@/modules/users/panel/filtros";
-import type { UsuarioDelListado } from "@/modules/users/panel/queries";
+  EMPTY_FILTERS,
+  hasFilters,
+  filtersUrl,
+  type UserFilters,
+} from "@/modules/users/admin/filters";
+import type { ListedUser } from "@/modules/users/admin/queries";
 
 /**
  * Listado de usuarios — RF-26. Componente de servidor: lo que se le puede
@@ -33,8 +33,8 @@ export function ListadoDeUsuarios({
   usuarios,
   filtros,
 }: {
-  usuarios: UsuarioDelListado[];
-  filtros: FiltrosDeUsuarios;
+  usuarios: ListedUser[];
+  filtros: UserFilters;
 }) {
   if (usuarios.length === 0) return <SinResultados filtros={filtros} />;
 
@@ -61,14 +61,14 @@ export function ListadoDeUsuarios({
               <TableRow key={usuario.id}>
                 <TableCell>
                   <div className="flex min-w-0 items-center gap-3">
-                    <Avatar src={usuario.cara} tamano={32} />
+                    <Avatar src={usuario.face} tamano={32} />
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <Link
                         href={`/admin/usuarios/${usuario.id}`}
                         className="truncate font-medium text-ink hover:text-brand"
-                        title={usuario.nombre}
+                        title={usuario.name}
                       >
-                        {usuario.nombre}
+                        {usuario.name}
                       </Link>
                       <span
                         className="truncate text-caption text-ink-secondary"
@@ -80,22 +80,22 @@ export function ListadoDeUsuarios({
                   </div>
                 </TableCell>
                 <TableCell className="text-ink-secondary tabular-nums">
-                  {usuario.telefono}
+                  {usuario.phone}
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <RolDelUsuario rol={usuario.rol} />
+                    <RolDelUsuario rol={usuario.role} />
                     <EstadoDelUsuario
-                      bloqueado={usuario.bloqueado}
-                      bajaPedida={usuario.bajaPedida}
-                      dadoDeBaja={usuario.dadoDeBaja}
+                      bloqueado={usuario.banned}
+                      bajaPedida={usuario.closureRequested}
+                      dadoDeBaja={usuario.closed}
                     />
                   </div>
                 </TableCell>
-                <TableCell data-align="right">{usuario.ordenes}</TableCell>
+                <TableCell data-align="right">{usuario.orders}</TableCell>
                 <TableCell className="text-ink-secondary tabular-nums">
-                  <time dateTime={usuario.creadoEn}>
-                    {shortDate(usuario.creadoEn)}
+                  <time dateTime={usuario.createdAt}>
+                    {shortDate(usuario.createdAt)}
                   </time>
                 </TableCell>
               </TableRow>
@@ -112,27 +112,27 @@ export function ListadoDeUsuarios({
               href={`/admin/usuarios/${usuario.id}`}
               className="flex items-center gap-3 rounded-panel-card border border-border bg-surface p-3 transition-colors duration-150 hover:bg-surface-sunken"
             >
-              <Avatar src={usuario.cara} tamano={40} className="self-start" />
+              <Avatar src={usuario.face} tamano={40} className="self-start" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body-sm font-medium text-ink">
-                    {usuario.nombre}
+                    {usuario.name}
                   </span>
-                  <RolDelUsuario rol={usuario.rol} />
+                  <RolDelUsuario rol={usuario.role} />
                   <EstadoDelUsuario
-                    bloqueado={usuario.bloqueado}
-                    bajaPedida={usuario.bajaPedida}
-                    dadoDeBaja={usuario.dadoDeBaja}
+                    bloqueado={usuario.banned}
+                    bajaPedida={usuario.closureRequested}
+                    dadoDeBaja={usuario.closed}
                   />
                 </div>
                 <span className="truncate text-caption text-ink-secondary">
                   {usuario.email}
                 </span>
                 <span className="text-caption text-ink-secondary tabular-nums">
-                  {usuario.telefono} ·{" "}
-                  {usuario.ordenes === 1
+                  {usuario.phone} ·{" "}
+                  {usuario.orders === 1
                     ? "1 orden"
-                    : `${usuario.ordenes} órdenes`}
+                    : `${usuario.orders} órdenes`}
                 </span>
               </div>
               <ChevronRight aria-hidden className="size-4 text-ink-tertiary" />
@@ -145,7 +145,7 @@ export function ListadoDeUsuarios({
 }
 
 /** Sin resultados (§8): se repite lo buscado para ver el error de tipeo. */
-function SinResultados({ filtros }: { filtros: FiltrosDeUsuarios }) {
+function SinResultados({ filtros }: { filtros: UserFilters }) {
   return (
     <VacioDelPanel
       titulo={
@@ -154,14 +154,14 @@ function SinResultados({ filtros }: { filtros: FiltrosDeUsuarios }) {
           : "Nadie coincide con los filtros."
       }
       accion={
-        hayFiltros(filtros) ? (
+        hasFilters(filtros) ? (
           <Button asChild variant="secondary" size="sm">
-            <Link href={urlDeFiltros(FILTROS_VACIOS)}>Limpiar todo</Link>
+            <Link href={filtersUrl(EMPTY_FILTERS)}>Limpiar todo</Link>
           </Button>
         ) : null
       }
     >
-      {hayFiltros(filtros)
+      {hasFilters(filtros)
         ? "Probá con menos filtros, o revisá cómo quedó escrito."
         : null}
     </VacioDelPanel>

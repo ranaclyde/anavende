@@ -14,7 +14,7 @@ import {
   manualOrderSchema,
   type ValidManualOrder,
 } from "@/modules/orders/schemas-manual";
-import { ubicacionGuardada } from "@/modules/users/direcciones/schemas";
+import { storedLocation } from "@/modules/users/addresses/schemas";
 
 const searchInput = z.object({
   q: z.string().trim().max(80),
@@ -47,10 +47,10 @@ function orderAddress(input: ValidManualOrder): ShippingAddressSnapshot | null {
     number: d.number,
     apartment: d.apartment || null,
     notes: d.notes || null,
-    ...ubicacionGuardada({
-      localidad: d.localidad,
-      otraLocalidad: d.otraLocalidad ?? null,
-      provinciaDeOtra: d.provinciaDeOtra,
+    ...storedLocation({
+      locality: d.locality,
+      otherLocality: d.otherLocality ?? null,
+      otherProvince: d.otherProvince,
     }),
   };
 }

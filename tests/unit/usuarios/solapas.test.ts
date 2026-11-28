@@ -10,22 +10,22 @@ import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
  * mismas condiciones: si se separan, la solapa dice 3 y la tabla trae 2.
  */
 
-const { contarPorEstado, listarUsuarios } =
-  await import("@/modules/users/panel/queries");
-const { FILTROS_VACIOS, hayFiltros, sinFiltros, urlDeFiltros } =
-  await import("@/modules/users/panel/filtros");
+const { countByStatus, listUsers } =
+  await import("@/modules/users/admin/queries");
+const { EMPTY_FILTERS, hasFilters, withoutFilters, filtersUrl } =
+  await import("@/modules/users/admin/filters");
 
 afterEach(limpiarCompradores);
 
 /** Cuántos de los recién creados trae cada solapa, sin contar los de antes. */
-async function filas(estado: (typeof FILTROS_VACIOS)["estado"], ids: string[]) {
-  const { usuarios } = await listarUsuarios({ ...FILTROS_VACIOS, estado });
-  return usuarios.filter((u) => ids.includes(u.id)).length;
+async function filas(estado: (typeof EMPTY_FILTERS)["status"], ids: string[]) {
+  const { users } = await listUsers({ ...EMPTY_FILTERS, status: estado });
+  return users.filter((u) => ids.includes(u.id)).length;
 }
 
 describe("contarPorEstado (§6.9)", () => {
   test("devuelve los cinco estados, y «todos» es el total de la tabla", async () => {
-    const conteo = await contarPorEstado();
+    const conteo = await countByStatus();
     const [{ total }] = await db.execute<{ total: number }>(
       sql`SELECT count(*)::int AS total FROM user_profiles`,
     );
@@ -64,7 +64,7 @@ describe("contarPorEstado (§6.9)", () => {
 
     // No se comparan números absolutos: la base de pruebas tiene cuentas de
     // otros archivos.
-    const conteo = await contarPorEstado();
+    const conteo = await countByStatus();
 
     for (const estado of [
       "todos",
@@ -73,7 +73,7 @@ describe("contarPorEstado (§6.9)", () => {
       "baja-pedida",
       "dados-de-baja",
     ] as const) {
-      const { total } = await listarUsuarios({ ...FILTROS_VACIOS, estado });
+      const { total } = await listUsers({ ...EMPTY_FILTERS, status: estado });
       expect(
         conteo[estado],
         `la solapa «${estado}» dice ${conteo[estado]} y el listado trae ${total}`,
@@ -90,7 +90,7 @@ describe("contarPorEstado (§6.9)", () => {
              closure_reason = 'prueba'
        WHERE id = ${doble.userId}`);
 
-    const conteo = await contarPorEstado();
+    const conteo = await countByStatus();
     const ids = [doble.userId];
 
     // La misma cuenta aparece en «bloqueadas» y en «baja pedida»: son dos
@@ -141,34 +141,34 @@ describe("el estado dejó de ser un filtro que se limpia", () => {
   test("estar parada en una solapa no enciende «Limpiar todo»", () => {
     // La solapa dice dónde se está parada: limpiar los filtros no tiene por
     // qué mover a nadie de pantalla.
-    expect(hayFiltros({ ...FILTROS_VACIOS, estado: "bloqueados" })).toBe(false);
-    expect(hayFiltros({ ...FILTROS_VACIOS, q: "ana" })).toBe(true);
-    expect(hayFiltros({ ...FILTROS_VACIOS, rol: "admin" })).toBe(true);
+    expect(hasFilters({ ...EMPTY_FILTERS, status: "bloqueados" })).toBe(false);
+    expect(hasFilters({ ...EMPTY_FILTERS, q: "ana" })).toBe(true);
+    expect(hasFilters({ ...EMPTY_FILTERS, role: "admin" })).toBe(true);
   });
 
   test("«Limpiar todo» conserva la solapa y borra lo demás", () => {
-    const limpio = sinFiltros({
+    const limpio = withoutFilters({
       q: "ana",
-      rol: "admin",
-      estado: "baja-pedida",
-      pagina: 3,
+      role: "admin",
+      status: "baja-pedida",
+      page: 3,
     });
     expect(limpio).toEqual({
       q: "",
-      rol: "todos",
-      estado: "baja-pedida",
-      pagina: 1,
+      role: "todos",
+      status: "baja-pedida",
+      page: 1,
     });
   });
 
   test("el enlace de cada solapa conserva la búsqueda y vuelve a la 1", () => {
-    const url = urlDeFiltros({
+    const url = filtersUrl({
       q: "ana",
-      rol: "admin",
-      estado: "bloqueados",
-      pagina: 1,
+      role: "admin",
+      status: "bloqueados",
+      page: 1,
     });
     expect(url).toBe("/admin/usuarios?q=ana&rol=admin&estado=bloqueados");
-    expect(urlDeFiltros(FILTROS_VACIOS)).toBe("/admin/usuarios");
+    expect(filtersUrl(EMPTY_FILTERS)).toBe("/admin/usuarios");
   });
 });

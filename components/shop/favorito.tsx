@@ -16,10 +16,10 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
-  cambiarFavorito,
-  recordarFavoritoPendiente,
-  retomarFavoritoPendiente,
-} from "@/modules/users/favoritos/actions";
+  toggleFavorite,
+  rememberPendingFavorite,
+  resumePendingFavorite,
+} from "@/modules/users/favorites/actions";
 
 /**
  * Guardar en favoritos (RF-10): corazón solo en la tarjeta, botón «Guardar»
@@ -119,7 +119,7 @@ function Alternar({
     setAnuncio("");
 
     iniciar(async () => {
-      const r = await cambiarFavorito({ productId, marcado: nuevo });
+      const r = await toggleFavorite({ productId, marked: nuevo });
       if (r.ok) {
         setAnuncio(nuevo ? "Guardado en favoritos" : "Quitado de favoritos");
       } else {
@@ -212,7 +212,7 @@ function IngresarParaGuardar({
 }: Omit<Props, "conSesion" | "marcado">) {
   const href = `/ingresar?volver=${encodeURIComponent(volver)}`;
   const anotar = () => {
-    void recordarFavoritoPendiente({ productId });
+    void rememberPendingFavorite({ productId });
   };
 
   if (forma === "corazon") {
@@ -257,7 +257,7 @@ export function RetomarFavorito() {
     // En desarrollo React monta dos veces, y dos llamadas leerían la misma cookie.
     if (yaSePidio.current) return;
     yaSePidio.current = true;
-    void retomarFavoritoPendiente({});
+    void resumePendingFavorite({});
   }, []);
 
   return null;

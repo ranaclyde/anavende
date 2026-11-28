@@ -14,11 +14,11 @@ import { avisar } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { type FormErrors, readErrors, NO_ERRORS } from "@/lib/form";
-import { darDeAltaUsuario } from "@/modules/users/panel/actions";
+import { createUser } from "@/modules/users/admin/actions";
 import {
-  ROLES_ASIGNABLES,
-  type RolAsignable,
-} from "@/modules/users/panel/schemas";
+  ASSIGNABLE_ROLES,
+  type AssignableRole,
+} from "@/modules/users/admin/schemas";
 
 /**
  * Alta de una cuenta desde el panel — RF-26. No se elige contraseña: al
@@ -35,7 +35,7 @@ export function AltaDeUsuario() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [rol, setRol] = useState<RolAsignable>("customer");
+  const [rol, setRol] = useState<AssignableRole>("customer");
 
   /** Adónde va el foco cuando el envío falla: anunciar el error no es llevar hasta él. */
   const errorGeneral = useRef<HTMLDivElement | null>(null);
@@ -55,12 +55,12 @@ export function AltaDeUsuario() {
     setErrores(NO_ERRORS);
 
     iniciar(async () => {
-      const r = await darDeAltaUsuario({
+      const r = await createUser({
         firstName,
         lastName,
         email,
         phone,
-        rol,
+        role: rol,
       });
 
       if (!r.ok) {
@@ -128,19 +128,19 @@ export function AltaDeUsuario() {
           ayuda="Define a qué puede entrar. Se puede cambiar después desde su ficha."
         >
           <div className="grid gap-2 sm:grid-cols-2">
-            {ROLES_ASIGNABLES.map((opcion, i) => (
+            {ASSIGNABLE_ROLES.map((opcion, i) => (
               <Opcion
-                key={opcion.valor}
-                id={i === 0 ? `${idBase}-rol` : undefined}
+                key={opcion.value}
+                id={i === 0 ? `${idBase}-role` : undefined}
                 nombre="rol"
-                elegida={rol === opcion.valor}
-                alElegir={() => setRol(opcion.valor)}
-                titulo={opcion.etiqueta}
-                detalle={opcion.ayuda}
+                elegida={rol === opcion.value}
+                alElegir={() => setRol(opcion.value)}
+                titulo={opcion.label}
+                detalle={opcion.hint}
               />
             ))}
           </div>
-          <FieldError id={`${idBase}-rol-error`}>{e.rol}</FieldError>
+          <FieldError id={`${idBase}-role-error`}>{e.role}</FieldError>
         </Apartado>
 
         <div ref={errorGeneral} tabIndex={-1} className="outline-none">
@@ -166,7 +166,7 @@ export function AltaDeUsuario() {
   );
 }
 
-type CampoDelAlta = "firstName" | "lastName" | "email" | "phone" | "rol";
+type CampoDelAlta = "firstName" | "lastName" | "email" | "phone" | "role";
 
 /** En el orden en que se leen en pantalla, que es en el que se corrigen. */
 const CAMPOS: CampoDelAlta[] = [
@@ -174,5 +174,5 @@ const CAMPOS: CampoDelAlta[] = [
   "lastName",
   "email",
   "phone",
-  "rol",
+  "role",
 ];

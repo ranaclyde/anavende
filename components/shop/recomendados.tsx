@@ -16,7 +16,7 @@ import {
   PER_BLOCK,
   type Complements,
 } from "@/modules/catalog/products/recommended";
-import { idsDeFavoritos } from "@/modules/users/favoritos/queries";
+import { favoriteIds } from "@/modules/users/favorites/queries";
 
 /**
  * Los bloques de recomendados de la ficha (RF-32). Quien los usa los envuelve
@@ -36,7 +36,7 @@ export async function Recomendados({
 }) {
   const [{ complements, similar }, favoritos] = await Promise.all([
     readRecommended(productoId),
-    userId ? idsDeFavoritos(userId) : null,
+    userId ? favoriteIds(userId) : null,
   ]);
 
   if (complements.products.length === 0 && similar.length === 0) {
@@ -85,7 +85,7 @@ export async function CompletaTuSetup({
 }) {
   const [complementos, favoritos] = await Promise.all([
     readCompleteYourSetup(variantes),
-    idsDeFavoritos(userId),
+    favoriteIds(userId),
   ]);
 
   if (complementos.products.length === 0) return null;

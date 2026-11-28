@@ -12,7 +12,7 @@ import { readProductPhotos, photosZip } from "@/modules/media/download";
 export const runtime = "nodejs";
 
 /** Cada zip lee y convierte todas las fotos: no es para pedirlo en ráfaga. */
-const DESCARGAS = { tope: 10, ventanaMs: 60_000 };
+const DESCARGAS = { max: 10, windowMs: 60_000 };
 
 const ES_UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -12,14 +12,14 @@ import { Select } from "@/components/ui/select";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { cn } from "@/lib/utils";
 import {
-  guardarCambiosDeDireccion,
-  guardarDireccionNueva,
-} from "@/modules/users/direcciones/actions";
+  saveAddressChanges,
+  saveNewAddress,
+} from "@/modules/users/addresses/actions";
 import {
-  LOCALIDADES,
-  OTRA_LOCALIDAD,
-  PROVINCIAS_DE_LA_ZONA,
-} from "@/modules/users/direcciones/constantes";
+  LOCALITIES,
+  OTHER_LOCALITY,
+  AREA_PROVINCES,
+} from "@/modules/users/addresses/constants";
 
 type Campo =
   | "label"
@@ -28,9 +28,9 @@ type Campo =
   | "street"
   | "number"
   | "apartment"
-  | "localidad"
-  | "otraLocalidad"
-  | "provinciaDeOtra"
+  | "locality"
+  | "otherLocality"
+  | "otherProvince"
   | "notes";
 
 export type ValoresDeDireccion = Record<Campo, string>;
@@ -60,8 +60,8 @@ export function FormularioDeDireccion({
   const [guardando, iniciar] = useTransition();
   const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
   // Controlada solo para mostrar u ocultar los campos de «Otra».
-  const [localidad, setLocalidad] = useState(inicial.localidad);
-  const esOtra = localidad === OTRA_LOCALIDAD;
+  const [localidad, setLocalidad] = useState(inicial.locality);
+  const esOtra = localidad === OTHER_LOCALITY;
 
   const enviar = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -76,21 +76,21 @@ export function FormularioDeDireccion({
       street: valor("street"),
       number: valor("number"),
       apartment: valor("apartment"),
-      localidad,
-      otraLocalidad: esOtra ? valor("otraLocalidad") : "",
-      provinciaDeOtra: esOtra ? valor("provinciaDeOtra") : "",
+      locality: localidad,
+      otherLocality: esOtra ? valor("otherLocality") : "",
+      otherProvince: esOtra ? valor("otherProvince") : "",
       notes: valor("notes"),
     };
 
     iniciar(async () => {
       if (id) {
-        const r = await guardarCambiosDeDireccion({ id, ...datos });
+        const r = await saveAddressChanges({ id, ...datos });
         if (!r.ok) {
           setErrores(readErrors<Campo>(r));
           return;
         }
       } else {
-        const r = await guardarDireccionNueva(datos);
+        const r = await saveNewAddress(datos);
         if (!r.ok) {
           setErrores(readErrors<Campo>(r));
           return;
@@ -165,26 +165,26 @@ export function FormularioDeDireccion({
       />
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="localidad">Localidad</Label>
+        <Label htmlFor="locality">Localidad</Label>
         <Select
-          id="localidad"
-          name="localidad"
+          id="locality"
+          name="locality"
           value={localidad}
           onChange={(ev) => setLocalidad(ev.target.value)}
-          aria-invalid={!!e.localidad || undefined}
+          aria-invalid={!!e.locality || undefined}
         >
           <option value="" disabled>
             Elegí la localidad
           </option>
-          {LOCALIDADES.map((l) => (
-            <option key={l.nombre} value={l.nombre}>
-              {l.nombre}
+          {LOCALITIES.map((l) => (
+            <option key={l.name} value={l.name}>
+              {l.name}
             </option>
           ))}
-          <option value={OTRA_LOCALIDAD}>Otra localidad cercana</option>
+          <option value={OTHER_LOCALITY}>Otra localidad cercana</option>
         </Select>
-        {e.localidad ? (
-          <FieldError>{e.localidad}</FieldError>
+        {e.locality ? (
+          <FieldError>{e.locality}</FieldError>
         ) : (
           <FieldHint>
             Entregamos en Viedma, Carmen de Patagones y alrededores.
@@ -195,31 +195,31 @@ export function FormularioDeDireccion({
       {esOtra ? (
         <Fila>
           <CampoDeTexto
-            nombre="otraLocalidad"
+            nombre="otherLocality"
             etiqueta="Nombre de la localidad"
-            valor={inicial.otraLocalidad}
-            error={e.otraLocalidad}
+            valor={inicial.otherLocality}
+            error={e.otherLocality}
             ayuda="La entrega se coordina con la vendedora por WhatsApp."
             autoComplete="address-level2"
           />
           <div className="flex flex-1 flex-col gap-2">
-            <Label htmlFor="provinciaDeOtra">Provincia</Label>
+            <Label htmlFor="otherProvince">Provincia</Label>
             <Select
-              id="provinciaDeOtra"
-              name="provinciaDeOtra"
-              defaultValue={inicial.provinciaDeOtra}
-              aria-invalid={!!e.provinciaDeOtra || undefined}
+              id="otherProvince"
+              name="otherProvince"
+              defaultValue={inicial.otherProvince}
+              aria-invalid={!!e.otherProvince || undefined}
             >
               <option value="" disabled>
                 Elegí la provincia
               </option>
-              {PROVINCIAS_DE_LA_ZONA.map((p) => (
+              {AREA_PROVINCES.map((p) => (
                 <option key={p} value={p}>
                   {p}
                 </option>
               ))}
             </Select>
-            <FieldError>{e.provinciaDeOtra}</FieldError>
+            <FieldError>{e.otherProvince}</FieldError>
           </div>
         </Fila>
       ) : null}

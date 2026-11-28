@@ -11,9 +11,9 @@ import { userProfiles } from "@/db/schema";
  * (TECHNICAL-SPEC §13.3, §13.5). Si la base falla, devuelve `false` a
  * propósito: dejar a todos afuera es peor que la hora de gracia.
  */
-export async function tieneElAccesoCortado(userId: string): Promise<boolean> {
+export async function isAccessBlocked(userId: string): Promise<boolean> {
   try {
-    const [perfil] = await db
+    const [profile] = await db
       .select({
         isBanned: userProfiles.isBanned,
         closedAt: userProfiles.closedAt,
@@ -22,7 +22,7 @@ export async function tieneElAccesoCortado(userId: string): Promise<boolean> {
       .where(eq(userProfiles.id, userId))
       .limit(1);
 
-    return perfil?.isBanned === true || perfil?.closedAt != null;
+    return profile?.isBanned === true || profile?.closedAt != null;
   } catch (error) {
     console.error("[acceso] No se pudo leer el estado de la cuenta.", error);
     return false;

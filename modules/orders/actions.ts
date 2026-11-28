@@ -11,7 +11,7 @@ import { createOrderFromCart, type Delivery } from "@/modules/orders/create";
 import { cancelOrder } from "@/modules/orders/statuses";
 import { myOrderId } from "@/modules/orders/queries";
 import { checkoutSchema, type CheckoutInput } from "@/modules/orders/schemas";
-import { emailConfirmado } from "@/modules/users/verificacion";
+import { isEmailConfirmed } from "@/modules/users/verification";
 
 /**
  * Confirmar el pedido (TECHNICAL-SPEC §8.4). El `userId` sale de la sesión,
@@ -27,7 +27,7 @@ export const confirmOrder = action
     const { identity, profile } = ctx.session;
 
     // En la base y no en la sesión, que el usuario puede escribir.
-    if (!(await emailConfirmado(profile.id))) {
+    if (!(await isEmailConfirmed(profile.id))) {
       throw domainError("EMAIL_NOT_VERIFIED");
     }
 

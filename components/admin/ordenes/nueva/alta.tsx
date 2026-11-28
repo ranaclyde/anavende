@@ -42,7 +42,7 @@ import type {
   VariantForOrder,
 } from "@/modules/orders/queries-manual";
 import { MAX_NOTES_LENGTH } from "@/modules/orders/schemas-manual";
-import { OTRA_LOCALIDAD } from "@/modules/users/direcciones/constantes";
+import { OTHER_LOCALITY } from "@/modules/users/addresses/constants";
 
 /**
  * Pasarse del stock avisa y no bloquea (RF-24): una venta ya hecha se carga
@@ -465,9 +465,9 @@ export const DIRECCION_VACIA = {
   street: "",
   number: "",
   apartment: "",
-  localidad: "Viedma",
-  otraLocalidad: "",
-  provinciaDeOtra: "",
+  locality: "Viedma",
+  otherLocality: "",
+  otherProvince: "",
   notes: "",
 };
 
@@ -490,9 +490,9 @@ function deDireccionGuardada(d: {
     street: d.street,
     number: d.number,
     apartment: d.apartment ?? "",
-    localidad: esConocida ? d.city : OTRA_LOCALIDAD,
-    otraLocalidad: esConocida ? "" : d.city,
-    provinciaDeOtra: esConocida ? "" : d.province,
+    locality: esConocida ? d.city : OTHER_LOCALITY,
+    otherLocality: esConocida ? "" : d.city,
+    otherProvince: esConocida ? "" : d.province,
     notes: d.notes ?? "",
   };
 }

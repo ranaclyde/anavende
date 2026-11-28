@@ -31,7 +31,7 @@ import { Isotipo, LogoHorizontal } from "@/components/shop/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { createPreference } from "@/lib/local-preference";
 import { cn } from "@/lib/utils";
-import { salir } from "@/modules/users/actions";
+import { signOut } from "@/modules/users/actions";
 
 /** Menú lateral del panel — DR §5.2. */
 
@@ -347,7 +347,7 @@ export function AdminSidebar({
           {/* Apagado mientras sale, para que un segundo toque no mande otra. */}
           <button
             type="button"
-            onClick={() => iniciarSalida(() => salir())}
+            onClick={() => iniciarSalida(() => signOut())}
             disabled={saliendo}
             aria-busy={saliendo || undefined}
             title="Cerrar sesión"

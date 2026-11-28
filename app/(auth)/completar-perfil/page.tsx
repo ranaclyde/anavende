@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { CompletarPerfilForm } from "@/components/shop/completar-perfil-form";
 import { getIdentity, getSession } from "@/lib/session";
-import { nombreDeGoogle } from "@/modules/users/datos-de-google";
+import { googleName } from "@/modules/users/google-profile";
 
 export const metadata: Metadata = { title: "Completá tu perfil" };
 
@@ -20,7 +20,7 @@ export default async function CompletarPerfil({
 
   const [{ volver }, deGoogle] = await Promise.all([
     searchParams,
-    nombreDeGoogle(identidad.userId),
+    googleName(identidad.userId),
   ]);
   return (
     <CompletarPerfilForm

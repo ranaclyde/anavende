@@ -10,9 +10,9 @@ import { db } from "@/db";
  * usuario puede escribir con `updateUser({ data })`. Para un aviso alcanza la
  * sesión; para dejar confirmar un pedido, no.
  */
-export async function emailConfirmado(userId: string): Promise<boolean> {
-  const [fila] = await db.execute<{ confirmado: boolean }>(sql`
-    SELECT email_confirmed_at IS NOT NULL AS confirmado
+export async function isEmailConfirmed(userId: string): Promise<boolean> {
+  const [row] = await db.execute<{ confirmed: boolean }>(sql`
+    SELECT email_confirmed_at IS NOT NULL AS confirmed
       FROM auth.users WHERE id = ${userId}`);
-  return fila?.confirmado === true;
+  return row?.confirmed === true;
 }

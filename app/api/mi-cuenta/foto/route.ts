@@ -20,7 +20,7 @@ import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 export const runtime = "nodejs";
 
 /** Cualquier cuenta llega acá: el tope impide que una sola sature sharp. */
-const SUBIDAS = { tope: 10, ventanaMs: 10 * 60_000 };
+const SUBIDAS = { max: 10, windowMs: 10 * 60_000 };
 
 function fallo(status: number, message: string, headers?: HeadersInit) {
   return NextResponse.json({ ok: false, message }, { status, headers });

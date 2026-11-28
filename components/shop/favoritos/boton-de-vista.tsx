@@ -9,14 +9,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { elegirVistaDeFavoritos } from "@/modules/users/favoritos/actions";
-import type { VistaDeFavoritos } from "@/modules/users/favoritos/schemas";
+import { chooseFavoritesView } from "@/modules/users/favorites/actions";
+import type { FavoritesView } from "@/modules/users/favorites/schemas";
 
 /**
  * Muestra la vista a la que lleva, no la actual. Si la acción falla no se dice
  * nada a propósito: la vista queda como estaba y se puede volver a probar.
  */
-export function BotonDeVista({ vista }: { vista: VistaDeFavoritos }) {
+export function BotonDeVista({ vista }: { vista: FavoritesView }) {
   const [enCurso, iniciar] = useTransition();
 
   const otra = vista === "lista" ? "tarjetas" : "lista";
@@ -33,7 +33,7 @@ export function BotonDeVista({ vista }: { vista: VistaDeFavoritos }) {
           loadingLabel="Cambiando la vista"
           onClick={() =>
             iniciar(async () => {
-              await elegirVistaDeFavoritos({ vista: otra });
+              await chooseFavoritesView({ view: otra });
             })
           }
         >

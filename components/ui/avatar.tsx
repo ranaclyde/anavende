@@ -3,7 +3,7 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /**
- * La foto de una cuenta o su blobatar. Recibe la `src` ya resuelta (`caraDe`)
+ * La foto de una cuenta o su blobatar. Recibe la `src` ya resuelta (`faceFor`)
  * para no cargar el generador en el navegador.
  *
  * Decorativa (`alt=""`): el nombre está escrito al lado; donde no, quien la usa

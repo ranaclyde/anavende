@@ -27,8 +27,8 @@ const { processImage } = await import("@/modules/media/process");
 const { publishAvatar, removeAvatar, avatarUrlFor } =
   await import("@/modules/media/upload");
 const { fileKey, AVATAR_SIZES } = await import("@/modules/media/sizes");
-const { caraDe } = await import("@/modules/users/avatar");
-const { quitarMiFoto } = await import("@/modules/users/actions");
+const { faceFor } = await import("@/modules/users/avatar");
+const { removeMyAvatar } = await import("@/modules/users/actions");
 
 afterEach(() => {
   sesion.actual = null;
@@ -140,19 +140,19 @@ describe("publicar, cambiar y quitar", () => {
 describe("la cara que se muestra", () => {
   test("sin foto, un blobatar que no cambia entre una carga y otra", () => {
     const id = "6f1c2a9e-1b2c-4d5e-8f90-123456789abc";
-    const cara = caraDe({ id, avatarKey: null });
+    const cara = faceFor({ id, avatarKey: null });
 
     expect(cara.startsWith("data:image/svg+xml")).toBe(true);
-    expect(caraDe({ id, avatarKey: null })).toBe(cara);
+    expect(faceFor({ id, avatarKey: null })).toBe(cara);
     // Otro id, otra cara.
-    expect(caraDe({ id: id.replace("6f", "7f"), avatarKey: null })).not.toBe(
+    expect(faceFor({ id: id.replace("6f", "7f"), avatarKey: null })).not.toBe(
       cara,
     );
   });
 
   test("con foto, la URL pública de su única versión", () => {
     const base = "usuarios/x/y";
-    expect(caraDe({ id: "x", avatarKey: base })).toBe(avatarUrlFor(base));
+    expect(faceFor({ id: "x", avatarKey: base })).toBe(avatarUrlFor(base));
     expect(avatarUrlFor(base)).toMatch(/usuarios\/x\/y-avatar\.webp$/);
   });
 });
@@ -177,7 +177,7 @@ describe("«Quitar foto» desde «Mis datos»", () => {
     await publishAvatar({ userId: yo.userId, file: await jpeg() });
     comoSesion(yo.userId, false);
 
-    expect(await quitarMiFoto({})).toMatchObject({ ok: true });
+    expect(await removeMyAvatar({})).toMatchObject({ ok: true });
     expect(await laClave(yo.userId)).toBeNull();
   });
 
@@ -187,7 +187,7 @@ describe("«Quitar foto» desde «Mis datos»", () => {
     await publishAvatar({ userId: yo.userId, file: await jpeg() });
     comoSesion(yo.userId, true);
 
-    expect(await quitarMiFoto({})).toMatchObject({
+    expect(await removeMyAvatar({})).toMatchObject({
       ok: false,
       code: "ACCOUNT_CLOSURE_PENDING",
     });
@@ -197,7 +197,7 @@ describe("«Quitar foto» desde «Mis datos»", () => {
   });
 
   test("sin sesión no se puede", async () => {
-    expect(await quitarMiFoto({})).toMatchObject({
+    expect(await removeMyAvatar({})).toMatchObject({
       ok: false,
       code: "FORBIDDEN",
     });

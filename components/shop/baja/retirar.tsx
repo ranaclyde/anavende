@@ -4,7 +4,7 @@ import { Undo2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { retirarElPedidoDeBaja } from "@/modules/users/baja/actions";
+import { withdrawClosureRequest } from "@/modules/users/closure/actions";
 
 /** Sin confirmación a propósito: deshacer una baja no rompe nada. */
 export function RetirarPedidoDeBaja() {
@@ -14,7 +14,7 @@ export function RetirarPedidoDeBaja() {
   function retirar() {
     setError(null);
     iniciar(async () => {
-      const r = await retirarElPedidoDeBaja({});
+      const r = await withdrawClosureRequest({});
       if (!r.ok) setError(r.message);
     });
   }

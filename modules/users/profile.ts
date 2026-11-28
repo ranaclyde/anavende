@@ -10,12 +10,12 @@ import { userProfiles } from "@/db/schema";
  * única barrera entre una cuenta y otra. El email no se edita acá: lo guarda
  * GoTrue y esta tabla tiene solo una copia.
  */
-export async function actualizarDatos(
+export async function updateProfile(
   userId: string,
-  datos: { firstName: string; lastName: string; phone: string },
+  data: { firstName: string; lastName: string; phone: string },
 ): Promise<void> {
   await db
     .update(userProfiles)
-    .set({ ...datos, updatedAt: sql`now()` })
+    .set({ ...data, updatedAt: sql`now()` })
     .where(eq(userProfiles.id, userId));
 }

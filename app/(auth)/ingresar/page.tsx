@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/shop/login-form";
 import { internalRedirectTarget } from "@/lib/redirect-target";
 import { getIdentity, getSession } from "@/lib/session";
 import { readWhatsappNumber } from "@/modules/settings/queries";
-import { proveedoresDisponibles } from "@/modules/users/proveedores";
+import { availableProviders } from "@/modules/users/providers";
 
 export const metadata: Metadata = { title: "Ingresar" };
 
@@ -39,7 +39,7 @@ export default async function Ingresar({
       console.error("[ingresar] No se pudo leer el número de WhatsApp.", error);
       return null;
     }),
-    proveedoresDisponibles(),
+    availableProviders(),
   ]);
 
   return (

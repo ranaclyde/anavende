@@ -7,7 +7,7 @@ import { FieldError } from "@/components/ui/field-error";
 import { IconoGoogle } from "@/components/ui/icono-google";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import type { ProveedorSocial } from "@/modules/users/proveedores";
+import type { SocialProvider } from "@/modules/users/providers";
 
 /**
  * Ingreso con proveedores sociales (RF-06), en registro e ingreso: para el
@@ -15,7 +15,7 @@ import type { ProveedorSocial } from "@/modules/users/proveedores";
  * verificado. Sin ninguno prendido en GoTrue no se muestra nada.
  */
 
-const NOMBRES: Record<ProveedorSocial, string> = {
+const NOMBRES: Record<SocialProvider, string> = {
   google: "Google",
   facebook: "Facebook",
 };
@@ -24,7 +24,7 @@ const NOMBRES: Record<ProveedorSocial, string> = {
  * En sus colores. Facebook va sin logo: el de `iconos-de-redes.tsx` está en
  * `currentColor`, y acá tendría que ser el azul de la marca.
  */
-const LOGOS: Partial<Record<ProveedorSocial, ReactNode>> = {
+const LOGOS: Partial<Record<SocialProvider, ReactNode>> = {
   google: <IconoGoogle />,
 };
 
@@ -36,15 +36,15 @@ export function ProveedoresSociales({
   volver?: string;
   accion: "ingreso" | "registro";
   /** Los que GoTrue tiene prendidos, en orden. */
-  disponibles: readonly ProveedorSocial[];
+  disponibles: readonly SocialProvider[];
 }) {
   const [pendiente, iniciar] = useTransition();
-  const [yendo, setYendo] = useState<ProveedorSocial | null>(null);
+  const [yendo, setYendo] = useState<SocialProvider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (disponibles.length === 0) return null;
 
-  const entrar = (proveedor: ProveedorSocial) => {
+  const entrar = (proveedor: SocialProvider) => {
     setError(null);
     setYendo(proveedor);
     iniciar(async () => {

@@ -13,7 +13,7 @@ import {
 } from "@/modules/settings/queries";
 import { siteSettingsInput } from "@/modules/settings/schemas";
 import { writeSiteSettings } from "@/modules/settings/service";
-import { telefono } from "@/modules/users/schemas";
+import { phone } from "@/modules/users/schemas";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import { motivoDel } from "@/tests/apoyo/errores";
 
@@ -63,9 +63,7 @@ describe("el número de WhatsApp (RF-20)", () => {
    * distinto y nadie lo notaría hasta que un `wa.me` no abriera.
    */
   test("el sitio y el comprador normalizan IGUAL: es la misma implementación", () => {
-    expect(telefono.safeParse("11 5555 5555").data).toBe(
-      numero("11 5555 5555"),
-    );
+    expect(phone.safeParse("11 5555 5555").data).toBe(numero("11 5555 5555"));
   });
 
   test.each(["", "1155", "no tengo"])("«%s» se rechaza", (malo) => {

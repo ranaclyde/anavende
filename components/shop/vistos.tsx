@@ -8,7 +8,7 @@ import { BorrarVistos } from "@/components/shop/vistos-cliente";
 import { getIdentity } from "@/lib/session";
 import { PER_BLOCK } from "@/modules/catalog/products/recommended";
 import { readRecentlyViewed } from "@/modules/catalog/products/recently-viewed";
-import { idsDeFavoritos } from "@/modules/users/favoritos/queries";
+import { favoriteIds } from "@/modules/users/favorites/queries";
 
 /**
  * «Vistos recientemente» (RF-33). Va en `<Suspense>` sin esqueleto: la
@@ -29,7 +29,7 @@ export async function VistosRecientemente({
 }) {
   const [productos, favoritos] = await Promise.all([
     readRecentlyViewed(excluir),
-    getIdentity().then((i) => (i ? idsDeFavoritos(i.userId) : null)),
+    getIdentity().then((i) => (i ? favoriteIds(i.userId) : null)),
   ]);
 
   if (productos.length === 0) return null;

@@ -15,8 +15,8 @@ import { readCart, type CartItem } from "@/modules/cart/queries";
 import { reviewCart } from "@/modules/cart/review";
 import { imageUrlFor } from "@/modules/media/upload";
 import { listShopPaymentMethods } from "@/modules/settings/queries";
-import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
-import { listarDirecciones } from "@/modules/users/direcciones/operaciones";
+import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
+import { listAddresses } from "@/modules/users/addresses/operations";
 
 export const metadata: Metadata = {
   title: "Confirmá tu pedido",
@@ -67,7 +67,7 @@ export default async function PaginaDelCheckout() {
   // lo ya ajustado.
   const [avisos, direcciones, mediosDePago] = await Promise.all([
     reviewCart(profile.id),
-    listarDirecciones(profile.id),
+    listAddresses(profile.id),
     listShopPaymentMethods(),
   ]);
   const carrito = await readCart(profile.id);
@@ -116,7 +116,7 @@ export default async function PaginaDelCheckout() {
             (d.apartment ? `, ${d.apartment}` : "") +
             ` · ${d.city} · Recibe ${d.recipientName}`,
         }))}
-        maximoAlcanzado={direcciones.length >= MAXIMO_DE_DIRECCIONES}
+        maximoAlcanzado={direcciones.length >= MAX_ADDRESSES}
         nuevaDireccion={{
           label: "",
           recipientName: profile.fullName,
@@ -124,9 +124,9 @@ export default async function PaginaDelCheckout() {
           street: "",
           number: "",
           apartment: "",
-          localidad: "",
-          otraLocalidad: "",
-          provinciaDeOtra: "",
+          locality: "",
+          otherLocality: "",
+          otherProvince: "",
           notes: "",
         }}
         esperado={carrito.items.map((i) => ({

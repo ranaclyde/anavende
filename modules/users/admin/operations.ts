@@ -8,47 +8,45 @@ import { getSiteUrl } from "@/lib/env";
 import { domainError } from "@/lib/errors";
 import { createServiceClient } from "@/lib/supabase/service";
 import { deleteAvatarFiles } from "@/modules/media/upload";
-import { contarAdministradoras } from "@/modules/users/panel/queries";
-import type { RolAsignable } from "@/modules/users/panel/schemas";
+import { countAdmins } from "@/modules/users/admin/queries";
+import type { AssignableRole } from "@/modules/users/admin/schemas";
 
 // Cuentas ajenas: todo va por el cliente de servicio. No hay «eliminar
 // usuario» a propósito (§5.6): `orders.user_id` es `RESTRICT`.
 
-const NUEVA_CONTRASENA = "/recuperar/nueva-contrasena";
+const NEW_PASSWORD_PATH = "/recuperar/nueva-contrasena";
 
-function urlDeContrasenaNueva(): string {
+function newPasswordUrl(): string {
   return `${getSiteUrl()}/api/auth/confirmar?next=${encodeURIComponent(
-    NUEVA_CONTRASENA,
+    NEW_PASSWORD_PATH,
   )}`;
 }
 
-export type DatosDeAlta = {
+export type NewUserData = {
   firstName: string;
   lastName: string;
   email: string;
   phone: string;
-  rol: RolAsignable;
+  role: AssignableRole;
 };
 
 /** Si el perfil falla, se borra la identidad: los dos o ninguno (§13.4). */
-export async function invitarUsuario(
-  datos: DatosDeAlta,
-): Promise<{ id: string }> {
-  const [existente] = await db.execute<{ id: string }>(sql`
-    SELECT id FROM user_profiles WHERE lower(email) = lower(${datos.email})`);
+export async function inviteUser(input: NewUserData): Promise<{ id: string }> {
+  const [existing] = await db.execute<{ id: string }>(sql`
+    SELECT id FROM user_profiles WHERE lower(email) = lower(${input.email})`);
 
-  if (existente) throw emailRepetido();
+  if (existing) throw emailTaken();
 
-  const servicio = createServiceClient();
-  const { data, error } = await servicio.auth.admin.inviteUserByEmail(
-    datos.email,
+  const service = createServiceClient();
+  const { data, error } = await service.auth.admin.inviteUserByEmail(
+    input.email,
     {
       data: {
-        full_name: `${datos.firstName} ${datos.lastName}`,
-        first_name: datos.firstName,
+        full_name: `${input.firstName} ${input.lastName}`,
+        first_name: input.firstName,
       },
       // E3 no usa este destino (ver `lib/email/generate.mts`); se manda igual.
-      redirectTo: urlDeContrasenaNueva(),
+      redirectTo: newPasswordUrl(),
     },
   );
 
@@ -56,7 +54,7 @@ export async function invitarUsuario(
     // Una identidad sin perfil (alta social a medias) no la ve la consulta
     // de arriba.
     if (error?.code === "email_exists" || error?.status === 422) {
-      throw emailRepetido();
+      throw emailTaken();
     }
     throw new Error(`inviteUserByEmail falló: ${error?.message}`);
   }
@@ -64,21 +62,21 @@ export async function invitarUsuario(
   try {
     await db.insert(userProfiles).values({
       id: data.user.id,
-      firstName: datos.firstName,
-      lastName: datos.lastName,
-      email: datos.email,
-      phone: datos.phone,
-      role: datos.rol,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
+      phone: input.phone,
+      role: input.role,
     });
   } catch (e) {
-    await servicio.auth.admin.deleteUser(data.user.id);
+    await service.auth.admin.deleteUser(data.user.id);
     throw e;
   }
 
   return { id: data.user.id };
 }
 
-function emailRepetido() {
+function emailTaken() {
   return domainError("VALIDATION", {
     fields: {
       properties: {
@@ -88,57 +86,57 @@ function emailRepetido() {
   });
 }
 
-export async function editarUsuario(datos: {
+export async function editUser(data: {
   id: string;
   firstName: string;
   lastName: string;
   phone: string;
-}): Promise<{ errorDeMetadatos: string | null }> {
-  const filas = await db
+}): Promise<{ metadataError: string | null }> {
+  const rows = await db
     .update(userProfiles)
     .set({
-      firstName: datos.firstName,
-      lastName: datos.lastName,
-      phone: datos.phone,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      phone: data.phone,
       updatedAt: sql`now()`,
     })
-    .where(eq(userProfiles.id, datos.id))
+    .where(eq(userProfiles.id, data.id))
     .returning({ id: userProfiles.id });
 
-  if (filas.length === 0) throw domainError("NOT_FOUND");
+  if (rows.length === 0) throw domainError("NOT_FOUND");
 
   // Los emails de GoTrue saludan con `user_metadata`, no con el perfil.
   const { error } = await createServiceClient().auth.admin.updateUserById(
-    datos.id,
+    data.id,
     {
       user_metadata: {
-        full_name: `${datos.firstName} ${datos.lastName}`,
-        first_name: datos.firstName,
+        full_name: `${data.firstName} ${data.lastName}`,
+        first_name: data.firstName,
       },
     },
   );
 
   // No se falla por esto: el perfil ya se guardó. La acción lo reporta.
-  return { errorDeMetadatos: error?.message ?? null };
+  return { metadataError: error?.message ?? null };
 }
 
 /**
  * Además de RF-26 (no quitarse el rol a sí misma), no se le quita a la última
  * administradora: la tienda quedaría sin panel hasta un `UPDATE` a mano.
  */
-export async function cambiarRolDeUsuario(datos: {
+export async function changeUserRole(data: {
   id: string;
-  rol: RolAsignable;
+  role: AssignableRole;
   actorId: string;
-}): Promise<{ cambiado: boolean }> {
-  const [usuario] = await db.execute<{ role: string }>(sql`
-    SELECT role FROM user_profiles WHERE id = ${datos.id}`);
+}): Promise<{ changed: boolean }> {
+  const [user] = await db.execute<{ role: string }>(sql`
+    SELECT role FROM user_profiles WHERE id = ${data.id}`);
 
-  if (!usuario) throw domainError("NOT_FOUND");
+  if (!user) throw domainError("NOT_FOUND");
 
-  if (usuario.role === datos.rol) return { cambiado: false };
+  if (user.role === data.role) return { changed: false };
 
-  if (datos.id === datos.actorId) {
+  if (data.id === data.actorId) {
     throw domainError("FORBIDDEN", {
       message:
         "No podés cambiarte el rol a vos misma. Si querés dejar de ser " +
@@ -146,7 +144,7 @@ export async function cambiarRolDeUsuario(datos: {
     });
   }
 
-  if (usuario.role === "admin" && (await contarAdministradoras()) <= 1) {
+  if (user.role === "admin" && (await countAdmins()) <= 1) {
     throw domainError("VALIDATION", {
       message:
         "Es la única administradora que queda. Nombrá a otra antes de " +
@@ -156,10 +154,10 @@ export async function cambiarRolDeUsuario(datos: {
 
   await db
     .update(userProfiles)
-    .set({ role: datos.rol, updatedAt: sql`now()` })
-    .where(eq(userProfiles.id, datos.id));
+    .set({ role: data.role, updatedAt: sql`now()` })
+    .where(eq(userProfiles.id, data.id));
 
-  return { cambiado: true };
+  return { changed: true };
 }
 
 /**
@@ -167,24 +165,24 @@ export async function cambiarRolDeUsuario(datos: {
  * contra el navegador de la administradora y no el de quien abre el enlace.
  * Y con la clave de servicio, que GoTrue exime del captcha en `/recover`.
  */
-export async function mandarRecuperacion(id: string): Promise<{
+export async function sendRecovery(id: string): Promise<{
   email: string;
 }> {
-  const [usuario] = await db.execute<{
+  const [user] = await db.execute<{
     email: string;
     isBanned: boolean;
-    dadoDeBaja: boolean;
+    closed: boolean;
   }>(sql`
     SELECT email,
            is_banned AS "isBanned",
-           closed_at IS NOT NULL AS "dadoDeBaja"
+           closed_at IS NOT NULL AS closed
       FROM user_profiles WHERE id = ${id}`);
 
-  if (!usuario) throw domainError("NOT_FOUND");
+  if (!user) throw domainError("NOT_FOUND");
 
-  if (usuario.isBanned || usuario.dadoDeBaja) {
+  if (user.isBanned || user.closed) {
     throw domainError("VALIDATION", {
-      message: usuario.dadoDeBaja
+      message: user.closed
         ? "Esa cuenta está dada de baja: revertí la baja primero y después " +
           "mandale el email."
         : "Esa cuenta está bloqueada: desbloqueala primero y después mandale " +
@@ -193,15 +191,15 @@ export async function mandarRecuperacion(id: string): Promise<{
   }
 
   const { error } = await createServiceClient().auth.resetPasswordForEmail(
-    usuario.email,
+    user.email,
     {
-      redirectTo: urlDeContrasenaNueva(),
+      redirectTo: newPasswordUrl(),
     },
   );
 
   if (error) throw new Error(`resetPasswordForEmail falló: ${error.message}`);
 
-  return { email: usuario.email };
+  return { email: user.email };
 }
 
 /**
@@ -209,12 +207,12 @@ export async function mandarRecuperacion(id: string): Promise<{
  * un fallo de la base dejaría a alguien afuera sin motivo registrado. La
  * sesión abierta la cierra `proxy.ts`.
  */
-export async function bloquearUsuario(datos: {
+export async function banUser(data: {
   id: string;
-  motivo: string;
+  reason: string;
   actorId: string;
-}): Promise<{ bloqueado: boolean; errorDeAuth: string | null }> {
-  if (datos.id === datos.actorId) {
+}): Promise<{ banned: boolean; authError: string | null }> {
+  if (data.id === data.actorId) {
     throw domainError("FORBIDDEN", {
       message:
         "No podés bloquear tu propia cuenta: te dejaría afuera del panel en " +
@@ -222,26 +220,26 @@ export async function bloquearUsuario(datos: {
     });
   }
 
-  const yaEstaba = await db.transaction(async (tx) => {
+  const alreadyDone = await db.transaction(async (tx) => {
     // Sin el `FOR NO KEY UPDATE`, dos pedidos a la vez escribirían dos filas
     // de historial.
-    const [usuario] = await tx.execute<{
+    const [user] = await tx.execute<{
       role: string;
       isBanned: boolean;
-      dadoDeBaja: boolean;
+      closed: boolean;
     }>(sql`
       SELECT role,
              is_banned AS "isBanned",
-             closed_at IS NOT NULL AS "dadoDeBaja"
+             closed_at IS NOT NULL AS closed
         FROM user_profiles
-       WHERE id = ${datos.id}
+       WHERE id = ${data.id}
          FOR NO KEY UPDATE`);
 
-    if (!usuario) throw domainError("NOT_FOUND");
-    if (usuario.isBanned) return true;
+    if (!user) throw domainError("NOT_FOUND");
+    if (user.isBanned) return true;
 
     // Las dos marcas juntas dejarían al ingreso sin saber qué mensaje dar.
-    if (usuario.dadoDeBaja) {
+    if (user.closed) {
       throw domainError("VALIDATION", {
         message:
           "Esa cuenta está dada de baja: ya no puede entrar, así que no hace " +
@@ -249,7 +247,7 @@ export async function bloquearUsuario(datos: {
       });
     }
 
-    if (usuario.role === "admin" && (await contarAdministradoras()) <= 1) {
+    if (user.role === "admin" && (await countAdmins()) <= 1) {
       throw domainError("VALIDATION", {
         message:
           "Es la única administradora que queda. Nombrá a otra antes de " +
@@ -260,40 +258,40 @@ export async function bloquearUsuario(datos: {
     await tx.execute(sql`
       UPDATE user_profiles
          SET is_banned  = true,
-             ban_reason = ${datos.motivo},
+             ban_reason = ${data.reason},
              banned_at  = now(),
-             banned_by  = ${datos.actorId},
+             banned_by  = ${data.actorId},
              updated_at = now()
-       WHERE id = ${datos.id}`);
+       WHERE id = ${data.id}`);
 
     await tx.execute(sql`
       INSERT INTO user_status_history (user_id, event, reason, actor_user_id)
-      VALUES (${datos.id}, 'bloqueo', ${datos.motivo}, ${datos.actorId})`);
+      VALUES (${data.id}, 'bloqueo', ${data.reason}, ${data.actorId})`);
 
     return false;
   });
 
-  if (yaEstaba) return { bloqueado: false, errorDeAuth: null };
+  if (alreadyDone) return { banned: false, authError: null };
 
   return {
-    bloqueado: true,
-    errorDeAuth: await sincronizarAuth(datos.id),
+    banned: true,
+    authError: await syncAuth(data.id),
   };
 }
 
-export async function desbloquearUsuario(datos: {
+export async function unbanUser(data: {
   id: string;
   actorId: string;
-}): Promise<{ desbloqueado: boolean; errorDeAuth: string | null }> {
-  const estaba = await db.transaction(async (tx) => {
-    const [usuario] = await tx.execute<{ isBanned: boolean }>(sql`
+}): Promise<{ unbanned: boolean; authError: string | null }> {
+  const was = await db.transaction(async (tx) => {
+    const [user] = await tx.execute<{ isBanned: boolean }>(sql`
       SELECT is_banned AS "isBanned"
         FROM user_profiles
-       WHERE id = ${datos.id}
+       WHERE id = ${data.id}
          FOR NO KEY UPDATE`);
 
-    if (!usuario) throw domainError("NOT_FOUND");
-    if (!usuario.isBanned) return false;
+    if (!user) throw domainError("NOT_FOUND");
+    if (!user.isBanned) return false;
 
     await tx.execute(sql`
       UPDATE user_profiles
@@ -302,18 +300,18 @@ export async function desbloquearUsuario(datos: {
              banned_at  = NULL,
              banned_by  = NULL,
              updated_at = now()
-       WHERE id = ${datos.id}`);
+       WHERE id = ${data.id}`);
 
     await tx.execute(sql`
       INSERT INTO user_status_history (user_id, event, actor_user_id)
-      VALUES (${datos.id}, 'desbloqueo', ${datos.actorId})`);
+      VALUES (${data.id}, 'desbloqueo', ${data.actorId})`);
 
     return true;
   });
 
-  if (!estaba) return { desbloqueado: false, errorDeAuth: null };
+  if (!was) return { unbanned: false, authError: null };
 
-  return { desbloqueado: true, errorDeAuth: await sincronizarAuth(datos.id) };
+  return { unbanned: true, authError: await syncAuth(data.id) };
 }
 
 /**
@@ -321,30 +319,30 @@ export async function desbloquearUsuario(datos: {
  * Mismo orden que el bloqueo: primero la base, después GoTrue. Se lleva la
  * foto, y revertir la baja no la trae.
  */
-export async function ejecutarBaja(datos: {
+export async function executeClosure(data: {
   id: string;
   actorId: string;
-}): Promise<{ ejecutada: boolean; errorDeAuth: string | null }> {
-  const hecha = await db.transaction(async (tx) => {
-    const [usuario] = await tx.execute<{
-      pedida: boolean;
-      yaEsta: boolean;
-      motivo: string | null;
-      foto: string | null;
+}): Promise<{ executed: boolean; authError: string | null }> {
+  const done = await db.transaction(async (tx) => {
+    const [user] = await tx.execute<{
+      requested: boolean;
+      alreadyThere: boolean;
+      reason: string | null;
+      photo: string | null;
     }>(sql`
-      SELECT closure_requested_at IS NOT NULL AS pedida,
-             closed_at            IS NOT NULL AS "yaEsta",
-             closure_reason                   AS motivo,
-             avatar_key                       AS foto
+      SELECT closure_requested_at IS NOT NULL AS requested,
+             closed_at            IS NOT NULL AS "alreadyThere",
+             closure_reason                   AS reason,
+             avatar_key                       AS photo
         FROM user_profiles
-       WHERE id = ${datos.id}
+       WHERE id = ${data.id}
          FOR NO KEY UPDATE`);
 
-    if (!usuario) throw domainError("NOT_FOUND");
-    if (usuario.yaEsta) return null;
+    if (!user) throw domainError("NOT_FOUND");
+    if (user.alreadyThere) return null;
 
     // Pudo retirarlo mientras la administradora miraba la ficha.
-    if (!usuario.pedida) {
+    if (!user.requested) {
       throw domainError("INVALID_ORDER_STATE", {
         message:
           "Esa cuenta ya no tiene la baja pedida: la persona retiró el " +
@@ -356,26 +354,26 @@ export async function ejecutarBaja(datos: {
     await tx.execute(sql`
       UPDATE user_profiles
          SET closed_at  = now(),
-             closed_by  = ${datos.actorId},
+             closed_by  = ${data.actorId},
              avatar_key = NULL,
              updated_at = now()
-       WHERE id = ${datos.id}`);
+       WHERE id = ${data.id}`);
 
     await tx.execute(sql`
       INSERT INTO user_status_history (user_id, event, reason, actor_user_id)
-      VALUES (${datos.id}, 'baja', ${usuario.motivo}, ${datos.actorId})`);
+      VALUES (${data.id}, 'baja', ${user.reason}, ${data.actorId})`);
 
-    return { foto: usuario.foto };
+    return { photo: user.photo };
   });
 
-  if (!hecha) return { ejecutada: false, errorDeAuth: null };
+  if (!done) return { executed: false, authError: null };
 
   // Recién después del commit: antes, un rollback dejaría la foto rota.
-  if (hecha.foto) await deleteAvatarFiles(hecha.foto);
+  if (done.photo) await deleteAvatarFiles(done.photo);
 
   return {
-    ejecutada: true,
-    errorDeAuth: await sincronizarAuth(datos.id),
+    executed: true,
+    authError: await syncAuth(data.id),
   };
 }
 
@@ -383,19 +381,19 @@ export async function ejecutarBaja(datos: {
  * Limpia también el pedido y su motivo, o la cuenta volvería a solo lectura.
  * El motivo queda en la fila `baja` del historial.
  */
-export async function revertirBaja(datos: {
+export async function revertClosure(data: {
   id: string;
   actorId: string;
-}): Promise<{ revertida: boolean; errorDeAuth: string | null }> {
-  const estaba = await db.transaction(async (tx) => {
-    const [usuario] = await tx.execute<{ dadoDeBaja: boolean }>(sql`
-      SELECT closed_at IS NOT NULL AS "dadoDeBaja"
+}): Promise<{ reverted: boolean; authError: string | null }> {
+  const was = await db.transaction(async (tx) => {
+    const [user] = await tx.execute<{ closed: boolean }>(sql`
+      SELECT closed_at IS NOT NULL AS closed
         FROM user_profiles
-       WHERE id = ${datos.id}
+       WHERE id = ${data.id}
          FOR NO KEY UPDATE`);
 
-    if (!usuario) throw domainError("NOT_FOUND");
-    if (!usuario.dadoDeBaja) return false;
+    if (!user) throw domainError("NOT_FOUND");
+    if (!user.closed) return false;
 
     await tx.execute(sql`
       UPDATE user_profiles
@@ -404,22 +402,22 @@ export async function revertirBaja(datos: {
              closure_requested_at = NULL,
              closure_reason       = NULL,
              updated_at           = now()
-       WHERE id = ${datos.id}`);
+       WHERE id = ${data.id}`);
 
     await tx.execute(sql`
       INSERT INTO user_status_history (user_id, event, actor_user_id)
-      VALUES (${datos.id}, 'reversion_de_baja', ${datos.actorId})`);
+      VALUES (${data.id}, 'reversion_de_baja', ${data.actorId})`);
 
     return true;
   });
 
-  if (!estaba) return { revertida: false, errorDeAuth: null };
+  if (!was) return { reverted: false, authError: null };
 
-  return { revertida: true, errorDeAuth: await sincronizarAuth(datos.id) };
+  return { reverted: true, authError: await syncAuth(data.id) };
 }
 
 /** Cien años: GoTrue guarda una fecha (`banned_until`), no un booleano. */
-const SIN_VENCIMIENTO = "876000h";
+const NO_EXPIRY = "876000h";
 
 /**
  * No recibe qué escribir: lo deduce del perfil, porque bloqueo y baja
@@ -427,13 +425,13 @@ const SIN_VENCIMIENTO = "876000h";
  * le devolvería el ingreso a una cuenta dada de baja. No se reintenta: se
  * devuelve el error para que la pantalla lo diga (§13.5).
  */
-async function sincronizarAuth(id: string): Promise<string | null> {
-  const [perfil] = await db.execute<{ afuera: boolean }>(sql`
-    SELECT is_banned OR closed_at IS NOT NULL AS afuera
+async function syncAuth(id: string): Promise<string | null> {
+  const [profile] = await db.execute<{ locked: boolean }>(sql`
+    SELECT is_banned OR closed_at IS NOT NULL AS locked
       FROM user_profiles WHERE id = ${id}`);
 
   const { error } = await createServiceClient().auth.admin.updateUserById(id, {
-    ban_duration: perfil?.afuera ? SIN_VENCIMIENTO : "none",
+    ban_duration: profile?.locked ? NO_EXPIRY : "none",
   });
   return error?.message ?? null;
 }

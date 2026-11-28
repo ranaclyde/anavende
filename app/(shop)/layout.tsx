@@ -16,7 +16,7 @@ import { countUnits } from "@/modules/cart/queries";
 import { todaysScene } from "@/lib/scenes";
 import { isInMaintenance } from "@/modules/settings/maintenance";
 import { readShopSettings } from "@/modules/settings/queries";
-import { hayFavoritoPendiente } from "@/modules/users/favoritos/pendiente";
+import { hasPendingFavorite } from "@/modules/users/favorites/pending";
 
 export default async function ShopLayout({
   children,
@@ -44,7 +44,7 @@ export default async function ShopLayout({
       sesion ? countUnits(sesion.profile.id) : 0,
       sesion?.role === "admin" ? isInMaintenance() : false,
       // Con la cuenta en pausa no se retoma nada: la acción la rechazaría.
-      sesion && !enPausa ? hayFavoritoPendiente() : false,
+      sesion && !enPausa ? hasPendingFavorite() : false,
       readShopSettings().catch(() => undefined),
     ]);
 

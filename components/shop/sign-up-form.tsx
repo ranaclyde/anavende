@@ -22,8 +22,8 @@ import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { registrar } from "@/modules/users/actions";
-import type { ProveedorSocial } from "@/modules/users/proveedores";
+import { signUpUser } from "@/modules/users/actions";
+import type { SocialProvider } from "@/modules/users/providers";
 
 type Campo = "firstName" | "lastName" | "email" | "phone" | "password";
 
@@ -36,7 +36,7 @@ export function SignUpForm({
   proveedores,
 }: {
   volver?: string;
-  proveedores: readonly ProveedorSocial[];
+  proveedores: readonly SocialProvider[];
 }) {
   const router = useRouter();
   const [enviando, iniciar] = useTransition();
@@ -54,14 +54,14 @@ export function SignUpForm({
     setErrores(NO_ERRORS);
 
     iniciar(async () => {
-      const r = await registrar({
+      const r = await signUpUser({
         firstName: String(datos.get("firstName") ?? ""),
         lastName: String(datos.get("lastName") ?? ""),
         email: String(datos.get("email") ?? ""),
         phone: String(datos.get("phone") ?? ""),
         password: String(datos.get("password") ?? ""),
         // Para que el enlace del email devuelva a la ficha y no a «Mi cuenta».
-        volver,
+        returnTo: volver,
         captcha: captcha ?? undefined,
       });
       turnstile.current?.reiniciar();

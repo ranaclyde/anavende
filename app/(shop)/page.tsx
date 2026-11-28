@@ -24,7 +24,7 @@ import { SITE_NAME, OPEN_GRAPH_BASE } from "@/lib/seo";
 import { getIdentity } from "@/lib/session";
 import { categoryUrl, shopUrl } from "@/modules/catalog/products/shop-filters";
 import { readHome } from "@/modules/catalog/products/home";
-import { idsDeFavoritos } from "@/modules/users/favoritos/queries";
+import { favoriteIds } from "@/modules/users/favorites/queries";
 
 const DESCRIPCION =
   "Insumos informáticos nuevos, en caja: teclados, mouses, auriculares, cables y accesorios. Entrega en Viedma, Carmen de Patagones y alrededores.";
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 export default async function Home() {
   const [datos, favoritos] = await Promise.all([
     readHome(),
-    getIdentity().then((i) => (i ? idsDeFavoritos(i.userId) : null)),
+    getIdentity().then((i) => (i ? favoriteIds(i.userId) : null)),
   ]);
 
   const guardados = new Set(favoritos ?? []);

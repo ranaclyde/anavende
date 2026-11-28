@@ -19,7 +19,7 @@ import { MAX_FILE_SIZE } from "@/modules/media/sizes";
  */
 export const runtime = "nodejs";
 
-const SUBIDAS = { tope: 30, ventanaMs: 60_000 };
+const SUBIDAS = { max: 30, windowMs: 60_000 };
 
 /**
  * Una sola ruta para toda imagen: una copia de los controles que se olvidara

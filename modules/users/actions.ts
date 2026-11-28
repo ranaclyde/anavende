@@ -15,58 +15,58 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { removeAvatar } from "@/modules/media/upload";
 import { isShopClosedFor } from "@/modules/settings/maintenance";
-import { sinDatos } from "@/modules/users/baja/schemas";
-import { coincideLaContrasena } from "@/modules/users/contrasena";
-import { importarFotoDeGoogle } from "@/modules/users/datos-de-google";
-import { actualizarDatos } from "@/modules/users/perfil";
+import { noInput } from "@/modules/users/closure/schemas";
+import { passwordMatches } from "@/modules/users/password";
+import { importGooglePhoto } from "@/modules/users/google-profile";
+import { updateProfile } from "@/modules/users/profile";
 import {
-  cambioDeContrasenaSchema,
-  completarPerfilSchema,
-  definicionDeContrasenaSchema,
-  ingresoSchema,
-  misDatosSchema,
-  registroSchema,
-  recuperacionSchema,
-  reenvioSchema,
+  changePasswordSchema,
+  completeProfileSchema,
+  setPasswordSchema,
+  signInSchema,
+  myProfileSchema,
+  signUpSchema,
+  passwordResetSchema,
+  resendSchema,
 } from "@/modules/users/schemas";
 
-const MINUTO = 60_000;
+const MINUTE = 60_000;
 
-function conCaptcha(token: string | undefined) {
+function withCaptcha(token: string | undefined) {
   return token ? { captchaToken: token } : {};
 }
 
 /** No dice nada de la cuenta: se informa igual en todas las pantallas. */
-function captchaFallido() {
+function captchaFailed() {
   return domainError("VALIDATION", {
     message:
       "No pudimos comprobar que sos una persona. Esperá a que termine la verificación de abajo y probá de nuevo.",
   });
 }
 
-const CUPOS = {
-  ingreso: { tope: 10, ventanaMs: 5 * MINUTO },
-  alta: { tope: 5, ventanaMs: 60 * MINUTO },
-  reenvio: { tope: 5, ventanaMs: 15 * MINUTO },
-  recuperacion: { tope: 5, ventanaMs: 15 * MINUTO },
-  contrasenaActual: { tope: 10, ventanaMs: 15 * MINUTO },
+const QUOTAS = {
+  signIn: { max: 10, windowMs: 5 * MINUTE },
+  signUp: { max: 5, windowMs: 60 * MINUTE },
+  resend: { max: 5, windowMs: 15 * MINUTE },
+  passwordReset: { max: 5, windowMs: 15 * MINUTE },
+  currentPassword: { max: 10, windowMs: 15 * MINUTE },
 };
 
-function urlDeConfirmacion(volver?: string) {
+function confirmationUrl(returnTo?: string) {
   const base = getSiteUrl();
-  const destino = volver ?? "/mi-cuenta";
-  return `${base}/api/auth/confirmar?next=${encodeURIComponent(destino)}`;
+  const target = returnTo ?? "/mi-cuenta";
+  return `${base}/api/auth/confirmar?next=${encodeURIComponent(target)}`;
 }
 
-export const registrar = action
-  .input(registroSchema)
+export const signUpUser = action
+  .input(signUpSchema)
   .auth("public")
   .handler(async ({ input }) => {
-    await rateLimitOrThrow("alta", CUPOS.alta);
+    await rateLimitOrThrow("alta", QUOTAS.signUp);
     const supabase = await createClient();
 
-    // `signUp` y no `admin.createUser` + `resend`: ver `mandarVerificacion`.
-    const { data: alta, error: errorAlta } = await supabase.auth.signUp({
+    // `signUp` y no `admin.createUser` + `resend`: ver `sendVerification`.
+    const { data: signUp, error: signUpError } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,
       options: {
@@ -75,27 +75,27 @@ export const registrar = action
           full_name: `${input.firstName} ${input.lastName}`,
           first_name: input.firstName,
         },
-        emailRedirectTo: urlDeConfirmacion(input.volver),
-        ...conCaptcha(input.captcha),
+        emailRedirectTo: confirmationUrl(input.returnTo),
+        ...withCaptcha(input.captcha),
       },
     });
 
-    if (errorAlta?.code === "captcha_failed") throw captchaFallido();
+    if (signUpError?.code === "captcha_failed") throw captchaFailed();
 
     // Tope de emails por hora de GoTrue: sin email, tampoco se crea la cuenta.
-    if (errorAlta?.code === "over_email_send_rate_limit") {
+    if (signUpError?.code === "over_email_send_rate_limit") {
       throw domainError("VALIDATION", {
         message:
           "Ahora no podemos mandarte el email para confirmar la cuenta. Probá de nuevo en un rato.",
       });
     }
 
-    if (errorAlta || !alta.user) {
-      throw new Error(`signUp falló: ${errorAlta?.message}`);
+    if (signUpError || !signUp.user) {
+      throw new Error(`signUp falló: ${signUpError?.message}`);
     }
 
     // `signUp` no da error si el email ya existe: devuelve `identities` vacío.
-    if ((alta.user.identities?.length ?? 0) === 0) {
+    if ((signUp.user.identities?.length ?? 0) === 0) {
       throw domainError("VALIDATION", {
         fields: {
           properties: {
@@ -108,7 +108,7 @@ export const registrar = action
     // Si el perfil falla, se borra la identidad: los dos o ninguno (§13.4).
     try {
       await db.insert(userProfiles).values({
-        id: alta.user.id,
+        id: signUp.user.id,
         firstName: input.firstName,
         lastName: input.lastName,
         email: input.email,
@@ -116,11 +116,11 @@ export const registrar = action
         role: "customer",
       });
     } catch (e) {
-      await createServiceClient().auth.admin.deleteUser(alta.user.id);
+      await createServiceClient().auth.admin.deleteUser(signUp.user.id);
       throw e;
     }
 
-    return { email: input.email, emailEnviado: true };
+    return { email: input.email, emailSent: true };
   });
 
 /**
@@ -129,116 +129,116 @@ export const registrar = action
  * (`#access_token=…`), que nunca llega al servidor. `signInWithOtp` sí la deja.
  * `shouldCreateUser: false` evita que sea un alta encubierta.
  */
-async function mandarVerificacion(
+async function sendVerification(
   email: string,
-  volver?: string,
+  returnTo?: string,
   captcha?: string,
 ) {
   const supabase = await createClient();
   return supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: urlDeConfirmacion(volver),
+      emailRedirectTo: confirmationUrl(returnTo),
       shouldCreateUser: false,
-      ...conCaptcha(captcha),
+      ...withCaptcha(captcha),
     },
   });
 }
 
-export const enviarVerificacion = action
-  .input(reenvioSchema)
+export const resendVerification = action
+  .input(resendSchema)
   .auth("public")
   .handler(async ({ input }) => {
-    await rateLimitOrThrow("reenvio", CUPOS.reenvio);
+    await rateLimitOrThrow("reenvio", QUOTAS.resend);
     // Se responde igual haya o no cuenta, y también ante el freno por email:
     // GoTrue solo frena a una cuenta que existe, así que avisarlo la delataría.
-    const { error } = await mandarVerificacion(
+    const { error } = await sendVerification(
       input.email,
-      input.volver,
+      input.returnTo,
       input.captcha,
     );
-    if (error?.code === "captcha_failed") throw captchaFallido();
-    return { enviado: true };
+    if (error?.code === "captcha_failed") throw captchaFailed();
+    return { sent: true };
   });
 
 /**
  * Contesta «enviado» haya o no cuenta, y también ante el freno por email, por
- * lo mismo que `enviarVerificacion` (RF-06).
+ * lo mismo que `resendVerification` (RF-06).
  */
-export const pedirRecuperacion = action
-  .input(recuperacionSchema)
+export const requestPasswordReset = action
+  .input(passwordResetSchema)
   .auth("public")
   .handler(async ({ input }) => {
-    await rateLimitOrThrow("recuperacion", CUPOS.recuperacion);
+    await rateLimitOrThrow("recuperacion", QUOTAS.passwordReset);
     const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(input.email, {
-      redirectTo: urlDeConfirmacion("/recuperar/nueva-contrasena"),
-      ...conCaptcha(input.captcha),
+      redirectTo: confirmationUrl("/recuperar/nueva-contrasena"),
+      ...withCaptcha(input.captcha),
     });
 
-    if (error?.code === "captcha_failed") throw captchaFallido();
+    if (error?.code === "captcha_failed") throw captchaFailed();
     if (error && error.code !== "over_email_send_rate_limit") {
       throw domainError("VALIDATION", {
         message: "No pudimos mandar el email. Probá de nuevo en un momento.",
       });
     }
-    return { enviado: true };
+    return { sent: true };
   });
 
-const NO_COINCIDEN = "Ese email y esa contraseña no coinciden. Probá de nuevo.";
+const MISMATCH = "Ese email y esa contraseña no coinciden. Probá de nuevo.";
 // Genérico a propósito: no dice quién sí puede entrar.
-const TIENDA_CERRADA =
+const SHOP_CLOSED =
   "El sitio está en mantenimiento. Por favor, intentá de nuevo más tarde.";
 
-export const ingresar = action
-  .input(ingresoSchema)
+export const signInUser = action
+  .input(signInSchema)
   .auth("public")
   .handler(async ({ input }) => {
-    await rateLimitOrThrow("ingreso", CUPOS.ingreso);
+    await rateLimitOrThrow("ingreso", QUOTAS.signIn);
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
       email: input.email,
       password: input.password,
-      options: conCaptcha(input.captcha),
+      options: withCaptcha(input.captcha),
     });
 
     if (!error) {
       // Se mira después de la contraseña: no le dice nada a quien no la sabe.
       if (await isShopClosedFor(data.user.id)) {
         await supabase.auth.signOut();
-        throw domainError("FORBIDDEN", { message: TIENDA_CERRADA });
+        throw domainError("FORBIDDEN", { message: SHOP_CLOSED });
       }
       return { ok: true as const };
     }
 
     // GoTrue mira el token antes que la cuenta: esto no dice si existe.
-    if (error.code === "captcha_failed") throw captchaFallido();
+    if (error.code === "captcha_failed") throw captchaFailed();
 
     // GoTrue da `user_banned` aun con la contraseña equivocada: el motivo o la
     // fecha de baja salen solo si coincide (§13.5). Bloqueo y baja son lo
     // mismo para GoTrue; cuál es cuál lo dice el perfil (§13.5b).
     if (error.code === "user_banned") {
-      if (!(await coincideLaContrasena(input.email, input.password))) {
-        throw domainError("VALIDATION", { message: NO_COINCIDEN });
+      if (!(await passwordMatches(input.email, input.password))) {
+        throw domainError("VALIDATION", { message: MISMATCH });
       }
 
-      const [perfil] = await db
+      const [profile] = await db
         .select({
-          motivo: userProfiles.banReason,
+          reason: userProfiles.banReason,
           closedAt: userProfiles.closedAt,
         })
         .from(userProfiles)
         .where(eq(sql`lower(${userProfiles.email})`, input.email))
         .limit(1);
 
-      if (perfil?.closedAt) {
+      if (profile?.closedAt) {
         throw domainError("ACCOUNT_CLOSED", {
-          dadaDeBajaEl: perfil.closedAt.toISOString(),
+          closedOn: profile.closedAt.toISOString(),
         });
       }
 
       throw domainError("USER_BANNED", {
-        motivo: perfil?.motivo ?? null,
+        reason: profile?.reason ?? null,
       });
     }
 
@@ -247,18 +247,18 @@ export const ingresar = action
     }
 
     throw domainError("VALIDATION", {
-      message: NO_COINCIDEN,
+      message: MISMATCH,
     });
   });
 
-export async function salir() {
+export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
 }
 
-export const completarPerfil = action
-  .input(completarPerfilSchema)
+export const completeProfile = action
+  .input(completeProfileSchema)
   .auth("public")
   .handler(async ({ input }) => {
     const supabase = await createClient();
@@ -271,13 +271,13 @@ export const completarPerfil = action
       });
     }
 
-    const [existente] = await db
+    const [existing] = await db
       .select({ id: userProfiles.id })
       .from(userProfiles)
       .where(eq(userProfiles.id, claims.sub))
       .limit(1);
 
-    if (existente) return { yaEstaba: true };
+    if (existing) return { alreadyDone: true };
 
     await db.insert(userProfiles).values({
       id: claims.sub,
@@ -288,16 +288,16 @@ export const completarPerfil = action
       role: "customer",
     });
 
-    await importarFotoDeGoogle(claims.sub);
+    await importGooglePhoto(claims.sub);
 
-    return { yaEstaba: false };
+    return { alreadyDone: false };
   });
 
-export const guardarMisDatos = action
-  .input(misDatosSchema)
+export const saveMyProfile = action
+  .input(myProfileSchema)
   .auth("customer")
   .handler(async ({ input, ctx }) => {
-    await actualizarDatos(ctx.session.profile.id, input);
+    await updateProfile(ctx.session.profile.id, input);
 
     // Los emails de GoTrue saludan con `user_metadata`, no con el perfil. Si
     // falla, el perfil ya se guardó: se reporta y no se le dice «no pudimos».
@@ -315,16 +315,16 @@ export const guardarMisDatos = action
     }
 
     refresh();
-    return { guardado: true };
+    return { saved: true };
   });
 
-export const quitarMiFoto = action
-  .input(sinDatos)
+export const removeMyAvatar = action
+  .input(noInput)
   .auth("customer")
   .handler(async ({ ctx }) => {
     await removeAvatar(ctx.session.profile.id);
     refresh();
-    return { quitada: true };
+    return { removed: true };
   });
 
 /**
@@ -332,7 +332,7 @@ export const quitarMiFoto = action
  * contraseña: sin esta marca, «Mis datos» la dejaría cambiar sin pedir la
  * actual. Va en `app_metadata`, que la persona no puede escribir.
  */
-async function anotarContrasenaDefinida({ userId }: { userId: string }) {
+async function markPasswordSet({ userId }: { userId: string }) {
   const { error } = await createServiceClient().auth.admin.updateUserById(
     userId,
     { app_metadata: { contrasena_definida: true } },
@@ -350,7 +350,7 @@ async function anotarContrasenaDefinida({ userId }: { userId: string }) {
   refresh();
 }
 
-const VIGENCIA_DEL_ENLACE_MS = 60 * 60 * 1000;
+const LINK_TTL_MS = 60 * 60 * 1000;
 
 /**
  * Si la sesión salió de un enlace del email en la última hora. GoTrue anota
@@ -358,32 +358,32 @@ const VIGENCIA_DEL_ENLACE_MS = 60 * 60 * 1000;
  * invitación E3 (`token_hash`); un ingreso con contraseña o con Google no. Tener el enlace prueba que el email es suyo,
  * que es lo que reemplaza a la contraseña actual.
  */
-async function vieneDeUnEnlaceReciente() {
+async function comesFromRecentLink() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  const metodos = (data?.claims?.amr ?? []) as {
+  const methods = (data?.claims?.amr ?? []) as {
     method?: string;
     timestamp?: number;
   }[];
-  return metodos.some(
+  return methods.some(
     (m) =>
       (m.method === "recovery" || m.method === "otp") &&
       typeof m.timestamp === "number" &&
-      Date.now() - m.timestamp * 1000 < VIGENCIA_DEL_ENLACE_MS,
+      Date.now() - m.timestamp * 1000 < LINK_TTL_MS,
   );
 }
 
-function errorEnCampo(campo: string, mensaje: string) {
+function fieldError(field: string, message: string) {
   return domainError("VALIDATION", {
-    fields: { properties: { [campo]: { errors: [mensaje] } } },
+    fields: { properties: { [field]: { errors: [message] } } },
   });
 }
 
-export const definirContrasena = action
-  .input(definicionDeContrasenaSchema)
+export const definePassword = action
+  .input(setPasswordSchema)
   .auth("customer")
   .handler(async ({ input, ctx }) => {
-    if (!(await vieneDeUnEnlaceReciente())) {
+    if (!(await comesFromRecentLink())) {
       throw domainError("VALIDATION", {
         message:
           "El enlace para definir la contraseña venció. Pedí uno nuevo desde «Olvidé mi contraseña».",
@@ -391,20 +391,22 @@ export const definirContrasena = action
     }
 
     const supabase = await createClient();
-    const { error } = await supabase.auth.updateUser({ password: input.nueva });
+    const { error } = await supabase.auth.updateUser({
+      password: input.newPassword,
+    });
 
     if (!error) {
       const { identity } = ctx.session;
-      if (!identity.hasPassword) await anotarContrasenaDefinida(identity);
-      return { definida: true };
+      if (!identity.hasPassword) await markPasswordSet(identity);
+      return { set: true };
     }
 
     if (error.code === "same_password") {
-      throw errorEnCampo("nueva", "Es la misma que ya tenías. Elegí otra.");
+      throw fieldError("nueva", "Es la misma que ya tenías. Elegí otra.");
     }
 
     if (error.code === "weak_password") {
-      throw errorEnCampo(
+      throw fieldError(
         "nueva",
         "Esa contraseña es muy fácil de adivinar. Probá con una más larga.",
       );
@@ -413,40 +415,42 @@ export const definirContrasena = action
     throw new Error(`updateUser falló: ${error.message}`);
   });
 
-export const cambiarContrasena = action
-  .input(cambioDeContrasenaSchema)
+export const changePassword = action
+  .input(changePasswordSchema)
   .auth("customer")
   .handler(async ({ input, ctx }) => {
     const { identity } = ctx.session;
 
     if (identity.hasPassword) {
-      if (!input.actual) {
-        throw errorEnCampo("actual", "Escribí tu contraseña actual.");
+      if (!input.current) {
+        throw fieldError("actual", "Escribí tu contraseña actual.");
       }
       if (!identity.email) {
         throw new Error("sesión con contraseña y sin email");
       }
-      // El tope de GoTrue no aplica a `coincideLaContrasena`: va el propio.
-      await rateLimitOrThrow("contrasena-actual", CUPOS.contrasenaActual);
-      if (!(await coincideLaContrasena(identity.email, input.actual))) {
-        throw errorEnCampo("actual", "Esa no es tu contraseña actual.");
+      // El tope de GoTrue no aplica a `passwordMatches`: va el propio.
+      await rateLimitOrThrow("contrasena-actual", QUOTAS.currentPassword);
+      if (!(await passwordMatches(identity.email, input.current))) {
+        throw fieldError("actual", "Esa no es tu contraseña actual.");
       }
     }
 
     const supabase = await createClient();
-    const { error } = await supabase.auth.updateUser({ password: input.nueva });
+    const { error } = await supabase.auth.updateUser({
+      password: input.newPassword,
+    });
 
     if (!error) {
-      if (!identity.hasPassword) await anotarContrasenaDefinida(identity);
-      return { cambiada: true };
+      if (!identity.hasPassword) await markPasswordSet(identity);
+      return { changed: true };
     }
 
     if (error.code === "same_password") {
-      throw errorEnCampo("nueva", "Es la misma que ya tenés. Elegí otra.");
+      throw fieldError("nueva", "Es la misma que ya tenés. Elegí otra.");
     }
 
     if (error.code === "weak_password") {
-      throw errorEnCampo(
+      throw fieldError(
         "nueva",
         "Esa contraseña es muy fácil de adivinar. Probá con una más larga.",
       );

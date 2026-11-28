@@ -12,11 +12,11 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
   ROLES,
-  hayFiltros,
-  sinFiltros,
-  urlDeFiltros,
-  type FiltrosDeUsuarios,
-} from "@/modules/users/panel/filtros";
+  hasFilters,
+  withoutFilters,
+  filtersUrl,
+  type UserFilters,
+} from "@/modules/users/admin/filters";
 
 /**
  * Búsqueda y rol del listado de usuarios — RF-26. El estado va en solapas
@@ -27,7 +27,7 @@ export function BarraDeFiltros({
   total,
   porPagina,
 }: {
-  filtros: FiltrosDeUsuarios;
+  filtros: UserFilters;
   /** Cuántos hay con estos filtros, no cuántos entran en esta página. */
   total: number;
   /** Para el tramo: «Del 41 al 80 de 95». */
@@ -37,10 +37,8 @@ export function BarraDeFiltros({
   const [pendiente, iniciar] = useTransition();
   const [texto, setTexto] = useState(filtros.q);
 
-  const aplicar = (cambios: Partial<FiltrosDeUsuarios>) =>
-    iniciar(() =>
-      router.push(urlDeFiltros({ ...filtros, ...cambios, pagina: 1 })),
-    );
+  const aplicar = (cambios: Partial<UserFilters>) =>
+    iniciar(() => router.push(filtersUrl({ ...filtros, ...cambios, page: 1 })));
 
   const buscar = (q: string) => aplicar({ q });
 
@@ -57,9 +55,9 @@ export function BarraDeFiltros({
 
         <Select
           aria-label="Filtrar por rol"
-          value={filtros.rol}
+          value={filtros.role}
           onChange={(e) =>
-            aplicar({ rol: e.target.value as FiltrosDeUsuarios["rol"] })
+            aplicar({ role: e.target.value as UserFilters["role"] })
           }
           className="md:w-48"
         >
@@ -74,19 +72,19 @@ export function BarraDeFiltros({
       <div className="flex flex-wrap items-center gap-3">
         <ContadorDeResultados pendiente={pendiente}>
           {rangeLabel({
-            page: filtros.pagina,
+            page: filtros.page,
             perPage: porPagina,
             total,
             noun: { singular: "persona", plural: "personas" },
           })}
         </ContadorDeResultados>
-        {hayFiltros(filtros) ? (
+        {hasFilters(filtros) ? (
           <Button
             variant="tertiary"
             size="sm"
             onClick={() => {
               setTexto("");
-              iniciar(() => router.push(urlDeFiltros(sinFiltros(filtros))));
+              iniciar(() => router.push(filtersUrl(withoutFilters(filtros))));
             }}
           >
             Limpiar todo

@@ -16,7 +16,7 @@ import {
   type UploadProgress,
 } from "@/modules/media/client";
 import { ACCEPTED_TYPES } from "@/modules/media/sizes";
-import { quitarMiFoto } from "@/modules/users/actions";
+import { removeMyAvatar } from "@/modules/users/actions";
 
 /**
  * La foto de perfil, en «Mis datos» (RF-07). Se guarda al elegirla, sin pasar
@@ -97,7 +97,7 @@ export function FotoDePerfil({
     setError(null);
     setListo(null);
     iniciarQuitar(async () => {
-      const r = await quitarMiFoto({});
+      const r = await removeMyAvatar({});
       if (!r.ok) {
         setError(r.message);
         return;

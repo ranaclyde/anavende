@@ -18,9 +18,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  eliminarLaDireccion,
-  usarComoPredeterminada,
-} from "@/modules/users/direcciones/actions";
+  deleteTheAddress,
+  makeDefault,
+} from "@/modules/users/addresses/actions";
 
 /**
  * Eliminar avisa qué dirección pasa a ser la predeterminada: que cambie sin
@@ -48,7 +48,7 @@ export function AccionesDeDireccion({
   function elegir() {
     setError(null);
     iniciar(async () => {
-      const r = await usarComoPredeterminada({ id });
+      const r = await makeDefault({ id });
       if (!r.ok) setError(r.message);
     });
   }
@@ -56,7 +56,7 @@ export function AccionesDeDireccion({
   function eliminar() {
     setError(null);
     iniciar(async () => {
-      const r = await eliminarLaDireccion({ id });
+      const r = await deleteTheAddress({ id });
       if (r.ok) setConfirmando(false);
       else setError(r.message);
     });

@@ -21,7 +21,7 @@ import { fileKey, MAX_FILE_SIZE, SIZES } from "@/modules/media/sizes";
 export const runtime = "nodejs";
 
 /** Más holgado que la subida: arrastrar un deslizador dispara varias. */
-const VISTAS = { tope: 120, ventanaMs: 60_000 };
+const VISTAS = { max: 120, windowMs: 60_000 };
 
 const DETALLE = SIZES.filter((t) => t.suffix === "detail");
 

@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { TIME_ZONE } from "@/lib/dates";
 import type { Money } from "@/lib/money";
-import { contarBajasPendientes } from "@/modules/users/baja/operaciones";
+import { countPendingClosures } from "@/modules/users/closure/operations";
 
 // Cada número tiene que coincidir con el listado filtrado al que enlaza
 // (RF-14): el mes se recorta acá y el listado recibe la misma fecha.
@@ -34,7 +34,7 @@ export async function readTodoCounts(
     db.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM orders WHERE status = 'activa'`),
     countStockToRestock(lowStockThreshold),
-    contarBajasPendientes(),
+    countPendingClosures(),
   ]);
 
   return {

@@ -17,9 +17,9 @@ import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { cn } from "@/lib/utils";
 import { confirmOrder } from "@/modules/orders/actions";
 import type { DeliveryMethod } from "@/modules/orders/delivery";
-import { enviarVerificacion } from "@/modules/users/actions";
+import { resendVerification } from "@/modules/users/actions";
 
-type Campo = "nombre" | "telefono" | "entrega" | "addressId";
+type Campo = "name" | "phone" | "delivery" | "addressId";
 
 export type DireccionDelCheckout = {
   id: string;
@@ -142,9 +142,9 @@ export function Checkout({
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 autoComplete="name"
-                aria-invalid={!!errores.fields.nombre || undefined}
+                aria-invalid={!!errores.fields.name || undefined}
               />
-              <FieldError>{errores.fields.nombre}</FieldError>
+              <FieldError>{errores.fields.name}</FieldError>
             </div>
             <div className="flex flex-1 flex-col gap-2">
               <Label htmlFor="checkout-telefono">Teléfono</Label>
@@ -155,10 +155,10 @@ export function Checkout({
                 autoComplete="tel"
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
-                aria-invalid={!!errores.fields.telefono || undefined}
+                aria-invalid={!!errores.fields.phone || undefined}
               />
-              {errores.fields.telefono ? (
-                <FieldError>{errores.fields.telefono}</FieldError>
+              {errores.fields.phone ? (
+                <FieldError>{errores.fields.phone}</FieldError>
               ) : (
                 <FieldHint>Por acá coordinamos la entrega y el pago.</FieldHint>
               )}
@@ -423,7 +423,7 @@ function SinVerificar({ email }: { email: string }) {
   const reenviar = () => {
     setError(null);
     iniciar(async () => {
-      const r = await enviarVerificacion({ email, volver: "/checkout" });
+      const r = await resendVerification({ email, returnTo: "/checkout" });
       if (r.ok) setReenviado(true);
       else setError(r.message);
     });

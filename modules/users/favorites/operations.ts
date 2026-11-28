@@ -12,11 +12,11 @@ import { domainError } from "@/lib/errors";
  * Solo productos activos (RN-05); guardar dos veces no es un error. El
  * `INSERT` va en una CTE que Postgres ejecuta aunque nadie la lea.
  */
-export async function marcar(
+export async function mark(
   userId: string,
   productId: string,
-): Promise<{ marcado: true }> {
-  const [fila] = await db.execute<{ existe: boolean }>(sql`
+): Promise<{ marked: true }> {
+  const [row] = await db.execute<{ exists: boolean }>(sql`
     WITH producto AS (
       SELECT id FROM products WHERE id = ${productId} AND is_active
     ), alta AS (
@@ -24,27 +24,27 @@ export async function marcar(
       SELECT ${userId}, id FROM producto
       ON CONFLICT (user_id, product_id) DO NOTHING
     )
-    SELECT EXISTS (SELECT 1 FROM producto) AS existe`);
+    SELECT EXISTS (SELECT 1 FROM producto) AS exists`);
 
-  if (!fila.existe) {
+  if (!row.exists) {
     throw domainError("PRODUCT_UNAVAILABLE", {
       message: "Ese producto ya no está disponible.",
     });
   }
 
-  return { marcado: true };
+  return { marked: true };
 }
 
 /** Sin mirar si está activo: es la única forma de sacar uno desactivado. */
-export async function desmarcar(
+export async function unmark(
   userId: string,
   productId: string,
-): Promise<{ quitado: boolean }> {
-  const filas = [
+): Promise<{ removed: boolean }> {
+  const rows = [
     ...(await db.execute<{ productId: string }>(sql`
       DELETE FROM favorites
        WHERE user_id = ${userId} AND product_id = ${productId}
       RETURNING product_id AS "productId"`)),
   ];
-  return { quitado: filas.length > 0 };
+  return { removed: rows.length > 0 };
 }

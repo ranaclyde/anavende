@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { needsProfile } from "@/lib/session";
 import { isShopClosedFor } from "@/modules/settings/maintenance";
-import { anotarDatosDeGoogle } from "@/modules/users/datos-de-google";
+import { storeGoogleProfile } from "@/modules/users/google-profile";
 
 // Callback de OAuth (§13.4): GoTrue ya creó la identidad antes de llegar
 // acá, así que el perfil se resuelve DESPUÉS.
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
       session.user.app_metadata.provider === "google" &&
       session.provider_token
     ) {
-      await anotarDatosDeGoogle(session.user.id, session.provider_token);
+      await storeGoogleProfile(session.user.id, session.provider_token);
     }
 
     const destino = new URL("/completar-perfil", origin);

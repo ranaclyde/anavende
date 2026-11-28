@@ -7,10 +7,10 @@ import { FieldError } from "@/components/ui/field-error";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import {
-  LOCALIDADES,
-  OTRA_LOCALIDAD,
-  PROVINCIAS_DE_LA_ZONA,
-} from "@/modules/users/direcciones/constantes";
+  LOCALITIES,
+  OTHER_LOCALITY,
+  AREA_PROVINCES,
+} from "@/modules/users/addresses/constants";
 
 /**
  * No reusa el formulario de direcciones del comprador, a propósito: aquél es
@@ -23,9 +23,9 @@ export type ValoresDeDireccion = {
   street: string;
   number: string;
   apartment: string;
-  localidad: string;
-  otraLocalidad: string;
-  provinciaDeOtra: string;
+  locality: string;
+  otherLocality: string;
+  otherProvince: string;
   notes: string;
 };
 
@@ -43,7 +43,7 @@ export function CamposDeDireccion({
 }) {
   const propio = useId();
   const base = idBase ?? propio;
-  const esOtra = valores.localidad === OTRA_LOCALIDAD;
+  const esOtra = valores.locality === OTHER_LOCALITY;
 
   return (
     <div className="flex flex-col gap-3">
@@ -92,37 +92,37 @@ export function CamposDeDireccion({
       <div className="grid gap-3 sm:grid-cols-2">
         <Elegir
           etiqueta="Localidad"
-          valor={valores.localidad}
-          alCambiar={(v) => alCambiar({ localidad: v })}
-          error={errores.localidad}
-          id={`${base}-localidad`}
+          valor={valores.locality}
+          alCambiar={(v) => alCambiar({ locality: v })}
+          error={errores.locality}
+          id={`${base}-locality`}
         >
-          {LOCALIDADES.map((l) => (
-            <option key={l.nombre} value={l.nombre}>
-              {l.nombre}
+          {LOCALITIES.map((l) => (
+            <option key={l.name} value={l.name}>
+              {l.name}
             </option>
           ))}
-          <option value={OTRA_LOCALIDAD}>Otra localidad cercana</option>
+          <option value={OTHER_LOCALITY}>Otra localidad cercana</option>
         </Elegir>
 
         {esOtra ? (
           <>
             <Campo
               etiqueta="¿Cuál?"
-              valor={valores.otraLocalidad}
-              alCambiar={(v) => alCambiar({ otraLocalidad: v })}
-              error={errores.otraLocalidad}
-              id={`${base}-otraLocalidad`}
+              valor={valores.otherLocality}
+              alCambiar={(v) => alCambiar({ otherLocality: v })}
+              error={errores.otherLocality}
+              id={`${base}-otherLocality`}
             />
             <Elegir
               etiqueta="Provincia"
-              valor={valores.provinciaDeOtra}
-              alCambiar={(v) => alCambiar({ provinciaDeOtra: v })}
-              error={errores.provinciaDeOtra}
-              id={`${base}-provinciaDeOtra`}
+              valor={valores.otherProvince}
+              alCambiar={(v) => alCambiar({ otherProvince: v })}
+              error={errores.otherProvince}
+              id={`${base}-otherProvince`}
             >
               <option value="">Elegí una</option>
-              {PROVINCIAS_DE_LA_ZONA.map((p) => (
+              {AREA_PROVINCES.map((p) => (
                 <option key={p} value={p}>
                   {p}
                 </option>
@@ -185,8 +185,8 @@ export const CAMPOS_DE_DIRECCION = [
   "street",
   "number",
   "apartment",
-  "localidad",
-  "otraLocalidad",
-  "provinciaDeOtra",
+  "locality",
+  "otherLocality",
+  "otherProvince",
   "notes",
 ] as const;

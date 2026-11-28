@@ -9,12 +9,12 @@ import { avatarUrlFor } from "@/modules/media/upload";
  * calcula en el servidor para que la biblioteca no llegue al navegador; con
  * sus colores y no los de la marca, que apagarían su garantía de contraste.
  */
-export function caraDe(cuenta: {
+export function faceFor(account: {
   id: string;
   avatarKey: string | null;
 }): string {
   return (
-    avatarUrlFor(cuenta.avatarKey) ??
-    blobatarUri(cuenta.id, { background: "square" })
+    avatarUrlFor(account.avatarKey) ??
+    blobatarUri(account.id, { background: "square" })
   );
 }

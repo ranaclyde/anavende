@@ -19,7 +19,7 @@ import {
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { pedirRecuperacion } from "@/modules/users/actions";
+import { requestPasswordReset } from "@/modules/users/actions";
 
 /**
  * Pedido de recuperación de contraseña (RF-05). La respuesta es la misma haya
@@ -42,7 +42,7 @@ export function ForgotPasswordForm() {
     setEnviando(true);
     setError(null);
 
-    const r = await pedirRecuperacion({
+    const r = await requestPasswordReset({
       email,
       captcha: captcha ?? undefined,
     });
