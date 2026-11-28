@@ -26,86 +26,84 @@ import { MAX_REASON_LENGTH } from "@/modules/users/admin/schemas";
  * entrar. Sobre la propia cuenta, o una dada de baja, no hay botón sino una
  * explicación.
  */
-export function BloqueoDeLaCuenta({
+export function AccountBan({
   id,
-  nombre,
-  bloqueado,
-  dadoDeBaja,
-  esMiCuenta,
-  esLaUnicaAdministradora,
+  name,
+  banned,
+  closed,
+  isMyAccount,
+  isOnlyAdmin,
 }: {
   id: string;
-  nombre: string;
-  bloqueado: boolean;
+  name: string;
+  banned: boolean;
   /** Dada de baja no se bloquea: ya no entra. */
-  dadoDeBaja: boolean;
-  esMiCuenta: boolean;
+  closed: boolean;
+  isMyAccount: boolean;
   /** Bloquearla dejaría la tienda sin nadie que entre al panel. */
-  esLaUnicaAdministradora: boolean;
+  isOnlyAdmin: boolean;
 }) {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
   /**
    * Qué preguntaba el diálogo al abrirse, y no `bloqueado` a secas: el estado
    * cambia antes de que el diálogo termine de irse, y mientras se desvanece se
    * daba vuelta y mostraba la pregunta contraria.
    */
-  const [preguntando, setPreguntando] = useState<"bloquear" | "desbloquear">(
-    "bloquear",
-  );
-  const [motivo, setMotivo] = useState("");
-  const [errorDelMotivo, setErrorDelMotivo] = useState<string | null>(null);
+  const [asking, setAsking] = useState<"bloquear" | "desbloquear">("bloquear");
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [enCurso, iniciar] = useTransition();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  function abrir() {
-    setPreguntando(bloqueado ? "desbloquear" : "bloquear");
-    setMotivo("");
-    setErrorDelMotivo(null);
+  function openDialog() {
+    setAsking(banned ? "desbloquear" : "bloquear");
+    setReason("");
+    setReasonError(null);
     setError(null);
-    setAviso(null);
-    setAbierto(true);
+    setNotice(null);
+    setOpen(true);
   }
 
-  function bloquear() {
-    if (!motivo.trim()) {
-      setErrorDelMotivo(
+  function ban() {
+    if (!reason.trim()) {
+      setReasonError(
         "Escribí el motivo: es lo que va a leer al intentar entrar.",
       );
       return;
     }
 
     setError(null);
-    iniciar(async () => {
-      const r = await banAccount({ id, reason: motivo });
+    startTransition(async () => {
+      const r = await banAccount({ id, reason });
 
       if (!r.ok) {
         // El motivo vacío vuelve como error del campo; la regla de la última
         // administradora, como mensaje del diálogo. Los dos son VALIDATION.
-        const delCampo = readErrors<"reason">(r).fields.reason;
-        if (delCampo) setErrorDelMotivo(delCampo);
+        const ofField = readErrors<"reason">(r).fields.reason;
+        if (ofField) setReasonError(ofField);
         else setError(r.message);
         return;
       }
 
       // El flotante confirma; la caja de abajo se queda si Supabase Auth no
       // respondió, que hay que ir a revisar (DR §6.15).
-      avisar(`Bloqueaste la cuenta de ${nombre}.`);
+      avisar(`Bloqueaste la cuenta de ${name}.`);
 
-      setAviso(
+      setNotice(
         r.data.authError
           ? "Quedó bloqueada en la tienda y no va a poder hacer nada, pero " +
               "Supabase Auth no respondió: hasta que se resuelva, todavía " +
               "puede iniciar sesión. Ya quedó registrado para revisarlo."
           : null,
       );
-      setAbierto(false);
+      setOpen(false);
     });
   }
 
-  function desbloquear() {
+  function unban() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await unbanAccount({ id });
 
       if (!r.ok) {
@@ -113,20 +111,20 @@ export function BloqueoDeLaCuenta({
         return;
       }
 
-      avisar(`Desbloqueaste la cuenta de ${nombre}.`);
+      avisar(`Desbloqueaste la cuenta de ${name}.`);
 
-      setAviso(
+      setNotice(
         r.data.authError
           ? "Quedó desbloqueada en la tienda, pero Supabase Auth no " +
               "respondió: hasta que se resuelva, puede que siga sin poder " +
               "iniciar sesión. Ya quedó registrado para revisarlo."
           : null,
       );
-      setAbierto(false);
+      setOpen(false);
     });
   }
 
-  if (esMiCuenta) {
+  if (isMyAccount) {
     return (
       <p className="text-body-sm text-ink-secondary">
         Es tu cuenta, así que no la bloqueás vos: te dejaría afuera del panel en
@@ -137,7 +135,7 @@ export function BloqueoDeLaCuenta({
 
   // Sin botón, y dicho: la operación lo rechaza. Lo que sigue estando es
   // revertir la baja.
-  if (dadoDeBaja) {
+  if (closed) {
     return (
       <p className="text-body-sm text-ink-secondary">
         Está dada de baja, así que no hace falta bloquearla: ya no puede entrar.
@@ -145,7 +143,7 @@ export function BloqueoDeLaCuenta({
     );
   }
 
-  if (esLaUnicaAdministradora && !bloqueado) {
+  if (isOnlyAdmin && !banned) {
     return (
       <p className="text-body-sm text-ink-secondary">
         Es la única administradora que queda, así que no se puede bloquear: si
@@ -157,45 +155,42 @@ export function BloqueoDeLaCuenta({
 
   return (
     <div className="flex flex-col gap-3">
-      {aviso === null ? null : (
+      {notice === null ? null : (
         <p
           role="alert"
           className="rounded-image border border-warning bg-warning-tint p-3 text-body-sm text-ink"
         >
-          {aviso}
+          {notice}
         </p>
       )}
 
       <div className="flex justify-end">
         <Button
-          variant={bloqueado ? "secondary" : "destructive"}
+          variant={banned ? "secondary" : "destructive"}
           size="sm"
-          onClick={abrir}
+          onClick={openDialog}
         >
-          {bloqueado ? <LockOpen aria-hidden /> : <Lock aria-hidden />}
-          {bloqueado ? "Desbloquear la cuenta" : "Bloquear la cuenta"}
+          {banned ? <LockOpen aria-hidden /> : <Lock aria-hidden />}
+          {banned ? "Desbloquear la cuenta" : "Bloquear la cuenta"}
         </Button>
       </div>
 
-      <Dialog
-        open={abierto}
-        onOpenChange={(v) => (v ? null : setAbierto(false))}
-      >
+      <Dialog open={open} onOpenChange={(v) => (v ? null : setOpen(false))}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {preguntando === "desbloquear"
-                ? `¿Devolverle el acceso a ${nombre}?`
-                : `Bloquear la cuenta de ${nombre}`}
+              {asking === "desbloquear"
+                ? `¿Devolverle el acceso a ${name}?`
+                : `Bloquear la cuenta de ${name}`}
             </DialogTitle>
             <DialogDescription>
-              {preguntando === "desbloquear"
+              {asking === "desbloquear"
                 ? "Va a poder volver a entrar con la misma contraseña de siempre. Sus compras, su carrito y sus favoritos están donde los dejó."
                 : "No va a poder entrar, y al intentarlo va a leer el motivo que escribas acá abajo. Sus órdenes activas siguen su curso: bloquear no cancela nada."}
             </DialogDescription>
           </DialogHeader>
 
-          {preguntando === "desbloquear" ? (
+          {asking === "desbloquear" ? (
             <p className="text-body-sm text-ink-secondary">
               El desbloqueo queda registrado con tu nombre y la fecha, igual que
               el bloqueo.
@@ -209,21 +204,21 @@ export function BloqueoDeLaCuenta({
                 rows={3}
                 maxLength={MAX_REASON_LENGTH}
                 required
-                value={motivo}
+                value={reason}
                 onChange={(e) => {
-                  setMotivo(e.target.value);
-                  if (errorDelMotivo) setErrorDelMotivo(null);
+                  setReason(e.target.value);
+                  if (reasonError) setReasonError(null);
                 }}
-                aria-invalid={!!errorDelMotivo || undefined}
+                aria-invalid={!!reasonError || undefined}
                 aria-describedby="motivo-del-bloqueo-ayuda"
               />
-              {errorDelMotivo ? (
+              {reasonError ? (
                 <FieldError id="motivo-del-bloqueo-ayuda">
-                  {errorDelMotivo}
+                  {reasonError}
                 </FieldError>
               ) : (
                 <FieldHint id="motivo-del-bloqueo-ayuda">
-                  Lo va a leer {nombre} al intentar entrar. Hasta{" "}
+                  Lo va a leer {name} al intentar entrar. Hasta{" "}
                   {MAX_REASON_LENGTH} caracteres.
                 </FieldHint>
               )}
@@ -239,26 +234,26 @@ export function BloqueoDeLaCuenta({
           <DialogFooter>
             <Button
               variant="secondary"
-              disabled={enCurso}
-              onClick={() => setAbierto(false)}
+              disabled={isPending}
+              onClick={() => setOpen(false)}
             >
               Dejarlo como está
             </Button>
-            {preguntando === "desbloquear" ? (
+            {asking === "desbloquear" ? (
               <Button
                 variant="brand"
-                loading={enCurso}
+                loading={isPending}
                 loadingLabel="Desbloqueando"
-                onClick={desbloquear}
+                onClick={unban}
               >
                 Sí, desbloquear
               </Button>
             ) : (
               <Button
                 variant="destructive-solid"
-                loading={enCurso}
+                loading={isPending}
                 loadingLabel="Bloqueando"
-                onClick={bloquear}
+                onClick={ban}
               >
                 Sí, bloquear
               </Button>

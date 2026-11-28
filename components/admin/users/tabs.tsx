@@ -11,12 +11,12 @@ import {
  * es del total y no del filtro puesto. Cambiar de solapa conserva la búsqueda
  * y el rol, y vuelve a la página 1.
  */
-export function SolapasDeEstadoDeCuenta({
-  filtros,
-  conteo,
+export function AccountStatusTabs({
+  filters,
+  count,
 }: {
-  filtros: UserFilters;
-  conteo: Record<StatusFilter, number>;
+  filters: UserFilters;
+  count: Record<StatusFilter, number>;
 }) {
   return (
     <AdminTabs
@@ -24,10 +24,10 @@ export function SolapasDeEstadoDeCuenta({
       variant="segmentado"
       countLabel={(n) => (n === 1 ? "1 cuenta" : `${n} cuentas`)}
       tabs={STATUSES.map(({ value, label }) => ({
-        href: filtersUrl({ ...filtros, status: value, page: 1 }),
-        label: label,
-        isActive: filtros.status === value,
-        count: conteo[value],
+        href: filtersUrl({ ...filters, status: value, page: 1 }),
+        label,
+        isActive: filters.status === value,
+        count: count[value],
       }))}
     />
   );

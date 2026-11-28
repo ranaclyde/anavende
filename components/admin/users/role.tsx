@@ -24,26 +24,26 @@ import {
  * al panel entero. Sobre la propia cuenta no hay selector sino una
  * explicación; la regla la hace cumplir el dominio igual.
  */
-export function RolDelUsuarioEditable({
+export function EditableUserRole({
   id,
-  rolActual,
-  nombre,
-  esMiCuenta,
-  esLaUnicaAdministradora,
+  currentRole,
+  name,
+  isMyAccount,
+  isOnlyAdmin,
 }: {
   id: string;
-  rolActual: AssignableRole;
-  nombre: string;
-  esMiCuenta: boolean;
+  currentRole: AssignableRole;
+  name: string;
+  isMyAccount: boolean;
   /** Quitarle el rol dejaría la tienda sin nadie que entre al panel. */
-  esLaUnicaAdministradora: boolean;
+  isOnlyAdmin: boolean;
 }) {
-  const [elegido, setElegido] = useState<AssignableRole>(rolActual);
-  const [abierto, setAbierto] = useState(false);
-  const [enCurso, iniciar] = useTransition();
+  const [selected, setSelected] = useState<AssignableRole>(currentRole);
+  const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  if (esMiCuenta) {
+  if (isMyAccount) {
     return (
       <p className="text-body-sm text-ink-secondary">
         Es tu cuenta, así que el rol no lo cambiás vos. Si querés dejar de ser
@@ -52,7 +52,7 @@ export function RolDelUsuarioEditable({
     );
   }
 
-  if (esLaUnicaAdministradora) {
+  if (isOnlyAdmin) {
     return (
       <p className="text-body-sm text-ink-secondary">
         Es la única administradora que queda, así que su rol no se puede
@@ -62,31 +62,31 @@ export function RolDelUsuarioEditable({
     );
   }
 
-  const nuevo = ASSIGNABLE_ROLES.find((r) => r.value === elegido)!;
+  const newRole = ASSIGNABLE_ROLES.find((r) => r.value === selected)!;
 
-  function guardar() {
+  function save() {
     setError(null);
-    iniciar(async () => {
-      const r = await changeRole({ id, role: elegido });
+    startTransition(async () => {
+      const r = await changeRole({ id, role: selected });
       if (!r.ok) {
         setError(r.message);
         return;
       }
       avisar(
-        elegido === "admin"
-          ? `${nombre} ahora entra al panel.`
-          : `${nombre} ya no entra al panel.`,
+        selected === "admin"
+          ? `${name} ahora entra al panel.`
+          : `${name} ya no entra al panel.`,
       );
-      setAbierto(false);
+      setOpen(false);
     });
   }
 
   return (
     <div className="flex flex-col gap-3">
       <Select
-        aria-label={`Rol de ${nombre}`}
-        value={elegido}
-        onChange={(e) => setElegido(e.target.value as AssignableRole)}
+        aria-label={`Rol de ${name}`}
+        value={selected}
+        onChange={(e) => setSelected(e.target.value as AssignableRole)}
       >
         {ASSIGNABLE_ROLES.map((r) => (
           <option key={r.value} value={r.value}>
@@ -95,32 +95,29 @@ export function RolDelUsuarioEditable({
         ))}
       </Select>
 
-      <p className="text-caption text-ink-secondary">{nuevo.hint}</p>
+      <p className="text-caption text-ink-secondary">{newRole.hint}</p>
 
       <div className="flex justify-end">
         <Button
           variant="secondary"
           size="sm"
-          disabled={elegido === rolActual}
-          onClick={() => setAbierto(true)}
+          disabled={selected === currentRole}
+          onClick={() => setOpen(true)}
         >
           Cambiar el rol
         </Button>
       </div>
 
-      <Dialog
-        open={abierto}
-        onOpenChange={(v) => (v ? null : setAbierto(false))}
-      >
+      <Dialog open={open} onOpenChange={(v) => (v ? null : setOpen(false))}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {elegido === "admin"
-                ? `Hacer administradora a ${nombre}`
-                : `Quitarle el panel a ${nombre}`}
+              {selected === "admin"
+                ? `Hacer administradora a ${name}`
+                : `Quitarle el panel a ${name}`}
             </DialogTitle>
             <DialogDescription>
-              {elegido === "admin"
+              {selected === "admin"
                 ? "Va a poder entrar al panel y hacer todo lo que hacés vos: cargar productos, mover stock, resolver órdenes, registrar devoluciones y administrar cuentas."
                 : "Deja de entrar al panel en la próxima pantalla que abra, sin tener que cerrar sesión. Su cuenta y sus compras quedan como están."}
             </DialogDescription>
@@ -141,18 +138,18 @@ export function RolDelUsuarioEditable({
           <DialogFooter>
             <Button
               variant="tertiary"
-              disabled={enCurso}
-              onClick={() => setAbierto(false)}
+              disabled={isPending}
+              onClick={() => setOpen(false)}
             >
               Dejarlo como está
             </Button>
             <Button
               variant="brand"
-              loading={enCurso}
+              loading={isPending}
               loadingLabel="Cambiando"
-              onClick={guardar}
+              onClick={save}
             >
-              {elegido === "admin"
+              {selected === "admin"
                 ? "Hacerla administradora"
                 : "Quitarle el panel"}
             </Button>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminHeader } from "@/components/admin/header";
-import { AltaDeUsuario } from "@/components/admin/usuarios/alta";
+import { CreateUser } from "@/components/admin/users/create";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Nueva cuenta" };
@@ -18,7 +18,7 @@ export default async function NuevaCuenta() {
         back={{ href: "/admin/usuarios", label: "Usuarios" }}
       />
 
-      <AltaDeUsuario />
+      <CreateUser />
     </div>
   );
 }

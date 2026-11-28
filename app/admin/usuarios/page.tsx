@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 
 import { AdminHeader } from "@/components/admin/header";
 import { AdminPagination } from "@/components/admin/pagination";
-import { BarraDeFiltros } from "@/components/admin/usuarios/filtros";
-import { ListadoDeUsuarios } from "@/components/admin/usuarios/listado";
-import { SolapasDeEstadoDeCuenta } from "@/components/admin/usuarios/solapas";
+import { FilterBar } from "@/components/admin/users/filters";
+import { UserList } from "@/components/admin/users/list";
+import { AccountStatusTabs } from "@/components/admin/users/tabs";
 import { Button } from "@/components/ui/button";
 import {
   PAGE_SIZE,
@@ -57,9 +57,9 @@ export default async function UsuariosDelPanel({
         }
       />
 
-      <SolapasDeEstadoDeCuenta filtros={filtros} conteo={conteo} />
-      <BarraDeFiltros filtros={filtros} total={total} porPagina={PAGE_SIZE} />
-      <ListadoDeUsuarios usuarios={users} filtros={filtros} />
+      <AccountStatusTabs filters={filtros} count={conteo} />
+      <FilterBar filters={filtros} total={total} perPage={PAGE_SIZE} />
+      <UserList users={users} filters={filtros} />
       <AdminPagination
         page={filtros.page}
         pageCount={paginas}

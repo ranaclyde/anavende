@@ -23,38 +23,36 @@ import {
  * «dar de baja» acá: la baja la pide la persona y la administradora la
  * ejecuta. No pide motivo: ya lo escribió el comprador.
  */
-export function BajaDeLaCuenta({
+export function AccountClosure({
   id,
-  nombre,
-  dadoDeBaja,
+  name,
+  closed,
 }: {
   id: string;
-  nombre: string;
+  name: string;
   /** `false` es la baja pedida y sin ejecutar: el único otro caso que se dibuja. */
-  dadoDeBaja: boolean;
+  closed: boolean;
 }) {
-  const [abierto, setAbierto] = useState(false);
+  const [open, setOpen] = useState(false);
   /**
    * Qué preguntaba el diálogo al abrirse: si no, se da vuelta mientras se
    * desvanece (ver `BloqueoDeLaCuenta`).
    */
-  const [preguntando, setPreguntando] = useState<"ejecutar" | "revertir">(
-    "ejecutar",
-  );
+  const [asking, setAsking] = useState<"ejecutar" | "revertir">("ejecutar");
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [enCurso, iniciar] = useTransition();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  function abrir() {
-    setPreguntando(dadoDeBaja ? "revertir" : "ejecutar");
+  function openDialog() {
+    setAsking(closed ? "revertir" : "ejecutar");
     setError(null);
-    setAviso(null);
-    setAbierto(true);
+    setNotice(null);
+    setOpen(true);
   }
 
-  function ejecutar() {
+  function execute() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await executeAccountClosure({ id });
 
       if (!r.ok) {
@@ -64,22 +62,22 @@ export function BajaDeLaCuenta({
 
       // El flotante confirma; la caja de abajo se queda si Auth no respondió,
       // que hay que ir a revisar (DR §6.15).
-      avisar(`Diste de baja la cuenta de ${nombre}.`);
+      avisar(`Diste de baja la cuenta de ${name}.`);
 
-      setAviso(
+      setNotice(
         r.data.authError
           ? "La cuenta quedó dada de baja y no va a poder hacer nada, pero " +
               "Supabase Auth no respondió: hasta que se resuelva, todavía " +
               "puede iniciar sesión. Ya quedó registrado para revisarlo."
           : null,
       );
-      setAbierto(false);
+      setOpen(false);
     });
   }
 
-  function revertir() {
+  function revert() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await revertAccountClosure({ id });
 
       if (!r.ok) {
@@ -87,60 +85,57 @@ export function BajaDeLaCuenta({
         return;
       }
 
-      avisar(`Revertiste la baja de la cuenta de ${nombre}.`);
+      avisar(`Revertiste la baja de la cuenta de ${name}.`);
 
-      setAviso(
+      setNotice(
         r.data.authError
           ? "La cuenta volvió en la tienda, pero Supabase Auth no respondió: " +
               "hasta que se resuelva, puede que siga sin poder iniciar " +
               "sesión. Ya quedó registrado para revisarlo."
           : null,
       );
-      setAbierto(false);
+      setOpen(false);
     });
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {aviso === null ? null : (
+      {notice === null ? null : (
         <p
           role="alert"
           className="rounded-image border border-warning bg-warning-tint p-3 text-body-sm text-ink"
         >
-          {aviso}
+          {notice}
         </p>
       )}
 
       <div className="flex justify-end">
         <Button
-          variant={dadoDeBaja ? "secondary" : "destructive"}
+          variant={closed ? "secondary" : "destructive"}
           size="sm"
-          onClick={abrir}
+          onClick={openDialog}
         >
-          {dadoDeBaja ? <Undo2 aria-hidden /> : <DoorOpen aria-hidden />}
-          {dadoDeBaja ? "Revertir la baja" : "Dar de baja la cuenta"}
+          {closed ? <Undo2 aria-hidden /> : <DoorOpen aria-hidden />}
+          {closed ? "Revertir la baja" : "Dar de baja la cuenta"}
         </Button>
       </div>
 
-      <Dialog
-        open={abierto}
-        onOpenChange={(v) => (v ? null : setAbierto(false))}
-      >
+      <Dialog open={open} onOpenChange={(v) => (v ? null : setOpen(false))}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {preguntando === "revertir"
-                ? `¿Devolverle la cuenta a ${nombre}?`
-                : `Dar de baja la cuenta de ${nombre}`}
+              {asking === "revertir"
+                ? `¿Devolverle la cuenta a ${name}?`
+                : `Dar de baja la cuenta de ${name}`}
             </DialogTitle>
             <DialogDescription>
-              {preguntando === "revertir"
+              {asking === "revertir"
                 ? "Va a poder volver a entrar con la misma contraseña de siempre, y con sus compras, sus direcciones y sus favoritos donde los dejó. El pedido de baja se borra: si más adelante se quiere ir otra vez, lo pide de nuevo."
-                : `Es lo que ${nombre} pidió. No va a poder entrar más, y la sesión que tenga abierta se cierra. No se borra nada: sus órdenes y su historial quedan como están, y podés revertirlo desde acá.`}
+                : `Es lo que ${name} pidió. No va a poder entrar más, y la sesión que tenga abierta se cierra. No se borra nada: sus órdenes y su historial quedan como están, y podés revertirlo desde acá.`}
             </DialogDescription>
           </DialogHeader>
 
-          {preguntando === "revertir" ? (
+          {asking === "revertir" ? (
             <p className="text-body-sm text-ink-secondary">
               La reversión queda registrada con tu nombre y la fecha, igual que
               la baja.
@@ -161,26 +156,26 @@ export function BajaDeLaCuenta({
           <DialogFooter>
             <Button
               variant="secondary"
-              disabled={enCurso}
-              onClick={() => setAbierto(false)}
+              disabled={isPending}
+              onClick={() => setOpen(false)}
             >
               Dejarlo como está
             </Button>
-            {preguntando === "revertir" ? (
+            {asking === "revertir" ? (
               <Button
                 variant="brand"
-                loading={enCurso}
+                loading={isPending}
                 loadingLabel="Revirtiendo"
-                onClick={revertir}
+                onClick={revert}
               >
                 Sí, devolvérsela
               </Button>
             ) : (
               <Button
                 variant="destructive-solid"
-                loading={enCurso}
+                loading={isPending}
                 loadingLabel="Dando de baja"
-                onClick={ejecutar}
+                onClick={execute}
               >
                 Sí, darla de baja
               </Button>

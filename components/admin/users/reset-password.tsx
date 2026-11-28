@@ -19,64 +19,61 @@ import { sendPasswordReset } from "@/modules/users/admin/actions";
  * contraseña?» (E2). La contraseña actual sigue funcionando hasta que la
  * persona use el enlace, y el diálogo lo dice.
  */
-export function RestablecerContrasena({
+export function ResetPassword({
   id,
-  nombre,
+  name,
   email,
 }: {
   id: string;
-  nombre: string;
+  name: string;
   email: string;
 }) {
-  const [abierto, setAbierto] = useState(false);
-  const [enCurso, iniciar] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [enviado, setEnviado] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  function mandar() {
+  function send() {
     setError(null);
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await sendPasswordReset({ id });
       if (!r.ok) {
         setError(r.message);
         return;
       }
-      setEnviado(true);
+      setSent(true);
     });
   }
 
-  function abrir() {
+  function openDialog() {
     setError(null);
-    setEnviado(false);
-    setAbierto(true);
+    setSent(false);
+    setOpen(true);
   }
 
   return (
     <>
-      <Button variant="secondary" size="sm" onClick={abrir}>
+      <Button variant="secondary" size="sm" onClick={openDialog}>
         <KeyRound aria-hidden />
         Restablecer contraseña
       </Button>
 
-      <Dialog
-        open={abierto}
-        onOpenChange={(v) => (v ? null : setAbierto(false))}
-      >
+      <Dialog open={open} onOpenChange={(v) => (v ? null : setOpen(false))}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {enviado
+              {sent
                 ? "Email enviado"
-                : `Mandarle a ${nombre} el email para elegir una contraseña nueva`}
+                : `Mandarle a ${name} el email para elegir una contraseña nueva`}
             </DialogTitle>
             <DialogDescription>
-              {enviado
+              {sent
                 ? `Le llegó a ${email}. El enlace la lleva a elegir una contraseña nueva; si no lo usa, la que tiene sigue andando.`
                 : `Le va a llegar a ${email} el mismo email que sale de «¿Olvidaste tu contraseña?». Vos no ves ni elegís su contraseña.`}
             </DialogDescription>
           </DialogHeader>
 
-          {enviado ? null : (
+          {sent ? null : (
             <p className="text-body-sm text-ink-secondary">
               Mientras tanto su contraseña de ahora sigue funcionando: el enlace
               no la deja afuera de la cuenta.
@@ -90,24 +87,24 @@ export function RestablecerContrasena({
           )}
 
           <DialogFooter>
-            {enviado ? (
-              <Button variant="brand" onClick={() => setAbierto(false)}>
+            {sent ? (
+              <Button variant="brand" onClick={() => setOpen(false)}>
                 Listo
               </Button>
             ) : (
               <>
                 <Button
                   variant="tertiary"
-                  disabled={enCurso}
-                  onClick={() => setAbierto(false)}
+                  disabled={isPending}
+                  onClick={() => setOpen(false)}
                 >
                   Todavía no
                 </Button>
                 <Button
                   variant="brand"
-                  loading={enCurso}
+                  loading={isPending}
                   loadingLabel="Enviando"
-                  onClick={mandar}
+                  onClick={send}
                 >
                   Mandar el email
                 </Button>

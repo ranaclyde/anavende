@@ -13,65 +13,65 @@ import { saveUserData } from "@/modules/users/admin/actions";
  * GoTrue, cambiarlo exige confirmar la dirección nueva y la copia de
  * `user_profiles` quedaría desincronizada. El rol va en su propia tarjeta.
  */
-export function EditarDatosDelUsuario({
-  usuario,
+export function EditUserDetails({
+  user,
 }: {
-  usuario: {
+  user: {
     id: string;
     firstName: string;
     lastName: string;
     phone: string;
   };
 }) {
-  const [guardando, iniciar] = useTransition();
-  const [errores, setErrores] = useState(NO_ERRORS);
-  const [guardado, setGuardado] = useState(false);
+  const [saving, startTransition] = useTransition();
+  const [errors, setErrors] = useState(NO_ERRORS);
+  const [saved, setSaved] = useState(false);
 
-  const [firstName, setFirstName] = useState(usuario.firstName);
-  const [lastName, setLastName] = useState(usuario.lastName);
+  const [firstName, setFirstName] = useState(user.firstName);
+  const [lastName, setLastName] = useState(user.lastName);
   // Sin el `+549`: el campo ya muestra el +54 (`Input`, `type="tel"`).
-  const [phone, setPhone] = useState(localPhone(usuario.phone));
+  const [phone, setPhone] = useState(localPhone(user.phone));
 
   /**
    * Con qué se compara para saber si hay algo sin guardar: lo que confirmó el
    * servidor, no las props. El esquema normaliza el teléfono, y con las props
    * quedarían cambios pendientes para siempre.
    */
-  const [guardadoEnLaBase, setGuardadoEnLaBase] = useState({
-    firstName: usuario.firstName,
-    lastName: usuario.lastName,
-    phone: localPhone(usuario.phone),
+  const [savedInDb, setSavedInDb] = useState({
+    firstName: user.firstName,
+    lastName: user.lastName,
+    phone: localPhone(user.phone),
   });
 
-  const cambio =
-    firstName !== guardadoEnLaBase.firstName ||
-    lastName !== guardadoEnLaBase.lastName ||
-    phone !== guardadoEnLaBase.phone;
+  const change =
+    firstName !== savedInDb.firstName ||
+    lastName !== savedInDb.lastName ||
+    phone !== savedInDb.phone;
 
-  function guardar() {
-    setErrores(NO_ERRORS);
-    setGuardado(false);
+  function save() {
+    setErrors(NO_ERRORS);
+    setSaved(false);
 
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await saveUserData({
-        id: usuario.id,
+        id: user.id,
         firstName,
         lastName,
         phone,
       });
 
       if (!r.ok) {
-        setErrores(readErrors<"firstName" | "lastName" | "phone">(r));
+        setErrors(readErrors<"firstName" | "lastName" | "phone">(r));
         return;
       }
 
       // Los campos muestran lo guardado: el teléfono normalizado, sin el `+549`.
-      const guardados = { ...r.data, phone: localPhone(r.data.phone) };
-      setFirstName(guardados.firstName);
-      setLastName(guardados.lastName);
-      setPhone(guardados.phone);
-      setGuardadoEnLaBase(guardados);
-      setGuardado(true);
+      const savedValues = { ...r.data, phone: localPhone(r.data.phone) };
+      setFirstName(savedValues.firstName);
+      setLastName(savedValues.lastName);
+      setPhone(savedValues.phone);
+      setSavedInDb(savedValues);
+      setSaved(true);
     });
   }
 
@@ -83,18 +83,18 @@ export function EditarDatosDelUsuario({
           value={firstName}
           onValueChange={(v) => {
             setFirstName(v);
-            setGuardado(false);
+            setSaved(false);
           }}
-          error={errores.fields.firstName}
+          error={errors.fields.firstName}
         />
         <Field
           label="Apellido"
           value={lastName}
           onValueChange={(v) => {
             setLastName(v);
-            setGuardado(false);
+            setSaved(false);
           }}
-          error={errores.fields.lastName}
+          error={errors.fields.lastName}
         />
       </div>
 
@@ -104,21 +104,21 @@ export function EditarDatosDelUsuario({
         value={phone}
         onValueChange={(v) => {
           setPhone(v);
-          setGuardado(false);
+          setSaved(false);
         }}
-        error={errores.fields.phone}
+        error={errors.fields.phone}
         hint="Con característica, por ejemplo 11 5555 5555."
       />
 
-      {errores.general === null ? null : (
+      {errors.general === null ? null : (
         <p role="alert" className="text-body-sm text-danger">
-          {errores.general}
+          {errors.general}
         </p>
       )}
 
       <div className="flex items-center justify-end gap-3">
         {/* Se anuncia (§9). Desaparece al volver a tocar un campo. */}
-        {guardado ? (
+        {saved ? (
           <p aria-live="polite" className="text-caption text-success">
             Datos guardados.
           </p>
@@ -126,10 +126,10 @@ export function EditarDatosDelUsuario({
         <Button
           variant="brand"
           size="sm"
-          disabled={!cambio}
-          loading={guardando}
+          disabled={!change}
+          loading={saving}
           loadingLabel="Guardando"
-          onClick={guardar}
+          onClick={save}
         >
           Guardar datos
         </Button>

@@ -5,16 +5,16 @@ import { notFound } from "next/navigation";
 import { SectionCard } from "@/components/admin/card";
 import { AdminHeader } from "@/components/admin/header";
 import { OrderStatusBadge } from "@/components/admin/orders/status";
-import { BajaDeLaCuenta } from "@/components/admin/usuarios/baja";
-import { BloqueoDeLaCuenta } from "@/components/admin/usuarios/bloqueo";
+import { AccountClosure } from "@/components/admin/users/closure";
+import { AccountBan } from "@/components/admin/users/ban";
 import {
-  EstadoDelUsuario,
-  RolDelUsuario,
-} from "@/components/admin/usuarios/estado";
-import { EditarDatosDelUsuario } from "@/components/admin/usuarios/editar";
-import { FotoAmpliada } from "@/components/admin/usuarios/foto-ampliada";
-import { RestablecerContrasena } from "@/components/admin/usuarios/restablecer";
-import { RolDelUsuarioEditable } from "@/components/admin/usuarios/rol";
+  UserStatusBadge,
+  UserRoleBadge,
+} from "@/components/admin/users/status";
+import { EditUserDetails } from "@/components/admin/users/edit";
+import { EnlargedPhoto } from "@/components/admin/users/enlarged-photo";
+import { ResetPassword } from "@/components/admin/users/reset-password";
+import { EditableUserRole } from "@/components/admin/users/role";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
@@ -74,11 +74,11 @@ export default async function FichaDeUsuario({ params }: Props) {
         back={{ href: "/admin/usuarios", label: "Usuarios" }}
         badges={
           <>
-            <RolDelUsuario rol={usuario.role} />
-            <EstadoDelUsuario
-              bloqueado={usuario.banned}
-              bajaPedida={usuario.closureRequested}
-              dadoDeBaja={usuario.closed}
+            <UserRoleBadge role={usuario.role} />
+            <UserStatusBadge
+              banned={usuario.banned}
+              closureRequested={usuario.closureRequested}
+              closed={usuario.closed}
             />
             {esMiCuenta ? (
               <span className="text-caption text-ink-secondary">(sos vos)</span>
@@ -101,9 +101,9 @@ export default async function FichaDeUsuario({ params }: Props) {
               </a>
             </Button>
 
-            <RestablecerContrasena
+            <ResetPassword
               id={usuario.id}
-              nombre={usuario.firstName}
+              name={usuario.firstName}
               email={usuario.email}
             />
           </div>
@@ -117,7 +117,7 @@ export default async function FichaDeUsuario({ params }: Props) {
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex flex-col gap-4">
           <SectionCard id="datos" title="Datos">
-            <EditarDatosDelUsuario usuario={usuario} />
+            <EditUserDetails user={usuario} />
           </SectionCard>
 
           <SusOrdenes usuario={usuario} />
@@ -125,14 +125,12 @@ export default async function FichaDeUsuario({ params }: Props) {
 
         <div className="flex flex-col gap-4">
           <SectionCard id="rol" title="Rol">
-            <RolDelUsuarioEditable
+            <EditableUserRole
               id={usuario.id}
-              rolActual={usuario.role as AssignableRole}
-              nombre={usuario.firstName}
-              esMiCuenta={esMiCuenta}
-              esLaUnicaAdministradora={
-                usuario.role === "admin" && administradoras <= 1
-              }
+              currentRole={usuario.role as AssignableRole}
+              name={usuario.firstName}
+              isMyAccount={esMiCuenta}
+              isOnlyAdmin={usuario.role === "admin" && administradoras <= 1}
             />
           </SectionCard>
 
@@ -165,15 +163,13 @@ export default async function FichaDeUsuario({ params }: Props) {
               </p>
             )}
 
-            <BloqueoDeLaCuenta
+            <AccountBan
               id={usuario.id}
-              nombre={usuario.firstName}
-              bloqueado={usuario.banned}
-              dadoDeBaja={usuario.closed}
-              esMiCuenta={esMiCuenta}
-              esLaUnicaAdministradora={
-                usuario.role === "admin" && administradoras <= 1
-              }
+              name={usuario.firstName}
+              banned={usuario.banned}
+              closed={usuario.closed}
+              isMyAccount={esMiCuenta}
+              isOnlyAdmin={usuario.role === "admin" && administradoras <= 1}
             />
 
             <LaBaja usuario={usuario} />
@@ -192,9 +188,9 @@ function Retrato({ usuario }: { usuario: AdminUser }) {
     return <Avatar src={usuario.face} tamano={64} arriba />;
 
   return (
-    <FotoAmpliada
+    <EnlargedPhoto
       src={usuario.face}
-      nombre={`${usuario.firstName} ${usuario.lastName}`}
+      name={`${usuario.firstName} ${usuario.lastName}`}
     />
   );
 }
@@ -242,10 +238,10 @@ function LaBaja({ usuario }: { usuario: AdminUser }) {
         </p>
       </div>
 
-      <BajaDeLaCuenta
+      <AccountClosure
         id={usuario.id}
-        nombre={usuario.firstName}
-        dadoDeBaja={usuario.closed}
+        name={usuario.firstName}
+        closed={usuario.closed}
       />
     </div>
   );

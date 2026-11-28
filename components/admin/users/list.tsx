@@ -2,9 +2,9 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import {
-  EstadoDelUsuario,
-  RolDelUsuario,
-} from "@/components/admin/usuarios/estado";
+  UserStatusBadge,
+  UserRoleBadge,
+} from "@/components/admin/users/status";
 import { AdminEmpty } from "@/components/admin/empty";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -29,14 +29,14 @@ import type { ListedUser } from "@/modules/users/admin/queries";
  * Listado de usuarios — RF-26. Componente de servidor: lo que se le puede
  * hacer a una cuenta vive en su ficha.
  */
-export function ListadoDeUsuarios({
-  usuarios,
-  filtros,
+export function UserList({
+  users,
+  filters,
 }: {
-  usuarios: ListedUser[];
-  filtros: UserFilters;
+  users: ListedUser[];
+  filters: UserFilters;
 }) {
-  if (usuarios.length === 0) return <SinResultados filtros={filtros} />;
+  if (users.length === 0) return <NoResults filters={filters} />;
 
   return (
     <>
@@ -57,45 +57,45 @@ export function ListadoDeUsuarios({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {usuarios.map((usuario) => (
-              <TableRow key={usuario.id}>
+            {users.map((user) => (
+              <TableRow key={user.id}>
                 <TableCell>
                   <div className="flex min-w-0 items-center gap-3">
-                    <Avatar src={usuario.face} tamano={32} />
+                    <Avatar src={user.face} tamano={32} />
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <Link
-                        href={`/admin/usuarios/${usuario.id}`}
+                        href={`/admin/usuarios/${user.id}`}
                         className="truncate font-medium text-ink hover:text-brand"
-                        title={usuario.name}
+                        title={user.name}
                       >
-                        {usuario.name}
+                        {user.name}
                       </Link>
                       <span
                         className="truncate text-caption text-ink-secondary"
-                        title={usuario.email}
+                        title={user.email}
                       >
-                        {usuario.email}
+                        {user.email}
                       </span>
                     </div>
                   </div>
                 </TableCell>
                 <TableCell className="text-ink-secondary tabular-nums">
-                  {usuario.phone}
+                  {user.phone}
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <RolDelUsuario rol={usuario.role} />
-                    <EstadoDelUsuario
-                      bloqueado={usuario.banned}
-                      bajaPedida={usuario.closureRequested}
-                      dadoDeBaja={usuario.closed}
+                    <UserRoleBadge role={user.role} />
+                    <UserStatusBadge
+                      banned={user.banned}
+                      closureRequested={user.closureRequested}
+                      closed={user.closed}
                     />
                   </div>
                 </TableCell>
-                <TableCell data-align="right">{usuario.orders}</TableCell>
+                <TableCell data-align="right">{user.orders}</TableCell>
                 <TableCell className="text-ink-secondary tabular-nums">
-                  <time dateTime={usuario.createdAt}>
-                    {shortDate(usuario.createdAt)}
+                  <time dateTime={user.createdAt}>
+                    {shortDate(user.createdAt)}
                   </time>
                 </TableCell>
               </TableRow>
@@ -106,33 +106,31 @@ export function ListadoDeUsuarios({
 
       {/* Móvil: la tarjeta entera es el enlace a la ficha. */}
       <ul className="flex flex-col gap-2 md:hidden">
-        {usuarios.map((usuario) => (
-          <li key={usuario.id}>
+        {users.map((user) => (
+          <li key={user.id}>
             <Link
-              href={`/admin/usuarios/${usuario.id}`}
+              href={`/admin/usuarios/${user.id}`}
               className="flex items-center gap-3 rounded-panel-card border border-border bg-surface p-3 transition-colors duration-150 hover:bg-surface-sunken"
             >
-              <Avatar src={usuario.face} tamano={40} className="self-start" />
+              <Avatar src={user.face} tamano={40} className="self-start" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body-sm font-medium text-ink">
-                    {usuario.name}
+                    {user.name}
                   </span>
-                  <RolDelUsuario rol={usuario.role} />
-                  <EstadoDelUsuario
-                    bloqueado={usuario.banned}
-                    bajaPedida={usuario.closureRequested}
-                    dadoDeBaja={usuario.closed}
+                  <UserRoleBadge role={user.role} />
+                  <UserStatusBadge
+                    banned={user.banned}
+                    closureRequested={user.closureRequested}
+                    closed={user.closed}
                   />
                 </div>
                 <span className="truncate text-caption text-ink-secondary">
-                  {usuario.email}
+                  {user.email}
                 </span>
                 <span className="text-caption text-ink-secondary tabular-nums">
-                  {usuario.phone} ·{" "}
-                  {usuario.orders === 1
-                    ? "1 orden"
-                    : `${usuario.orders} órdenes`}
+                  {user.phone} ·{" "}
+                  {user.orders === 1 ? "1 orden" : `${user.orders} órdenes`}
                 </span>
               </div>
               <ChevronRight aria-hidden className="size-4 text-ink-tertiary" />
@@ -145,23 +143,23 @@ export function ListadoDeUsuarios({
 }
 
 /** Sin resultados (§8): se repite lo buscado para ver el error de tipeo. */
-function SinResultados({ filtros }: { filtros: UserFilters }) {
+function NoResults({ filters }: { filters: UserFilters }) {
   return (
     <AdminEmpty
       title={
-        filtros.q
-          ? `No encontramos a nadie para «${filtros.q}».`
+        filters.q
+          ? `No encontramos a nadie para «${filters.q}».`
           : "Nadie coincide con los filtros."
       }
       action={
-        hasFilters(filtros) ? (
+        hasFilters(filters) ? (
           <Button asChild variant="secondary" size="sm">
             <Link href={filtersUrl(EMPTY_FILTERS)}>Limpiar todo</Link>
           </Button>
         ) : null
       }
     >
-      {hasFilters(filtros)
+      {hasFilters(filters)
         ? "Probá con menos filtros, o revisá cómo quedó escrito."
         : null}
     </AdminEmpty>

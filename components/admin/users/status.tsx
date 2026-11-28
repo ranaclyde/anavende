@@ -5,8 +5,8 @@ import type { UserRole } from "@/modules/users/admin/queries";
  * Las etiquetas de un usuario en el panel — DR §6.4. Solo se etiqueta la
  * excepción: «Comprador» repetido en cada fila es ruido.
  */
-export function RolDelUsuario({ rol }: { rol: UserRole }) {
-  if (rol !== "admin") return null;
+export function UserRoleBadge({ role }: { role: UserRole }) {
+  if (role !== "admin") return null;
   return <Badge tone="brand">Administradora</Badge>;
 }
 
@@ -15,20 +15,20 @@ export function RolDelUsuario({ rol }: { rol: UserRole }) {
  * (RN-13). «Baja pedida» es `warning`: la cuenta sigue activa, esperando que
  * alguien la ejecute.
  */
-export function EstadoDelUsuario({
-  bloqueado,
-  bajaPedida,
-  dadoDeBaja,
+export function UserStatusBadge({
+  banned,
+  closureRequested,
+  closed,
 }: {
-  bloqueado: boolean;
-  bajaPedida: boolean;
-  dadoDeBaja: boolean;
+  banned: boolean;
+  closureRequested: boolean;
+  closed: boolean;
 }) {
   return (
     <>
-      {bloqueado ? <Badge tone="danger">Bloqueado</Badge> : null}
-      {dadoDeBaja ? <Badge tone="neutral">Dado de baja</Badge> : null}
-      {bajaPedida ? <Badge tone="warning">Baja pedida</Badge> : null}
+      {banned ? <Badge tone="danger">Bloqueado</Badge> : null}
+      {closed ? <Badge tone="neutral">Dado de baja</Badge> : null}
+      {closureRequested ? <Badge tone="warning">Baja pedida</Badge> : null}
     </>
   );
 }

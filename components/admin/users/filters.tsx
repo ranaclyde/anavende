@@ -19,25 +19,27 @@ import {
  * Búsqueda y rol del listado de usuarios — RF-26. El estado va en solapas
  * (`usuarios/solapas.tsx`). Todo se escribe en la URL.
  */
-export function BarraDeFiltros({
-  filtros,
+export function FilterBar({
+  filters,
   total,
-  porPagina,
+  perPage,
 }: {
-  filtros: UserFilters;
+  filters: UserFilters;
   /** Cuántos hay con estos filtros, no cuántos entran en esta página. */
   total: number;
   /** Para el tramo: «Del 41 al 80 de 95». */
-  porPagina: number;
+  perPage: number;
 }) {
   const router = useRouter();
-  const [pendiente, iniciar] = useTransition();
-  const [texto, setTexto] = useState(filtros.q);
+  const [isPending, startTransition] = useTransition();
+  const [text, setText] = useState(filters.q);
 
-  const aplicar = (cambios: Partial<UserFilters>) =>
-    iniciar(() => router.push(filtersUrl({ ...filtros, ...cambios, page: 1 })));
+  const apply = (changes: Partial<UserFilters>) =>
+    startTransition(() =>
+      router.push(filtersUrl({ ...filters, ...changes, page: 1 })),
+    );
 
-  const buscar = (q: string) => aplicar({ q });
+  const search = (q: string) => apply({ q });
 
   return (
     <div className="flex flex-col gap-3">
@@ -45,16 +47,16 @@ export function BarraDeFiltros({
         <AdminSearch
           label="Buscar por nombre o email"
           placeholder="Buscar por nombre o email…"
-          text={texto}
-          onType={setTexto}
-          onSearch={buscar}
+          text={text}
+          onType={setText}
+          onSearch={search}
         />
 
         <Select
           aria-label="Filtrar por rol"
-          value={filtros.role}
+          value={filters.role}
           onChange={(e) =>
-            aplicar({ role: e.target.value as UserFilters["role"] })
+            apply({ role: e.target.value as UserFilters["role"] })
           }
           className="md:w-48"
         >
@@ -67,21 +69,23 @@ export function BarraDeFiltros({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <ResultCounter isPending={pendiente}>
+        <ResultCounter isPending={isPending}>
           {rangeLabel({
-            page: filtros.page,
-            perPage: porPagina,
+            page: filters.page,
+            perPage,
             total,
             noun: { singular: "persona", plural: "personas" },
           })}
         </ResultCounter>
-        {hasFilters(filtros) ? (
+        {hasFilters(filters) ? (
           <Button
             variant="tertiary"
             size="sm"
             onClick={() => {
-              setTexto("");
-              iniciar(() => router.push(filtersUrl(withoutFilters(filtros))));
+              setText("");
+              startTransition(() =>
+                router.push(filtersUrl(withoutFilters(filters))),
+              );
             }}
           >
             Limpiar todo

@@ -21,48 +21,48 @@ import {
  * guardar sale el email E3 y la persona elige la suya. El teléfono es
  * obligatorio aunque RF-26 no lo nombre: lo pide RF-05.
  */
-export function AltaDeUsuario() {
+export function CreateUser() {
   const router = useRouter();
-  const idBase = useId();
-  const [guardando, iniciar] = useTransition();
-  const [errores, setErrores] = useState<FormErrors<CampoDelAlta>>(NO_ERRORS);
+  const baseId = useId();
+  const [saving, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<CreateField>>(NO_ERRORS);
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [rol, setRol] = useState<AssignableRole>("customer");
+  const [role, setRole] = useState<AssignableRole>("customer");
 
   /** Adónde va el foco cuando el envío falla: anunciar el error no es llevar hasta él. */
-  const errorGeneral = useRef<HTMLDivElement | null>(null);
+  const generalError = useRef<HTMLDivElement | null>(null);
 
-  function irAlPrimerError(nuevos: FormErrors<CampoDelAlta>) {
-    const primero = CAMPOS.find((c) => nuevos.fields[c]);
-    const control = primero
-      ? document.getElementById(`${idBase}-${primero}`)
+  function goToFirstError(nextErrors: FormErrors<CreateField>) {
+    const first = FIELDS.find((c) => nextErrors.fields[c]);
+    const control = first
+      ? document.getElementById(`${baseId}-${first}`)
       : null;
 
     // Sin campo señalado (un email ya usado) el foco va al mensaje.
-    (control ?? errorGeneral.current)?.focus();
+    (control ?? generalError.current)?.focus();
   }
 
-  function enviar(evento: React.FormEvent) {
-    evento.preventDefault();
-    setErrores(NO_ERRORS);
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setErrors(NO_ERRORS);
 
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await createUser({
         firstName,
         lastName,
         email,
         phone,
-        role: rol,
+        role,
       });
 
       if (!r.ok) {
-        const nuevos = readErrors<CampoDelAlta>(r);
-        setErrores(nuevos);
-        irAlPrimerError(nuevos);
+        const nextErrors = readErrors<CreateField>(r);
+        setErrors(nextErrors);
+        goToFirstError(nextErrors);
         return;
       }
 
@@ -71,15 +71,15 @@ export function AltaDeUsuario() {
     });
   }
 
-  const e = errores.fields;
+  const e = errors.fields;
 
   return (
     // Una sola tarjeta con el botón al pie (DESIGN.md, «Guardar»).
-    <form onSubmit={enviar} noValidate className="min-w-0">
+    <form onSubmit={submit} noValidate className="min-w-0">
       <SectionCard id="datos-persona" title="Datos de la persona">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field
-            id={`${idBase}-firstName`}
+            id={`${baseId}-firstName`}
             label="Nombre"
             value={firstName}
             onValueChange={setFirstName}
@@ -87,7 +87,7 @@ export function AltaDeUsuario() {
             autoComplete="off"
           />
           <Field
-            id={`${idBase}-lastName`}
+            id={`${baseId}-lastName`}
             label="Apellido"
             value={lastName}
             onValueChange={setLastName}
@@ -97,7 +97,7 @@ export function AltaDeUsuario() {
         </div>
 
         <Field
-          id={`${idBase}-email`}
+          id={`${baseId}-email`}
           label="Email"
           type="email"
           value={email}
@@ -108,7 +108,7 @@ export function AltaDeUsuario() {
         />
 
         <Field
-          id={`${idBase}-phone`}
+          id={`${baseId}-phone`}
           label="Teléfono"
           type="tel"
           value={phone}
@@ -124,23 +124,23 @@ export function AltaDeUsuario() {
           hint="Define a qué puede entrar. Se puede cambiar después desde su ficha."
         >
           <div className="grid gap-2 sm:grid-cols-2">
-            {ASSIGNABLE_ROLES.map((opcion, i) => (
+            {ASSIGNABLE_ROLES.map((option, i) => (
               <Option
-                key={opcion.value}
-                id={i === 0 ? `${idBase}-role` : undefined}
+                key={option.value}
+                id={i === 0 ? `${baseId}-role` : undefined}
                 name="rol"
-                selected={rol === opcion.value}
-                onSelect={() => setRol(opcion.value)}
-                title={opcion.label}
-                detail={opcion.hint}
+                selected={role === option.value}
+                onSelect={() => setRole(option.value)}
+                title={option.label}
+                detail={option.hint}
               />
             ))}
           </div>
-          <FieldError id={`${idBase}-role-error`}>{e.role}</FieldError>
+          <FieldError id={`${baseId}-role-error`}>{e.role}</FieldError>
         </CardSection>
 
-        <div ref={errorGeneral} tabIndex={-1} className="outline-none">
-          <FieldError>{errores.general}</FieldError>
+        <div ref={generalError} tabIndex={-1} className="outline-none">
+          <FieldError>{errors.general}</FieldError>
         </div>
 
         {/* Cancelar es un enlace: no hace nada, va a otro lado. */}
@@ -151,7 +151,7 @@ export function AltaDeUsuario() {
           <Button
             type="submit"
             variant="brand"
-            loading={guardando}
+            loading={saving}
             loadingLabel="Creando"
           >
             Crear cuenta y mandar el email
@@ -162,10 +162,10 @@ export function AltaDeUsuario() {
   );
 }
 
-type CampoDelAlta = "firstName" | "lastName" | "email" | "phone" | "role";
+type CreateField = "firstName" | "lastName" | "email" | "phone" | "role";
 
 /** En el orden en que se leen en pantalla, que es en el que se corrigen. */
-const CAMPOS: CampoDelAlta[] = [
+const FIELDS: CreateField[] = [
   "firstName",
   "lastName",
   "email",
