@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Nueva orden" };
 
-const PASOS_DE_LA_ORDEN_NUEVA: HintStep[] = [
+const NEW_ORDER_STEPS: HintStep[] = [
   {
     element: "agregar-productos",
     title: "Lo que vendiste",
@@ -24,7 +24,7 @@ const PASOS_DE_LA_ORDEN_NUEVA: HintStep[] = [
  * Venta fuera de la web (RF-24). No trae datos: catálogo y compradores se
  * buscan mientras se escribe, para no mandar el catálogo entero al navegador.
  */
-export default async function NuevaOrden() {
+export default async function NewOrderPage() {
   await requireAdmin();
 
   return (
@@ -36,7 +36,7 @@ export default async function NuevaOrden() {
         actions={
           <GuidedHints
             id="panel-orden-nueva"
-            hintSteps={PASOS_DE_LA_ORDEN_NUEVA}
+            hintSteps={NEW_ORDER_STEPS}
             size="sm"
           />
         }

@@ -8,7 +8,7 @@ import { SITE_NAME, OPEN_GRAPH_BASE, DELIVERY_AREA } from "@/lib/seo";
 
 const siteUrl = getSiteUrl();
 
-const DESCRIPCION = `Teclados, mouses, auriculares, cables y memorias. ${DELIVERY_AREA}`;
+const DESCRIPTION = `Teclados, mouses, auriculares, cables y memorias. ${DELIVERY_AREA}`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -16,13 +16,13 @@ export const metadata: Metadata = {
     default: SITE_NAME,
     template: `%s · ${SITE_NAME}`,
   },
-  description: DESCRIPCION,
+  description: DESCRIPTION,
   // Sin `url`: heredado, apuntaría a la raíz desde todas las páginas. La
   // imagen la pone `app/opengraph-image.png`.
   openGraph: {
     ...OPEN_GRAPH_BASE,
     title: SITE_NAME,
-    description: DESCRIPCION,
+    description: DESCRIPTION,
   },
 };
 

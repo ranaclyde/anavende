@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Repite el reparto en dos columnas de la ficha, con la misma consulta de
  * contenedor, o la tarjeta de stock saltaría al llegar el contenido.
  */
-export default function CargandoLaEdicion() {
+export default function EditProductLoading() {
   return (
     <div className="flex w-full flex-col gap-4">
       <HeaderSkeleton title="w-64" back="w-28" />

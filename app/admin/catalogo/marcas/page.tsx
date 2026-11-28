@@ -15,27 +15,27 @@ export const metadata: Metadata = { title: "Marcas" };
 
 const BASE = "/admin/catalogo/marcas";
 
-export default async function MarcasDelCatalogo({
+export default async function CatalogBrandsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const pagina = readCatalogPage(await searchParams);
-  const { items, total } = await listBrands(pagina);
+  const page = readCatalogPage(await searchParams);
+  const { items, total } = await listBrands(page);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = pageCountFor(total);
-  if (pagina > paginas) redirect(pageUrl(BASE, paginas));
+  const pageCount = pageCountFor(total);
+  if (page > pageCount) redirect(pageUrl(BASE, pageCount));
 
   return (
     <CatalogPanel
       kind="marca"
       items={items}
       total={total}
-      page={pagina}
-      pageCount={paginas}
+      page={page}
+      pageCount={pageCount}
       base={BASE}
     />
   );

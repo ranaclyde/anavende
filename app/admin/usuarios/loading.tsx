@@ -1,7 +1,7 @@
 import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CargandoUsuarios() {
+export default function UsersLoading() {
   return (
     <div className="flex flex-col gap-4">
       {/* El botón primario está siempre en la página real. */}

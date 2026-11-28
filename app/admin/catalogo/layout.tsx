@@ -6,7 +6,7 @@ import { CatalogTabs } from "@/components/admin/catalog/tabs";
 export const metadata: Metadata = { title: "Catálogo" };
 
 /** Marcas, categorías y colores comparten encabezado y solapas (RF-18). */
-export default function CatalogoLayout({
+export default function CatalogLayout({
   children,
 }: {
   children: React.ReactNode;

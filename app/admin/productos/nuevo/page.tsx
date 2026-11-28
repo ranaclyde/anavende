@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Nuevo producto" };
 
-export default async function NuevoProducto() {
+export default async function NewProductPage() {
   await requireAdmin();
 
   const { brands, categories } = await productOptions();

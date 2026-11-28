@@ -24,22 +24,22 @@ export const metadata: Metadata = { title: "Usuarios" };
  * Compradores y administradoras en la misma lista (RF-26). No hay «eliminar»:
  * un comprador con órdenes no se borra (§5.6).
  */
-export default async function UsuariosDelPanel({
+export default async function AdminUsersPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const filtros = readFilters(await searchParams);
-  const [{ users, total }, conteo] = await Promise.all([
-    listUsers(filtros),
+  const filters = readFilters(await searchParams);
+  const [{ users, total }, count] = await Promise.all([
+    listUsers(filters),
     countByStatus(),
   ]);
 
-  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  if (filtros.page > paginas) {
-    redirect(filtersUrl({ ...filtros, page: paginas }));
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (filters.page > pageCount) {
+    redirect(filtersUrl({ ...filters, page: pageCount }));
   }
 
   return (
@@ -57,13 +57,13 @@ export default async function UsuariosDelPanel({
         }
       />
 
-      <AccountStatusTabs filters={filtros} count={conteo} />
-      <FilterBar filters={filtros} total={total} perPage={PAGE_SIZE} />
-      <UserList users={users} filters={filtros} />
+      <AccountStatusTabs filters={filters} count={count} />
+      <FilterBar filters={filters} total={total} perPage={PAGE_SIZE} />
+      <UserList users={users} filters={filters} />
       <AdminPagination
-        page={filtros.page}
-        pageCount={paginas}
-        href={(n) => filtersUrl({ ...filtros, page: n })}
+        page={filters.page}
+        pageCount={pageCount}
+        href={(n) => filtersUrl({ ...filters, page: n })}
       />
     </div>
   );

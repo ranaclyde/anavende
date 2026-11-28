@@ -20,9 +20,9 @@ import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 export const runtime = "nodejs";
 
 /** Cualquier cuenta llega acá: el tope impide que una sola sature sharp. */
-const SUBIDAS = { max: 10, windowMs: 10 * 60_000 };
+const UPLOADS = { max: 10, windowMs: 10 * 60_000 };
 
-function fallo(status: number, message: string, headers?: HeadersInit) {
+function fail(status: number, message: string, headers?: HeadersInit) {
   return NextResponse.json({ ok: false, message }, { status, headers });
 }
 
@@ -30,26 +30,26 @@ export async function POST(request: NextRequest) {
   const session = await getSession();
 
   if (!session) {
-    return fallo(401, "Tu sesión se cerró. Volvé a ingresar y probá de nuevo.");
+    return fail(401, "Tu sesión se cerró. Volvé a ingresar y probá de nuevo.");
   }
   if (session.profile.isBanned) {
-    return fallo(403, domainMessage("USER_BANNED"));
+    return fail(403, domainMessage("USER_BANNED"));
   }
   // `!= null`: una fila leída sin la columna no deja a todos dados de baja.
   if (session.profile.closedAt != null) {
-    return fallo(403, domainMessage("ACCOUNT_CLOSED"));
+    return fail(403, domainMessage("ACCOUNT_CLOSED"));
   }
   if (session.profile.closureRequestedAt != null) {
-    return fallo(403, domainMessage("ACCOUNT_CLOSURE_PENDING"));
+    return fail(403, domainMessage("ACCOUNT_CLOSURE_PENDING"));
   }
 
   // Antes de leer el cuerpo: una subida rechazada no llega a memoria.
-  const limite = consume(`foto:${session.profile.id}`, SUBIDAS);
-  if (!limite.allowed) {
-    return fallo(
+  const limit = consume(`foto:${session.profile.id}`, UPLOADS);
+  if (!limit.allowed) {
+    return fail(
       429,
-      `Cambiaste la foto muchas veces seguidas. Esperá ${Math.ceil(limite.retryAfterSeconds / 60)} minutos y probá de nuevo.`,
-      { "Retry-After": String(limite.retryAfterSeconds) },
+      `Cambiaste la foto muchas veces seguidas. Esperá ${Math.ceil(limit.retryAfterSeconds / 60)} minutos y probá de nuevo.`,
+      { "Retry-After": String(limit.retryAfterSeconds) },
     );
   }
 
@@ -57,18 +57,18 @@ export async function POST(request: NextRequest) {
   try {
     form = await request.formData();
   } catch {
-    return fallo(400, "No pudimos leer el archivo. Probá de nuevo.");
+    return fail(400, "No pudimos leer el archivo. Probá de nuevo.");
   }
 
-  const archivo = form.get("archivo");
-  if (!(archivo instanceof File)) {
-    return fallo(400, "No llegó ninguna foto. Elegila de nuevo.");
+  const file = form.get("archivo");
+  if (!(file instanceof File)) {
+    return fail(400, "No llegó ninguna foto. Elegila de nuevo.");
   }
 
   // Por tamaño ANTES de traer el cuerpo a memoria.
-  if (archivo.size > MAX_FILE_SIZE) {
-    const mb = (archivo.size / 1024 / 1024).toFixed(1);
-    return fallo(
+  if (file.size > MAX_FILE_SIZE) {
+    const mb = (file.size / 1024 / 1024).toFixed(1);
+    return fail(
       413,
       `La foto pesa ${mb} MB y el máximo son 10 MB. Probá con una más chica.`,
     );
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   try {
     const data = await publishAvatar({
       userId: session.profile.id,
-      file: Buffer.from(await archivo.arrayBuffer()),
+      file: Buffer.from(await file.arrayBuffer()),
     });
 
     // La foto está en el encabezado de toda la tienda. La otra mitad es el
@@ -88,11 +88,11 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     // Esperado, no un incidente: no va a Sentry (§6.3).
     if (isDomainError(e)) {
-      return fallo(400, e.message);
+      return fail(400, e.message);
     }
 
     Sentry.captureException(e);
-    return fallo(
+    return fail(
       500,
       "No pudimos guardar la foto. Probá de nuevo en un momento.",
     );

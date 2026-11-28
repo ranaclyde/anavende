@@ -15,26 +15,26 @@ export const metadata: Metadata = { title: "Medios de pago" };
 
 const BASE = "/admin/catalogo/medios-de-pago";
 
-export default async function MediosDePagoDelCatalogo({
+export default async function CatalogPaymentMethodsPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const pagina = readCatalogPage(await searchParams);
-  const { items, total } = await listPaymentMethods(pagina);
+  const page = readCatalogPage(await searchParams);
+  const { items, total } = await listPaymentMethods(page);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = pageCountFor(total);
-  if (pagina > paginas) redirect(pageUrl(BASE, paginas));
+  const pageCount = pageCountFor(total);
+  if (page > pageCount) redirect(pageUrl(BASE, pageCount));
 
   return (
     <PaymentMethodList
       items={items}
       total={total}
-      page={pagina}
-      pageCount={paginas}
+      page={page}
+      pageCount={pageCount}
       base={BASE}
     />
   );

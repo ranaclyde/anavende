@@ -31,69 +31,66 @@ export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const categoria = await readCategoryPage(slug);
-  if (!categoria) return {};
+  const category = await readCategoryPage(slug);
+  if (!category) return {};
 
-  const filtros = readShopFilters(await searchParams, categoria.slug);
-  const ruta = shopUrl(filtros);
-  const titulo = `${categoria.name} en Viedma y Patagones`;
-  const descripcion = categoria.text
-    ? metaDescription(categoria.text)
-    : `${categoria.name} en AnaVende. ${DELIVERY_AREA}`;
+  const filters = readShopFilters(await searchParams, category.slug);
+  const path = shopUrl(filters);
+  const title = `${category.name} en Viedma y Patagones`;
+  const description = category.text
+    ? metaDescription(category.text)
+    : `${category.name} en AnaVende. ${DELIVERY_AREA}`;
 
   return {
-    title: titulo,
-    description: descripcion,
-    alternates: { canonical: ruta },
-    ...(isCatalogIndexable(filtros)
+    title,
+    description,
+    alternates: { canonical: path },
+    ...(isCatalogIndexable(filters)
       ? {}
       : { robots: { index: false, follow: true } }),
     openGraph: {
       ...OPEN_GRAPH_BASE,
-      url: ruta,
-      title: titulo,
-      description: descripcion,
+      url: path,
+      title,
+      description,
     },
   };
 }
 
 /**
- * El catálogo con la categoría fija (`filtros.seccion`). Existe para los
+ * El catálogo con la categoría fija (`filters.section`). Existe para los
  * buscadores: en `/productos` la categoría es un filtro, y lo filtrado es
  * `noindex`.
  */
-export default async function PaginaDeCategoria({
-  params,
-  searchParams,
-}: Props) {
+export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const categoria = await readCategoryPage(slug);
-  if (!categoria) notFound();
+  const category = await readCategoryPage(slug);
+  if (!category) notFound();
 
-  const filtros = readShopFilters(await searchParams, categoria.slug);
-  const datos = await readCatalog(filtros);
+  const filters = readShopFilters(await searchParams, category.slug);
+  const data = await readCatalog(filters);
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 lg:px-8">
       {/* Las mismas migas de arriba del título, para los buscadores. */}
-      <StructuredData data={[categoryBreadcrumbsJsonLd(categoria)]} />
+      <StructuredData data={[categoryBreadcrumbsJsonLd(category)]} />
 
       <header className="flex flex-col gap-2 pb-7">
-        <Migas nombre={categoria.name} />
-        <h1 className="text-title text-ink">{categoria.name}</h1>
+        <Breadcrumbs name={category.name} />
+        <h1 className="text-title text-ink">{category.name}</h1>
         {/* El texto de la vendedora puede llegar a tres renglones. */}
         <p className="max-w-prose text-body text-ink-secondary">
-          {categoria.text ??
+          {category.text ??
             "Periféricos y accesorios. Entrega en Viedma, Carmen de Patagones y alrededores."}
         </p>
       </header>
 
       <CatalogView
-        filters={filtros}
-        data={datos}
-        placeholder={`Buscá en ${categoria.name.toLowerCase()}`}
+        filters={filters}
+        data={data}
+        placeholder={`Buscá en ${category.name.toLowerCase()}`}
         emptyState={{
-          title: `Todavía no hay productos en ${categoria.name}`,
+          title: `Todavía no hay productos en ${category.name}`,
           detail: "Mirá lo que hay en las otras categorías.",
           action: { text: "Ver las categorías", href: "/categorias" },
         }}
@@ -102,7 +99,7 @@ export default async function PaginaDeCategoria({
   );
 }
 
-function Migas({ nombre }: { nombre: string }) {
+function Breadcrumbs({ name }: { name: string }) {
   return (
     <nav aria-label="Miga de pan">
       <ol className="flex flex-wrap items-center gap-1 text-body-sm text-ink-secondary">
@@ -119,7 +116,7 @@ function Migas({ nombre }: { nombre: string }) {
           <ChevronRight className="size-4" />
         </li>
         <li aria-current="page" className="text-ink">
-          {nombre}
+          {name}
         </li>
       </ol>
     </nav>

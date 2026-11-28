@@ -15,32 +15,32 @@ export const metadata: Metadata = { title: "Categorías" };
 
 const BASE = "/admin/catalogo/categorias";
 
-export default async function CategoriasDelCatalogo({
+export default async function CatalogCategoriesPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const pagina = readCatalogPage(await searchParams);
-  const [{ items, total }, relacionables] = await Promise.all([
-    listCategories(pagina),
+  const page = readCatalogPage(await searchParams);
+  const [{ items, total }, relatable] = await Promise.all([
+    listCategories(page),
     listRelatable(),
   ]);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = pageCountFor(total);
-  if (pagina > paginas) redirect(pageUrl(BASE, paginas));
+  const pageCount = pageCountFor(total);
+  if (page > pageCount) redirect(pageUrl(BASE, pageCount));
 
   return (
     <CatalogPanel
       kind="categoria"
       items={items}
       total={total}
-      page={pagina}
-      pageCount={paginas}
+      page={page}
+      pageCount={pageCount}
       base={BASE}
-      relatable={relacionables}
+      relatable={relatable}
     />
   );
 }

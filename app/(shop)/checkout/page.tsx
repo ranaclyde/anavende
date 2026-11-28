@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 // Los medios de pago son opcionales: sin ninguno cargado la sección no existe.
-const PASOS_DEL_CHECKOUT: HintStep[] = [
+const CHECKOUT_STEPS: HintStep[] = [
   {
     element: "entrega",
     title: "¿Envío o retiro?",
@@ -49,29 +49,29 @@ const PASOS_DEL_CHECKOUT: HintStep[] = [
  * lo ataja la creación de la orden (TS §8.4). La clave de idempotencia es una
  * por cada vez que se arma la página: un doble clic devuelve la misma orden.
  */
-export default async function PaginaDelCheckout() {
-  const sesion = await getSession();
+export default async function CheckoutPage() {
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/checkout");
   }
 
-  const { profile, identity } = sesion;
+  const { profile, identity } = session;
   if (profile.closureRequestedAt != null) redirect("/carrito");
 
   // La revisión va antes de leer el carrito: lo que se muestra tiene que ser
   // lo ya ajustado.
-  const [avisos, direcciones, mediosDePago] = await Promise.all([
+  const [notices, addresses, paymentMethods] = await Promise.all([
     reviewCart(profile.id),
     listAddresses(profile.id),
     listShopPaymentMethods(),
   ]);
-  const carrito = await readCart(profile.id);
+  const cart = await readCart(profile.id);
 
   if (
-    carrito.items.length === 0 ||
-    carrito.items.some((i) => i.status !== "vigente")
+    cart.items.length === 0 ||
+    cart.items.some((i) => i.status !== "vigente")
   ) {
     redirect("/carrito");
   }
@@ -83,7 +83,7 @@ export default async function PaginaDelCheckout() {
           <h1 className="text-title text-ink">Confirmá tu pedido</h1>
           <GuidedHints
             id="checkout"
-            hintSteps={PASOS_DEL_CHECKOUT}
+            hintSteps={CHECKOUT_STEPS}
             className="-mr-2"
           />
         </div>
@@ -93,9 +93,9 @@ export default async function PaginaDelCheckout() {
         </p>
       </header>
 
-      {avisos.length > 0 ? (
+      {notices.length > 0 ? (
         <div className="pb-6">
-          <CartNotices notices={avisos} />
+          <CartNotices notices={notices} />
         </div>
       ) : null}
 
@@ -105,7 +105,7 @@ export default async function PaginaDelCheckout() {
         emailVerified={identity.emailVerified}
         initialName={profile.fullName}
         initialPhone={localPhone(profile.phone)}
-        addresses={direcciones.map((d) => ({
+        addresses={addresses.map((d) => ({
           id: d.id,
           name: d.label,
           detail:
@@ -113,7 +113,7 @@ export default async function PaginaDelCheckout() {
             (d.apartment ? `, ${d.apartment}` : "") +
             ` · ${d.city} · Recibe ${d.recipientName}`,
         }))}
-        maxReached={direcciones.length >= MAX_ADDRESSES}
+        maxReached={addresses.length >= MAX_ADDRESSES}
         newAddress={{
           label: "",
           recipientName: profile.fullName,
@@ -126,18 +126,14 @@ export default async function PaginaDelCheckout() {
           otherProvince: "",
           notes: "",
         }}
-        expected={carrito.items.map((i) => ({
+        expected={cart.items.map((i) => ({
           variantId: i.variantId,
           unitPrice: i.finalPrice,
           quantity: i.quantity,
         }))}
-        paymentMethods={mediosDePago.map((m) => ({ id: m.id, name: m.name }))}
+        paymentMethods={paymentMethods.map((m) => ({ id: m.id, name: m.name }))}
         summary={
-          <Resumen
-            items={carrito.items}
-            total={carrito.total}
-            unidades={carrito.units}
-          />
+          <Summary items={cart.items} total={cart.total} units={cart.units} />
         }
       />
     </div>
@@ -148,14 +144,14 @@ export default async function PaginaDelCheckout() {
  * Se dibuja en el servidor y entra armado al formulario: los montos no se
  * suman en el navegador (§7.1).
  */
-function Resumen({
+function Summary({
   items,
   total,
-  unidades,
+  units,
 }: {
   items: CartItem[];
   total: Money;
-  unidades: number;
+  units: number;
 }) {
   return (
     <>
@@ -191,7 +187,7 @@ function Resumen({
         <p className="text-body text-ink">
           Total{" "}
           <span className="text-body-sm text-ink-secondary">
-            ({unidades} {unidades === 1 ? "unidad" : "unidades"})
+            ({units} {units === 1 ? "unidad" : "unidades"})
           </span>
         </p>
         <p className="text-heading font-medium text-ink tabular-nums">

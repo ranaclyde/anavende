@@ -39,15 +39,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   if (!UUID.test(id)) return { title: "Usuario" };
 
-  const usuario = await readAdminUser(id);
-  return { title: usuario ? usuario.name : "Usuario" };
+  const user = await readAdminUser(id);
+  return { title: user ? user.name : "Usuario" };
 }
 
 /**
  * Ficha de un usuario (RF-26, RF-27, RF-34). No hay «eliminar» a propósito:
  * un comprador con órdenes no se puede borrar (§5.6).
  */
-export default async function FichaDeUsuario({ params }: Props) {
+export default async function AdminUserPage({ params }: Props) {
   await requireAdmin();
 
   const { id } = await params;
@@ -56,31 +56,31 @@ export default async function FichaDeUsuario({ params }: Props) {
   if (!UUID.test(id)) notFound();
 
   // `getSession` está cacheada por petición: el layout ya la pidió.
-  const [usuario, administradoras, sesion] = await Promise.all([
+  const [user, adminCount, session] = await Promise.all([
     readAdminUser(id),
     countAdmins(),
     getSession(),
   ]);
 
-  if (!usuario) notFound();
+  if (!user) notFound();
 
-  const esMiCuenta = sesion?.profile.id === usuario.id;
+  const isMyAccount = session?.profile.id === user.id;
 
   return (
     <div className="flex flex-col gap-4">
       <AdminHeader
-        title={usuario.name}
-        portrait={<Retrato usuario={usuario} />}
+        title={user.name}
+        portrait={<Portrait user={user} />}
         back={{ href: "/admin/usuarios", label: "Usuarios" }}
         badges={
           <>
-            <UserRoleBadge role={usuario.role} />
+            <UserRoleBadge role={user.role} />
             <UserStatusBadge
-              banned={usuario.banned}
-              closureRequested={usuario.closureRequested}
-              closed={usuario.closed}
+              banned={user.banned}
+              closureRequested={user.closureRequested}
+              closed={user.closed}
             />
-            {esMiCuenta ? (
+            {isMyAccount ? (
               <span className="text-caption text-ink-secondary">(sos vos)</span>
             ) : null}
           </>
@@ -90,8 +90,8 @@ export default async function FichaDeUsuario({ params }: Props) {
             <Button asChild variant="secondary" size="sm">
               <a
                 href={whatsappLink(
-                  usuario.phone,
-                  `¡Hola, ${usuario.firstName}! Te escribo de AnaVende.`,
+                  user.phone,
+                  `¡Hola, ${user.firstName}! Te escribo de AnaVende.`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -102,52 +102,50 @@ export default async function FichaDeUsuario({ params }: Props) {
             </Button>
 
             <ResetPassword
-              id={usuario.id}
-              name={usuario.firstName}
-              email={usuario.email}
+              id={user.id}
+              name={user.firstName}
+              email={user.email}
             />
           </div>
         }
       />
 
       <p className="text-body-sm text-ink-secondary">
-        {usuario.email} · cuenta creada el {shortDate(usuario.createdAt)}
+        {user.email} · cuenta creada el {shortDate(user.createdAt)}
       </p>
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex flex-col gap-4">
           <SectionCard id="datos" title="Datos">
-            <EditUserDetails user={usuario} />
+            <EditUserDetails user={user} />
           </SectionCard>
 
-          <SusOrdenes usuario={usuario} />
+          <UserOrders user={user} />
         </div>
 
         <div className="flex flex-col gap-4">
           <SectionCard id="rol" title="Rol">
             <EditableUserRole
-              id={usuario.id}
-              currentRole={usuario.role as AssignableRole}
-              name={usuario.firstName}
-              isMyAccount={esMiCuenta}
-              isOnlyAdmin={usuario.role === "admin" && administradoras <= 1}
+              id={user.id}
+              currentRole={user.role as AssignableRole}
+              name={user.firstName}
+              isMyAccount={isMyAccount}
+              isOnlyAdmin={user.role === "admin" && adminCount <= 1}
             />
           </SectionCard>
 
           <SectionCard id="estado" title="Estado de la cuenta">
-            {usuario.banned ? (
+            {user.banned ? (
               <div className="flex flex-col gap-1">
                 <p className="text-body-sm text-ink">
                   Bloqueada
-                  {usuario.bannedAt
-                    ? ` el ${dateWithTime(usuario.bannedAt)}`
-                    : ""}
-                  {usuario.bannedBy ? ` por ${usuario.bannedBy}` : ""}.
+                  {user.bannedAt ? ` el ${dateWithTime(user.bannedAt)}` : ""}
+                  {user.bannedBy ? ` por ${user.bannedBy}` : ""}.
                 </p>
                 {/* Un CHECK garantiza el motivo si hay bloqueo (RF-27). */}
                 <p className="text-body-sm text-ink-secondary">
                   <span className="text-ink-secondary">Motivo: </span>
-                  {usuario.banReason}
+                  {user.banReason}
                 </p>
                 <p className="text-caption text-ink-secondary">
                   No puede entrar, y eso es lo que ve al intentarlo.
@@ -157,25 +155,25 @@ export default async function FichaDeUsuario({ params }: Props) {
               // Con una baja encima, «compra con normalidad» contradiría al
               // bloque de la baja.
               <p className="text-body-sm text-ink-secondary">
-                {usuario.closed || usuario.closureRequested
+                {user.closed || user.closureRequested
                   ? "No está bloqueada."
                   : "Entra y compra con normalidad."}
               </p>
             )}
 
             <AccountBan
-              id={usuario.id}
-              name={usuario.firstName}
-              banned={usuario.banned}
-              closed={usuario.closed}
-              isMyAccount={esMiCuenta}
-              isOnlyAdmin={usuario.role === "admin" && administradoras <= 1}
+              id={user.id}
+              name={user.firstName}
+              banned={user.banned}
+              closed={user.closed}
+              isMyAccount={isMyAccount}
+              isOnlyAdmin={user.role === "admin" && adminCount <= 1}
             />
 
-            <LaBaja usuario={usuario} />
+            <ClosureSection user={user} />
           </SectionCard>
 
-          <HistorialDeEstado movimientos={usuario.statusHistory} />
+          <StatusHistory changes={user.statusHistory} />
         </div>
       </div>
     </div>
@@ -183,13 +181,13 @@ export default async function FichaDeUsuario({ params }: Props) {
 }
 
 /** Con foto propia se amplía al tocarla; el blobatar no es un botón. */
-function Retrato({ usuario }: { usuario: AdminUser }) {
-  if (!usuario.hasPhoto) return <Avatar src={usuario.face} size={64} eager />;
+function Portrait({ user }: { user: AdminUser }) {
+  if (!user.hasPhoto) return <Avatar src={user.face} size={64} eager />;
 
   return (
     <EnlargedPhoto
-      src={usuario.face}
-      name={`${usuario.firstName} ${usuario.lastName}`}
+      src={user.face}
+      name={`${user.firstName} ${user.lastName}`}
     />
   );
 }
@@ -198,27 +196,27 @@ function Retrato({ usuario }: { usuario: AdminUser }) {
  * Sin baja no se dibuja (la pide la persona, no se ofrece). Pedida, el botón
  * la ejecuta; ejecutada, la revierte (RF-34).
  */
-function LaBaja({ usuario }: { usuario: AdminUser }) {
-  if (!usuario.closureRequested && !usuario.closed) return null;
+function ClosureSection({ user }: { user: AdminUser }) {
+  if (!user.closureRequested && !user.closed) return null;
 
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-3">
       <div className="flex flex-col gap-1">
-        {usuario.closed ? (
+        {user.closed ? (
           <p className="text-body-sm text-ink">
             Dada de baja
-            {usuario.closedAt ? ` el ${dateWithTime(usuario.closedAt)}` : ""}
-            {usuario.closedBy ? ` por ${usuario.closedBy}` : ""}, a pedido suyo
-            {usuario.closureRequestedAt
-              ? ` del ${shortDate(usuario.closureRequestedAt)}`
+            {user.closedAt ? ` el ${dateWithTime(user.closedAt)}` : ""}
+            {user.closedBy ? ` por ${user.closedBy}` : ""}, a pedido suyo
+            {user.closureRequestedAt
+              ? ` del ${shortDate(user.closureRequestedAt)}`
               : ""}
             .
           </p>
         ) : (
           <p className="text-body-sm text-ink">
             Pidió la baja de su cuenta
-            {usuario.closureRequestedAt
-              ? ` el ${dateWithTime(usuario.closureRequestedAt)}`
+            {user.closureRequestedAt
+              ? ` el ${dateWithTime(user.closureRequestedAt)}`
               : ""}
             .
           </p>
@@ -227,26 +225,22 @@ function LaBaja({ usuario }: { usuario: AdminUser }) {
         {/* Un CHECK garantiza el motivo si hay baja (RF-34). */}
         <p className="text-body-sm text-ink-secondary">
           <span className="text-ink-secondary">Motivo: </span>
-          {usuario.closureReason}
+          {user.closureReason}
         </p>
 
         <p className="text-caption text-ink-secondary">
-          {usuario.closed
+          {user.closed
             ? "No puede entrar, y eso es lo que ve al intentarlo. No se borró nada: revertirla la devuelve con todo lo suyo."
             : "Mientras tanto su cuenta es de solo lectura: puede entrar y mirar, no comprar. Puede retirar el pedido ella misma."}
         </p>
       </div>
 
-      <AccountClosure
-        id={usuario.id}
-        name={usuario.firstName}
-        closed={usuario.closed}
-      />
+      <AccountClosure id={user.id} name={user.firstName} closed={user.closed} />
     </div>
   );
 }
 
-const MOVIMIENTOS: Record<StatusChange["event"], string> = {
+const EVENT_LABELS: Record<StatusChange["event"], string> = {
   bloqueo: "Bloqueada",
   desbloqueo: "Desbloqueada",
   baja: "Dada de baja",
@@ -257,16 +251,16 @@ const MOVIMIENTOS: Record<StatusChange["event"], string> = {
  * Quién y cuándo, como pide §13.5. Es lo único que queda de una baja
  * revertida, que borra el pedido y su motivo.
  */
-function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
-  if (movimientos.length === 0) return null;
+function StatusHistory({ changes }: { changes: StatusChange[] }) {
+  if (changes.length === 0) return null;
 
   return (
     <SectionCard id="historial-cuenta" title="Historial de la cuenta">
       <ul className="flex flex-col gap-3">
-        {movimientos.map((m) => (
+        {changes.map((m) => (
           <li key={m.date} className="flex flex-col gap-0.5">
             <p className="text-body-sm text-ink">
-              {MOVIMIENTOS[m.event]}
+              {EVENT_LABELS[m.event]}
               {" el "}
               <time dateTime={m.date}>{dateWithTime(m.date)}</time>
               {/* `actor_user_id` es SET NULL: si se borró esa cuenta, no hay
@@ -287,8 +281,8 @@ function HistorialDeEstado({ movimientos }: { movimientos: StatusChange[] }) {
 }
 
 /** Las últimas cinco y un enlace al listado (RF-26). */
-function SusOrdenes({ usuario }: { usuario: AdminUser }) {
-  if (usuario.orders === 0) {
+function UserOrders({ user }: { user: AdminUser }) {
+  if (user.orders === 0) {
     return (
       <SectionCard id="sus-ordenes" title="Sus órdenes">
         <p className="text-body-sm text-ink-secondary">
@@ -306,16 +300,16 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
         <>
           Sus órdenes{" "}
           <span className="text-caption text-ink-secondary">
-            ({usuario.orders})
+            ({user.orders})
           </span>
         </>
       }
       actions={
-        usuario.orders > usuario.recentOrders.length ? (
+        user.orders > user.recentOrders.length ? (
           <Button asChild variant="tertiary" size="sm" className="-mr-2">
             {/* Al listado, buscando por su email. */}
             <Link
-              href={`/admin/ordenes?estado=todas&q=${encodeURIComponent(usuario.email)}`}
+              href={`/admin/ordenes?estado=todas&q=${encodeURIComponent(user.email)}`}
             >
               Ver todas
             </Link>
@@ -324,27 +318,27 @@ function SusOrdenes({ usuario }: { usuario: AdminUser }) {
       }
     >
       <ul className="flex flex-col">
-        {usuario.recentOrders.map((orden) => (
+        {user.recentOrders.map((order) => (
           <li
-            key={orden.orderNumber}
+            key={order.orderNumber}
             className="border-b border-border last:border-b-0"
           >
             <Link
-              href={`/admin/ordenes/${orden.orderNumber}`}
+              href={`/admin/ordenes/${order.orderNumber}`}
               className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 transition-colors duration-150 hover:text-brand"
             >
               <span className="text-body-sm font-medium text-ink">
-                #{orden.orderNumber}
+                #{order.orderNumber}
               </span>
-              <OrderStatusBadge status={orden.status} />
+              <OrderStatusBadge status={order.status} />
               <span className="text-caption text-ink-secondary tabular-nums">
-                <time dateTime={orden.createdAt}>
-                  {shortDate(orden.createdAt)}
+                <time dateTime={order.createdAt}>
+                  {shortDate(order.createdAt)}
                 </time>{" "}
-                · {orden.units} {orden.units === 1 ? "unidad" : "unidades"}
+                · {order.units} {order.units === 1 ? "unidad" : "unidades"}
               </span>
               <span className="ml-auto text-body-sm font-medium text-ink tabular-nums">
-                {formatMoney(orden.total)}
+                {formatMoney(order.total)}
               </span>
             </Link>
           </li>

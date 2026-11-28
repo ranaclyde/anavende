@@ -18,23 +18,23 @@ import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [productos, categorias] = await Promise.all([
+  const [products, categories] = await Promise.all([
     sitemapProducts(),
     sitemapCategories(),
   ]);
 
   // Viene ordenada por `updated_at DESC`: el primero es el último cambio.
-  const ultimoCambio = productos[0]?.updatedAt;
+  const lastChange = products[0]?.updatedAt;
 
   return [
-    { url: absoluteUrl("/"), lastModified: ultimoCambio },
-    { url: absoluteUrl("/productos"), lastModified: ultimoCambio },
-    { url: absoluteUrl("/categorias"), lastModified: ultimoCambio },
-    ...categorias.map((c) => ({
+    { url: absoluteUrl("/"), lastModified: lastChange },
+    { url: absoluteUrl("/productos"), lastModified: lastChange },
+    { url: absoluteUrl("/categorias"), lastModified: lastChange },
+    ...categories.map((c) => ({
       url: absoluteUrl(categoryUrl(c.slug)),
       lastModified: c.updatedAt,
     })),
-    ...productos.map((p) => ({
+    ...products.map((p) => ({
       url: absoluteUrl(`/productos/${p.slug}`),
       lastModified: p.updatedAt,
     })),

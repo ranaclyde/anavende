@@ -9,12 +9,12 @@ import { availableProviders } from "@/modules/users/providers";
 
 export const metadata: Metadata = { title: "Ingresar" };
 
-export default async function Ingresar({
+export default async function SignInPage({
   searchParams,
 }: {
   searchParams: Promise<{ volver?: string }>;
 }) {
-  const [identidad, sesion, { volver }] = await Promise.all([
+  const [identity, session, { volver: returnTo }] = await Promise.all([
     getIdentity(),
     getSession(),
     searchParams,
@@ -22,19 +22,19 @@ export default async function Ingresar({
 
   // Sin perfil (entró con Google y no lo completó) va a completarlo y
   // conserva la vuelta, solo si es un destino interno.
-  if (identidad && !sesion) {
-    const interno = internalRedirectTarget(volver);
+  if (identity && !session) {
+    const internalTarget = internalRedirectTarget(returnTo);
     redirect(
-      interno
-        ? `/completar-perfil?volver=${encodeURIComponent(interno)}`
+      internalTarget
+        ? `/completar-perfil?volver=${encodeURIComponent(internalTarget)}`
         : "/completar-perfil",
     );
   }
-  if (identidad) redirect("/mi-cuenta");
+  if (identity) redirect("/mi-cuenta");
 
   // Para el aviso de cuenta bloqueada (RF-27). Se lee siempre: cuando hace
   // falta ya estamos en el navegador.
-  const [whatsapp, proveedores] = await Promise.all([
+  const [whatsapp, providers] = await Promise.all([
     readWhatsappNumber().catch((error: unknown) => {
       console.error("[ingresar] No se pudo leer el número de WhatsApp.", error);
       return null;
@@ -43,6 +43,6 @@ export default async function Ingresar({
   ]);
 
   return (
-    <LoginForm returnTo={volver} whatsapp={whatsapp} providers={proveedores} />
+    <LoginForm returnTo={returnTo} whatsapp={whatsapp} providers={providers} />
   );
 }

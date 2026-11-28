@@ -23,22 +23,22 @@ export const metadata: Metadata = { title: "Direcciones" };
  * vista, porque un botón que se va sin explicación se lee como un error. Una
  * tarjeta por fila: en dos columnas las tres acciones no entran en un renglón.
  */
-export default async function Direcciones() {
-  const sesion = await getSession();
+export default async function AddressesPage() {
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/direcciones");
   }
 
-  const direcciones = await listAddresses(sesion.profile.id);
-  const llena = direcciones.length >= MAX_ADDRESSES;
+  const addresses = await listAddresses(session.profile.id);
+  const isFull = addresses.length >= MAX_ADDRESSES;
   // Con la baja pedida la libreta se mira y no se cambia.
-  const enPausa = sesion.profile.closureRequestedAt !== null;
+  const paused = session.profile.closureRequestedAt !== null;
 
   // La lista viene con la predeterminada primero y después por antigüedad:
   // la primera que no es predeterminada es la que tomaría su lugar.
-  const siguiente = direcciones.find((d) => !d.isDefault)?.label ?? null;
+  const nextDefault = addresses.find((d) => !d.isDefault)?.label ?? null;
 
   return (
     <section aria-labelledby="titulo" className="flex flex-col gap-6">
@@ -53,7 +53,7 @@ export default async function Direcciones() {
           </p>
         </div>
 
-        {direcciones.length === 0 ? null : enPausa ? (
+        {addresses.length === 0 ? null : paused ? (
           <Button
             variant="secondary"
             size="md"
@@ -63,7 +63,7 @@ export default async function Direcciones() {
             <Plus aria-hidden />
             Agregar dirección
           </Button>
-        ) : llena ? (
+        ) : isFull ? (
           <div className="flex flex-col items-start gap-1 sm:items-end">
             <Button variant="secondary" size="md" disabled>
               <Plus aria-hidden />
@@ -83,13 +83,13 @@ export default async function Direcciones() {
         )}
       </header>
 
-      {direcciones.length === 0 ? (
-        <SinDirecciones enPausa={enPausa} />
+      {addresses.length === 0 ? (
+        <NoAddresses paused={paused} />
       ) : (
         <ul className="flex flex-col gap-4">
-          {direcciones.map((d) => (
+          {addresses.map((d) => (
             <li key={d.id}>
-              <TarjetaDeDireccion direccion={d} siguiente={siguiente} />
+              <AddressCard address={d} nextDefault={nextDefault} />
             </li>
           ))}
         </ul>
@@ -98,12 +98,12 @@ export default async function Direcciones() {
   );
 }
 
-function TarjetaDeDireccion({
-  direccion: d,
-  siguiente,
+function AddressCard({
+  address: d,
+  nextDefault,
 }: {
-  direccion: Address;
-  siguiente: string | null;
+  address: Address;
+  nextDefault: string | null;
 }) {
   return (
     <Card>
@@ -137,14 +137,14 @@ function TarjetaDeDireccion({
           id={d.id}
           label={d.label}
           isDefault={d.isDefault}
-          nextDefault={d.isDefault ? siguiente : null}
+          nextDefault={d.isDefault ? nextDefault : null}
         />
       </CardContent>
     </Card>
   );
 }
 
-function SinDirecciones({ enPausa }: { enPausa: boolean }) {
+function NoAddresses({ paused }: { paused: boolean }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-card bg-surface px-6 py-16 text-center shadow-md">
       <h3 className="text-heading text-ink">
@@ -154,7 +154,7 @@ function SinDirecciones({ enPausa }: { enPausa: boolean }) {
         La vas a necesitar si querés que te enviemos el pedido. Si lo retirás o
         lo coordinás con la vendedora, no hace falta.
       </p>
-      {enPausa ? (
+      {paused ? (
         <Button
           variant="brand"
           size="lg"

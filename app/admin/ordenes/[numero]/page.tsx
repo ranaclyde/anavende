@@ -45,7 +45,7 @@ type Props = { params: Promise<{ numero: string }> };
  * Solo con la orden activa, que es cuando hay acciones. No repite el párrafo
  * de arriba de la tabla sobre el stock.
  */
-const PASOS_DE_LA_ORDEN: HintStep[] = [
+const ORDER_STEPS: HintStep[] = [
   {
     element: "ajustar-renglon",
     title: "Ajustá cada producto",
@@ -69,8 +69,8 @@ const PASOS_DE_LA_ORDEN: HintStep[] = [
 ];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { numero } = await params;
-  return { title: `Orden #${numero}` };
+  const { numero: orderNumber } = await params;
+  return { title: `Orden #${orderNumber}` };
 }
 
 /**
@@ -78,50 +78,50 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * edita, finaliza o cancela; la finalizada solo admite devoluciones (RF-25);
  * la cancelada no muestra controles.
  */
-export default async function DetalleDeLaOrden({ params }: Props) {
+export default async function AdminOrderPage({ params }: Props) {
   await requireAdmin();
 
-  const { numero: crudo } = await params;
+  const { numero: raw } = await params;
 
   // Sólo dígitos: `parseInt` aceptaría «1043abc» como 1043.
-  if (!/^\d{1,9}$/.test(crudo)) notFound();
+  if (!/^\d{1,9}$/.test(raw)) notFound();
 
-  const numero = Number.parseInt(crudo, 10);
+  const orderNumber = Number.parseInt(raw, 10);
 
   // Las devoluciones se piden siempre y en paralelo, por número: esperar a la
   // orden para filtrarlas sería una cascada.
-  const [orden, devoluciones] = await Promise.all([
-    readAdminOrder(numero),
-    orderReturns(numero),
+  const [order, returns] = await Promise.all([
+    readAdminOrder(orderNumber),
+    orderReturns(orderNumber),
   ]);
-  if (!orden) notFound();
+  if (!order) notFound();
 
   // Solo cuentan las devoluciones vigentes: anular libera el cupo (RF-25).
-  const devueltas = returnedByItem(devoluciones);
-  const paraDevolver = orden.items
+  const returnedQuantities = returnedByItem(returns);
+  const returnable = order.items
     .map((item) => ({
       id: item.id,
       name: item.name,
       color: item.color,
       quantity: item.quantity,
-      alreadyReturned: devueltas.get(item.id) ?? 0,
+      alreadyReturned: returnedQuantities.get(item.id) ?? 0,
       stock: item.stock,
     }))
     .filter((item) => item.quantity > item.alreadyReturned);
 
-  const direccion = orden.shippingAddress;
-  const envio = deliveryMethod(orden) === "envio" && direccion;
+  const address = order.shippingAddress;
+  const isShipping = deliveryMethod(order) === "envio" && address;
 
   return (
     <div className="flex flex-col gap-4">
       {/* Volver va al listado sin filtros: el atrás del navegador los conserva. */}
       <AdminHeader
-        title={`Orden #${orden.orderNumber}`}
+        title={`Orden #${order.orderNumber}`}
         back={{ href: "/admin/ordenes", label: "Órdenes" }}
         badges={
           <>
-            <OrderStatusBadge status={orden.status} />
-            <OrderOriginBadge origin={orden.origin} />
+            <OrderStatusBadge status={order.status} />
+            <OrderOriginBadge origin={order.origin} />
           </>
         }
         actions={
@@ -131,8 +131,8 @@ export default async function DetalleDeLaOrden({ params }: Props) {
             <Button asChild variant="secondary" size="sm">
               <a
                 href={whatsappLink(
-                  orden.customerPhone,
-                  messageToBuyer(orden.orderNumber),
+                  order.customerPhone,
+                  messageToBuyer(order.orderNumber),
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -144,20 +144,20 @@ export default async function DetalleDeLaOrden({ params }: Props) {
             </Button>
 
             {/* RF-25: solo si queda algo por devolver. */}
-            {orden.status === "finalizada" && paraDevolver.length > 0 ? (
+            {order.status === "finalizada" && returnable.length > 0 ? (
               <ReturnFromOrder
-                orderNumber={orden.orderNumber}
-                items={paraDevolver}
+                orderNumber={order.orderNumber}
+                items={returnable}
               />
             ) : null}
 
             {/* RF-23: solo desde `activa`, como dice `TRANSITIONS`. */}
-            {orden.status === "activa" ? (
+            {order.status === "activa" ? (
               <ResolveOrder
-                orderNumber={orden.orderNumber}
+                orderNumber={order.orderNumber}
                 // Solo lo que usan los diálogos: lo que viaja al cliente se
                 // serializa entero.
-                items={orden.items.map((item) => ({
+                items={order.items.map((item) => ({
                   id: item.id,
                   name: item.name,
                   color: item.color,
@@ -165,38 +165,34 @@ export default async function DetalleDeLaOrden({ params }: Props) {
                   available: item.available,
                   stock: item.stock,
                 }))}
-                customerReadsIt={orden.account !== null}
+                customerReadsIt={order.account !== null}
               />
             ) : null}
 
             {/* Al final: la acción que menos pesa. */}
-            {orden.status === "activa" ? (
-              <GuidedHints
-                id="panel-orden"
-                hintSteps={PASOS_DE_LA_ORDEN}
-                size="sm"
-              />
+            {order.status === "activa" ? (
+              <GuidedHints id="panel-orden" hintSteps={ORDER_STEPS} size="sm" />
             ) : null}
           </div>
         }
       />
 
       <p className="text-body-sm text-ink-secondary">
-        Creada el {dateWithTime(orden.createdAt)}
-        {orden.finalizedAt
+        Creada el {dateWithTime(order.createdAt)}
+        {order.finalizedAt
           ? // Una manual cargada tarde (RF-24) tiene la venta antes de la
             // carga y a las 12:00 inventadas: se dice solo el día.
-            new Date(orden.finalizedAt) < new Date(orden.createdAt)
-            ? ` · venta del ${shortDate(orden.finalizedAt)}`
-            : ` · finalizada el ${dateWithTime(orden.finalizedAt)}`
-          : orden.cancelledAt
-            ? ` · cancelada el ${dateWithTime(orden.cancelledAt)}`
+            new Date(order.finalizedAt) < new Date(order.createdAt)
+            ? ` · venta del ${shortDate(order.finalizedAt)}`
+            : ` · finalizada el ${dateWithTime(order.finalizedAt)}`
+          : order.cancelledAt
+            ? ` · cancelada el ${dateWithTime(order.cancelledAt)}`
             : ""}
       </p>
 
       {/* Fondo hundido y no punteado: en el panel el punteado dice «soltá
           archivos acá». */}
-      {orden.status === "activa" ? (
+      {order.status === "activa" ? (
         <p className="rounded-panel-card bg-surface-sunken px-4 py-3 text-body-sm text-ink-secondary">
           Podés ajustar el pedido desde los renglones de abajo: quitar, bajar o
           sumar cantidades y agregar productos. Lo que saques vuelve al stock
@@ -211,73 +207,76 @@ export default async function DetalleDeLaOrden({ params }: Props) {
           historial debajo del pedido. */}
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr] xl:items-start">
         <div className="flex flex-col gap-4 xl:col-start-1 xl:row-start-1">
-          <Renglones orden={orden} />
-          <Devoluciones devoluciones={devoluciones} />
+          <OrderItems order={order} />
+          <ReturnsSection returns={returns} />
         </div>
 
         <div className="flex flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <Ficha id="comprador" titulo="Comprador">
-            <Dato titulo="A nombre de" valor={orden.customerName} />
-            <Dato titulo="Teléfono" valor={orden.customerPhone} />
-            <Dato
-              titulo="Email"
-              valor={orden.customerEmail}
-              vacio="Sin email"
+          <DetailCard id="comprador" title="Comprador">
+            <DetailItem title="A nombre de" value={order.customerName} />
+            <DetailItem title="Teléfono" value={order.customerPhone} />
+            <DetailItem
+              title="Email"
+              value={order.customerEmail}
+              emptyMessage="Sin email"
             />
             {/* La cuenta puede no ser la persona del pedido (compra para un
                 tercero): verlas juntas evita escribirle al que no era. */}
-            <Dato
-              titulo="Cuenta"
-              valor={
-                orden.account
-                  ? `${orden.account.name} · ${orden.account.email}`
+            <DetailItem
+              title="Cuenta"
+              value={
+                order.account
+                  ? `${order.account.name} · ${order.account.email}`
                   : null
               }
-              vacio="Sin cuenta en la tienda"
+              emptyMessage="Sin cuenta en la tienda"
             />
-          </Ficha>
+          </DetailCard>
 
-          <Ficha
+          <DetailCard
             id="entrega"
-            titulo={envio ? "Envío" : "Entrega"}
-            texto={!envio}
+            title={isShipping ? "Envío" : "Entrega"}
+            plainText={!isShipping}
           >
-            {envio ? (
+            {isShipping ? (
               <>
-                <Dato titulo="Recibe" valor={direccion.recipientName} />
-                <Dato
-                  titulo="Dirección"
-                  valor={`${direccion.street} ${direccion.number}${
-                    direccion.apartment ? `, ${direccion.apartment}` : ""
+                <DetailItem title="Recibe" value={address.recipientName} />
+                <DetailItem
+                  title="Dirección"
+                  value={`${address.street} ${address.number}${
+                    address.apartment ? `, ${address.apartment}` : ""
                   }`}
                 />
-                <Dato
-                  titulo="Localidad"
-                  valor={`${direccion.city}, ${direccion.province}${
-                    direccion.postalCode ? ` (${direccion.postalCode})` : ""
+                <DetailItem
+                  title="Localidad"
+                  value={`${address.city}, ${address.province}${
+                    address.postalCode ? ` (${address.postalCode})` : ""
                   }`}
                 />
-                <Dato titulo="Teléfono" valor={direccion.phone} />
-                <Dato titulo="Indicaciones" valor={direccion.notes ?? null} />
+                <DetailItem title="Teléfono" value={address.phone} />
+                <DetailItem
+                  title="Indicaciones"
+                  value={address.notes ?? null}
+                />
               </>
             ) : (
               <p className="text-body-sm text-ink">
                 Retira en el punto de entrega.
               </p>
             )}
-          </Ficha>
+          </DetailCard>
 
-          {orden.notes ? (
-            <Ficha id="notas" titulo="Notas" texto>
+          {order.notes ? (
+            <DetailCard id="notas" title="Notas" plainText>
               <p className="text-body-sm whitespace-pre-line text-ink">
-                {orden.notes}
+                {order.notes}
               </p>
-            </Ficha>
+            </DetailCard>
           ) : null}
         </div>
 
         <div className="xl:col-start-1 xl:row-start-2">
-          <OrderHistory entries={orden.history} />
+          <OrderHistory entries={order.history} />
         </div>
       </div>
     </div>
@@ -288,13 +287,13 @@ export default async function DetalleDeLaOrden({ params }: Props) {
  * Todo sale del snapshot (RN-12), que dice lo que se vendió aunque el producto
  * haya cambiado; por eso no enlaza a su ficha.
  */
-function Renglones({ orden }: { orden: AdminOrder }) {
+function OrderItems({ order }: { order: AdminOrder }) {
   // Solo decide qué se dibuja: la regla (RF-22) la hace cumplir `edit.ts`.
-  const editable = orden.status === "activa";
-  const esElUnico = orden.items.length === 1;
+  const isEditable = order.status === "activa";
+  const isOnly = order.items.length === 1;
 
   // Quitar el último renglón cancela la orden (RF-22): se explica acá.
-  if (orden.items.length === 0) {
+  if (order.items.length === 0) {
     return (
       <section className="rounded-panel-card border border-border bg-surface px-4 py-6 text-center">
         <p className="text-body-sm text-ink-secondary">
@@ -330,7 +329,7 @@ function Renglones({ orden }: { orden: AdminOrder }) {
             <TableHead data-align="right" className="w-32">
               Subtotal
             </TableHead>
-            {editable ? (
+            {isEditable ? (
               <TableHead className="w-24 text-right">
                 <span className="sr-only">Acciones</span>
               </TableHead>
@@ -338,7 +337,7 @@ function Renglones({ orden }: { orden: AdminOrder }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {orden.items.map((item) => (
+          {order.items.map((item) => (
             <TableRow key={item.id}>
               <TableCell>
                 <div className="flex flex-col gap-0.5">
@@ -356,12 +355,12 @@ function Renglones({ orden }: { orden: AdminOrder }) {
               <TableCell data-align="right" className="font-medium">
                 {formatMoney(item.subtotal)}
               </TableCell>
-              {editable ? (
+              {isEditable ? (
                 <TableCell className="text-right">
                   <EditRow
-                    orderNumber={orden.orderNumber}
+                    orderNumber={order.orderNumber}
                     item={item}
-                    isOnly={esElUnico}
+                    isOnly={isOnly}
                   />
                 </TableCell>
               ) : null}
@@ -372,7 +371,7 @@ function Renglones({ orden }: { orden: AdminOrder }) {
 
       {/* Móvil */}
       <ul className="flex flex-col md:hidden">
-        {orden.items.map((item) => (
+        {order.items.map((item) => (
           <li
             key={item.id}
             className="flex flex-col gap-1 border-b border-border p-3 last:border-b-0"
@@ -392,11 +391,11 @@ function Renglones({ orden }: { orden: AdminOrder }) {
                 {formatMoney(item.subtotal)}
               </span>
             </div>
-            {editable ? (
+            {isEditable ? (
               <EditRow
-                orderNumber={orden.orderNumber}
+                orderNumber={order.orderNumber}
                 item={item}
-                isOnly={esElUnico}
+                isOnly={isOnly}
               />
             ) : null}
           </li>
@@ -404,27 +403,27 @@ function Renglones({ orden }: { orden: AdminOrder }) {
       </ul>
 
       {/* RF-22: agregar va con los renglones, no en la cabecera. */}
-      {editable ? <AddToOrder orderNumber={orden.orderNumber} /> : null}
+      {isEditable ? <AddToOrder orderNumber={order.orderNumber} /> : null}
 
       <div className="flex items-baseline justify-between gap-4 border-t border-border bg-surface-sunken px-3 py-3">
         <p className="text-body-sm text-ink">
           Total{" "}
           <span className="text-caption text-ink-secondary">
-            ({orden.units} {orden.units === 1 ? "unidad" : "unidades"} en{" "}
-            {orden.items.length}{" "}
-            {orden.items.length === 1 ? "renglón" : "renglones"})
+            ({order.units} {order.units === 1 ? "unidad" : "unidades"} en{" "}
+            {order.items.length}{" "}
+            {order.items.length === 1 ? "renglón" : "renglones"})
           </span>
         </p>
         <p className="text-body-lg font-medium text-ink tabular-nums">
-          {formatMoney(orden.total)}
+          {formatMoney(order.total)}
         </p>
       </div>
     </section>
   );
 }
 
-function Devoluciones({ devoluciones }: { devoluciones: OrderReturn[] }) {
-  if (devoluciones.length === 0) return null;
+function ReturnsSection({ returns }: { returns: OrderReturn[] }) {
+  if (returns.length === 0) return null;
 
   return (
     <section aria-labelledby="devoluciones" className="flex flex-col gap-2">
@@ -432,9 +431,9 @@ function Devoluciones({ devoluciones }: { devoluciones: OrderReturn[] }) {
         Devoluciones
       </h2>
       <ul className="flex flex-col gap-2">
-        {devoluciones.map((devolucion) => (
-          <li key={devolucion.id}>
-            <ReturnCard returnRow={devolucion} />
+        {returns.map((returnRow) => (
+          <li key={returnRow.id}>
+            <ReturnCard returnRow={returnRow} />
           </li>
         ))}
       </ul>
@@ -442,46 +441,50 @@ function Devoluciones({ devoluciones }: { devoluciones: OrderReturn[] }) {
   );
 }
 
-function Ficha({
+function DetailCard({
   id,
-  titulo,
-  texto = false,
+  title,
+  plainText = false,
   children,
 }: {
   id: string;
-  titulo: string;
+  title: string;
   /** Un párrafo y no rótulos con su dato: va sin `<dl>`, que solo admite esos. */
-  texto?: boolean;
+  plainText?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <SectionCard id={id} title={titulo}>
-      {texto ? children : <dl className="flex flex-col gap-2.5">{children}</dl>}
+    <SectionCard id={id} title={title}>
+      {plainText ? (
+        children
+      ) : (
+        <dl className="flex flex-col gap-2.5">{children}</dl>
+      )}
     </SectionCard>
   );
 }
 
-/** Con `vacio`, lo que falta se dice; sin él, el renglón se omite. */
-function Dato({
-  titulo,
-  valor,
-  vacio,
+/** Con `emptyMessage`, lo que falta se dice; sin él, el renglón se omite. */
+function DetailItem({
+  title,
+  value,
+  emptyMessage,
 }: {
-  titulo: string;
-  valor: string | null;
-  vacio?: string;
+  title: string;
+  value: string | null;
+  emptyMessage?: string;
 }) {
-  if (!valor && !vacio) return null;
+  if (!value && !emptyMessage) return null;
 
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-caption text-ink-secondary">{titulo}</dt>
+      <dt className="text-caption text-ink-secondary">{title}</dt>
       <dd
         className={
-          valor ? "text-body-sm text-ink" : "text-body-sm text-ink-secondary"
+          value ? "text-body-sm text-ink" : "text-body-sm text-ink-secondary"
         }
       >
-        {valor ?? vacio}
+        {value ?? emptyMessage}
       </dd>
     </div>
   );

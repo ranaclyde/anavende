@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Los tres renglones de «Para hacer» son el máximo: si no hay nada, el bloque
  * real es una línea, pero encoger mueve menos lo de abajo que crecer.
  */
-export default function CargandoElPanel() {
+export default function AdminLoading() {
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
       <HeaderSkeleton title="w-24" subtitle="w-72 max-w-full" />

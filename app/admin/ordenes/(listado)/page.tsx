@@ -24,27 +24,27 @@ export const metadata: Metadata = { title: "Órdenes" };
  * Abre en «Activas», lo que hay que preparar. El estado vive en la URL
  * (§10.2): el inicio del panel y los emails enlazan a vistas concretas.
  */
-export default async function OrdenesDelPanel({
+export default async function AdminOrdersPage({
   searchParams,
 }: {
   searchParams: Promise<SearchParamsRecord>;
 }) {
   await requireAdmin();
 
-  const filtros = readFilters(await searchParams);
+  const filters = readFilters(await searchParams);
 
-  const [{ orders, total }, conteo] = await Promise.all([
-    listAdminOrders(filtros),
+  const [{ orders, total }, count] = await Promise.all([
+    listAdminOrders(filters),
     countByStatus(),
   ]);
 
-  const paginas = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Una página que ya no existe lleva a la última que sí.
-  if (filtros.page > paginas) {
-    redirect(filtersUrl({ ...filtros, page: paginas }));
+  if (filters.page > pageCount) {
+    redirect(filtersUrl({ ...filters, page: pageCount }));
   }
 
-  const hayOrdenes = conteo.activa + conteo.finalizada + conteo.cancelada > 0;
+  const hasOrders = count.activa + count.finalizada + count.cancelada > 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -63,17 +63,17 @@ export default async function OrdenesDelPanel({
       />
 
       {/* Sin órdenes, no se muestran solapas ni filtros (§8). */}
-      {!hayOrdenes ? (
+      {!hasOrders ? (
         <NoOrders />
       ) : (
         <>
-          <StatusTabs filters={filtros} count={conteo} />
-          <FilterBar filters={filtros} total={total} perPage={PAGE_SIZE} />
-          <OrderList orders={orders} filters={filtros} />
+          <StatusTabs filters={filters} count={count} />
+          <FilterBar filters={filters} total={total} perPage={PAGE_SIZE} />
+          <OrderList orders={orders} filters={filters} />
           <AdminPagination
-            page={filtros.page}
-            pageCount={paginas}
-            href={(n) => filtersUrl({ ...filtros, page: n })}
+            page={filters.page}
+            pageCount={pageCount}
+            href={(n) => filtersUrl({ ...filters, page: n })}
           />
         </>
       )}
