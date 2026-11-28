@@ -5,48 +5,48 @@ import {
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
-  conQuien,
-  type PromocionesDeLaFicha,
-} from "@/modules/settings/promociones";
+  promotionSource,
+  type ProductPromotions,
+} from "@/modules/settings/promotions";
 
 /**
- * Una sola promoción a la vista, la que eligió `promocionesParaElPrecio`; el
+ * Una sola promoción a la vista, la que eligió `promotionsForPrice`; el
  * modal con todas aparece solo si hay dos o más (RF-40).
  */
 export function CuotasDeLaFicha({
   promociones,
 }: {
-  promociones: PromocionesDeLaFicha;
+  promociones: ProductPromotions;
 }) {
-  const { destacada: p, todas } = promociones;
+  const { featured: p, all } = promociones;
   if (!p) return null;
 
   return (
     <div className="flex flex-col gap-1 pt-1 text-caption text-ink-secondary">
       <p>
-        <span className={p.sinRecargo ? "text-success" : undefined}>
-          {p.sinRecargo ? "Mismo precio en " : null}
+        <span className={p.interestFree ? "text-success" : undefined}>
+          {p.interestFree ? "Mismo precio en " : null}
           <strong
             className={cn(
               "font-semibold tabular-nums",
-              p.sinRecargo ? null : "text-ink",
+              p.interestFree ? null : "text-ink",
             )}
           >
-            {p.cuotas} cuotas de {formatMoney(p.cuota)}
+            {p.installments} cuotas de {formatMoney(p.installment)}
           </strong>
         </span>{" "}
-        con {conQuien(p)}
+        con {promotionSource(p)}
       </p>
 
-      {todas.length < 2 ? null : (
+      {all.length < 2 ? null : (
         <OtrasOpcionesDeCuotas
-          opciones={todas.map((o): OpcionDeCuotas => ({
+          opciones={all.map((o): OpcionDeCuotas => ({
             id: o.id,
-            quien: conQuien(o),
+            quien: promotionSource(o),
             logoUrl: o.logoUrl,
-            cuotas: o.cuotas,
-            cuota: formatMoney(o.cuota),
-            sinRecargo: o.sinRecargo,
+            cuotas: o.installments,
+            cuota: formatMoney(o.installment),
+            sinRecargo: o.interestFree,
           }))}
         />
       )}

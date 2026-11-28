@@ -11,16 +11,16 @@ import {
 
 import { db } from "@/db";
 import {
-  estaEnMantenimiento,
-  olvidarElInterruptor,
-  pasaSiempre,
-  puedeVerLaTiendaCerrada,
-} from "@/modules/settings/mantenimiento";
-import { elModoMantenimiento } from "@/modules/settings/queries";
-import { configuracionDelSitio } from "@/modules/settings/schemas";
+  isInMaintenance,
+  forgetMaintenanceSwitch,
+  isAlwaysAllowed,
+  canSeeClosedShop,
+} from "@/modules/settings/maintenance";
+import { readMaintenanceMode } from "@/modules/settings/queries";
+import { siteSettingsInput } from "@/modules/settings/schemas";
 import {
-  escribirElModoMantenimiento,
-  escribirLaConfiguracion,
+  writeMaintenanceMode,
+  writeSiteSettings,
 } from "@/modules/settings/service";
 import { limpiarCompradores, unComprador } from "@/tests/apoyo/compradores";
 
@@ -46,7 +46,7 @@ describe("qué rutas pasan con la tienda cerrada", () => {
     "/marca/logo.png",
     "/mantenimiento",
   ])("«%s» pasa siempre", (ruta) => {
-    expect(pasaSiempre(ruta)).toBe(true);
+    expect(isAlwaysAllowed(ruta)).toBe(true);
   });
 
   test.each([
@@ -56,13 +56,13 @@ describe("qué rutas pasan con la tienda cerrada", () => {
     "/mi-cuenta",
     "/carrito",
   ])("«%s» se cierra", (ruta) => {
-    expect(pasaSiempre(ruta)).toBe(false);
+    expect(isAlwaysAllowed(ruta)).toBe(false);
   });
 
   /** Con la tienda cerrada nadie tiene para qué crear una cuenta. */
   test("«/registro» y «/registro/verificar» se cierran, aunque son de (auth)", () => {
-    expect(pasaSiempre("/registro")).toBe(false);
-    expect(pasaSiempre("/registro/verificar")).toBe(false);
+    expect(isAlwaysAllowed("/registro")).toBe(false);
+    expect(isAlwaysAllowed("/registro/verificar")).toBe(false);
   });
 
   /**
@@ -70,9 +70,9 @@ describe("qué rutas pasan con la tienda cerrada", () => {
    * letras que una de la lista.
    */
   test("el prefijo es de segmento: «/administrar» y «/apiarios» no pasan", () => {
-    expect(pasaSiempre("/administrar")).toBe(false);
-    expect(pasaSiempre("/apiarios")).toBe(false);
-    expect(pasaSiempre("/marcas")).toBe(false);
+    expect(isAlwaysAllowed("/administrar")).toBe(false);
+    expect(isAlwaysAllowed("/apiarios")).toBe(false);
+    expect(isAlwaysAllowed("/marcas")).toBe(false);
   });
 });
 
@@ -87,7 +87,7 @@ type FilaPrevia = {
 describe("el interruptor (§5.9)", () => {
   let previa: FilaPrevia | undefined;
 
-  const base = configuracionDelSitio.parse({
+  const base = siteSettingsInput.parse({
     whatsappNumber: "11 5555 5555",
     adminNotificationEmail: "ventas@anavende.com.ar",
     lowStockThreshold: 3,
@@ -105,10 +105,10 @@ describe("el interruptor (§5.9)", () => {
 
   // Lo recordado vive en el global del proceso: sin olvidarlo, un test leería
   // lo que dejó el anterior y no lo que hay en la base.
-  beforeEach(olvidarElInterruptor);
+  beforeEach(forgetMaintenanceSwitch);
 
   afterAll(async () => {
-    olvidarElInterruptor();
+    forgetMaintenanceSwitch();
     await db.execute(sql`DELETE FROM site_settings WHERE id = 1`);
     if (previa) {
       await db.execute(sql`
@@ -127,11 +127,11 @@ describe("el interruptor (§5.9)", () => {
   test("sin fila la tienda está abierta, y prenderlo no inventa una", async () => {
     await sinFila();
 
-    expect(await estaEnMantenimiento()).toBe(false);
-    expect(await elModoMantenimiento()).toBeNull();
+    expect(await isInMaintenance()).toBe(false);
+    expect(await readMaintenanceMode()).toBeNull();
 
     // `null` es lo que la acción traduce en «guardá primero la configuración».
-    expect(await escribirElModoMantenimiento(true)).toBeNull();
+    expect(await writeMaintenanceMode(true)).toBeNull();
 
     const [{ n }] = await db.execute<{ n: number }>(
       sql`SELECT count(*)::int AS n FROM site_settings`,
@@ -141,23 +141,23 @@ describe("el interruptor (§5.9)", () => {
 
   test("una configuración recién guardada arranca abierta", async () => {
     await sinFila();
-    await escribirLaConfiguracion(base);
+    await writeSiteSettings(base);
 
-    expect(await elModoMantenimiento()).toBe(false);
-    expect(await estaEnMantenimiento()).toBe(false);
+    expect(await readMaintenanceMode()).toBe(false);
+    expect(await isInMaintenance()).toBe(false);
   });
 
   test("cerrar y reabrir llega a lo que lee el proxy", async () => {
     await sinFila();
-    await escribirLaConfiguracion(base);
+    await writeSiteSettings(base);
 
-    expect(await escribirElModoMantenimiento(true)).toBe(true);
-    olvidarElInterruptor();
-    expect(await estaEnMantenimiento()).toBe(true);
+    expect(await writeMaintenanceMode(true)).toBe(true);
+    forgetMaintenanceSwitch();
+    expect(await isInMaintenance()).toBe(true);
 
-    expect(await escribirElModoMantenimiento(false)).toBe(false);
-    olvidarElInterruptor();
-    expect(await estaEnMantenimiento()).toBe(false);
+    expect(await writeMaintenanceMode(false)).toBe(false);
+    forgetMaintenanceSwitch();
+    expect(await isInMaintenance()).toBe(false);
   });
 
   /**
@@ -166,12 +166,12 @@ describe("el interruptor (§5.9)", () => {
    */
   test("guardar la configuración NO reabre la tienda", async () => {
     await sinFila();
-    await escribirLaConfiguracion(base);
-    await escribirElModoMantenimiento(true);
+    await writeSiteSettings(base);
+    await writeMaintenanceMode(true);
 
-    await escribirLaConfiguracion({ ...base, lowStockThreshold: 9 });
+    await writeSiteSettings({ ...base, lowStockThreshold: 9 });
 
-    expect(await elModoMantenimiento()).toBe(true);
+    expect(await readMaintenanceMode()).toBe(true);
   });
 
   /**
@@ -180,18 +180,18 @@ describe("el interruptor (§5.9)", () => {
    */
   test("el proxy recuerda el interruptor hasta que se lo olvida", async () => {
     await sinFila();
-    await escribirLaConfiguracion(base);
-    await escribirElModoMantenimiento(true);
-    expect(await estaEnMantenimiento()).toBe(true);
+    await writeSiteSettings(base);
+    await writeMaintenanceMode(true);
+    expect(await isInMaintenance()).toBe(true);
 
     // Por afuera de la acción, como si lo hubiera cambiado otra instancia.
     await db.execute(
       sql`UPDATE site_settings SET maintenance_mode = false WHERE id = 1`,
     );
-    expect(await estaEnMantenimiento()).toBe(true);
+    expect(await isInMaintenance()).toBe(true);
 
-    olvidarElInterruptor();
-    expect(await estaEnMantenimiento()).toBe(false);
+    forgetMaintenanceSwitch();
+    expect(await isInMaintenance()).toBe(false);
   });
 });
 
@@ -204,12 +204,12 @@ describe("quién ve la tienda cerrada", () => {
       sql`UPDATE user_profiles SET role = 'admin' WHERE id = ${userId}`,
     );
 
-    expect(await puedeVerLaTiendaCerrada(userId)).toBe(true);
+    expect(await canSeeClosedShop(userId)).toBe(true);
   });
 
   test("un comprador no", async () => {
     const { userId } = await unComprador();
-    expect(await puedeVerLaTiendaCerrada(userId)).toBe(false);
+    expect(await canSeeClosedShop(userId)).toBe(false);
   });
 
   /** RF-27: bloquear corta todo, también mirar la tienda cerrada. */
@@ -220,12 +220,12 @@ describe("quién ve la tienda cerrada", () => {
          SET role = 'admin', is_banned = true, ban_reason = 'Prueba de F2.7b'
        WHERE id = ${userId}`);
 
-    expect(await puedeVerLaTiendaCerrada(userId)).toBe(false);
+    expect(await canSeeClosedShop(userId)).toBe(false);
   });
 
   test("una identidad sin perfil no", async () => {
-    expect(
-      await puedeVerLaTiendaCerrada("00000000-0000-0000-0000-000000000000"),
-    ).toBe(false);
+    expect(await canSeeClosedShop("00000000-0000-0000-0000-000000000000")).toBe(
+      false,
+    );
   });
 });

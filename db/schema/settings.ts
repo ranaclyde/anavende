@@ -20,7 +20,7 @@ export const siteSettings = pgTable(
     whatsappNumber: text("whatsapp_number").notNull(),
     adminNotificationEmail: text("admin_notification_email").notNull(),
     lowStockThreshold: integer("low_stock_threshold").notNull().default(3),
-    /** Lo lee `proxy.ts`; ver `modules/settings/mantenimiento.ts`. */
+    /** Lo lee `proxy.ts`; ver `modules/settings/maintenance.ts`. */
     maintenanceMode: boolean("maintenance_mode").notNull().default(false),
     /** Enlace completo y normalizado (`modules/settings/schemas.ts`). */
     facebookUrl: text("facebook_url"),

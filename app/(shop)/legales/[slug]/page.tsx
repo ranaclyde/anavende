@@ -13,7 +13,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { readLegalText } from "@/modules/content/legal-text";
 import { markdownNodes } from "@/modules/content/markdown";
 import { LEGAL_PAGES, legalPage } from "@/modules/content/legal-pages";
-import { leerLaConfiguracion } from "@/modules/settings/queries";
+import { readSiteSettings } from "@/modules/settings/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -51,7 +51,7 @@ export default async function PaginaLegal({ params }: Props) {
 
   const [texto, configuracion] = await Promise.all([
     readLegalText(pagina.slug),
-    leerLaConfiguracion(),
+    readSiteSettings(),
   ]);
   if (!texto) notFound();
 

@@ -23,7 +23,7 @@ import {
   listarProductos,
   opcionesDeProducto,
 } from "@/modules/catalog/products/queries";
-import { umbralDeStockBajo } from "@/modules/settings/queries";
+import { readLowStockThreshold } from "@/modules/settings/queries";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Productos" };
@@ -38,7 +38,7 @@ export default async function ProductosDelPanel({
   const filtros = leerFiltros(await searchParams);
 
   // Antes que el listado: «para reponer» se filtra en la base con el umbral.
-  const umbral = await umbralDeStockBajo();
+  const umbral = await readLowStockThreshold();
 
   // `coincidencias` pasa solapa y filtros (decide las páginas); `conteo` es
   // por solapa sin filtros (separa «no cargaste ninguno» de «ninguno

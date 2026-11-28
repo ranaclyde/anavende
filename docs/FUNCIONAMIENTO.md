@@ -300,7 +300,7 @@ hero nuevo (F10.7d) no tiene dibujos que disfrazar.
 Con el **modo mantenimiento** prendido desde «Configuración», el público ve
 una página de mantenimiento, con un 503 para que los buscadores no la
 indexen, y quien administra ve la tienda normal, para revisar cada ficha
-como la va a ver un comprador (`modules/settings/mantenimiento.ts`).
+como la va a ver un comprador (`modules/settings/maintenance.ts`).
 
 **Mientras está cerrada, solo entran las administradoras, y no se crean
 cuentas.** `/registro` responde 503 como el resto. En `/ingresar`, una

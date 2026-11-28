@@ -19,7 +19,7 @@ import { CAPTCHA_DE_PRUEBA } from "@/tests/apoyo/captcha";
  * Con la tienda cerrada, entrar es solo para administradoras. Contra el
  * GoTrue del stack local: que una contraseña correcta de compradora no deje
  * la sesión abierta solo lo dice GoTrue. La vuelta de Google usa la misma
- * `laTiendaEstaCerradaPara`, pero el intercambio necesita una cuenta real.
+ * `isShopClosedFor`, pero el intercambio necesita una cuenta real.
  * Escribe el interruptor de verdad y lo repone al terminar.
  */
 
@@ -41,8 +41,8 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 
 const { ingresar } = await import("@/modules/users/actions");
-const { laTiendaEstaCerradaPara, olvidarElInterruptor } =
-  await import("@/modules/settings/mantenimiento");
+const { isShopClosedFor, forgetMaintenanceSwitch } =
+  await import("@/modules/settings/maintenance");
 
 const CONTRASENA = "una-contrasena-de-prueba";
 const creadas: string[] = [];
@@ -52,7 +52,7 @@ async function tienda(cerrada: boolean) {
   await db.execute(
     sql`UPDATE site_settings SET maintenance_mode = ${cerrada} WHERE id = 1`,
   );
-  olvidarElInterruptor();
+  forgetMaintenanceSwitch();
 }
 
 async function unaCuenta(rol: "customer" | "admin") {
@@ -93,7 +93,7 @@ afterAll(async () => {
 describe("laTiendaEstaCerradaPara", () => {
   test("abierta, para nadie", async () => {
     const compradora = await unaCuenta("customer");
-    expect(await laTiendaEstaCerradaPara(compradora.id)).toBe(false);
+    expect(await isShopClosedFor(compradora.id)).toBe(false);
   });
 
   test("cerrada, para la compradora y para una cuenta sin perfil, no para la administradora", async () => {
@@ -101,9 +101,9 @@ describe("laTiendaEstaCerradaPara", () => {
     const ana = await unaCuenta("admin");
     await tienda(true);
 
-    expect(await laTiendaEstaCerradaPara(compradora.id)).toBe(true);
-    expect(await laTiendaEstaCerradaPara(ana.id)).toBe(false);
-    expect(await laTiendaEstaCerradaPara(randomUUID())).toBe(true);
+    expect(await isShopClosedFor(compradora.id)).toBe(true);
+    expect(await isShopClosedFor(ana.id)).toBe(false);
+    expect(await isShopClosedFor(randomUUID())).toBe(true);
   });
 });
 

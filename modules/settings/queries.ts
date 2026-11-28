@@ -7,13 +7,13 @@ import { db } from "@/db";
 import { ALL_ALLOWED, type AllowedScenes } from "@/lib/scenes";
 import { POR_PAGINA } from "@/modules/catalog/filtros-panel";
 import { urlDeLogo } from "@/modules/media/subir";
-import type { PromocionVigente } from "@/modules/settings/promociones";
+import type { ActivePromotion } from "@/modules/settings/promotions";
 
 /**
  * La sesión de Postgres está en UTC: sin esto, de 21 a 24 una promoción que
  * vence hoy ya se daría por vencida.
  */
-const HOY_EN_ARGENTINA = sql`(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`;
+const TODAY_IN_ARGENTINA = sql`(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`;
 
 // La fila de `site_settings` puede no existir: no la escribe ninguna migración
 // sino la vendedora, la primera vez que guarda la configuración (§5.9).
@@ -23,16 +23,16 @@ const HOY_EN_ARGENTINA = sql`(now() AT TIME ZONE 'America/Argentina/Buenos_Aires
  * nueva, y esto qué pasa cuando no hay fila. Es también lo que muestra el
  * formulario antes de la primera vez.
  */
-export const UMBRAL_DE_STOCK_BAJO_POR_DEFECTO = 3;
+export const DEFAULT_LOW_STOCK_THRESHOLD = 3;
 
-export async function umbralDeStockBajo(): Promise<number> {
-  const [fila] = await db.execute<{ umbral: number }>(sql`
-    SELECT low_stock_threshold AS umbral FROM site_settings WHERE id = 1
+export async function readLowStockThreshold(): Promise<number> {
+  const [row] = await db.execute<{ threshold: number }>(sql`
+    SELECT low_stock_threshold AS threshold FROM site_settings WHERE id = 1
   `);
-  return fila?.umbral ?? UMBRAL_DE_STOCK_BAJO_POR_DEFECTO;
+  return row?.threshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
 }
 
-export type ConfiguracionDelSitio = {
+export type SiteSettings = {
   /** Normalizado a `+549…` (`lib/phone.ts`). */
   whatsappNumber: string;
   adminNotificationEmail: string;
@@ -50,8 +50,8 @@ export type ConfiguracionDelSitio = {
  * `null`, y no valores de relleno, si nunca se guardó: la pantalla tiene que
  * distinguir un valor elegido de uno por defecto.
  */
-export async function leerLaConfiguracion(): Promise<ConfiguracionDelSitio | null> {
-  const [fila] = await db.execute<ConfiguracionDelSitio>(sql`
+export async function readSiteSettings(): Promise<SiteSettings | null> {
+  const [row] = await db.execute<SiteSettings>(sql`
     SELECT whatsapp_number           AS "whatsappNumber",
            admin_notification_email  AS "adminNotificationEmail",
            low_stock_threshold       AS "lowStockThreshold",
@@ -63,26 +63,26 @@ export async function leerLaConfiguracion(): Promise<ConfiguracionDelSitio | nul
       FROM site_settings
      WHERE id = 1
   `);
-  return fila ?? null;
+  return row ?? null;
 }
 
 /**
  * De la base y no de lo que recuerda el proxy, para que la pantalla no diga
  * «abierta» justo después de cerrarla. `null` = no hay fila.
  */
-export async function elModoMantenimiento(): Promise<boolean | null> {
-  const [fila] = await db.execute<{ activo: boolean }>(sql`
-    SELECT maintenance_mode AS activo FROM site_settings WHERE id = 1
+export async function readMaintenanceMode(): Promise<boolean | null> {
+  const [row] = await db.execute<{ enabled: boolean }>(sql`
+    SELECT maintenance_mode AS enabled FROM site_settings WHERE id = 1
   `);
-  return fila?.activo ?? null;
+  return row?.enabled ?? null;
 }
 
 /**
  * Ordenados por `sort_order` y después por nombre, por si dos filas comparten
- * número. Es el mismo orden que usa `moverMedioDePago`: si discreparan, la
+ * número. Es el mismo orden que usa `movePaymentMethod`: si discreparan, la
  * flecha movería el de al lado.
  */
-export type MedioDePagoDelPanel = {
+export type AdminPaymentMethod = {
   id: string;
   name: string;
   description: string | null;
@@ -91,31 +91,31 @@ export type MedioDePagoDelPanel = {
   sortOrder: number;
   isActive: boolean;
   /** Las vencidas al final. */
-  promociones: PromocionDelPanel[];
+  promotions: AdminPromotion[];
 };
 
 /**
- * `estado` lo calcula la base contra el día de Argentina, como la tienda, para
+ * `status` lo calcula la base contra el día de Argentina, como la tienda, para
  * que el panel no diga «vigente» de una que la ficha ya no muestra.
  */
-export type PromocionDelPanel = {
+export type AdminPromotion = {
   id: string;
   plan: string | null;
-  cuotas: number;
-  recargo: string;
-  desde: string;
-  hasta: string | null;
-  montoMinimo: string | null;
-  activa: boolean;
-  estado: "vigente" | "programada" | "vencida";
+  installments: number;
+  surcharge: string;
+  startsOn: string;
+  endsOn: string | null;
+  minAmount: string | null;
+  isActive: boolean;
+  status: "vigente" | "programada" | "vencida";
 };
 
-export async function listarMediosDePago(
-  pagina = 1,
-): Promise<{ items: MedioDePagoDelPanel[]; total: number }> {
-  const [filas, [conteo]] = await Promise.all([
+export async function listPaymentMethods(
+  page = 1,
+): Promise<{ items: AdminPaymentMethod[]; total: number }> {
+  const [rows, [countRow]] = await Promise.all([
     db.execute<
-      Omit<MedioDePagoDelPanel, "logoUrl"> & { logoKey: string | null }
+      Omit<AdminPaymentMethod, "logoUrl"> & { logoKey: string | null }
     >(
       sql`
     SELECT id, name, description,
@@ -128,26 +128,26 @@ export async function listarMediosDePago(
              SELECT json_agg(json_build_object(
                       'id', pp.id,
                       'plan', pp.plan_name,
-                      'cuotas', pp.installments,
-                      'recargo', pp.surcharge_pct::text,
-                      'desde', pp.starts_on::text,
-                      'hasta', pp.ends_on::text,
-                      'montoMinimo', pp.min_amount::text,
-                      'activa', pp.is_active,
-                      'estado', CASE
-                        WHEN pp.ends_on < ${HOY_EN_ARGENTINA} THEN 'vencida'
-                        WHEN pp.starts_on > ${HOY_EN_ARGENTINA} THEN 'programada'
+                      'installments', pp.installments,
+                      'surcharge', pp.surcharge_pct::text,
+                      'startsOn', pp.starts_on::text,
+                      'endsOn', pp.ends_on::text,
+                      'minAmount', pp.min_amount::text,
+                      'isActive', pp.is_active,
+                      'status', CASE
+                        WHEN pp.ends_on < ${TODAY_IN_ARGENTINA} THEN 'vencida'
+                        WHEN pp.starts_on > ${TODAY_IN_ARGENTINA} THEN 'programada'
                         ELSE 'vigente' END)
-                    ORDER BY coalesce(pp.ends_on < ${HOY_EN_ARGENTINA}, false),
+                    ORDER BY coalesce(pp.ends_on < ${TODAY_IN_ARGENTINA}, false),
                              pp.starts_on, pp.installments, pp.id)
                FROM payment_promotions pp
               WHERE pp.payment_method_id = payment_methods.id
-           ), '[]'::json) AS promociones
+           ), '[]'::json) AS promotions
       FROM payment_methods
      -- El id desempata: dos medios con el mismo orden y el mismo nombre
      -- podrían cambiar de página entre dos cargas.
      ORDER BY sort_order, immutable_unaccent(lower(name)), id
-     LIMIT ${POR_PAGINA} OFFSET ${(pagina - 1) * POR_PAGINA}`,
+     LIMIT ${POR_PAGINA} OFFSET ${(page - 1) * POR_PAGINA}`,
     ),
     db.execute<{ total: number }>(
       sql`SELECT count(*)::int AS total FROM payment_methods`,
@@ -155,45 +155,44 @@ export async function listarMediosDePago(
   ]);
 
   return {
-    items: filas.map(({ logoKey, ...fila }) => ({
-      ...fila,
+    items: rows.map(({ logoKey, ...row }) => ({
+      ...row,
       logoUrl: urlDeLogo(logoKey, "thumb"),
     })),
-    total: conteo?.total ?? 0,
+    total: countRow?.total ?? 0,
   };
 }
 
-// Lo que lee la tienda va en consultas propias y no en `leerLaConfiguracion()`
+// Lo que lee la tienda va en consultas propias y no en `readSiteSettings()`
 // recortada: una pantalla pública no tiene por qué traerse el email interno.
 
 /**
  * `null` mientras no se haya guardado la configuración: quien lo use tiene que
  * no mostrar el botón, porque `wa.me/` sin número parece un sitio roto.
  */
-export async function numeroDeWhatsApp(): Promise<string | null> {
-  const [fila] = await db.execute<{ numero: string }>(sql`
+export async function readWhatsappNumber(): Promise<string | null> {
+  const [row] = await db.execute<{ whatsappNumber: string }>(sql`
     SELECT whatsapp_number AS numero FROM site_settings WHERE id = 1
   `);
-  return fila?.numero ?? null;
+  return row?.whatsappNumber ?? null;
 }
 
-export type RedesSociales = {
+export type SocialLinks = {
   facebook: string | null;
   instagram: string | null;
 };
 
-export type ConfiguracionDeLaTienda = {
-  redes: RedesSociales;
-  escenas: AllowedScenes;
+export type ShopSettings = {
+  socialLinks: SocialLinks;
+  scenes: AllowedScenes;
 };
 
 /**
  * Con `cache()` porque el layout y el hero de la home la piden en el mismo
  * pedido. Sin fila, ninguna red y todas las escenas, como el DEFAULT.
  */
-export const configuracionDeLaTienda = cache(
-  async (): Promise<ConfiguracionDeLaTienda> => {
-    const [fila] = await db.execute<RedesSociales & AllowedScenes>(sql`
+export const readShopSettings = cache(async (): Promise<ShopSettings> => {
+  const [row] = await db.execute<SocialLinks & AllowedScenes>(sql`
       SELECT facebook_url    AS facebook,
              instagram_url   AS instagram,
              halloween_scene AS halloween,
@@ -201,79 +200,76 @@ export const configuracionDeLaTienda = cache(
              easter_scene    AS pascua
         FROM site_settings WHERE id = 1
     `);
-    if (!fila) {
-      return {
-        redes: { facebook: null, instagram: null },
-        escenas: ALL_ALLOWED,
-      };
-    }
+  if (!row) {
     return {
-      redes: { facebook: fila.facebook, instagram: fila.instagram },
-      escenas: {
-        halloween: fila.halloween,
-        navidad: fila.navidad,
-        pascua: fila.pascua,
-      },
+      socialLinks: { facebook: null, instagram: null },
+      scenes: ALL_ALLOWED,
     };
-  },
-);
+  }
+  return {
+    socialLinks: { facebook: row.facebook, instagram: row.instagram },
+    scenes: {
+      halloween: row.halloween,
+      navidad: row.navidad,
+      pascua: row.pascua,
+    },
+  };
+});
 
 /**
  * El monto mínimo no se filtra acá: así la consulta es la misma para toda la
- * tienda y va en paralelo con la ficha (`promocionesParaElPrecio` termina).
+ * tienda y va en paralelo con la ficha (`promotionsForPrice` termina).
  * Viene en el orden de los medios de pago, que es el que desempata.
  */
-export const promocionesVigentes = cache(
-  async (): Promise<PromocionVigente[]> => {
-    const filas = await db.execute<
-      Omit<PromocionVigente, "logoUrl"> & { logoKey: string | null }
+export const readActivePromotions = cache(
+  async (): Promise<ActivePromotion[]> => {
+    const rows = await db.execute<
+      Omit<ActivePromotion, "logoUrl"> & { logoKey: string | null }
     >(sql`
       SELECT pp.id,
-             pm.name                 AS medio,
+             pm.name                 AS "methodName",
              pp.plan_name            AS plan,
              pm.logo_key             AS "logoKey",
-             pp.installments         AS cuotas,
-             pp.surcharge_pct::text  AS recargo,
-             pp.min_amount::text     AS "montoMinimo"
+             pp.installments         AS installments,
+             pp.surcharge_pct::text  AS surcharge,
+             pp.min_amount::text     AS "minAmount"
         FROM payment_promotions pp
         JOIN payment_methods pm ON pm.id = pp.payment_method_id
        WHERE pp.is_active AND pm.is_active
-         AND pp.starts_on <= ${HOY_EN_ARGENTINA}
-         AND (pp.ends_on IS NULL OR pp.ends_on >= ${HOY_EN_ARGENTINA})
+         AND pp.starts_on <= ${TODAY_IN_ARGENTINA}
+         AND (pp.ends_on IS NULL OR pp.ends_on >= ${TODAY_IN_ARGENTINA})
        ORDER BY pm.sort_order, immutable_unaccent(lower(pm.name)),
                 pp.installments, pp.id
     `);
-    return filas.map(({ logoKey, ...p }) => ({
+    return rows.map(({ logoKey, ...p }) => ({
       ...p,
       logoUrl: urlDeLogo(logoKey, "thumb"),
     }));
   },
 );
 
-export type MedioDePagoDeLaTienda = {
+export type ShopPaymentMethod = {
   id: string;
-  nombre: string;
+  name: string;
   logoUrl: string | null;
 };
 
 /** Solo los activos: decir que se acepta algo que no, es el peor error. */
-export async function mediosDePagoDeLaTienda(): Promise<
-  MedioDePagoDeLaTienda[]
-> {
-  const filas = await db.execute<{
+export async function listShopPaymentMethods(): Promise<ShopPaymentMethod[]> {
+  const rows = await db.execute<{
     id: string;
-    nombre: string;
+    name: string;
     logoKey: string | null;
   }>(sql`
-    SELECT id, name AS nombre, logo_key AS "logoKey"
+    SELECT id, name, logo_key AS "logoKey"
       FROM payment_methods
      WHERE is_active
      ORDER BY sort_order, immutable_unaccent(lower(name))
   `);
 
-  return filas.map((f) => ({
+  return rows.map((f) => ({
     id: f.id,
-    nombre: f.nombre,
+    name: f.name,
     logoUrl: urlDeLogo(f.logoKey, "thumb"),
   }));
 }
@@ -282,9 +278,9 @@ export async function mediosDePagoDeLaTienda(): Promise<
  * `null` mientras no se haya guardado la configuración: entonces el aviso no
  * se manda, porque no hay dirección de respaldo razonable.
  */
-export async function emailDeAvisos(): Promise<string | null> {
-  const [fila] = await db.execute<{ email: string }>(sql`
+export async function readNotificationEmail(): Promise<string | null> {
+  const [row] = await db.execute<{ email: string }>(sql`
     SELECT admin_notification_email AS email FROM site_settings WHERE id = 1
   `);
-  return fila?.email ?? null;
+  return row?.email ?? null;
 }

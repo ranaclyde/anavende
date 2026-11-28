@@ -6,9 +6,9 @@ import { ModoMantenimiento } from "@/components/admin/configuracion/mantenimient
 import { MarcaDeAguaEnConfiguracion } from "@/components/admin/configuracion/marca-de-agua";
 import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
 import {
-  elModoMantenimiento,
-  leerLaConfiguracion,
-  UMBRAL_DE_STOCK_BAJO_POR_DEFECTO,
+  readMaintenanceMode,
+  readSiteSettings,
+  DEFAULT_LOW_STOCK_THRESHOLD,
 } from "@/modules/settings/queries";
 import { periodText } from "@/lib/scenes";
 import { requireAdmin } from "@/lib/session";
@@ -22,8 +22,8 @@ export default async function ConfiguracionDelSitio() {
   // El interruptor se lee de la base, no de la memoria del proxy, para
   // mostrar lo recién guardado.
   const [configuracion, mantenimiento, marcaDeAgua] = await Promise.all([
-    leerLaConfiguracion(),
-    elModoMantenimiento(),
+    readSiteSettings(),
+    readMaintenanceMode(),
     laMarcaDeAguaEstaActiva(),
   ]);
 
@@ -40,7 +40,7 @@ export default async function ConfiguracionDelSitio() {
         <div className="grid max-w-admin-form items-start gap-4 @min-[56rem]:max-w-none @min-[56rem]:grid-cols-2">
           <FormularioDeConfiguracion
             configuracion={configuracion}
-            umbralPorDefecto={UMBRAL_DE_STOCK_BAJO_POR_DEFECTO}
+            umbralPorDefecto={DEFAULT_LOW_STOCK_THRESHOLD}
             periodos={{
               pascua: periodText("pascua"),
               halloween: periodText("halloween"),

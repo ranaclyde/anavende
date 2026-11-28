@@ -11,7 +11,7 @@ import {
   listarColores,
   listarMarcas,
 } from "@/modules/catalog/queries";
-import { listarMediosDePago } from "@/modules/settings/queries";
+import { listPaymentMethods } from "@/modules/settings/queries";
 
 /**
  * Con 3 o 4 filas y un tope de 40 no hay segunda página: se prueba que el
@@ -22,7 +22,7 @@ const LISTADOS = [
   ["marcas", listarMarcas],
   ["categorías", listarCategorias],
   ["colores", listarColores],
-  ["medios de pago", listarMediosDePago],
+  ["medios de pago", listPaymentMethods],
 ] as const;
 
 describe("la URL de una página", () => {

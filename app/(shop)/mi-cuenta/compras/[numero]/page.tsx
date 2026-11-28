@@ -14,7 +14,7 @@ import { getIdentity, getSession } from "@/lib/session";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
 import { formaDeEntrega } from "@/modules/orders/entrega";
 import { leerOrdenDelComprador } from "@/modules/orders/queries";
-import { numeroDeWhatsApp } from "@/modules/settings/queries";
+import { readWhatsappNumber } from "@/modules/settings/queries";
 
 type Props = { params: Promise<{ numero: string }> };
 
@@ -62,7 +62,7 @@ export default async function DetalleDeLaCompra({ params }: Props) {
 
   const [orden, whatsapp] = await Promise.all([
     leerOrdenDelComprador(sesion.profile.id, numero),
-    numeroDeWhatsApp(),
+    readWhatsappNumber(),
   ]);
   if (!orden) notFound();
 

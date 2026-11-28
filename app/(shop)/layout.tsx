@@ -14,8 +14,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSession } from "@/lib/session";
 import { countUnits } from "@/modules/cart/queries";
 import { todaysScene } from "@/lib/scenes";
-import { estaEnMantenimiento } from "@/modules/settings/mantenimiento";
-import { configuracionDeLaTienda } from "@/modules/settings/queries";
+import { isInMaintenance } from "@/modules/settings/maintenance";
+import { readShopSettings } from "@/modules/settings/queries";
 import { hayFavoritoPendiente } from "@/modules/users/favoritos/pendiente";
 
 export default async function ShopLayout({
@@ -42,13 +42,13 @@ export default async function ShopLayout({
   const [unidadesEnElCarrito, cerradaParaElResto, favoritoPendiente, tienda] =
     await Promise.all([
       sesion ? countUnits(sesion.profile.id) : 0,
-      sesion?.role === "admin" ? estaEnMantenimiento() : false,
+      sesion?.role === "admin" ? isInMaintenance() : false,
       // Con la cuenta en pausa no se retoma nada: la acción la rechazaría.
       sesion && !enPausa ? hayFavoritoPendiente() : false,
-      configuracionDeLaTienda().catch(() => undefined),
+      readShopSettings().catch(() => undefined),
     ]);
 
-  const escena = tienda ? todaysScene(tienda.escenas) : null;
+  const escena = tienda ? todaysScene(tienda.scenes) : null;
 
   return (
     // Radix exige un proveedor arriba de cualquier tooltip. Va acá y no en la
@@ -77,7 +77,7 @@ export default async function ShopLayout({
           </ProveedorDeCuentaEnPausa>
         </main>
 
-        <SiteFooter redes={tienda?.redes} />
+        <SiteFooter redes={tienda?.socialLinks} />
       </div>
     </TooltipProvider>
   );

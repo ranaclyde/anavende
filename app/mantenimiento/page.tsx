@@ -6,15 +6,15 @@ import { Button } from "@/components/ui/button";
 import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
 import { NO_INDEX } from "@/lib/seo";
 import { whatsappLink } from "@/lib/whatsapp";
-import { estaEnMantenimiento } from "@/modules/settings/mantenimiento";
-import { numeroDeWhatsApp } from "@/modules/settings/queries";
+import { isInMaintenance } from "@/modules/settings/maintenance";
+import { readWhatsappNumber } from "@/modules/settings/queries";
 
 /**
  * El proxy reescribe acá cualquier ruta de la tienda
  * (`lib/supabase/proxy.ts`): por eso no hay «volver al inicio», que también
  * está cerrado.
  *
- * Pregunta con `estaEnMantenimiento()`, la memoria del proxy, y no con la
+ * Pregunta con `isInMaintenance()`, la memoria del proxy, y no con la
  * base: si discreparan al reabrir, el proxy y esta página se mandarían uno al
  * otro en bucle.
  */
@@ -30,10 +30,10 @@ export const dynamic = "force-dynamic";
 
 export default async function Mantenimiento() {
   const [cerrada, numero] = await Promise.all([
-    estaEnMantenimiento(),
+    isInMaintenance(),
     // Es la página de cuando algo no anda: no puede caerse con un 500 porque
     // la base tardó. Sin número, sale sin el botón.
-    numeroDeWhatsApp().catch((error: unknown) => {
+    readWhatsappNumber().catch((error: unknown) => {
       console.error(
         "[mantenimiento] No se pudo leer el número de WhatsApp.",
         error,

@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
 import { OPEN_GRAPH_BASE } from "@/lib/seo";
 import { whatsappLink, aboutUsMessage } from "@/lib/whatsapp";
-import { leerLaConfiguracion } from "@/modules/settings/queries";
+import { readSiteSettings } from "@/modules/settings/queries";
 
 const DESCRIPCION =
   "AnaVende es el emprendimiento de Ana: empezó en 2020 y hoy vende tecnología nueva, con entrega en Viedma, Carmen de Patagones y alrededores.";
@@ -120,7 +120,7 @@ const COMO_TRABAJO: {
 export default async function Nosotros() {
   // Si la base no contesta, la página sale igual y el cierre lleva a
   // Contacto en vez de al WhatsApp.
-  const whatsapp = await leerLaConfiguracion()
+  const whatsapp = await readSiteSettings()
     .then((c) => c?.whatsappNumber ?? null)
     .catch(() => null);
 

@@ -8,7 +8,7 @@ import {
   urlDePagina,
   type SearchParamsRecord,
 } from "@/modules/catalog/filtros-panel";
-import { listarMediosDePago } from "@/modules/settings/queries";
+import { listPaymentMethods } from "@/modules/settings/queries";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Medios de pago" };
@@ -23,7 +23,7 @@ export default async function MediosDePagoDelCatalogo({
   await requireAdmin();
 
   const pagina = leerPaginaDeCatalogo(await searchParams);
-  const { items, total } = await listarMediosDePago(pagina);
+  const { items, total } = await listPaymentMethods(pagina);
 
   // Una página que ya no existe lleva a la última que sí.
   const paginas = cuantasPaginas(total);

@@ -38,12 +38,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  cambiarEstadoDeMedioDePago,
-  eliminarUnMedioDePago,
-  moverMedioDePago,
+  setPaymentMethodActive,
+  deletePaymentMethod,
+  movePaymentMethod,
 } from "@/modules/settings/actions";
 import { POR_PAGINA, urlDePagina } from "@/modules/catalog/filtros-panel";
-import type { MedioDePagoDelPanel } from "@/modules/settings/queries";
+import type { AdminPaymentMethod } from "@/modules/settings/queries";
 
 /**
  * Medios de pago — RF-19, RN-01, DR §6.9. El orden de las filas es el de la
@@ -57,7 +57,7 @@ export function ListadoDeMediosDePago({
   base,
 }: {
   /** Los de esta página. Para contar, el estado vacío y el botón va `total`. */
-  items: MedioDePagoDelPanel[];
+  items: AdminPaymentMethod[];
   total: number;
   pagina: number;
   paginas: number;
@@ -75,8 +75,8 @@ export function ListadoDeMediosDePago({
   const [enCurso, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
-  const [editando, setEditando] = useState<MedioDePagoDelPanel | null>(null);
-  const [porBorrar, setPorBorrar] = useState<MedioDePagoDelPanel | null>(null);
+  const [editando, setEditando] = useState<AdminPaymentMethod | null>(null);
+  const [porBorrar, setPorBorrar] = useState<AdminPaymentMethod | null>(null);
   // El id y no el medio: así el drawer muestra las promociones de la última
   // revalidación.
   const [conPromociones, setConPromociones] = useState<string | null>(null);
@@ -91,28 +91,28 @@ export function ListadoDeMediosDePago({
     });
   };
 
-  const mover = (medio: MedioDePagoDelPanel, direccion: "arriba" | "abajo") =>
-    correr(() => moverMedioDePago({ id: medio.id, direccion }));
+  const mover = (medio: AdminPaymentMethod, direccion: "arriba" | "abajo") =>
+    correr(() => movePaymentMethod({ id: medio.id, direction: direccion }));
 
-  const alternarEstado = (medio: MedioDePagoDelPanel) =>
+  const alternarEstado = (medio: AdminPaymentMethod) =>
     correr(() =>
-      cambiarEstadoDeMedioDePago({ id: medio.id, activo: !medio.isActive }),
+      setPaymentMethodActive({ id: medio.id, isActive: !medio.isActive }),
     );
 
   // Avisa el borrado y nada más: borrar se lleva la fila y no queda dónde
   // poner la respuesta (DR §6.15).
-  const borrar = (medio: MedioDePagoDelPanel) => {
+  const borrar = (medio: AdminPaymentMethod) => {
     setPorBorrar(null);
     correr(async () => {
-      const r = await eliminarUnMedioDePago({ id: medio.id });
+      const r = await deletePaymentMethod({ id: medio.id });
       if (r.ok) avisar(`Borraste «${medio.name}».`);
       return r;
     });
   };
 
-  const desactivarEnSuLugar = (medio: MedioDePagoDelPanel) => {
+  const desactivarEnSuLugar = (medio: AdminPaymentMethod) => {
     setPorBorrar(null);
-    correr(() => cambiarEstadoDeMedioDePago({ id: medio.id, activo: false }));
+    correr(() => setPaymentMethodActive({ id: medio.id, isActive: false }));
   };
 
   return (
@@ -290,7 +290,7 @@ export function ListadoDeMediosDePago({
   );
 }
 
-function Nombre({ medio }: { medio: MedioDePagoDelPanel }) {
+function Nombre({ medio }: { medio: AdminPaymentMethod }) {
   return (
     <div className="flex min-w-0 items-center gap-2">
       {/* Chip claro en los dos modos (DR §6.10). El hueco se reserva siempre,
@@ -324,9 +324,9 @@ function Nombre({ medio }: { medio: MedioDePagoDelPanel }) {
 }
 
 /** Cuántas promociones de cuotas se ven hoy (RF-40). Sin ninguna vigente no dice nada. */
-function Vigentes({ medio }: { medio: MedioDePagoDelPanel }) {
-  const n = medio.promociones.filter(
-    (p) => p.activa && p.estado === "vigente",
+function Vigentes({ medio }: { medio: AdminPaymentMethod }) {
+  const n = medio.promotions.filter(
+    (p) => p.isActive && p.status === "vigente",
   ).length;
   if (n === 0) return null;
   return (
@@ -356,7 +356,7 @@ function Acciones({
   alAlternar,
   alBorrar,
 }: {
-  medio: MedioDePagoDelPanel;
+  medio: AdminPaymentMethod;
   primero: boolean;
   ultimo: boolean;
   ocupado: boolean;

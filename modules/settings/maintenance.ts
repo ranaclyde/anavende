@@ -20,7 +20,7 @@ import { userProfiles } from "@/db/schema";
  *     Supabase, en inglés, sin avisar.
  *   · `/marca` — el logo de los emails lo baja el proxy de imágenes de Gmail.
  */
-const SIEMPRE_PASAN = [
+const ALWAYS_ALLOWED = [
   "/admin",
   "/ingresar",
   "/recuperar",
@@ -33,64 +33,66 @@ const SIEMPRE_PASAN = [
 ] as const;
 
 /** Prefijo de segmento, no de texto: `/apiarios` no es `/api`. */
-export function pasaSiempre(pathname: string): boolean {
-  return SIEMPRE_PASAN.some(
-    (prefijo) => pathname === prefijo || pathname.startsWith(`${prefijo}/`),
+export function isAlwaysAllowed(pathname: string): boolean {
+  return ALWAYS_ALLOWED.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
 
 /** Con un 503 Google no desindexa; con un 200 la tomaría por todo el sitio. */
-export const REINTENTAR_EN_SEGUNDOS = 3600;
+export const RETRY_AFTER_SECONDS = 3600;
 
-const VIGENCIA_MS = 5_000;
+const CACHE_TTL_MS = 5_000;
 
 /**
  * En el global y no en el módulo, como la conexión (`db/index.ts`): el proxy y
  * las páginas son dos compilaciones con dos copias de este archivo.
  */
 declare global {
-  var __anavendeMantenimiento: { activo: boolean; vence: number } | undefined;
+  var __anavendeMaintenance:
+    { enabled: boolean; expiresAt: number } | undefined;
 }
 
-export async function estaEnMantenimiento(): Promise<boolean> {
-  const ahora = Date.now();
-  const recordado = globalThis.__anavendeMantenimiento;
-  if (recordado && recordado.vence > ahora) return recordado.activo;
+export async function isInMaintenance(): Promise<boolean> {
+  const now = Date.now();
+  const cached = globalThis.__anavendeMaintenance;
+  if (cached && cached.expiresAt > now) return cached.enabled;
 
   try {
-    const [fila] = await db.execute<{ activo: boolean }>(sql`
-      SELECT maintenance_mode AS activo FROM site_settings WHERE id = 1
+    const [row] = await db.execute<{ enabled: boolean }>(sql`
+      SELECT maintenance_mode AS enabled FROM site_settings WHERE id = 1
     `);
-    const activo = fila?.activo ?? false;
-    globalThis.__anavendeMantenimiento = { activo, vence: ahora + VIGENCIA_MS };
-    return activo;
+    const enabled = row?.enabled ?? false;
+    globalThis.__anavendeMaintenance = {
+      enabled,
+      expiresAt: now + CACHE_TTL_MS,
+    };
+    return enabled;
   } catch (error) {
     // Sin base, lo último que se supo, y si no, abierta: un corte de la red no
     // puede cerrar la tienda.
     console.error("[mantenimiento] No se pudo leer el interruptor.", error);
-    return recordado?.activo ?? false;
+    return cached?.enabled ?? false;
   }
 }
 
 /** Si no se olvida, quien lo prende vería la tienda abierta unos segundos. */
-export function olvidarElInterruptor(): void {
-  globalThis.__anavendeMantenimiento = undefined;
+export function forgetMaintenanceSwitch(): void {
+  globalThis.__anavendeMaintenance = undefined;
 }
 
 /**
  * Admin y no bloqueada (RF-27). De la base y no del token: el rol no viaja en
  * el JWT. Si la consulta falla, no: ante la duda un permiso no se da.
  */
-export async function puedeVerLaTiendaCerrada(
-  userId: string,
-): Promise<boolean> {
+export async function canSeeClosedShop(userId: string): Promise<boolean> {
   try {
-    const [perfil] = await db
+    const [profile] = await db
       .select({ role: userProfiles.role, isBanned: userProfiles.isBanned })
       .from(userProfiles)
       .where(eq(userProfiles.id, userId))
       .limit(1);
-    return perfil?.role === "admin" && !perfil.isBanned;
+    return profile?.role === "admin" && !profile.isBanned;
   } catch (error) {
     console.error("[mantenimiento] No se pudo leer el rol.", error);
     return false;
@@ -98,9 +100,7 @@ export async function puedeVerLaTiendaCerrada(
 }
 
 /** Con la tienda cerrada solo entran administradoras (los dos ingresos). */
-export async function laTiendaEstaCerradaPara(
-  userId: string,
-): Promise<boolean> {
-  if (!(await estaEnMantenimiento())) return false;
-  return !(await puedeVerLaTiendaCerrada(userId));
+export async function isShopClosedFor(userId: string): Promise<boolean> {
+  if (!(await isInMaintenance())) return false;
+  return !(await canSeeClosedShop(userId));
 }

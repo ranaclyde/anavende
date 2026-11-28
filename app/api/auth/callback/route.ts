@@ -6,7 +6,7 @@ import { getSiteUrl } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { needsProfile } from "@/lib/session";
-import { laTiendaEstaCerradaPara } from "@/modules/settings/mantenimiento";
+import { isShopClosedFor } from "@/modules/settings/maintenance";
 import { anotarDatosDeGoogle } from "@/modules/users/datos-de-google";
 
 // Callback de OAuth (§13.4): GoTrue ya creó la identidad antes de llegar
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
 
   // Con la tienda cerrada solo entran las administradoras. GoTrue ya creó la
   // cuenta, así que si es nueva se borra para no dejarla a medias.
-  if (await laTiendaEstaCerradaPara(session.user.id)) {
+  if (await isShopClosedFor(session.user.id)) {
     await supabase.auth.signOut();
     if (sinPerfil && esReciente(session.user.created_at)) {
       const { error: alBorrar } =

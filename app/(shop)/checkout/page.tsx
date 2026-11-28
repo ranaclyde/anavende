@@ -14,7 +14,7 @@ import { localPhone } from "@/lib/phone";
 import { readCart, type CartItem } from "@/modules/cart/queries";
 import { reviewCart } from "@/modules/cart/review";
 import { urlDeImagen } from "@/modules/media/subir";
-import { mediosDePagoDeLaTienda } from "@/modules/settings/queries";
+import { listShopPaymentMethods } from "@/modules/settings/queries";
 import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
 import { listarDirecciones } from "@/modules/users/direcciones/operaciones";
 
@@ -68,7 +68,7 @@ export default async function PaginaDelCheckout() {
   const [avisos, direcciones, mediosDePago] = await Promise.all([
     reviewCart(profile.id),
     listarDirecciones(profile.id),
-    mediosDePagoDeLaTienda(),
+    listShopPaymentMethods(),
   ]);
   const carrito = await readCart(profile.id);
 
@@ -134,7 +134,7 @@ export default async function PaginaDelCheckout() {
           unitPrice: i.finalPrice,
           quantity: i.quantity,
         }))}
-        mediosDePago={mediosDePago.map((m) => ({ id: m.id, nombre: m.nombre }))}
+        mediosDePago={mediosDePago.map((m) => ({ id: m.id, nombre: m.name }))}
         resumen={
           <Resumen
             items={carrito.items}

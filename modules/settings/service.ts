@@ -3,7 +3,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import type { ConfiguracionDelSitio } from "@/modules/settings/queries";
+import type { SiteSettings } from "@/modules/settings/queries";
 
 // Fuera de `actions.ts` para que `db:configuracion` corra esta misma sentencia:
 // una Server Action no se puede llamar desde un script. Rol, validación y
@@ -15,18 +15,18 @@ import type { ConfiguracionDelSitio } from "@/modules/settings/queries";
  *
  * `updated_at` se pisa a mano porque su DEFAULT solo corre al insertar.
  */
-export async function escribirLaConfiguracion(
-  entrada: ConfiguracionDelSitio,
-): Promise<ConfiguracionDelSitio> {
-  const [fila] = await db.execute<ConfiguracionDelSitio>(sql`
+export async function writeSiteSettings(
+  input: SiteSettings,
+): Promise<SiteSettings> {
+  const [row] = await db.execute<SiteSettings>(sql`
     INSERT INTO site_settings
            (id, whatsapp_number, admin_notification_email, low_stock_threshold,
             facebook_url, instagram_url, halloween_scene, christmas_scene,
             easter_scene)
-    VALUES (1, ${entrada.whatsappNumber}, ${entrada.adminNotificationEmail},
-            ${entrada.lowStockThreshold}, ${entrada.facebookUrl},
-            ${entrada.instagramUrl}, ${entrada.halloweenScene},
-            ${entrada.christmasScene}, ${entrada.easterScene})
+    VALUES (1, ${input.whatsappNumber}, ${input.adminNotificationEmail},
+            ${input.lowStockThreshold}, ${input.facebookUrl},
+            ${input.instagramUrl}, ${input.halloweenScene},
+            ${input.christmasScene}, ${input.easterScene})
     ON CONFLICT (id) DO UPDATE
        SET whatsapp_number          = EXCLUDED.whatsapp_number,
            admin_notification_email = EXCLUDED.admin_notification_email,
@@ -46,7 +46,7 @@ export async function escribirLaConfiguracion(
               christmas_scene          AS "christmasScene",
               easter_scene             AS "easterScene"`);
 
-  return fila;
+  return row;
 }
 
 /**
@@ -56,15 +56,15 @@ export async function escribirLaConfiguracion(
  * El UPSERT de arriba no nombra `maintenance_mode` a propósito: guardar la
  * configuración no puede reabrir la tienda (hay un test).
  */
-export async function escribirElModoMantenimiento(
-  activo: boolean,
+export async function writeMaintenanceMode(
+  enabled: boolean,
 ): Promise<boolean | null> {
-  const [fila] = await db.execute<{ activo: boolean }>(sql`
+  const [row] = await db.execute<{ enabled: boolean }>(sql`
     UPDATE site_settings
-       SET maintenance_mode = ${activo},
+       SET maintenance_mode = ${enabled},
            updated_at       = now()
      WHERE id = 1
-    RETURNING maintenance_mode AS activo`);
+    RETURNING maintenance_mode AS enabled`);
 
-  return fila?.activo ?? null;
+  return row?.enabled ?? null;
 }

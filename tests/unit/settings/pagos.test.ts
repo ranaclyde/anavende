@@ -10,10 +10,10 @@ import {
   quitarLogo,
 } from "@/modules/media/subir";
 import { clave, TAMANOS_LOGO } from "@/modules/media/tamanos";
-import { listarMediosDePago } from "@/modules/settings/queries";
+import { listPaymentMethods } from "@/modules/settings/queries";
 import {
-  crearMedioDePago,
-  editarMedioDePago,
+  createPaymentMethodInput,
+  editPaymentMethodInput,
 } from "@/modules/settings/schemas";
 import { existe, png } from "@/tests/apoyo/imagenes";
 
@@ -33,22 +33,23 @@ import { existe, png } from "@/tests/apoyo/imagenes";
 
 describe("validación (RF-19)", () => {
   test("un medio de pago sin descripción es válido", () => {
-    expect(crearMedioDePago.safeParse({ name: "Transferencia" }).success).toBe(
-      true,
-    );
+    expect(
+      createPaymentMethodInput.safeParse({ name: "Transferencia" }).success,
+    ).toBe(true);
   });
 
   test("…y la descripción vacía se guarda como NULL, no como cadena vacía", () => {
     // La diferencia se ve en la tienda: `null` no pinta el renglón, `""` pinta
     // uno vacío que corre todo lo de abajo.
     expect(
-      crearMedioDePago.safeParse({ name: "Transferencia" }).data?.description,
+      createPaymentMethodInput.safeParse({ name: "Transferencia" }).data
+        ?.description,
     ).toBeNull();
   });
 
   test("la descripción se recorta", () => {
     expect(
-      crearMedioDePago.safeParse({
+      createPaymentMethodInput.safeParse({
         name: "Efectivo",
         description: "  10% off  ",
       }).data?.description,
@@ -56,12 +57,14 @@ describe("validación (RF-19)", () => {
   });
 
   test("un nombre de una letra se rechaza", () => {
-    expect(crearMedioDePago.safeParse({ name: "X" }).success).toBe(false);
+    expect(createPaymentMethodInput.safeParse({ name: "X" }).success).toBe(
+      false,
+    );
   });
 
   test("una descripción de más de 120 caracteres se rechaza", () => {
     expect(
-      crearMedioDePago.safeParse({
+      createPaymentMethodInput.safeParse({
         name: "Transferencia",
         description: "x".repeat(121),
       }).success,
@@ -69,9 +72,9 @@ describe("validación (RF-19)", () => {
   });
 
   test("editar sin id se rechaza", () => {
-    expect(editarMedioDePago.safeParse({ name: "Transferencia" }).success).toBe(
-      false,
-    );
+    expect(
+      editPaymentMethodInput.safeParse({ name: "Transferencia" }).success,
+    ).toBe(false);
   });
 });
 
@@ -234,7 +237,7 @@ describe("contra la base y contra Storage", () => {
     });
 
     test("el listado devuelve la URL ya resuelta, en el tamaño chico", async () => {
-      const { items } = await listarMediosDePago();
+      const { items } = await listPaymentMethods();
       expect(items.find((m) => m.id === a.id)?.logoUrl).toContain(
         subido.logoKey,
       );

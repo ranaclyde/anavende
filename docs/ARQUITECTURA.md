@@ -236,7 +236,7 @@ en la página, porque ahí se mueve al pasar el mouse
 - La compilación no tiene acceso a la base. Por eso la conexión de
   `db/index.ts` es perezosa, y por eso se prueba `DATABASE_URL= npx next build`
   antes de commitear.
-- **Modo mantenimiento** (`modules/settings/mantenimiento.ts`): con el
+- **Modo mantenimiento** (`modules/settings/maintenance.ts`): con el
   interruptor del panel, la tienda contesta 503 al público y sigue normal
   para quien administra.
 - Sentry recibe los errores del servidor y del navegador; lo del navegador

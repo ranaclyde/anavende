@@ -14,7 +14,7 @@ import { rateLimitOrThrow } from "@/lib/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { quitarFotoDePerfil } from "@/modules/media/subir";
-import { laTiendaEstaCerradaPara } from "@/modules/settings/mantenimiento";
+import { isShopClosedFor } from "@/modules/settings/maintenance";
 import { sinDatos } from "@/modules/users/baja/schemas";
 import { coincideLaContrasena } from "@/modules/users/contrasena";
 import { importarFotoDeGoogle } from "@/modules/users/datos-de-google";
@@ -204,7 +204,7 @@ export const ingresar = action
 
     if (!error) {
       // Se mira después de la contraseña: no le dice nada a quien no la sabe.
-      if (await laTiendaEstaCerradaPara(data.user.id)) {
+      if (await isShopClosedFor(data.user.id)) {
         await supabase.auth.signOut();
         throw domainError("FORBIDDEN", { message: TIENDA_CERRADA });
       }

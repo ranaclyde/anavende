@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LogoHorizontal } from "@/components/shop/logo";
 import { IconoFacebook, IconoInstagram } from "@/components/ui/iconos-de-redes";
 import { LEGAL_PAGES } from "@/modules/content/legal-pages";
-import type { RedesSociales } from "@/modules/settings/queries";
+import type { SocialLinks } from "@/modules/settings/queries";
 
 /** Pie de la tienda (DESIGN-REFERENCE §5.1). */
 
@@ -52,7 +52,7 @@ export function SiteFooter({
   redes = { facebook: null, instagram: null },
 }: {
   mediosDePago?: MedioDePago[];
-  redes?: RedesSociales;
+  redes?: SocialLinks;
 }) {
   const perfiles = [
     { red: "Instagram", href: redes.instagram, Icono: IconoInstagram },

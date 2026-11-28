@@ -16,7 +16,7 @@ import {
   contarPorEstado,
   listarProductos,
 } from "@/modules/catalog/products/queries";
-import { umbralDeStockBajo } from "@/modules/settings/queries";
+import { readLowStockThreshold } from "@/modules/settings/queries";
 
 type Filtros = Parameters<typeof listarProductos>[0];
 
@@ -456,7 +456,7 @@ describe("contra la base", () => {
      */
     test("cada solapa dice el número que su listado va a mostrar", async () => {
       const conteo = await contarPorEstado();
-      const umbral = await umbralDeStockBajo();
+      const umbral = await readLowStockThreshold();
 
       for (const estado of ["todos", "activos", "inactivos"] as const) {
         const { total } = await listarProductos(
@@ -487,7 +487,7 @@ describe("contra la base", () => {
       const [fila] = await db.execute<{ u: number }>(
         sql`SELECT low_stock_threshold AS u FROM site_settings WHERE id = 1`,
       );
-      expect(await umbralDeStockBajo()).toBe(fila?.u ?? 3);
+      expect(await readLowStockThreshold()).toBe(fila?.u ?? 3);
     });
   });
 

@@ -11,7 +11,10 @@ import { getIdentity, getSession } from "@/lib/session";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
 import { formaDeEntrega } from "@/modules/orders/entrega";
 import { leerOrdenDelComprador } from "@/modules/orders/queries";
-import { emailDeAvisos, numeroDeWhatsApp } from "@/modules/settings/queries";
+import {
+  readNotificationEmail,
+  readWhatsappNumber,
+} from "@/modules/settings/queries";
 
 export const metadata: Metadata = {
   title: "Pedido registrado",
@@ -40,8 +43,8 @@ export default async function PaginaDeLaOrden({ params }: Props) {
   // encadenarlas atrasaría el camino de siempre para ahorrar en el raro.
   const [orden, whatsapp, casillaDeAvisos] = await Promise.all([
     leerOrdenDelComprador(sesion.profile.id, numero),
-    numeroDeWhatsApp(),
-    emailDeAvisos(),
+    readWhatsappNumber(),
+    readNotificationEmail(),
   ]);
   if (!orden) notFound();
 

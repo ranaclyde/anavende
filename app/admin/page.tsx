@@ -15,8 +15,8 @@ import { readMonthSummary, readTodoCounts } from "@/modules/dashboard/queries";
 import { wholeMonth, todayInZone } from "@/modules/reports/period";
 import { salesOverTime, type SalesPoint } from "@/modules/reports/queries";
 import {
-  elModoMantenimiento,
-  umbralDeStockBajo,
+  readMaintenanceMode,
+  readLowStockThreshold,
 } from "@/modules/settings/queries";
 import { requireAdmin } from "@/lib/session";
 
@@ -37,9 +37,9 @@ export default async function PanelInicio() {
   const hoy = todayInZone();
   const [paraHacer, mes, mantenimiento, porDia, marcaDeAgua] =
     await Promise.all([
-      umbralDeStockBajo().then(readTodoCounts),
+      readLowStockThreshold().then(readTodoCounts),
       readMonthSummary(),
-      elModoMantenimiento(),
+      readMaintenanceMode(),
       salesOverTime(wholeMonth(hoy), "dia"),
       laMarcaDeAguaEstaActiva(),
     ]);

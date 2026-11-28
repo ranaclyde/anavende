@@ -4,15 +4,15 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from "vitest";
 import { db } from "@/db";
 import { FILTROS_VACIOS } from "@/modules/catalog/products/filtros";
 import { listarProductos } from "@/modules/catalog/products/queries";
-import { AYUDA_DEL_UMBRAL } from "@/modules/settings/limites";
+import { THRESHOLD_HINT } from "@/modules/settings/limits";
 import {
-  configuracionDeLaTienda,
-  leerLaConfiguracion,
-  umbralDeStockBajo,
-  UMBRAL_DE_STOCK_BAJO_POR_DEFECTO,
+  readShopSettings,
+  readSiteSettings,
+  readLowStockThreshold,
+  DEFAULT_LOW_STOCK_THRESHOLD,
 } from "@/modules/settings/queries";
-import { configuracionDelSitio } from "@/modules/settings/schemas";
-import { escribirLaConfiguracion } from "@/modules/settings/service";
+import { siteSettingsInput } from "@/modules/settings/schemas";
+import { writeSiteSettings } from "@/modules/settings/service";
 import { telefono } from "@/modules/users/schemas";
 import { limpiar, unaVariante } from "@/tests/apoyo/catalogo";
 import { motivoDel } from "@/tests/apoyo/errores";
@@ -24,7 +24,7 @@ import { motivoDel } from "@/tests/apoyo/errores";
  * configuración que hubiera se guarda y se repone al terminar.
  */
 
-const valido = (entrada: unknown) => configuracionDelSitio.safeParse(entrada);
+const valido = (entrada: unknown) => siteSettingsInput.safeParse(entrada);
 
 const base = {
   whatsappNumber: "11 5555 5555",
@@ -118,8 +118,8 @@ describe("el umbral de stock bajo (RF-20)", () => {
 
   test("un umbral mal escrito explica la regla, con el MISMO texto del formulario", () => {
     // La misma constante evita que el servidor y la pantalla se contradigan.
-    expect(umbral(0).error?.issues[0]?.message).toBe(AYUDA_DEL_UMBRAL);
-    expect(umbral(3.5).error?.issues[0]?.message).toBe(AYUDA_DEL_UMBRAL);
+    expect(umbral(0).error?.issues[0]?.message).toBe(THRESHOLD_HINT);
+    expect(umbral(3.5).error?.issues[0]?.message).toBe(THRESHOLD_HINT);
   });
 });
 
@@ -219,12 +219,12 @@ describe("guardar y leer (§5.9)", () => {
 
   test("sin fila se lee «todavía no se guardó», no valores vacíos", async () => {
     await sinFila();
-    expect(await leerLaConfiguracion()).toBeNull();
+    expect(await readSiteSettings()).toBeNull();
   });
 
-  test(`sin fila el umbral es el del código (${UMBRAL_DE_STOCK_BAJO_POR_DEFECTO}) y el listado no se cae`, async () => {
+  test(`sin fila el umbral es el del código (${DEFAULT_LOW_STOCK_THRESHOLD}) y el listado no se cae`, async () => {
     await sinFila();
-    expect(await umbralDeStockBajo()).toBe(UMBRAL_DE_STOCK_BAJO_POR_DEFECTO);
+    expect(await readLowStockThreshold()).toBe(DEFAULT_LOW_STOCK_THRESHOLD);
   });
 
   /**
@@ -234,14 +234,14 @@ describe("guardar y leer (§5.9)", () => {
   test("la PRIMERA vez CREA la fila", async () => {
     await sinFila();
 
-    const primera = await escribirLaConfiguracion(
+    const primera = await writeSiteSettings(
       valido({ ...base, whatsappNumber: "11 5555 5555" }).data!,
     );
 
     expect(primera.whatsappNumber).toBe("+5491155555555");
     expect(primera.lowStockThreshold).toBe(3);
 
-    expect((await leerLaConfiguracion())?.whatsappNumber).toBe(
+    expect((await readSiteSettings())?.whatsappNumber).toBe(
       primera.whatsappNumber,
     );
 
@@ -253,13 +253,13 @@ describe("guardar y leer (§5.9)", () => {
 
   test("la SEGUNDA vez pisa la primera, y `updated_at` avanza", async () => {
     await sinFila();
-    await escribirLaConfiguracion(valido(base).data!);
+    await writeSiteSettings(valido(base).data!);
 
     const [antes] = await db.execute<{ updatedAt: Date }>(
       sql`SELECT updated_at AS "updatedAt" FROM site_settings WHERE id = 1`,
     );
 
-    const segunda = await escribirLaConfiguracion(
+    const segunda = await writeSiteSettings(
       valido({
         whatsappNumber: "3512223344",
         adminNotificationEmail: "avisos@anavende.com.ar",
@@ -284,39 +284,39 @@ describe("guardar y leer (§5.9)", () => {
 
   test("las redes se guardan, se leen y el pie las recibe; vaciarlas las borra", async () => {
     await sinFila();
-    expect((await configuracionDeLaTienda()).redes).toEqual({
+    expect((await readShopSettings()).socialLinks).toEqual({
       facebook: null,
       instagram: null,
     });
 
-    const guardada = await escribirLaConfiguracion(
+    const guardada = await writeSiteSettings(
       valido({ ...base, instagramUrl: "@anavende", facebookUrl: "" }).data!,
     );
     expect(guardada.instagramUrl).toBe("https://www.instagram.com/anavende");
     expect(guardada.facebookUrl).toBeNull();
-    expect((await configuracionDeLaTienda()).redes).toEqual({
+    expect((await readShopSettings()).socialLinks).toEqual({
       facebook: null,
       instagram: "https://www.instagram.com/anavende",
     });
 
-    await escribirLaConfiguracion(valido({ ...base, instagramUrl: "" }).data!);
-    expect((await leerLaConfiguracion())?.instagramUrl).toBeNull();
+    await writeSiteSettings(valido({ ...base, instagramUrl: "" }).data!);
+    expect((await readSiteSettings())?.instagramUrl).toBeNull();
   });
 
   test("las escenas por fecha: permitidas sin fila, se apagan de a una y guardar sin nombrarlas no las apaga (F9.5)", async () => {
     await sinFila();
-    expect((await configuracionDeLaTienda()).escenas).toEqual({
+    expect((await readShopSettings()).scenes).toEqual({
       pascua: true,
       halloween: true,
       navidad: true,
     });
 
-    const guardada = await escribirLaConfiguracion(
+    const guardada = await writeSiteSettings(
       valido({ ...base, halloweenScene: false }).data!,
     );
     expect(guardada.halloweenScene).toBe(false);
     expect(guardada.christmasScene).toBe(true);
-    expect((await configuracionDeLaTienda()).escenas).toEqual({
+    expect((await readShopSettings()).scenes).toEqual({
       pascua: true,
       halloween: false,
       navidad: true,
@@ -324,8 +324,8 @@ describe("guardar y leer (§5.9)", () => {
 
     // Un envío que no las nombra no apaga ninguna: el esquema las da por
     // prendidas. Apagar una tiene que ser a propósito.
-    await escribirLaConfiguracion(valido(base).data!);
-    expect((await configuracionDeLaTienda()).escenas).toEqual({
+    await writeSiteSettings(valido(base).data!);
+    expect((await readShopSettings()).scenes).toEqual({
       pascua: true,
       halloween: true,
       navidad: true,
@@ -334,7 +334,7 @@ describe("guardar y leer (§5.9)", () => {
 
   test("una segunda fila la rechaza el CHECK `singleton`, no el código", async () => {
     await sinFila();
-    await escribirLaConfiguracion(valido(base).data!);
+    await writeSiteSettings(valido(base).data!);
 
     let error: unknown;
     try {
@@ -389,20 +389,16 @@ describe("el umbral guardado es el que usa el listado (§10.3)", () => {
     const paraReponer = async () => {
       const { productos } = await listarProductos(
         { ...FILTROS_VACIOS, stock: "reponer" },
-        await umbralDeStockBajo(),
+        await readLowStockThreshold(),
       );
       return productos.some((f) => f.id === productId);
     };
 
-    await escribirLaConfiguracion(
-      valido({ ...base, lowStockThreshold: 5 }).data!,
-    );
-    expect(await umbralDeStockBajo()).toBe(5);
+    await writeSiteSettings(valido({ ...base, lowStockThreshold: 5 }).data!);
+    expect(await readLowStockThreshold()).toBe(5);
     expect(await paraReponer()).toBe(true);
 
-    await escribirLaConfiguracion(
-      valido({ ...base, lowStockThreshold: 4 }).data!,
-    );
+    await writeSiteSettings(valido({ ...base, lowStockThreshold: 4 }).data!);
     expect(await paraReponer()).toBe(false);
   });
 });

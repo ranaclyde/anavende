@@ -4,7 +4,7 @@ import { ListadoDeCategorias } from "@/components/shop/listado-de-categorias";
 import { OPEN_GRAPH_BASE } from "@/lib/seo";
 import { leerCategoriasDeLaTienda } from "@/modules/catalog/products/categorias-de-la-tienda";
 import { CATEGORIAS_EN_LA_HOME } from "@/modules/catalog/products/home";
-import { numeroDeWhatsApp } from "@/modules/settings/queries";
+import { readWhatsappNumber } from "@/modules/settings/queries";
 
 const DESCRIPCION =
   "Todas las categorías de AnaVende, de la A a la Z: teclados, mouses, auriculares, cables y más. Si no encontrás lo que buscás, escribinos.";
@@ -34,7 +34,7 @@ export default async function Categorias({
 }) {
   const [categorias, whatsapp, { q }] = await Promise.all([
     leerCategoriasDeLaTienda(),
-    numeroDeWhatsApp(),
+    readWhatsappNumber(),
     searchParams,
   ]);
 

@@ -39,10 +39,10 @@ import {
   type Ficha,
 } from "@/modules/catalog/products/ficha";
 import { esFavorito } from "@/modules/users/favoritos/queries";
-import { promocionesParaElPrecio } from "@/modules/settings/promociones";
+import { promotionsForPrice } from "@/modules/settings/promotions";
 import {
-  numeroDeWhatsApp,
-  promocionesVigentes,
+  readWhatsappNumber,
+  readActivePromotions,
 } from "@/modules/settings/queries";
 
 /**
@@ -151,10 +151,10 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   // otra ida: el layout ya la pidió y `getSession` está en `cache()`.
   const [ficha, whatsapp, consulta, sesion, vigentes] = await Promise.all([
     leerFicha(slug),
-    numeroDeWhatsApp(),
+    readWhatsappNumber(),
     searchParams,
     getSession(),
-    promocionesVigentes(),
+    readActivePromotions(),
   ]);
   const identidad = sesion?.identity ?? null;
 
@@ -244,7 +244,7 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
             />
             {/* Debajo del precio, porque divide ese número. */}
             <CuotasDeLaFicha
-              promociones={promocionesParaElPrecio(vigentes, ficha.precioFinal)}
+              promociones={promotionsForPrice(vigentes, ficha.precioFinal)}
             />
             <Datos />
           </header>

@@ -15,7 +15,7 @@ import {
 } from "@/lib/email/templates/new-order";
 import { formatMoney, type Money } from "@/lib/money";
 import { formaDeEntrega } from "@/modules/orders/entrega";
-import { emailDeAvisos } from "@/modules/settings/queries";
+import { readNotificationEmail } from "@/modules/settings/queries";
 
 /**
  * E4, el aviso de nueva orden a la administradora (RF-30). Va después del
@@ -65,7 +65,7 @@ export async function datosDelAviso(
   orderId: string,
 ): Promise<(Omit<Email, "html"> & { props: NewOrderProps }) | null> {
   const [casilla, orden] = await Promise.all([
-    emailDeAvisos(),
+    readNotificationEmail(),
     leerOrdenParaElAviso(orderId),
   ]);
 

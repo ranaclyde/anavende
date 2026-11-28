@@ -28,11 +28,11 @@ import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { subirImagen } from "@/modules/media/cliente";
 import {
-  crearUnMedioDePago,
-  editarUnMedioDePago,
-  quitarElLogoDelMedioDePago,
+  createPaymentMethod,
+  editPaymentMethod,
+  removePaymentMethodLogo,
 } from "@/modules/settings/actions";
-import type { MedioDePagoDelPanel } from "@/modules/settings/queries";
+import type { AdminPaymentMethod } from "@/modules/settings/queries";
 
 type Campo = "name" | "description";
 
@@ -60,7 +60,7 @@ export function EdicionDeMedioDePago({
   alCerrar,
 }: {
   /** `null` = alta. */
-  medio: MedioDePagoDelPanel | null;
+  medio: AdminPaymentMethod | null;
   abierto: boolean;
   alCerrar: () => void;
 }) {
@@ -79,12 +79,12 @@ export function EdicionDeMedioDePago({
 
     iniciar(async () => {
       const resultado = medio
-        ? await editarUnMedioDePago({
+        ? await editPaymentMethod({
             id: medio.id,
             name: nombre,
             description: descripcion,
           })
-        : await crearUnMedioDePago({ name: nombre, description: descripcion });
+        : await createPaymentMethod({ name: nombre, description: descripcion });
 
       if (!resultado.ok) {
         setErrores(readErrors<Campo>(resultado));
@@ -111,7 +111,7 @@ export function EdicionDeMedioDePago({
             return;
           }
         } else {
-          const r = await quitarElLogoDelMedioDePago({ id });
+          const r = await removePaymentMethodLogo({ id });
           if (!r.ok) {
             setErrorDelLogo(r.message);
             return;
