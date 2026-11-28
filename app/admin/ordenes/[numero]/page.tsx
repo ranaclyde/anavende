@@ -13,9 +13,9 @@ import { ReturnFromOrder } from "@/components/admin/orders/return";
 import { EditRow } from "@/components/admin/orders/edit-item";
 import { OrderHistory } from "@/components/admin/orders/history";
 import { ResolveOrder } from "@/components/admin/orders/resolve";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import {
   Table,
   TableBody,
@@ -45,30 +45,26 @@ type Props = { params: Promise<{ numero: string }> };
  * Solo con la orden activa, que es cuando hay acciones. No repite el párrafo
  * de arriba de la tabla sobre el stock.
  */
-const PASOS_DE_LA_ORDEN: PasoDeAyuda[] = [
+const PASOS_DE_LA_ORDEN: HintStep[] = [
   {
-    elemento: "ajustar-renglon",
-    titulo: "Ajustá cada producto",
-    texto:
-      "Con + y − cambiás la cantidad, y con el tacho lo sacás de la orden. Antes de confirmar vas a ver cuánto stock se mueve.",
+    element: "ajustar-renglon",
+    title: "Ajustá cada producto",
+    text: "Con + y − cambiás la cantidad, y con el tacho lo sacás de la orden. Antes de confirmar vas a ver cuánto stock se mueve.",
   },
   {
-    elemento: "agregar-a-la-orden",
-    titulo: "¿Te pidió algo más?",
-    texto:
-      "Buscalo y sumalo. Un producto nuevo entra al precio de hoy; si ya estaba en la orden, se suma a su renglón con el precio que tenía.",
+    element: "agregar-a-la-orden",
+    title: "¿Te pidió algo más?",
+    text: "Buscalo y sumalo. Un producto nuevo entra al precio de hoy; si ya estaba en la orden, se suma a su renglón con el precio que tenía.",
   },
   {
-    elemento: "escribir-al-comprador",
-    titulo: "Avisale los cambios",
-    texto:
-      "Al comprador no le llega ningún aviso cuando tocás la orden. Escribile desde acá: el mensaje ya sale con el número de la orden.",
+    element: "escribir-al-comprador",
+    title: "Avisale los cambios",
+    text: "Al comprador no le llega ningún aviso cuando tocás la orden. Escribile desde acá: el mensaje ya sale con el número de la orden.",
   },
   {
-    elemento: "resolver-orden",
-    titulo: "Cuando se resuelve",
-    texto:
-      "Solo las finalizadas cuentan como ventas en Reportes. Si cancelás, el motivo que escribas lo puede leer el comprador.",
+    element: "resolver-orden",
+    title: "Cuando se resuelve",
+    text: "Solo las finalizadas cuentan como ventas en Reportes. Si cancelás, el motivo que escribas lo puede leer el comprador.",
   },
 ];
 
@@ -142,7 +138,7 @@ export default async function DetalleDeLaOrden({ params }: Props) {
                 rel="noopener noreferrer"
                 data-ayuda="escribir-al-comprador"
               >
-                <IconoWhatsApp className="size-4" />
+                <WhatsAppIcon className="size-4" />
                 Escribirle por WhatsApp
               </a>
             </Button>
@@ -175,10 +171,10 @@ export default async function DetalleDeLaOrden({ params }: Props) {
 
             {/* Al final: la acción que menos pesa. */}
             {orden.status === "activa" ? (
-              <AyudaGuiada
+              <GuidedHints
                 id="panel-orden"
-                pasos={PASOS_DE_LA_ORDEN}
-                tamano="sm"
+                hintSteps={PASOS_DE_LA_ORDEN}
+                size="sm"
               />
             ) : null}
           </div>

@@ -6,7 +6,7 @@ import { FilterBar } from "@/components/admin/returns/filters";
 import { ReturnList, NoReturns } from "@/components/admin/returns/list";
 import { AdminPagination } from "@/components/admin/pagination";
 import { AdminTabs } from "@/components/admin/tabs";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import {
   STATUSES,
   PAGE_SIZE,
@@ -20,25 +20,22 @@ import { requireAdmin } from "@/lib/session";
 export const metadata: Metadata = { title: "Devoluciones" };
 
 /** «Anular» es opcional: puede no haber ninguna vigente en la página. */
-const PASOS_DE_DEVOLUCIONES: PasoDeAyuda[] = [
+const PASOS_DE_DEVOLUCIONES: HintStep[] = [
   {
-    elemento: "orden-de-la-devolucion",
-    titulo: "Cada una con su orden",
-    texto:
-      "Se cargan desde la orden finalizada, con «Registrar devolución». Tocá el número para ir a ella.",
+    element: "orden-de-la-devolucion",
+    title: "Cada una con su orden",
+    text: "Se cargan desde la orden finalizada, con «Registrar devolución». Tocá el número para ir a ella.",
   },
   {
-    elemento: "stock-de-la-devolucion",
-    titulo: "¿Volvió o no?",
-    texto:
-      "Las dos se descuentan de las ventas en Reportes. La diferencia es solo el stock.",
+    element: "stock-de-la-devolucion",
+    title: "¿Volvió o no?",
+    text: "Las dos se descuentan de las ventas en Reportes. La diferencia es solo el stock.",
   },
   {
-    elemento: "anular-devolucion",
-    titulo: "¿Te equivocaste?",
-    texto:
-      "Una devolución no se edita: anulala y cargala de nuevo desde la orden.",
-    opcional: true,
+    element: "anular-devolucion",
+    title: "¿Te equivocaste?",
+    text: "Una devolución no se edita: anulala y cargala de nuevo desde la orden.",
+    optional: true,
   },
 ];
 
@@ -79,10 +76,10 @@ export default async function DevolucionesDelPanel({
         subtitle="Las devoluciones de productos por órdenes."
         actions={
           hayAlguna ? (
-            <AyudaGuiada
+            <GuidedHints
               id="panel-devoluciones"
-              pasos={PASOS_DE_DEVOLUCIONES}
-              tamano="sm"
+              hintSteps={PASOS_DE_DEVOLUCIONES}
+              size="sm"
             />
           ) : null
         }

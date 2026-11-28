@@ -19,7 +19,7 @@ import { PaymentMethodEdit } from "@/components/admin/payments/edit";
 import { PaymentMethodPromotions } from "@/components/admin/payments/promotions";
 import { AdminPagination, rangeLabel } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -104,7 +104,7 @@ export function PaymentMethodList({
     setToDelete(null);
     run(async () => {
       const r = await deletePaymentMethod({ id: method.id });
-      if (r.ok) avisar(`Borraste «${method.name}».`);
+      if (r.ok) notify(`Borraste «${method.name}».`);
       return r;
     });
   };

@@ -3,7 +3,7 @@
 import { Check, X } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -152,7 +152,7 @@ function FinishDialog({
         setError(r.message);
         return;
       }
-      avisar(`La orden #${orderNumber} quedó finalizada.`);
+      notify(`La orden #${orderNumber} quedó finalizada.`);
       close();
     });
   }
@@ -235,7 +235,7 @@ function CancelDialog({
         setError(r.message);
         return;
       }
-      avisar(
+      notify(
         `Cancelaste la orden #${orderNumber} y se liberó lo que tenía reservado.`,
       );
       close();

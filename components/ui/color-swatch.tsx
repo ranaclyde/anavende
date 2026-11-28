@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  *
  * Decorativa: quien la usa pone el nombre del color en texto o en `sr-only`.
  */
-export function EsferaDeColor({
+export function ColorSwatch({
   hex,
   hex2,
   className,
@@ -27,12 +27,12 @@ export function EsferaDeColor({
         "block shrink-0 rounded-full border border-ink/30",
         className,
       )}
-      style={{ background: fondoDeColor(hex, hex2) }}
+      style={{ background: swatchBackground(hex, hex2) }}
     />
   );
 }
 
 /** Corte neto: un degradé dibujaría un tercer color que el producto no tiene. */
-export function fondoDeColor(hex: string, hex2?: string | null): string {
+export function swatchBackground(hex: string, hex2?: string | null): string {
   return hex2 ? `linear-gradient(135deg, ${hex} 50%, ${hex2} 50%)` : hex;
 }

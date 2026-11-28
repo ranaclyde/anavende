@@ -7,7 +7,7 @@ import {
 } from "@/components/shop/filtros-catalogo";
 import { BotonFavorito } from "@/components/shop/favorito";
 import { GrillaQueEspera } from "@/components/shop/filtrando";
-import { Paginacion } from "@/components/ui/paginacion";
+import { Pagination } from "@/components/ui/pagination";
 import { SearchBox } from "@/components/shop/search-box";
 import { SelectorDeOrden } from "@/components/shop/selector-de-orden";
 import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
@@ -136,9 +136,9 @@ export function VistaDelCatalogo({
               ))}
             </GrillaQueEspera>
 
-            <Paginacion
-              pagina={filtros.page}
-              paginas={paginas}
+            <Pagination
+              page={filtros.page}
+              pageCount={paginas}
               href={(n) => pageUrl(filtros, n)}
             />
           </>

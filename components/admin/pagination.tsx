@@ -1,4 +1,4 @@
-import { Paginacion } from "@/components/ui/paginacion";
+import { Pagination } from "@/components/ui/pagination";
 
 export { rangeLabel } from "@/lib/pagination";
 
@@ -16,9 +16,9 @@ export function AdminPagination({
   href: (n: number) => string;
 }) {
   return (
-    <Paginacion
-      pagina={page}
-      paginas={pageCount}
+    <Pagination
+      page={page}
+      pageCount={pageCount}
       href={href}
       className="pt-2"
     />

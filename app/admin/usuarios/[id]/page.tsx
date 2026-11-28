@@ -17,7 +17,7 @@ import { ResetPassword } from "@/components/admin/users/reset-password";
 import { EditableUserRole } from "@/components/admin/users/role";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { dateWithTime, shortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { getSession, requireAdmin } from "@/lib/session";
@@ -96,7 +96,7 @@ export default async function FichaDeUsuario({ params }: Props) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <IconoWhatsApp className="size-4" />
+                <WhatsAppIcon className="size-4" />
                 Escribirle por WhatsApp
               </a>
             </Button>
@@ -184,8 +184,7 @@ export default async function FichaDeUsuario({ params }: Props) {
 
 /** Con foto propia se amplía al tocarla; el blobatar no es un botón. */
 function Retrato({ usuario }: { usuario: AdminUser }) {
-  if (!usuario.hasPhoto)
-    return <Avatar src={usuario.face} tamano={64} arriba />;
+  if (!usuario.hasPhoto) return <Avatar src={usuario.face} size={64} eager />;
 
   return (
     <EnlargedPhoto

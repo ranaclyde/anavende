@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * en `currentColor`, como piden las pautas de Google; va sobre fondo blanco.
  * `aria-hidden` porque el botón dice «con Google» en texto.
  */
-export function IconoGoogle({ className }: { className?: string }) {
+export function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 48 48" className={cn("size-5", className)}>
       <path

@@ -549,7 +549,7 @@ body:has([data-buscador-principal]:not([data-fuera-de-vista]))
   }
 }
 
-/* La ayuda guiada (`components/ui/ayuda-guiada.tsx`). Reemplaza al
+/* La ayuda guiada (`components/ui/guided-hints.tsx`). Reemplaza al
    `driver.css` de la librería, que no se importa: sin capa, le ganaría a las
    utilidades con las que se visten los botones. */
 @layer components {

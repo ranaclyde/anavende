@@ -21,7 +21,7 @@ import {
   LogoSelector,
   type LogoAction,
 } from "@/components/admin/logo/selector";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -236,7 +236,7 @@ export function ItemEdit({
 
       // La fila nueva puede ni estar en esta página: sin aviso, guardar no
       // contesta nada (DR §6.15).
-      avisar(
+      notify(
         item
           ? `Guardaste ${words.article} ${words.singular} «${name.trim()}».`
           : `Creaste ${words.article} ${words.singular} «${name.trim()}».`,

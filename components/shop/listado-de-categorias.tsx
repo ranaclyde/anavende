@@ -11,7 +11,7 @@ import {
   TarjetaEnFilaDeCategoria,
 } from "@/components/shop/tarjeta-de-categoria";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { cn } from "@/lib/utils";
 import {
   whatsappLink,
@@ -226,7 +226,7 @@ function Cierre({
               target="_blank"
               rel="noopener noreferrer"
             >
-              <IconoWhatsApp />
+              <WhatsAppIcon />
               Escribinos por WhatsApp
             </a>
           </Button>

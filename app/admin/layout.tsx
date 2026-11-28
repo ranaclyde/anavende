@@ -1,7 +1,7 @@
 import { AdminSidebar } from "@/components/admin/sidebar";
 import { VersionNotice } from "@/components/admin/version-notice";
 import { themeScript } from "@/components/admin/theme";
-import { MarcoDeEscala } from "@/components/ui/escala";
+import { ScaleFrame } from "@/components/ui/scale";
 import { Toaster } from "@/components/ui/sonner";
 import { requireAdmin } from "@/lib/session";
 import { buildVersion } from "@/lib/version";
@@ -30,8 +30,8 @@ export default async function AdminLayout({
 
       {/* En columna hasta `lg`: la barra del teléfono de `AdminSidebar` va
           arriba del contenido, no como primera columna. */}
-      <MarcoDeEscala
-        escala="admin"
+      <ScaleFrame
+        scale="admin"
         className="flex min-h-svh flex-col bg-canvas text-ink lg:flex-row"
       >
         <AdminSidebar
@@ -49,7 +49,7 @@ export default async function AdminLayout({
         {/* Avisa si hubo un despliegue con el panel abierto: desde ahí
             «Guardar» falla (`lib/version.ts`). */}
         <VersionNotice version={buildVersion()} />
-      </MarcoDeEscala>
+      </ScaleFrame>
     </>
   );
 }

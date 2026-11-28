@@ -3,9 +3,9 @@
 import { PackagePlus } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
-import { EsferaDeColor } from "@/components/ui/esfera-de-color";
+import { ColorSwatch } from "@/components/ui/color-swatch";
 import { Input } from "@/components/ui/input";
 import {
   Popover,
@@ -86,7 +86,7 @@ export function RestockStock({
         0,
       );
       // Con el globo cerrado, la fila cambia sin decir por qué (DR §6.15).
-      avisar(
+      notify(
         `«${name}» quedó con ${total === 1 ? "1 unidad" : `${total} unidades`} en total.`,
       );
     });
@@ -136,7 +136,7 @@ export function RestockStock({
                       className="flex min-w-0 flex-1 items-center gap-2 text-body-sm text-ink"
                     >
                       {v.colorHex ? (
-                        <EsferaDeColor
+                        <ColorSwatch
                           hex={v.colorHex}
                           hex2={v.colorHex2}
                           className="size-4"

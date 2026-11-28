@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 /** El visor de fotos en grande (DR §6.8), compartido por la ficha y el panel. */
 
-export type FotoDelVisor = {
+export type ViewerPhoto = {
   /** La versión `detail` (1400px, §9.2): el zoom 1:1 mira este archivo. */
   large: string;
   /** La versión `thumb` (200px), para la tira de miniaturas. */
@@ -18,7 +18,7 @@ export type FotoDelVisor = {
   alt: string | null;
 };
 
-function sinMovimiento(): boolean {
+function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -29,39 +29,39 @@ function sinMovimiento(): boolean {
  * De la ficha y del visor (`compacta`). En la ficha se dibuja aunque haya una
  * sola foto (ver `Galeria`).
  */
-export function Miniaturas({
-  imagenes,
-  actual,
-  descripcion,
-  onElegir,
-  compacta,
+export function Thumbnails({
+  images,
+  current,
+  description,
+  onSelect,
+  compact,
 }: {
-  imagenes: readonly FotoDelVisor[];
-  actual: number;
-  descripcion: string;
-  onElegir: (i: number) => void;
-  compacta?: boolean;
+  images: readonly ViewerPhoto[];
+  current: number;
+  description: string;
+  onSelect: (i: number) => void;
+  compact?: boolean;
 }) {
   return (
     <ul
       className={cn(
         "shrink-0 flex-col gap-2",
-        compacta ? "flex" : "hidden md:flex",
+        compact ? "flex" : "hidden md:flex",
       )}
     >
-      {imagenes.map((img, i) => (
+      {images.map((img, i) => (
         <li key={img.large}>
           <button
             type="button"
-            onClick={() => onElegir(i)}
-            aria-current={i === actual ? "true" : undefined}
+            onClick={() => onSelect(i)}
+            aria-current={i === current ? "true" : undefined}
             className={cn(
               // El borde no es decorativo: una foto de fondo blanco sobre
               // superficie blanca no se ve.
               "relative block overflow-hidden rounded-panel-image",
               "border border-border bg-surface transition-shadow duration-150",
-              compacta ? "size-12" : "size-16",
-              i === actual
+              compact ? "size-12" : "size-16",
+              i === current
                 ? "ring-2 ring-brand ring-offset-2 ring-offset-canvas"
                 : "opacity-70 hover:opacity-100",
             )}
@@ -70,11 +70,11 @@ export function Miniaturas({
               src={img.thumbnail}
               alt=""
               fill
-              sizes={compacta ? "48px" : "64px"}
+              sizes={compact ? "48px" : "64px"}
               className="object-contain"
             />
             <span className="sr-only">
-              Ver la foto {i + 1} de {descripcion}
+              Ver la foto {i + 1} de {description}
             </span>
           </button>
         </li>
@@ -83,7 +83,7 @@ export function Miniaturas({
   );
 }
 
-type Medida = { w: number; h: number };
+type Dimensions = { w: number; h: number };
 
 /**
  * Dos niveles: encuadrada y a tamaño real, recorrible con el mouse. La foto
@@ -94,85 +94,88 @@ type Medida = { w: number; h: number };
  * Es un `<img>` y no `next/image` (TS, la única excepción): el zoom depende
  * del ancho real del archivo, y el optimizador elige otro.
  */
-export function Visor({
-  imagenes,
-  actual,
-  descripcion,
-  abierta,
-  onAbrir,
-  onElegir,
+export function PhotoViewer({
+  images,
+  current,
+  description,
+  open,
+  onOpenChange,
+  onSelect,
 }: {
-  imagenes: readonly FotoDelVisor[];
-  actual: number;
-  descripcion: string;
-  abierta: boolean;
-  onAbrir: (v: boolean) => void;
-  onElegir: (i: number) => void;
+  images: readonly ViewerPhoto[];
+  current: number;
+  description: string;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onSelect: (i: number) => void;
 }) {
-  const [natural, setNatural] = useState<Medida | null>(null);
-  const [ventana, setVentana] = useState<Medida>({ w: 0, h: 0 });
+  const [naturalSize, setNaturalSize] = useState<Dimensions | null>(null);
+  const [viewport, setViewport] = useState<Dimensions>({ w: 0, h: 0 });
   const [zoom, setZoom] = useState(false);
-  const [corrimiento, setCorrimiento] = useState({ x: 0, y: 0 });
-  const [animando, setAnimando] = useState(false);
-  const marco = useRef<HTMLDivElement>(null);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [animating, setAnimating] = useState(false);
+  const frameRef = useRef<HTMLDivElement>(null);
 
-  const img = imagenes[Math.min(actual, imagenes.length - 1)] as
-    FotoDelVisor | undefined;
+  const img = images[Math.min(current, images.length - 1)] as
+    ViewerPhoto | undefined;
 
   // Se calcula y no se mide: medir obligaría a pintar un cuadro con la foto
   // en el lugar equivocado.
-  const hueco = { w: ventana.w * 0.72, h: ventana.h * 0.8 };
-  const escala =
-    natural && ventana.w
-      ? Math.min(hueco.w / natural.w, hueco.h / natural.h, 1)
+  const fitArea = { w: viewport.w * 0.72, h: viewport.h * 0.8 };
+  const scale =
+    naturalSize && viewport.w
+      ? Math.min(fitArea.w / naturalSize.w, fitArea.h / naturalSize.h, 1)
       : 1;
-  const encuadre: Medida | null = natural
-    ? { w: Math.round(natural.w * escala), h: Math.round(natural.h * escala) }
+  const fitted: Dimensions | null = naturalSize
+    ? {
+        w: Math.round(naturalSize.w * scale),
+        h: Math.round(naturalSize.h * scale),
+      }
     : null;
 
   // Si ya entra a 1:1 no hay nada que ampliar, y el cursor no debe prometerlo.
-  const ampliable = escala < 0.98;
+  const zoomable = scale < 0.98;
 
-  function medirVentana() {
-    setVentana({ w: window.innerWidth, h: window.innerHeight });
+  function measureWindow() {
+    setViewport({ w: window.innerWidth, h: window.innerHeight });
   }
 
-  function ubicar(e: React.MouseEvent, nat: Medida, enc: Medida) {
-    const caja = marco.current?.getBoundingClientRect();
-    if (!caja) return { x: 0, y: 0 };
-    const px = Math.min(1, Math.max(0, (e.clientX - caja.left) / caja.width));
-    const py = Math.min(1, Math.max(0, (e.clientY - caja.top) / caja.height));
-    return { x: -(nat.w - enc.w) * px, y: -(nat.h - enc.h) * py };
+  function panFor(e: React.MouseEvent, natSize: Dimensions, fit: Dimensions) {
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    return { x: -(natSize.w - fit.w) * px, y: -(natSize.h - fit.h) * py };
   }
 
-  function alternarZoom(e: React.MouseEvent) {
+  function toggleZoom(e: React.MouseEvent) {
     e.stopPropagation();
-    if (!ampliable || !natural || !encuadre) return;
-    setAnimando(!sinMovimiento());
+    if (!zoomable || !naturalSize || !fitted) return;
+    setAnimating(!prefersReducedMotion());
     if (zoom) {
       setZoom(false);
-      setCorrimiento({ x: 0, y: 0 });
+      setPan({ x: 0, y: 0 });
       return;
     }
     // Entra centrado donde se hizo clic.
-    setCorrimiento(ubicar(e, natural, encuadre));
+    setPan(panFor(e, naturalSize, fitted));
     setZoom(true);
   }
 
-  function recorrer(e: React.MouseEvent) {
-    if (!zoom || !natural || !encuadre) return;
+  function panAround(e: React.MouseEvent) {
+    if (!zoom || !naturalSize || !fitted) return;
     // Sin transición mientras se recorre: con ella la foto persigue al mouse.
-    setAnimando(false);
-    setCorrimiento(ubicar(e, natural, encuadre));
+    setAnimating(false);
+    setPan(panFor(e, naturalSize, fitted));
   }
 
-  function irA(i: number) {
-    if (i < 0 || i > imagenes.length - 1) return;
+  function goTo(i: number) {
+    if (i < 0 || i > images.length - 1) return;
     // Sin esto, la nueva se encuadraría con la escala de la anterior.
-    setNatural(null);
+    setNaturalSize(null);
     setZoom(false);
-    setCorrimiento({ x: 0, y: 0 });
-    onElegir(i);
+    setPan({ x: 0, y: 0 });
+    onSelect(i);
   }
 
   // Pasa con un color recién agregado; el JSX lee `img` aunque esté cerrado.
@@ -180,15 +183,15 @@ export function Visor({
 
   return (
     <Dialog
-      open={abierta}
+      open={open}
       onOpenChange={(v) => {
-        onAbrir(v);
+        onOpenChange(v);
         if (v) {
-          medirVentana();
+          measureWindow();
         } else {
           setZoom(false);
-          setCorrimiento({ x: 0, y: 0 });
-          setNatural(null);
+          setPan({ x: 0, y: 0 });
+          setNaturalSize(null);
         }
       }}
     >
@@ -197,48 +200,46 @@ export function Visor({
         // `max-h-none`: el tope de alto del diálogo achicaría la galería.
         className="h-[calc(100dvh-2rem)] max-h-none w-[calc(100vw-2rem)] max-w-none gap-0 overflow-hidden p-0"
         onKeyDown={(e) => {
-          if (e.key === "ArrowLeft") irA(actual - 1);
-          if (e.key === "ArrowRight") irA(actual + 1);
+          if (e.key === "ArrowLeft") goTo(current - 1);
+          if (e.key === "ArrowRight") goTo(current + 1);
         }}
       >
         <DialogTitle className="sr-only">
-          {descripcion} — foto {actual + 1} de {imagenes.length}
+          {description} — foto {current + 1} de {images.length}
         </DialogTitle>
 
         {/* Clic fuera de un control cierra: el modal ocupa la pantalla y
             si no la única salida sería la cruz. */}
         <div
-          onClick={() => onAbrir(false)}
+          onClick={() => onOpenChange(false)}
           className="relative flex h-full w-full items-center justify-center"
         >
-          {imagenes.length > 1 ? (
+          {images.length > 1 ? (
             <div
               onClick={(e) => e.stopPropagation()}
               className="absolute top-1/2 left-4 -translate-y-1/2"
             >
-              <Miniaturas
-                compacta
-                imagenes={imagenes}
-                actual={actual}
-                descripcion={descripcion}
-                onElegir={irA}
+              <Thumbnails
+                compact
+                images={images}
+                current={current}
+                description={description}
+                onSelect={goTo}
               />
             </div>
           ) : null}
 
           <div
-            ref={marco}
-            onClick={alternarZoom}
-            onMouseMove={recorrer}
-            style={
-              encuadre ? { width: encuadre.w, height: encuadre.h } : undefined
-            }
+            ref={frameRef}
+            onClick={toggleZoom}
+            onMouseMove={panAround}
+            style={fitted ? { width: fitted.w, height: fitted.h } : undefined}
             className={cn(
               "relative overflow-hidden rounded-image bg-surface",
-              encuadre ? "" : "max-h-[80dvh] max-w-[72vw]",
+              fitted ? "" : "max-h-[80dvh] max-w-[72vw]",
               zoom
                 ? "cursor-zoom-out"
-                : ampliable
+                : zoomable
                   ? "cursor-zoom-in"
                   : "cursor-default",
             )}
@@ -247,50 +248,50 @@ export function Visor({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={img.large}
-              alt={img.alt ?? descripcion}
+              alt={img.alt ?? description}
               onLoad={(e) => {
-                setNatural({
+                setNaturalSize({
                   w: e.currentTarget.naturalWidth,
                   h: e.currentTarget.naturalHeight,
                 });
-                medirVentana();
+                measureWindow();
               }}
               style={
-                natural
+                naturalSize
                   ? {
-                      width: natural.w,
-                      height: natural.h,
+                      width: naturalSize.w,
+                      height: naturalSize.h,
                       transformOrigin: "0 0",
                       transform: zoom
-                        ? `translate(${corrimiento.x}px, ${corrimiento.y}px) scale(1)`
-                        : `translate(0px, 0px) scale(${escala})`,
+                        ? `translate(${pan.x}px, ${pan.y}px) scale(1)`
+                        : `translate(0px, 0px) scale(${scale})`,
                     }
                   : undefined
               }
               className={cn(
                 "block max-w-none",
-                natural ? "" : "max-h-[80dvh] max-w-[72vw]",
-                animando
+                naturalSize ? "" : "max-h-[80dvh] max-w-[72vw]",
+                animating
                   ? "transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]"
                   : "",
               )}
             />
           </div>
 
-          {imagenes.length > 1 ? (
+          {images.length > 1 ? (
             <div
               onClick={(e) => e.stopPropagation()}
               className="absolute right-6 bottom-6 flex gap-2"
             >
-              <BotonDelVisor
-                hacia="anterior"
-                disponible={actual > 0}
-                onClick={() => irA(actual - 1)}
+              <ViewerButton
+                direction="anterior"
+                available={current > 0}
+                onClick={() => goTo(current - 1)}
               />
-              <BotonDelVisor
-                hacia="siguiente"
-                disponible={actual < imagenes.length - 1}
-                onClick={() => irA(actual + 1)}
+              <ViewerButton
+                direction="siguiente"
+                available={current < images.length - 1}
+                onClick={() => goTo(current + 1)}
               />
             </div>
           ) : null}
@@ -300,21 +301,21 @@ export function Visor({
   );
 }
 
-function BotonDelVisor({
-  hacia,
-  disponible,
+function ViewerButton({
+  direction,
+  available,
   onClick,
 }: {
-  hacia: "anterior" | "siguiente";
-  disponible: boolean;
+  direction: "anterior" | "siguiente";
+  available: boolean;
   onClick: () => void;
 }) {
-  const Icono = hacia === "anterior" ? ChevronLeft : ChevronRight;
+  const Icon = direction === "anterior" ? ChevronLeft : ChevronRight;
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={!disponible}
+      disabled={!available}
       className={cn(
         "flex size-10 items-center justify-center rounded-pill",
         "border border-border bg-surface text-ink-secondary",
@@ -322,9 +323,9 @@ function BotonDelVisor({
         "disabled:cursor-not-allowed disabled:opacity-40",
       )}
     >
-      <Icono aria-hidden className="size-5" />
+      <Icon aria-hidden className="size-5" />
       <span className="sr-only">
-        {hacia === "anterior" ? "Foto anterior" : "Foto siguiente"}
+        {direction === "anterior" ? "Foto anterior" : "Foto siguiente"}
       </span>
     </button>
   );

@@ -29,7 +29,7 @@ export default async function LayoutDeLaCuenta({
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* En todas las secciones, no solo en «Mis datos». */}
         <div className="flex min-w-0 items-center gap-3">
-          <Avatar src={faceFor(sesion.profile)} tamano={40} arriba />
+          <Avatar src={faceFor(sesion.profile)} size={40} eager />
           <h1 className="text-title text-ink">
             Hola, {sesion.profile.fullName}
           </h1>

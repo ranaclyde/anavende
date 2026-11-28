@@ -61,7 +61,7 @@ export function UserList({
               <TableRow key={user.id}>
                 <TableCell>
                   <div className="flex min-w-0 items-center gap-3">
-                    <Avatar src={user.face} tamano={32} />
+                    <Avatar src={user.face} size={32} />
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <Link
                         href={`/admin/usuarios/${user.id}`}
@@ -112,7 +112,7 @@ export function UserList({
               href={`/admin/usuarios/${user.id}`}
               className="flex items-center gap-3 rounded-panel-card border border-border bg-surface p-3 transition-colors duration-150 hover:bg-surface-sunken"
             >
-              <Avatar src={user.face} tamano={40} className="self-start" />
+              <Avatar src={user.face} size={40} className="self-start" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-body-sm font-medium text-ink">

@@ -22,7 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { FieldError } from "@/components/ui/field-error";
-import { Visor } from "@/components/ui/visor-de-fotos";
+import { PhotoViewer } from "@/components/ui/photo-viewer";
 import { cn } from "@/lib/utils";
 import { deleteImage, reorderImages } from "@/modules/catalog/variants/actions";
 import type { VariantImage } from "@/modules/catalog/variants/queries";
@@ -270,19 +270,19 @@ export function VariantImages({
     Array.from(e.dataTransfer.types).includes("Files");
 
   const viewer = (
-    <Visor
-      imagenes={visible.map((v) => ({
+    <PhotoViewer
+      images={visible.map((v) => ({
         large: v.large,
         thumbnail: v.url,
         alt: v.altText,
       }))}
-      actual={Math.min(enlarged ?? 0, Math.max(0, visible.length - 1))}
-      descripcion={label}
-      abierta={enlarged !== null && visible.length > 0}
-      onAbrir={(v) => {
+      current={Math.min(enlarged ?? 0, Math.max(0, visible.length - 1))}
+      description={label}
+      open={enlarged !== null && visible.length > 0}
+      onOpenChange={(v) => {
         if (!v) setEnlarged(null);
       }}
-      onElegir={setEnlarged}
+      onSelect={setEnlarged}
     />
   );
 

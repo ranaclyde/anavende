@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { LogoHorizontal } from "@/components/shop/logo";
-import { IconoFacebook, IconoInstagram } from "@/components/ui/iconos-de-redes";
+import { FacebookIcon, InstagramIcon } from "@/components/ui/social-icons";
 import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 import type { SocialLinks } from "@/modules/settings/queries";
 
@@ -55,8 +55,8 @@ export function SiteFooter({
   redes?: SocialLinks;
 }) {
   const perfiles = [
-    { red: "Instagram", href: redes.instagram, Icono: IconoInstagram },
-    { red: "Facebook", href: redes.facebook, Icono: IconoFacebook },
+    { red: "Instagram", href: redes.instagram, Icono: InstagramIcon },
+    { red: "Facebook", href: redes.facebook, Icono: FacebookIcon },
   ].flatMap((p) => (p.href ? [{ ...p, href: p.href }] : []));
 
   return (

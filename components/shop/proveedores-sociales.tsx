@@ -4,7 +4,7 @@ import { type ReactNode, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
-import { IconoGoogle } from "@/components/ui/icono-google";
+import { GoogleIcon } from "@/components/ui/google-icon";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { SocialProvider } from "@/modules/users/providers";
@@ -25,7 +25,7 @@ const NOMBRES: Record<SocialProvider, string> = {
  * `currentColor`, y acá tendría que ser el azul de la marca.
  */
 const LOGOS: Partial<Record<SocialProvider, ReactNode>> = {
-  google: <IconoGoogle />,
+  google: <GoogleIcon />,
 };
 
 export function ProveedoresSociales({

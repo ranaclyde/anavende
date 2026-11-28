@@ -3,7 +3,7 @@
 import { DoorOpen, Undo2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,7 +62,7 @@ export function AccountClosure({
 
       // El flotante confirma; la caja de abajo se queda si Auth no respondió,
       // que hay que ir a revisar (DR §6.15).
-      avisar(`Diste de baja la cuenta de ${name}.`);
+      notify(`Diste de baja la cuenta de ${name}.`);
 
       setNotice(
         r.data.authError
@@ -85,7 +85,7 @@ export function AccountClosure({
         return;
       }
 
-      avisar(`Revertiste la baja de la cuenta de ${name}.`);
+      notify(`Revertiste la baja de la cuenta de ${name}.`);
 
       setNotice(
         r.data.authError

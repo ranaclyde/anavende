@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { DatosEstructurados } from "@/components/seo/datos-estructurados";
+import { StructuredData } from "@/components/seo/structured-data";
 import {
   leerElCatalogo,
   VistaDelCatalogo,
@@ -79,7 +79,7 @@ export default async function PaginaDeCategoria({
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 lg:px-8">
       {/* Las mismas migas de arriba del título, para los buscadores. */}
-      <DatosEstructurados datos={[categoryBreadcrumbsJsonLd(categoria)]} />
+      <StructuredData data={[categoryBreadcrumbsJsonLd(categoria)]} />
 
       <header className="flex flex-col gap-2 pb-7">
         <Migas nombre={categoria.name} />

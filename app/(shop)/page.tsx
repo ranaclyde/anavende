@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { DatosEstructurados } from "@/components/seo/datos-estructurados";
+import { StructuredData } from "@/components/seo/structured-data";
 import { BotonFavorito } from "@/components/shop/favorito";
 import { HeroDeLaHome } from "@/components/shop/home/hero";
 import { HileraDePagos } from "@/components/shop/home/pagos";
@@ -143,7 +143,7 @@ export default async function Home() {
       </HeroDeLaHome>
       <div className="mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8">
         {/* En la home y no en el layout: es la declaración del sitio, una vez. */}
-        <DatosEstructurados datos={[organizationJsonLd(), websiteJsonLd()]} />
+        <StructuredData data={[organizationJsonLd(), websiteJsonLd()]} />
 
         {/* El aviso de zona. */}
         <section className="flex flex-col items-center gap-5 pb-10 text-center">

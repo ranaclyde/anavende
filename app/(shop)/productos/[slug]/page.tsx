@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronRight, RotateCcw } from "lucide-react";
 
-import { DatosEstructurados } from "@/components/seo/datos-estructurados";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+import { StructuredData } from "@/components/seo/structured-data";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import { Compra } from "@/components/shop/ficha/compra";
 import { CuotasDeLaFicha } from "@/components/shop/ficha/cuotas";
 import { Descripcion } from "@/components/shop/ficha/descripcion";
@@ -184,8 +184,8 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   return (
     <div className="group/ficha mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       {/* Lo mismo de la pantalla, en schema.org. */}
-      <DatosEstructurados
-        datos={[
+      <StructuredData
+        data={[
           productoEstructurado(ficha, fotosEstructuradas(ficha)),
           breadcrumbsJsonLd(ficha),
         ]}
@@ -194,9 +194,9 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
       {/* A la altura de las migas: al pie no la encontraba nadie. */}
       <div className="flex items-center justify-between gap-4 pb-6">
         <Migas categoria={ficha.category} categoriaSlug={ficha.categorySlug} />
-        <AyudaGuiada
+        <GuidedHints
           id="ficha"
-          pasos={pasosDeLaFicha(identidad !== null)}
+          hintSteps={pasosDeLaFicha(identidad !== null)}
           // Con CSS y no con el stock del servidor: el stock depende del color
           // elegido en el navegador, y sin el botón del carrito la guía no arranca.
           className="-my-2 -mr-2 hidden shrink-0 group-has-[[data-ayuda=comprar-carrito]]/ficha:inline-flex"
@@ -338,40 +338,35 @@ const PASOS = [
 ];
 
 /** Solo arranca con stock: el botón del carrito es el paso obligatorio. */
-function pasosDeLaFicha(conSesion: boolean): PasoDeAyuda[] {
+function pasosDeLaFicha(conSesion: boolean): HintStep[] {
   return [
     {
-      elemento: "elegir-color",
-      titulo: "Elegí tu color",
-      texto:
-        "Cada color tiene sus propias fotos y su stock, así ves exactamente lo que te llevás.",
-      opcional: true,
+      element: "elegir-color",
+      title: "Elegí tu color",
+      text: "Cada color tiene sus propias fotos y su stock, así ves exactamente lo que te llevás.",
+      optional: true,
     },
     conSesion
       ? {
-          elemento: "comprar-carrito",
-          titulo: "Sumalo al carrito",
-          texto:
-            "Juntá todo lo que quieras y, cuando confirmes el pedido, te lo guardamos.",
+          element: "comprar-carrito",
+          title: "Sumalo al carrito",
+          text: "Juntá todo lo que quieras y, cuando confirmes el pedido, te lo guardamos.",
         }
       : {
-          elemento: "comprar-carrito",
-          titulo: "Comprá con tu cuenta",
-          texto:
-            "Ingresá o creá tu cuenta y este producto te espera en el carrito. Además, vas a poder seguir tus pedidos.",
+          element: "comprar-carrito",
+          title: "Comprá con tu cuenta",
+          text: "Ingresá o creá tu cuenta y este producto te espera en el carrito. Además, vas a poder seguir tus pedidos.",
         },
     {
-      elemento: "comprar-whatsapp",
-      titulo: "¿Preferís escribirnos?",
-      texto:
-        "Comprá directo por WhatsApp, sin cuenta. El mensaje sale armado con el producto, el color y la cantidad.",
-      opcional: true,
+      element: "comprar-whatsapp",
+      title: "¿Preferís escribirnos?",
+      text: "Comprá directo por WhatsApp, sin cuenta. El mensaje sale armado con el producto, el color y la cantidad.",
+      optional: true,
     },
     {
-      elemento: "como-sigue",
-      titulo: "Acá no se paga nada",
-      texto:
-        "Pagás recién cuando hablemos por WhatsApp. En este recuadro te contamos cómo sigue todo.",
+      element: "como-sigue",
+      title: "Acá no se paga nada",
+      text: "Pagás recién cuando hablemos por WhatsApp. En este recuadro te contamos cómo sigue todo.",
     },
   ];
 }

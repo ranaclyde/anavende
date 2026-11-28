@@ -5,7 +5,7 @@ import { useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { llegadaDeLaFoto } from "@/components/shop/foto-viajera";
-import { Miniaturas, Visor } from "@/components/ui/visor-de-fotos";
+import { Thumbnails, PhotoViewer } from "@/components/ui/photo-viewer";
 import { cn } from "@/lib/utils";
 import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 
@@ -63,11 +63,11 @@ export function Galeria({
   return (
     <div className="flex flex-col gap-3 md:flex-row md:gap-4">
       {/* Primera en el DOM: sin `flex-row-reverse`, que desacomoda el teclado. */}
-      <Miniaturas
-        imagenes={imagenes}
-        actual={actual}
-        descripcion={descripcion}
-        onElegir={onElegir}
+      <Thumbnails
+        images={imagenes}
+        current={actual}
+        description={descripcion}
+        onSelect={onElegir}
       />
 
       <div className="relative min-w-0 flex-1">
@@ -163,13 +163,13 @@ export function Galeria({
         </div>
       </div>
 
-      <Visor
-        imagenes={imagenes}
-        actual={actual}
-        descripcion={descripcion}
-        abierta={ampliada}
-        onAbrir={setAmpliada}
-        onElegir={onElegir}
+      <PhotoViewer
+        images={imagenes}
+        current={actual}
+        description={descripcion}
+        open={ampliada}
+        onOpenChange={setAmpliada}
+        onSelect={onElegir}
       />
     </div>
   );

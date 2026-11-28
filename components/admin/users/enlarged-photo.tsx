@@ -26,7 +26,7 @@ export function EnlargedPhoto({ src, name }: { src: string; name: string }) {
         title="Ver la foto"
         className="shrink-0 cursor-zoom-in rounded-pill transition-opacity duration-150 hover:opacity-85"
       >
-        <Avatar src={src} tamano={64} arriba />
+        <Avatar src={src} size={64} eager />
         <span className="sr-only">Ver la foto de {name}</span>
       </button>
 

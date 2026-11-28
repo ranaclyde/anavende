@@ -25,7 +25,7 @@ const bloqueos: string[] = [];
  * oscurecido tapa la pantalla. `ayudas.spec.ts` las prueba con
  * `test.use({ ayudasVistas: false })`.
  *
- * La clave y los ids copian los de `components/ui/ayuda-guiada.tsx` y sus
+ * La clave y los ids copian los de `components/ui/guided-hints.tsx` y sus
  * pantallas: si cambian allá, los recorridos fallan por el fondo.
  */
 const GUIAS = [

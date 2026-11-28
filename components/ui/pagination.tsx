@@ -10,21 +10,21 @@ import { cn } from "@/lib/utils";
  * dirección, se comparte y el atrás funciona. `href` arma la de cada página
  * con los filtros de la pantalla.
  */
-export function Paginacion({
-  pagina,
-  paginas,
+export function Pagination({
+  page,
+  pageCount,
   href,
   className = "pt-10",
 }: {
-  pagina: number;
-  paginas: number;
+  page: number;
+  pageCount: number;
   href: (n: number) => string;
   /** El aire de arriba: la tienda deja 40px, el panel menos. */
   className?: string;
 }) {
-  if (paginas <= 1) return null;
+  if (pageCount <= 1) return null;
 
-  const numeros = visiblePages(pagina, paginas);
+  const items = visiblePages(page, pageCount);
 
   return (
     <nav
@@ -32,12 +32,12 @@ export function Paginacion({
       className={cn("flex justify-center", className)}
     >
       <ul className="flex flex-wrap items-center gap-1.5">
-        {pagina > 1 ? (
+        {page > 1 ? (
           <li>
-            <Flecha direccion="anterior" href={href(pagina - 1)} />
+            <Arrow direction="anterior" href={href(page - 1)} />
           </li>
         ) : null}
-        {numeros.map((n, i) => {
+        {items.map((n, i) => {
           if (n === null) {
             return (
               // Decorativo: el lector ya oye «Página 1» y «Página 9».
@@ -50,7 +50,7 @@ export function Paginacion({
               </li>
             );
           }
-          const actual = n === pagina;
+          const isCurrent = n === page;
           return (
             <li key={n}>
               <Button
@@ -61,11 +61,14 @@ export function Paginacion({
                 className={cn(
                   "tabular-nums",
                   // Tinte y no relleno de marca: con relleno se leería como acción.
-                  actual &&
+                  isCurrent &&
                     "border border-brand-tint-border bg-brand-tint font-medium text-brand hover:bg-brand-tint hover:text-brand",
                 )}
               >
-                <Link href={href(n)} aria-current={actual ? "page" : undefined}>
+                <Link
+                  href={href(n)}
+                  aria-current={isCurrent ? "page" : undefined}
+                >
                   {/* Se lee «Página 2»; la actual la anuncia `aria-current`. */}
                   <span className="sr-only">Página </span>
                   {n}
@@ -74,9 +77,9 @@ export function Paginacion({
             </li>
           );
         })}
-        {pagina < paginas ? (
+        {page < pageCount ? (
           <li>
-            <Flecha direccion="siguiente" href={href(pagina + 1)} />
+            <Arrow direction="siguiente" href={href(page + 1)} />
           </li>
         ) : null}
       </ul>
@@ -88,15 +91,15 @@ export function Paginacion({
  * En el teléfono queda solo la flecha, con la palabra en `sr-only`: con las
  * dos palabras, a 390px «Siguiente» bajaba a un segundo renglón.
  */
-function Flecha({
-  direccion,
+function Arrow({
+  direction,
   href,
 }: {
-  direccion: "anterior" | "siguiente";
+  direction: "anterior" | "siguiente";
   href: string;
 }) {
-  const anterior = direccion === "anterior";
-  const Icono = anterior ? ChevronLeft : ChevronRight;
+  const isPrevious = direction === "anterior";
+  const Icon = isPrevious ? ChevronLeft : ChevronRight;
 
   return (
     <Button
@@ -105,12 +108,12 @@ function Flecha({
       // 44px de alto, como los números (§9).
       className="h-11 gap-1 px-3 text-ink max-sm:w-11 max-sm:px-0"
     >
-      <Link href={href} rel={anterior ? "prev" : "next"}>
-        {anterior ? <Icono aria-hidden className="size-4" /> : null}
+      <Link href={href} rel={isPrevious ? "prev" : "next"}>
+        {isPrevious ? <Icon aria-hidden className="size-4" /> : null}
         <span className="max-sm:sr-only">
-          {anterior ? "Anterior" : "Siguiente"}
+          {isPrevious ? "Anterior" : "Siguiente"}
         </span>
-        {anterior ? null : <Icono aria-hidden className="size-4" />}
+        {isPrevious ? null : <Icon aria-hidden className="size-4" />}
       </Link>
     </Button>
   );

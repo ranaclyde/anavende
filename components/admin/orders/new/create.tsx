@@ -12,7 +12,7 @@ import {
 } from "@/components/admin/orders/new/address";
 import { CustomerSearch } from "@/components/admin/orders/new/customer-search";
 import { AddProducts } from "@/components/admin/orders/new/variant-search";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { Field, Option } from "@/components/admin/form";
 import { todayInArgentina } from "@/lib/dates";
@@ -192,7 +192,7 @@ export function ManualOrderCreate() {
         goToFirstError(nextErrors, ofAddress);
         return;
       }
-      avisar(`Creaste la orden #${r.data.orderNumber}.`);
+      notify(`Creaste la orden #${r.data.orderNumber}.`);
       router.push(`/admin/ordenes/${r.data.orderNumber}`);
     });
   }

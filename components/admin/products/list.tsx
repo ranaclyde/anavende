@@ -19,7 +19,7 @@ import { RestockStock } from "@/components/admin/products/restock";
 import { AdminEmpty } from "@/components/admin/empty";
 import { whereIs } from "@/components/admin/products/where-is";
 import { Badge } from "@/components/ui/badge";
-import { avisar, avisarConPero } from "@/components/ui/aviso";
+import { notify, notifyWithCaveat } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -95,9 +95,9 @@ export function ProductList({
       // Borrar sí avisa: la fila ya no está. Desactivar va con `avisarConPero`
       // para que no se lea como «listo, borrado».
       if (r.data.result === "borrado") {
-        avisar(`Borraste «${p.name}».`);
+        notify(`Borraste «${p.name}».`);
       } else {
-        avisarConPero(
+        notifyWithCaveat(
           `«${p.name}» está en ${whereIs(r.data.orders, r.data.carts)}, así que no se puede borrar: lo desactivamos y ya no se ve en la tienda.`,
         );
       }

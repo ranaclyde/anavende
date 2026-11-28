@@ -10,7 +10,7 @@ import {
   type LogoAction,
 } from "@/components/admin/logo/selector";
 import { FormSection, FormSections } from "@/components/admin/form";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -119,7 +119,7 @@ export function PaymentMethodEdit({
         }
       }
 
-      avisar(
+      notify(
         method
           ? `Guardaste «${name.trim()}».`
           : `Creaste el medio de pago «${name.trim()}».`,

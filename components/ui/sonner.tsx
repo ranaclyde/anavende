@@ -12,18 +12,18 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
  * El glifo va en el tinte y no en blanco fijo: con blanco, sobre el verde del
  * modo oscuro queda en 1,5:1, y §9 pide 3:1.
  */
-function Disco({
-  tono,
+function IconDisc({
+  tone,
   children,
 }: {
-  tono: "exito" | "pero";
+  tone: "exito" | "pero";
   children: React.ReactNode;
 }) {
   return (
     <span
       aria-hidden
       className={`grid size-5 place-items-center rounded-pill ${
-        tono === "exito"
+        tone === "exito"
           ? "bg-success text-success-tint"
           : "bg-warning text-warning-tint"
       }`}
@@ -43,14 +43,14 @@ export function Toaster(props: ToasterProps) {
       containerAriaLabel="Avisos"
       icons={{
         success: (
-          <Disco tono="exito">
+          <IconDisc tone="exito">
             <Check className="size-3.5" strokeWidth={3} />
-          </Disco>
+          </IconDisc>
         ),
         warning: (
-          <Disco tono="pero">
+          <IconDisc tone="pero">
             <TriangleAlert className="size-3" strokeWidth={2.75} />
-          </Disco>
+          </IconDisc>
         ),
       }}
       // Sin esto los avisos quedan pegados al borde en el teléfono.

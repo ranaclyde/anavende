@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -72,7 +72,7 @@ export function EditableUserRole({
         setError(r.message);
         return;
       }
-      avisar(
+      notify(
         selected === "admin"
           ? `${name} ahora entra al panel.`
           : `${name} ya no entra al panel.`,

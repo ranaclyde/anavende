@@ -1,6 +1,6 @@
 import { Blobatar } from "blobatar/react";
 
-import { Avatar, TAMANOS_DE_AVATAR } from "@/components/ui/avatar";
+import { Avatar, AVATAR_SIZE_CLASSES } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { avatarUrlFor } from "@/modules/media/upload";
 
@@ -17,11 +17,11 @@ export function CaraAnimada({
   arriba = false,
 }: {
   cuenta: { id: string; avatarKey: string | null };
-  tamano?: keyof typeof TAMANOS_DE_AVATAR;
+  tamano?: keyof typeof AVATAR_SIZE_CLASSES;
   arriba?: boolean;
 }) {
   const foto = avatarUrlFor(cuenta.avatarKey);
-  if (foto) return <Avatar src={foto} tamano={tamano} arriba={arriba} />;
+  if (foto) return <Avatar src={foto} size={tamano} eager={arriba} />;
 
   // El círculo lo pone el `span`: el dibujo crece al moverse y no se sale.
   return (
@@ -29,7 +29,7 @@ export function CaraAnimada({
       aria-hidden
       className={cn(
         "grid shrink-0 overflow-hidden rounded-pill ring-1 ring-border",
-        TAMANOS_DE_AVATAR[tamano],
+        AVATAR_SIZE_CLASSES[tamano],
       )}
     >
       <Blobatar

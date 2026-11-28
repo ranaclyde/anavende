@@ -12,7 +12,7 @@ import {
   readMarkdown,
 } from "@/components/admin/products/editor";
 import { SaveFooter, SectionCard } from "@/components/admin/card";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
@@ -62,7 +62,7 @@ export function LegalTextForm({
         return;
       }
 
-      avisar(`Guardaste «${title}». Ya se ve así en la tienda.`);
+      notify(`Guardaste «${title}». Ya se ve así en la tienda.`);
       setTouched(false);
       setJustSaved(true);
       router.refresh();

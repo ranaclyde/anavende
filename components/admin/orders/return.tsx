@@ -3,7 +3,7 @@
 import { Undo2 } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -160,7 +160,7 @@ function ReturnDialog({
         return;
       }
 
-      avisar(
+      notify(
         `Registraste la devolución de ${selectedItems.length === 1 ? "1 renglón" : `${selectedItems.length} renglones`} de la orden #${orderNumber}.`,
       );
       close();

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import { Avisos } from "@/components/shop/carrito/avisos";
 import { Checkout } from "@/components/shop/checkout/checkout";
 import { formatMoney, type Money } from "@/lib/money";
@@ -24,25 +24,22 @@ export const metadata: Metadata = {
 };
 
 // Los medios de pago son opcionales: sin ninguno cargado la sección no existe.
-const PASOS_DEL_CHECKOUT: PasoDeAyuda[] = [
+const PASOS_DEL_CHECKOUT: HintStep[] = [
   {
-    elemento: "entrega",
-    titulo: "¿Envío o retiro?",
-    texto:
-      "Te lo llevamos o pasás a buscarlo, como te quede mejor. El costo del envío lo charlamos por WhatsApp.",
+    element: "entrega",
+    title: "¿Envío o retiro?",
+    text: "Te lo llevamos o pasás a buscarlo, como te quede mejor. El costo del envío lo charlamos por WhatsApp.",
   },
   {
-    elemento: "pagos",
-    titulo: "¿Con qué pagás?",
-    texto:
-      "Para que vayas viendo cuál te queda más cómodo. Lo elegís cuando coordinamos.",
-    opcional: true,
+    element: "pagos",
+    title: "¿Con qué pagás?",
+    text: "Para que vayas viendo cuál te queda más cómodo. Lo elegís cuando coordinamos.",
+    optional: true,
   },
   {
-    elemento: "confirmar-pedido",
-    titulo: "Último paso",
-    texto:
-      "Al confirmar te guardamos lo que elegiste y le avisamos a la vendedora. Después seguimos por WhatsApp.",
+    element: "confirmar-pedido",
+    title: "Último paso",
+    text: "Al confirmar te guardamos lo que elegiste y le avisamos a la vendedora. Después seguimos por WhatsApp.",
   },
 ];
 
@@ -84,9 +81,9 @@ export default async function PaginaDelCheckout() {
       <header className="flex flex-col gap-2 pb-7">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h1 className="text-title text-ink">Confirmá tu pedido</h1>
-          <AyudaGuiada
+          <GuidedHints
             id="checkout"
-            pasos={PASOS_DEL_CHECKOUT}
+            hintSteps={PASOS_DEL_CHECKOUT}
             className="-mr-2"
           />
         </div>

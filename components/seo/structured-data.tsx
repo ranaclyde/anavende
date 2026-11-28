@@ -7,11 +7,11 @@ import { serializeJsonLd, type Jsonld } from "@/lib/structured-data";
  * `dangerouslySetInnerHTML` a propósito: como hijo, React escaparía las
  * comillas a `&quot;` y el JSON dejaría de parsear. El `<` lo escapa `serializeJsonLd`.
  */
-export function DatosEstructurados({ datos }: { datos: Jsonld | Jsonld[] }) {
+export function StructuredData({ data }: { data: Jsonld | Jsonld[] }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: serializeJsonLd(datos) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
     />
   );
 }

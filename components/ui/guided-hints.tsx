@@ -5,7 +5,7 @@ import { CircleHelp } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { useDataScale } from "@/components/ui/escala";
+import { useDataScale } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,156 +21,155 @@ import { cn } from "@/lib/utils";
  * globo se dibuja en `globals.css`.
  */
 
-export type PasoDeAyuda = {
+export type HintStep = {
   /** Valor del `data-ayuda` del elemento que se resalta. */
-  elemento: string;
-  titulo: string;
-  texto: string;
+  element: string;
+  title: string;
+  text: string;
   /** Si falta en pantalla, se saltea en vez de frenar el recorrido. */
-  opcional?: boolean;
+  optional?: boolean;
 };
 
-const CLAVE = "anavende:ayudas:v1";
+const SEEN_HINTS_KEY = "anavende:ayudas:v1";
 
-function leerVistas(): string[] | null {
+function readSeen(): string[] | null {
   try {
-    const crudo = window.localStorage.getItem(CLAVE);
-    if (!crudo) return [];
-    const valor: unknown = JSON.parse(crudo);
-    return Array.isArray(valor)
-      ? valor.filter((v): v is string => typeof v === "string")
+    const raw = window.localStorage.getItem(SEEN_HINTS_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((v): v is string => typeof v === "string")
       : [];
   } catch {
     return null;
   }
 }
 
-function marcarVista(id: string): void {
-  const vistas = leerVistas();
-  if (vistas === null || vistas.includes(id)) return;
+function markSeen(id: string): void {
+  const seen = readSeen();
+  if (seen === null || seen.includes(id)) return;
   try {
-    window.localStorage.setItem(CLAVE, JSON.stringify([...vistas, id]));
+    window.localStorage.setItem(SEEN_HINTS_KEY, JSON.stringify([...seen, id]));
   } catch {
     // Sin almacenamiento no hay dónde anotarla, y no se abre sola (arriba).
   }
 }
 
-function buscar(paso: PasoDeAyuda): Element | null {
-  const elementos = document.querySelectorAll(
-    `[data-ayuda="${paso.elemento}"]`,
-  );
+function findElement(step: HintStep): Element | null {
+  const elements = document.querySelectorAll(`[data-ayuda="${step.element}"]`);
   // Un elemento oculto —`display: none`, el del otro ancho— no tiene cajas.
-  for (const elemento of elementos) {
-    if (elemento.getClientRects().length > 0) return elemento;
+  for (const element of elements) {
+    if (element.getClientRects().length > 0) return element;
   }
   return null;
 }
 
 /** Los pasos que se pueden mostrar hoy, o `null` si falta uno obligatorio. */
-function armarPasos(pasos: PasoDeAyuda[]): DriveStep[] | null {
-  const armados: DriveStep[] = [];
-  for (const paso of pasos) {
-    const elemento = buscar(paso);
-    if (!elemento) {
-      if (paso.opcional) continue;
+function buildSteps(hintSteps: HintStep[]): DriveStep[] | null {
+  const built: DriveStep[] = [];
+  for (const step of hintSteps) {
+    const element = findElement(step);
+    if (!element) {
+      if (step.optional) continue;
       return null;
     }
-    armados.push({
-      element: elemento,
-      popover: { title: paso.titulo, description: paso.texto },
+    built.push({
+      element,
+      popover: { title: step.title, description: step.text },
     });
   }
-  return armados.length > 0 ? armados : null;
+  return built.length > 0 ? built : null;
 }
 
-const CRUZ =
+const CLOSE_ICON =
   '<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 
 /**
  * Driver.js recrea el globo en cada paso. El foco va a «Siguiente» y no a la
  * cruz, diferido porque la librería enfoca después de este gancho.
  */
-function vestir(globo: PopoverDOM, escala: "admin" | undefined): void {
-  globo.wrapper.setAttribute("aria-modal", "true");
-  if (escala) globo.wrapper.setAttribute("data-scale", escala);
+function stylePopover(popover: PopoverDOM, scale: "admin" | undefined): void {
+  popover.wrapper.setAttribute("aria-modal", "true");
+  if (scale) popover.wrapper.setAttribute("data-scale", scale);
   // `<header>` y `<footer>` sueltos son las regiones «banner» y «contentinfo»
   // de la página para un lector de pantalla.
-  globo.title.setAttribute("role", "heading");
-  globo.title.setAttribute("aria-level", "2");
-  globo.footer.setAttribute("role", "none");
-  globo.nextButton.className = cn(
-    globo.nextButton.className,
+  popover.title.setAttribute("role", "heading");
+  popover.title.setAttribute("aria-level", "2");
+  popover.footer.setAttribute("role", "none");
+  popover.nextButton.className = cn(
+    popover.nextButton.className,
     buttonVariants({ variant: "brand", size: "md" }),
   );
-  globo.previousButton.className = cn(
-    globo.previousButton.className,
+  popover.previousButton.className = cn(
+    popover.previousButton.className,
     buttonVariants({ variant: "tertiary", size: "md" }),
   );
   // `absolute` acá y no en `globals.css`: el `relative` de la variante es
   // una utilidad y le ganaría a la capa de componentes.
-  globo.closeButton.className = cn(
-    globo.closeButton.className,
+  popover.closeButton.className = cn(
+    popover.closeButton.className,
     buttonVariants({ variant: "tertiary", size: "icon" }),
     "absolute top-2 right-2",
   );
-  globo.closeButton.innerHTML = CRUZ;
+  popover.closeButton.innerHTML = CLOSE_ICON;
   // Driver.js les pone `display: block` en línea, que le gana a `inline-flex`.
   // Solo se borra el `block`; el `none` de un botón que no va se respeta.
-  for (const boton of [
-    globo.closeButton,
-    globo.nextButton,
-    globo.previousButton,
+  for (const button of [
+    popover.closeButton,
+    popover.nextButton,
+    popover.previousButton,
   ]) {
-    if (boton.style.display === "block") boton.style.removeProperty("display");
+    if (button.style.display === "block")
+      button.style.removeProperty("display");
   }
-  setTimeout(() => globo.nextButton.focus());
+  setTimeout(() => popover.nextButton.focus());
 }
 
-export function AyudaGuiada({
+export function GuidedHints({
   id,
-  pasos,
-  tamano = "md",
+  hintSteps,
+  size = "md",
   className,
 }: {
   /** Una por pantalla: es lo que se anota como vista. */
   id: string;
-  pasos: PasoDeAyuda[];
+  hintSteps: HintStep[];
   /** `sm` en el encabezado del panel, al lado de sus otras acciones. */
-  tamano?: "sm" | "md";
+  size?: "sm" | "md";
   className?: string;
 }) {
-  const escala = useDataScale();
-  const boton = useRef<HTMLButtonElement>(null);
-  const activo = useRef<Driver | null>(null);
+  const scale = useDataScale();
+  const button = useRef<HTMLButtonElement>(null);
+  const driverRef = useRef<Driver | null>(null);
   // El `import()` tarda: sin esto, un doble toque abriría dos recorridos.
-  const abriendo = useRef(false);
+  const opening = useRef(false);
   // Y si se fue de la pantalla mientras llegaba, no se abre en la siguiente.
-  const montado = useRef(false);
+  const mounted = useRef(false);
 
-  async function abrir() {
-    if (abriendo.current || activo.current?.isActive()) return;
-    const steps = armarPasos(pasos);
+  async function openTour() {
+    if (opening.current || driverRef.current?.isActive()) return;
+    const steps = buildSteps(hintSteps);
     if (!steps) return;
 
-    abriendo.current = true;
+    opening.current = true;
     const { driver } = await import("driver.js").finally(() => {
-      abriendo.current = false;
+      opening.current = false;
     });
-    if (!montado.current) return;
-    const quieto = window.matchMedia(
+    if (!mounted.current) return;
+    const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
     const config: Config = {
       steps,
-      animate: !quieto,
+      animate: !reducedMotion,
       // Driver.js ubica el globo antes de que termine el desplazamiento suave,
       // y queda lejos de lo que señala.
       smoothScroll: false,
       overlayColor: "rgb(17 16 16)",
       overlayOpacity: 0.55,
       stagePadding: 8,
-      stageRadius: escala ? 12 : 20,
+      stageRadius: scale ? 12 : 20,
       popoverClass: "ayuda-guiada",
       // Que un toque en lo resaltado no navegue a mitad del recorrido.
       disableActiveInteraction: true,
@@ -180,28 +179,28 @@ export function AyudaGuiada({
       prevBtnText: "Anterior",
       doneBtnText: "Listo",
       closeBtnLabel: "Cerrar la guía",
-      onPopoverRender: (globo) => vestir(globo, escala),
+      onPopoverRender: (popover) => stylePopover(popover, scale),
       // El foco vuelve al botón; diferido, como en `vestir`.
       onDestroyed: () => {
-        activo.current = null;
-        setTimeout(() => boton.current?.focus());
+        driverRef.current = null;
+        setTimeout(() => button.current?.focus());
       },
     };
 
-    activo.current = driver(config);
-    activo.current.drive();
+    driverRef.current = driver(config);
+    driverRef.current.drive();
     // Mostrada es vista, y no al cerrarla: Driver.js no llama a `onDestroyed`
     // si se cierra durante el fundido de entrada.
-    marcarVista(id);
+    markSeen(id);
   }
 
   useEffect(() => {
-    montado.current = true;
-    const vistas = leerVistas();
-    if (vistas !== null && !vistas.includes(id)) void abrir();
+    mounted.current = true;
+    const seen = readSeen();
+    if (seen !== null && !seen.includes(id)) void openTour();
     return () => {
-      montado.current = false;
-      activo.current?.destroy();
+      mounted.current = false;
+      driverRef.current?.destroy();
     };
     // `pasos` cambia de identidad en cada render del padre y volvería a abrirla.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -209,13 +208,10 @@ export function AyudaGuiada({
 
   return (
     <button
-      ref={boton}
+      ref={button}
       type="button"
-      onClick={() => void abrir()}
-      className={cn(
-        buttonVariants({ variant: "tertiary", size: tamano }),
-        className,
-      )}
+      onClick={() => void openTour()}
+      className={cn(buttonVariants({ variant: "tertiary", size }), className)}
     >
       <CircleHelp aria-hidden />
       Ayuda

@@ -4,7 +4,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
-import { useDataScale } from "@/components/ui/escala";
+import { useDataScale } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /** El único lugar donde el botón destructivo va relleno (DR §2.2). */
@@ -31,7 +31,7 @@ function DialogOverlay({
   );
 }
 
-type AutoFoco = Pick<
+type AutoFocusHandlers = Pick<
   React.ComponentProps<typeof DialogPrimitive.Content>,
   "onOpenAutoFocus" | "onCloseAutoFocus"
 >;
@@ -45,37 +45,38 @@ type AutoFoco = Pick<
  * para ese caso, un `focusin` global anota lo último enfocado fuera de las
  * capas.
  */
-const CAPA = '[data-slot="dialog-content"], [data-slot="sheet-content"]';
-let fueraDeLasCapas: HTMLElement | null = null;
+const LAYER_SELECTOR =
+  '[data-slot="dialog-content"], [data-slot="sheet-content"]';
+let lastOutsideLayers: HTMLElement | null = null;
 if (typeof document !== "undefined") {
   document.addEventListener("focusin", (e) => {
-    if (e.target instanceof HTMLElement && !e.target.closest(CAPA)) {
-      fueraDeLasCapas = e.target;
+    if (e.target instanceof HTMLElement && !e.target.closest(LAYER_SELECTOR)) {
+      lastOutsideLayers = e.target;
     }
   });
 }
 
-export function useFocoQueVuelve({
+export function useFocusReturn({
   onOpenAutoFocus,
   onCloseAutoFocus,
-}: AutoFoco): Required<AutoFoco> {
-  const previo = React.useRef<HTMLElement | null>(null);
+}: AutoFocusHandlers): Required<AutoFocusHandlers> {
+  const previous = React.useRef<HTMLElement | null>(null);
   return {
     onOpenAutoFocus: (e) => {
-      previo.current = document.activeElement as HTMLElement | null;
+      previous.current = document.activeElement as HTMLElement | null;
       onOpenAutoFocus?.(e);
     },
     onCloseAutoFocus: (e) => {
       onCloseAutoFocus?.(e);
       if (e.defaultPrevented) return;
       e.preventDefault();
-      const destino = previo.current ?? fueraDeLasCapas;
-      previo.current = null;
-      if (!destino) return;
-      const reemplazo = reemplazoDe(destino);
-      if (destino.isConnected) destino.focus();
-      else enfocarReemplazo(reemplazo);
-      if (destino.isConnected) vigilarQueNoSeCaiga(destino, reemplazo);
+      const target = previous.current ?? lastOutsideLayers;
+      previous.current = null;
+      if (!target) return;
+      const replacement = replacementFor(target);
+      if (target.isConnected) target.focus();
+      else focusReplacement(replacement);
+      if (target.isConnected) watchForRemoval(target, replacement);
     },
   };
 }
@@ -86,60 +87,60 @@ export function useFocoQueVuelve({
  * al cerrar, mientras la fila sigue en pantalla; las hermanas sobreviven al
  * refresco porque React las reconcilia por `key`.
  */
-const FILA = "li, tr";
-const ENFOCABLE =
+const ROW_SELECTOR = "li, tr";
+const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
-function reemplazoDe(destino: HTMLElement): () => HTMLElement | null {
-  const fila = destino.closest<HTMLElement>(FILA);
-  const vecinas = fila
-    ? [fila.nextElementSibling, fila.previousElementSibling]
+function replacementFor(target: HTMLElement): () => HTMLElement | null {
+  const row = target.closest<HTMLElement>(ROW_SELECTOR);
+  const siblings = row
+    ? [row.nextElementSibling, row.previousElementSibling]
     : [];
   return () => {
-    for (const vecina of vecinas) {
-      if (!(vecina instanceof HTMLElement) || !vecina.isConnected) continue;
-      const enfocable = vecina.matches(ENFOCABLE)
-        ? vecina
-        : vecina.querySelector<HTMLElement>(ENFOCABLE);
-      if (enfocable) return enfocable;
+    for (const sibling of siblings) {
+      if (!(sibling instanceof HTMLElement) || !sibling.isConnected) continue;
+      const focusable = sibling.matches(FOCUSABLE)
+        ? sibling
+        : sibling.querySelector<HTMLElement>(FOCUSABLE);
+      if (focusable) return focusable;
     }
-    const titulo = document.querySelector<HTMLElement>("main h1");
-    if (titulo && !titulo.hasAttribute("tabindex")) {
-      titulo.setAttribute("tabindex", "-1");
+    const heading = document.querySelector<HTMLElement>("main h1");
+    if (heading && !heading.hasAttribute("tabindex")) {
+      heading.setAttribute("tabindex", "-1");
     }
-    return titulo;
+    return heading;
   };
 }
 
-function enfocarReemplazo(reemplazo: () => HTMLElement | null) {
-  reemplazo()?.focus();
+function focusReplacement(replacement: () => HTMLElement | null) {
+  replacement()?.focus();
 }
 
 /** Cuánto se espera a que la lista se refresque después de cerrar. */
-const VIGILANCIA_MS = 15_000;
+const WATCH_MS = 15_000;
 
-function vigilarQueNoSeCaiga(
-  destino: HTMLElement,
-  reemplazo: () => HTMLElement | null,
+function watchForRemoval(
+  target: HTMLElement,
+  replacement: () => HTMLElement | null,
 ) {
-  const terminar = () => {
-    observador.disconnect();
-    clearTimeout(reloj);
-    document.removeEventListener("focusin", alMoverse);
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    document.removeEventListener("focusin", onFocusMove);
   };
   // Si quien usa la pantalla ya fue a otro lado, no se le mueve el foco.
-  const alMoverse = (e: FocusEvent) => {
-    if (e.target !== destino) terminar();
+  const onFocusMove = (e: FocusEvent) => {
+    if (e.target !== target) stop();
   };
-  const observador = new MutationObserver(() => {
-    if (destino.isConnected) return;
-    terminar();
-    const activo = document.activeElement;
-    if (!activo || activo === document.body) enfocarReemplazo(reemplazo);
+  const observer = new MutationObserver(() => {
+    if (target.isConnected) return;
+    stop();
+    const active = document.activeElement;
+    if (!active || active === document.body) focusReplacement(replacement);
   });
-  observador.observe(document.body, { childList: true, subtree: true });
-  document.addEventListener("focusin", alMoverse);
-  const reloj = setTimeout(terminar, VIGILANCIA_MS);
+  observer.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("focusin", onFocusMove);
+  const timer = setTimeout(stop, WATCH_MS);
 }
 
 function DialogContent({
@@ -152,18 +153,18 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   closeLabel?: string;
 }) {
-  const foco = useFocoQueVuelve({ onOpenAutoFocus, onCloseAutoFocus });
+  const focusHandlers = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
 
   // El portal lo saca de `[data-scale]` (`escala.tsx`).
-  const escala = useDataScale();
+  const scale = useDataScale();
 
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        data-scale={escala}
-        {...foco}
+        data-scale={scale}
+        {...focusHandlers}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2",
           // Sin tope, un diálogo más alto que la pantalla se corta y no se

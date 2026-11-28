@@ -15,23 +15,23 @@ import { Button } from "@/components/ui/button";
  * Si el sitio se actualizó con la página abierta, el botón recarga entera
  * —reintentar repetiría la llamada vieja— y no va a Sentry: es esperable.
  */
-export function FalloDePantalla({
+export function ScreenError({
   error,
   retry,
-  inicio,
+  start,
 }: {
   error: Error & { digest?: string };
   retry: () => void;
   /** La salida si reintentar no alcanza. */
-  inicio: { href: string; texto: string };
+  start: { href: string; text: string };
 }) {
-  const sitioActualizado = unstable_isUnrecognizedActionError(error);
+  const siteUpdated = unstable_isUnrecognizedActionError(error);
 
   useEffect(() => {
-    if (!sitioActualizado) Sentry.captureException(error);
-  }, [error, sitioActualizado]);
+    if (!siteUpdated) Sentry.captureException(error);
+  }, [error, siteUpdated]);
 
-  if (sitioActualizado) {
+  if (siteUpdated) {
     return (
       <div
         role="alert"
@@ -71,7 +71,7 @@ export function FalloDePantalla({
           Probar de nuevo
         </Button>
         <Button asChild variant="tertiary" size="lg">
-          <Link href={inicio.href}>{inicio.texto}</Link>
+          <Link href={start.href}>{start.text}</Link>
         </Button>
       </div>
     </div>

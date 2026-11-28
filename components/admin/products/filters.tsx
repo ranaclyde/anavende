@@ -9,9 +9,9 @@ import { rangeLabel } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import {
-  SelectorConBuscador,
-  type OpcionDelSelector,
-} from "@/components/ui/selector-con-buscador";
+  SearchableSelect,
+  type SelectOption,
+} from "@/components/ui/searchable-select";
 import {
   NATURAL_DIRECTION,
   STOCK_FILTERS,
@@ -81,25 +81,25 @@ export function FilterBar({
 
         {/* En el teléfono, dos columnas: apilados dejan la tabla afuera. */}
         <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
-          <SelectorConBuscador
+          <SearchableSelect
             aria-label="Filtrar por categoría"
-            valor={filters.category}
-            alCambiar={(category) => apply({ category })}
-            opciones={withAll("Todas las categorías", categories)}
-            marcador="Todas las categorías"
-            buscar="Buscar una categoría…"
-            sinResultados="No hay ninguna categoría con ese nombre."
+            value={filters.category}
+            onValueChange={(category) => apply({ category })}
+            options={withAll("Todas las categorías", categories)}
+            placeholder="Todas las categorías"
+            searchPlaceholder="Buscar una categoría…"
+            noResults="No hay ninguna categoría con ese nombre."
             className="md:w-48"
           />
 
-          <SelectorConBuscador
+          <SearchableSelect
             aria-label="Filtrar por marca"
-            valor={filters.brand}
-            alCambiar={(brand) => apply({ brand })}
-            opciones={withAll("Todas las marcas", brands)}
-            marcador="Todas las marcas"
-            buscar="Buscar una marca…"
-            sinResultados="No hay ninguna marca con ese nombre."
+            value={filters.brand}
+            onValueChange={(brand) => apply({ brand })}
+            options={withAll("Todas las marcas", brands)}
+            placeholder="Todas las marcas"
+            searchPlaceholder="Buscar una marca…"
+            noResults="No hay ninguna marca con ese nombre."
             className="md:w-48"
           />
 
@@ -204,13 +204,13 @@ function count(n: number): string {
 }
 
 /** Las inactivas quedan: filtrar por ellas encuentra productos inactivos. */
-function withAll(all: string, options: CatalogOption[]): OpcionDelSelector[] {
+function withAll(all: string, options: CatalogOption[]): SelectOption[] {
   return [
-    { valor: "", etiqueta: all },
+    { value: "", label: all },
     ...options.map((o) => ({
-      valor: o.id,
-      etiqueta: o.name,
-      nota: o.isActive ? undefined : "inactiva",
+      value: o.id,
+      label: o.name,
+      note: o.isActive ? undefined : "inactiva",
     })),
   ];
 }

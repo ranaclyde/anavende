@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { BloquesDeTexto } from "@/components/shop/texto-con-formato";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { longDate } from "@/lib/dates";
 import { OPEN_GRAPH_BASE, metaDescription } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -164,7 +164,7 @@ function Contacto({
             target="_blank"
             rel="noopener noreferrer"
           >
-            <IconoWhatsApp aria-hidden />
+            <WhatsAppIcon aria-hidden />
             Escribir por WhatsApp
           </a>
         </Button>

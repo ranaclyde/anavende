@@ -130,7 +130,7 @@ export function RangoDePrecio({
           step={paso}
           minStepsBetweenThumbs={1}
           value={valor}
-          etiquetas={["Precio mínimo", "Precio máximo"]}
+          labels={["Precio mínimo", "Precio máximo"]}
           // Se filtra al soltar.
           onValueChange={([a, b]) => {
             clearTimeout(espera.current);

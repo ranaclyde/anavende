@@ -7,7 +7,7 @@ import { flushSync } from "react-dom";
 import { CustomerNotice } from "@/components/admin/orders/edit-item";
 import { VariantSearch } from "@/components/admin/orders/new/variant-search";
 import { DIALOG_HEIGHT } from "@/components/admin/orders/new/search";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -122,7 +122,7 @@ function QuantityStep({
         return;
       }
       // Avisa porque mueve el stock, que no se ve desde acá.
-      avisar(
+      notify(
         `Agregaste ${quantity === 1 ? "1 unidad" : `${quantity} unidades`} de ${variant.name}${
           variant.color ? ` (${variant.color.toLowerCase()})` : ""
         } a la orden #${orderNumber}.`,

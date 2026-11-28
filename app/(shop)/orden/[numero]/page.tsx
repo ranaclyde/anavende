@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { RenglonDelPedido } from "@/components/shop/compras/renglon";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { formatMoney } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
 import { getIdentity, getSession } from "@/lib/session";
@@ -150,7 +150,7 @@ export default async function PaginaDeLaOrden({ params }: Props) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <IconoWhatsApp className="size-4" />
+              <WhatsAppIcon className="size-4" />
               Coordinar pago por WhatsApp
             </a>
           </Button>

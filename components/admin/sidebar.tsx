@@ -331,7 +331,7 @@ export function AdminSidebar({
           )}
         >
           {/* La misma cara que en la tienda. */}
-          <Avatar src={avatar} tamano={32} />
+          <Avatar src={avatar} size={32} />
           {(!collapsed || openOnMobile) && (
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-body-sm font-medium text-ink">

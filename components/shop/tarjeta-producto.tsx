@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import { EnlaceDeTarjeta } from "@/components/shop/foto-viajera";
 import { Precio } from "@/components/shop/precio";
-import { EsferaDeColor } from "@/components/ui/esfera-de-color";
+import { ColorSwatch } from "@/components/ui/color-swatch";
 import type { Money } from "@/lib/money";
 import { imageUrlFor } from "@/modules/media/upload";
 import { cn } from "@/lib/utils";
@@ -234,7 +234,7 @@ export function PuntosDeColor({
     <div className="flex shrink-0 items-center gap-1">
       {/* Puntos decorativos: los nombres los dice el texto oculto. */}
       {visibles.map((c) => (
-        <EsferaDeColor
+        <ColorSwatch
           key={c.hex + c.nombre}
           hex={c.hex}
           hex2={c.hex2}

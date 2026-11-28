@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * En `currentColor` y no en el color de la marca: van en el pie, como los
  * enlaces de al lado. `aria-hidden` porque el enlace dice a dónde va.
  */
-export function IconoInstagram({ className }: { className?: string }) {
+export function InstagramIcon({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden
@@ -22,7 +22,7 @@ export function IconoInstagram({ className }: { className?: string }) {
   );
 }
 
-export function IconoFacebook({ className }: { className?: string }) {
+export function FacebookIcon({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden

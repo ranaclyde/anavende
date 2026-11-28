@@ -19,7 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field-error";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { internalRedirectTarget } from "@/lib/redirect-target";
@@ -177,7 +177,7 @@ export function LoginForm({
                   rel="noopener noreferrer"
                   className="inline-flex w-fit items-center gap-1.5 rounded-pill text-caption text-ink-secondary underline underline-offset-4 hover:text-ink"
                 >
-                  <IconoWhatsApp className="size-3.5" />
+                  <WhatsAppIcon className="size-3.5" />
                   Si creés que es un error, escribinos y lo vemos.
                 </a>
               ) : (
@@ -212,7 +212,7 @@ export function LoginForm({
                   rel="noopener noreferrer"
                   className="inline-flex w-fit items-center gap-1.5 rounded-pill text-caption text-ink-secondary underline underline-offset-4 hover:text-ink"
                 >
-                  <IconoWhatsApp className="size-3.5" />
+                  <WhatsAppIcon className="size-3.5" />
                   Escribinos y la reactivamos.
                 </a>
               ) : (

@@ -4,7 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { CreditCard, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { FormSection, FormSections } from "@/components/admin/form";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -120,7 +120,7 @@ function List({
     setToDelete(null);
     run(async () => {
       const r = await deletePromotion({ id: p.id });
-      if (r.ok) avisar(`Borraste la promoción de ${p.installments} cuotas.`);
+      if (r.ok) notify(`Borraste la promoción de ${p.installments} cuotas.`);
       return r;
     });
   };
@@ -346,7 +346,7 @@ function Form({
         return;
       }
 
-      avisar(
+      notify(
         promotion
           ? "Guardaste la promoción."
           : `Creaste la promoción de ${fields.installments} cuotas con ${method.name}.`,

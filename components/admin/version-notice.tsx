@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { avisarVersionNueva } from "@/components/ui/aviso";
+import { notifyNewVersion } from "@/components/ui/notice";
 
 /** Cada cuánto se pregunta con la pestaña a la vista. */
 const EVERY = 2 * 60 * 1000;
@@ -38,7 +38,7 @@ export function VersionNotice({ version }: { version: string | null }) {
         // que contesta sin versión, no dice que haya otra.
         if (typeof current === "string" && current !== version) {
           notified = true;
-          avisarVersionNueva();
+          notifyNewVersion();
         }
       } catch {
         // Sin red o con el servidor reiniciando: se vuelve a preguntar después.

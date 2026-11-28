@@ -3,7 +3,7 @@
 import { Lock, LockOpen } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -88,7 +88,7 @@ export function AccountBan({
 
       // El flotante confirma; la caja de abajo se queda si Supabase Auth no
       // respondió, que hay que ir a revisar (DR §6.15).
-      avisar(`Bloqueaste la cuenta de ${name}.`);
+      notify(`Bloqueaste la cuenta de ${name}.`);
 
       setNotice(
         r.data.authError
@@ -111,7 +111,7 @@ export function AccountBan({
         return;
       }
 
-      avisar(`Desbloqueaste la cuenta de ${name}.`);
+      notify(`Desbloqueaste la cuenta de ${name}.`);
 
       setNotice(
         r.data.authError

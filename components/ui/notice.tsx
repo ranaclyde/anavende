@@ -8,16 +8,16 @@ import { toast } from "sonner";
  */
 
 /** Salió como se pidió. */
-export function avisar(texto: string) {
-  toast.success(texto);
+export function notify(text: string) {
+  toast.success(text);
 }
 
 /**
  * Salió, pero no como se pidió: «Borrar» que desactiva porque el producto
  * está en una orden (RF-15).
  */
-export function avisarConPero(texto: string) {
-  toast.warning(texto);
+export function notifyWithCaveat(text: string) {
+  toast.warning(text);
 }
 
 /**
@@ -25,7 +25,7 @@ export function avisarConPero(texto: string) {
  * anterior ya no existen y el próximo «Guardar» falla. Por eso no se va sola
  * ni se puede cerrar. El `id` fijo evita que se apilen dos.
  */
-export function avisarVersionNueva() {
+export function notifyNewVersion() {
   toast.warning("Se actualizó AnaVende", {
     id: "version-nueva",
     description: "Recargá la página para seguir.",

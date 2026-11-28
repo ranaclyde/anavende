@@ -226,7 +226,7 @@ export function MenuDelTelefono({
         <Menu aria-hidden className="size-5" />
         <span className="sr-only">Abrir el menú</span>
       </SheetTrigger>
-      <SheetContent lado="izquierda" closeLabel="Cerrar el menú">
+      <SheetContent side="izquierda" closeLabel="Cerrar el menú">
         <SheetHeader className="border-b-0">
           <SheetTitle className="sr-only">Menú</SheetTitle>
           <Logo escena={escena} />

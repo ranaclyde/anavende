@@ -15,7 +15,7 @@ import {
 } from "@/components/admin/watermark/types";
 import { Preview } from "@/components/admin/watermark/preview";
 import { Accordion } from "@/components/ui/accordion";
-import { avisar, avisarConPero } from "@/components/ui/aviso";
+import { notify, notifyWithCaveat } from "@/components/ui/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -95,7 +95,7 @@ export function WatermarkEditor({ watermark }: { watermark: AdminWatermark }) {
       }
       setJustSaved(true);
       if (r.data.turnedOff) {
-        avisarConPero(
+        notifyWithCaveat(
           "Guardamos las capas. Sin ninguna, la marca de agua quedó desactivada.",
         );
       }
@@ -306,7 +306,7 @@ function Switch({
         setError(r.message);
         return;
       }
-      avisar(
+      notify(
         next
           ? "Activamos la marca de agua: las próximas fotos que subas la llevan."
           : "Desactivamos la marca de agua: las próximas fotos salen sin ella.",

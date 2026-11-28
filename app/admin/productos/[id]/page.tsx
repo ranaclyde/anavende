@@ -6,7 +6,7 @@ import { AdminHeader } from "@/components/admin/header";
 import { CopyLink } from "@/components/admin/products/copy-link";
 import { ProductForm } from "@/components/admin/products/form";
 import { ProductVariants } from "@/components/admin/products/variants";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import { Button } from "@/components/ui/button";
 import {
   readEditableProduct,
@@ -27,18 +27,16 @@ export const metadata: Metadata = { title: "Editar producto" };
  * El segundo paso es el que más ahorra: escribir el total sin lo reservado
  * deja el stock por debajo del real.
  */
-const PASOS_DEL_PRODUCTO: PasoDeAyuda[] = [
+const PASOS_DEL_PRODUCTO: HintStep[] = [
   {
-    elemento: "stock-del-color",
-    titulo: "¿Cuánto podés vender?",
-    texto:
-      "Lo que manda es «disponibles»: el total menos lo guardado para órdenes activas. Las reservadas salen del total cuando finalizás la orden.",
+    element: "stock-del-color",
+    title: "¿Cuánto podés vender?",
+    text: "Lo que manda es «disponibles»: el total menos lo guardado para órdenes activas. Las reservadas salen del total cuando finalizás la orden.",
   },
   {
-    elemento: "corregir-stock",
-    titulo: "Acá corregís el stock",
-    texto:
-      "Cuando entra mercadería o contás de nuevo, poné el total que tenés en la mano, con lo reservado incluido. Las reservas se descuentan solas.",
+    element: "corregir-stock",
+    title: "Acá corregís el stock",
+    text: "Cuando entra mercadería o contás de nuevo, poné el total que tenés en la mano, con lo reservado incluido. Las reservas se descuentan solas.",
   },
 ];
 
@@ -86,10 +84,10 @@ export default async function EditarProducto({ params, searchParams }: Props) {
           <div className="flex flex-wrap items-center gap-2">
             {/* Sin colores no hay stock que explicar. */}
             {variantes.length > 0 ? (
-              <AyudaGuiada
+              <GuidedHints
                 id="panel-producto"
-                pasos={PASOS_DEL_PRODUCTO}
-                tamano="sm"
+                hintSteps={PASOS_DEL_PRODUCTO}
+                size="sm"
               />
             ) : null}
             {/* Solo activo: uno inactivo da 404 en la tienda también para

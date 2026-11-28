@@ -22,16 +22,16 @@ import { useDraft } from "@/components/admin/draft";
 import { ItemEdit } from "@/components/admin/catalog/edit";
 import { SaveStatus } from "@/components/admin/save-status";
 import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
-import { avisar, avisarVersionNueva } from "@/components/ui/aviso";
+import { notify, notifyNewVersion } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import {
-  SelectorConBuscador,
-  type OpcionDelSelector,
-} from "@/components/ui/selector-con-buscador";
+  SearchableSelect,
+  type SelectOption,
+} from "@/components/ui/searchable-select";
 import {
   normalizeAmount,
   compare,
@@ -118,13 +118,13 @@ function computeView(price: string, discount: string): View {
 function selectorOptions(
   all: CatalogOption[],
   selected: string,
-): OpcionDelSelector[] {
+): SelectOption[] {
   return all
     .filter((o) => o.isActive || o.id === selected)
     .map((o) => ({
-      valor: o.id,
-      etiqueta: o.name,
-      nota: o.isActive ? undefined : "inactiva",
+      value: o.id,
+      label: o.name,
+      note: o.isActive ? undefined : "inactiva",
     }));
 }
 
@@ -272,7 +272,7 @@ export function ProductForm({
         // anterior. Se ataja acá y no en la pantalla de error, que reemplaza
         // al formulario y se llevaría lo escrito.
         if (unstable_isUnrecognizedActionError(error)) {
-          avisarVersionNueva();
+          notifyNewVersion();
           return;
         }
         throw error;
@@ -289,7 +289,7 @@ export function ProductForm({
 
       // Al editar avisa: el listado no distingue lo guardado. Al crear no: lo
       // confirma el drawer del primer color, y el aviso le taparía «Agregar».
-      if (product) avisar(`Guardaste los cambios de «${name.trim()}».`);
+      if (product) notify(`Guardaste los cambios de «${name.trim()}».`);
 
       router.push(
         product
@@ -310,10 +310,10 @@ export function ProductForm({
       : all;
 
   const offerCreate = (kind: "marca" | "categoria") => ({
-    nueva: kind === "marca" ? "Crear una marca" : "Crear una categoría",
-    con: (n: string) =>
+    label: kind === "marca" ? "Crear una marca" : "Crear una categoría",
+    labelFor: (n: string) =>
       kind === "marca" ? `Crear la marca «${n}»` : `Crear la categoría «${n}»`,
-    alCrear: (n: string) => setCreating({ kind, name: n }),
+    onCreate: (n: string) => setCreating({ kind, name: n }),
   });
 
   return (
@@ -386,18 +386,15 @@ export function ProductForm({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={field("brandId").id}>Marca</Label>
-              <SelectorConBuscador
+              <SearchableSelect
                 {...field("brandId")}
-                valor={brandId}
-                alCambiar={setBrandId}
-                opciones={selectorOptions(
-                  withCreated(brands, "marca"),
-                  brandId,
-                )}
-                marcador="Elegí una marca"
-                buscar="Buscar una marca…"
-                sinResultados="No hay ninguna marca con ese nombre."
-                crear={offerCreate("marca")}
+                value={brandId}
+                onValueChange={setBrandId}
+                options={selectorOptions(withCreated(brands, "marca"), brandId)}
+                placeholder="Elegí una marca"
+                searchPlaceholder="Buscar una marca…"
+                noResults="No hay ninguna marca con ese nombre."
+                create={offerCreate("marca")}
               />
               <FieldError id={`${baseId}-brandId-error`}>
                 {errors.fields.brandId}
@@ -406,18 +403,18 @@ export function ProductForm({
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={field("categoryId").id}>Categoría</Label>
-              <SelectorConBuscador
+              <SearchableSelect
                 {...field("categoryId")}
-                valor={categoryId}
-                alCambiar={setCategoryId}
-                opciones={selectorOptions(
+                value={categoryId}
+                onValueChange={setCategoryId}
+                options={selectorOptions(
                   withCreated(categories, "categoria"),
                   categoryId,
                 )}
-                marcador="Elegí una categoría"
-                buscar="Buscar una categoría…"
-                sinResultados="No hay ninguna categoría con ese nombre."
-                crear={offerCreate("categoria")}
+                placeholder="Elegí una categoría"
+                searchPlaceholder="Buscar una categoría…"
+                noResults="No hay ninguna categoría con ese nombre."
+                create={offerCreate("categoria")}
               />
               <FieldError id={`${baseId}-categoryId-error`}>
                 {errors.fields.categoryId}

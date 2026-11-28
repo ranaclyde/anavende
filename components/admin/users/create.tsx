@@ -6,7 +6,7 @@ import { useId, useRef, useState, useTransition } from "react";
 
 import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
 import { Field, Option } from "@/components/admin/form";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { type FormErrors, readErrors, NO_ERRORS } from "@/lib/form";
@@ -66,7 +66,7 @@ export function CreateUser() {
         return;
       }
 
-      avisar(`Creaste la cuenta de ${firstName.trim()} ${lastName.trim()}.`);
+      notify(`Creaste la cuenta de ${firstName.trim()} ${lastName.trim()}.`);
       router.push(`/admin/usuarios/${r.data.id}`);
     });
   }

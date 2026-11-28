@@ -20,7 +20,7 @@ import { AdminEmpty } from "@/components/admin/empty";
 import { DownloadPhotos } from "@/components/admin/products/download-photos";
 import { whereIs } from "@/components/admin/products/where-is";
 import { VariantImages } from "@/components/admin/products/images";
-import { avisar, avisarConPero } from "@/components/ui/aviso";
+import { notify, notifyWithCaveat } from "@/components/ui/notice";
 import {
   Accordion,
   AccordionContent,
@@ -39,15 +39,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { EsferaDeColor } from "@/components/ui/esfera-de-color";
+import { ColorSwatch } from "@/components/ui/color-swatch";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import {
-  SelectorConBuscador,
-  type OpcionDelSelector,
-} from "@/components/ui/selector-con-buscador";
+  SearchableSelect,
+  type SelectOption,
+} from "@/components/ui/searchable-select";
 import {
   Sheet,
   SheetBody,
@@ -186,9 +186,9 @@ export function ProductVariants({
       }
       // Aviso flotante: la tarjeta del color ya no está.
       if (r.data.result === "borrado") {
-        avisar(`Sacaste «${nameOf(v)}».`);
+        notify(`Sacaste «${nameOf(v)}».`);
       } else {
-        avisarConPero(
+        notifyWithCaveat(
           `«${nameOf(v)}» está en ${whereIs(r.data.orders, r.data.carts)}, así que no se puede sacar: la desactivamos y ya no se ofrece en la tienda.`,
         );
       }
@@ -502,7 +502,7 @@ function Sample({ hex, hex2 }: { hex: string | null; hex2: string | null }) {
   return (
     // `border-strong`: un color claro se pierde en el modo claro y uno
     // oscuro en el oscuro.
-    <EsferaDeColor
+    <ColorSwatch
       hex={hex}
       hex2={hex2}
       className="size-8 border-border-strong"
@@ -510,23 +510,23 @@ function Sample({ hex, hex2 }: { hex: string | null; hex2: string | null }) {
   );
 }
 
-function colorOption(c: ColorOption, taken: boolean): OpcionDelSelector {
+function colorOption(c: ColorOption, taken: boolean): SelectOption {
   const notes = [
     taken ? "ya cargado" : null,
     c.isActive ? null : "color inactivo",
   ].filter(Boolean);
   return {
-    valor: c.id,
-    etiqueta: c.name,
-    nota: notes.length ? notes.join(", ") : undefined,
-    deshabilitada: taken,
-    muestra: <SmallSample hex={c.hexCode} />,
+    value: c.id,
+    label: c.name,
+    note: notes.length ? notes.join(", ") : undefined,
+    disabled: taken,
+    swatch: <SmallSample hex={c.hexCode} />,
   };
 }
 
 function SmallSample({ hex }: { hex: string | null }) {
   return hex ? (
-    <EsferaDeColor hex={hex} className="size-4 border-border-strong" />
+    <ColorSwatch hex={hex} className="size-4 border-border-strong" />
   ) : (
     <Palette aria-hidden className="size-4 shrink-0 text-ink-secondary" />
   );
@@ -687,9 +687,9 @@ function VariantEdit({
   }
 
   const offerCreate = (forField: "color" | "color2") => ({
-    nueva: "Crear un color",
-    con: (n: string) => `Crear el color «${n}»`,
-    alCrear: (n: string) => setCreating({ name: n, forField }),
+    label: "Crear un color",
+    labelFor: (n: string) => `Crear el color «${n}»`,
+    onCreate: (n: string) => setCreating({ name: n, forField }),
   });
 
   const backFromCreate = () => {
@@ -774,7 +774,7 @@ function VariantEdit({
           : data.secondaryColorId
             ? `${colorName(color)}/${colorName(data.secondaryColorId)}`
             : colorName(color);
-      avisar(
+      notify(
         variant
           ? `«${nameLabel}» quedó con ${units(data.stockTotal)} en total.`
           : `Agregaste «${nameLabel}» con ${units(data.stockTotal)}.`,
@@ -846,10 +846,10 @@ function VariantEdit({
                   <FormSection>
                     <div className="flex flex-col gap-1.5">
                       <Label htmlFor={`${baseId}-color`}>Color</Label>
-                      <SelectorConBuscador
+                      <SearchableSelect
                         id={`${baseId}-color`}
-                        valor={color}
-                        alCambiar={(v) => {
+                        value={color}
+                        onValueChange={(v) => {
                           setColor(v);
                           // El segundo no puede repetir al primero.
                           if (v === color2) setColor2(NO_SECOND);
@@ -860,13 +860,13 @@ function VariantEdit({
                             ? `${baseId}-e-color`
                             : `${baseId}-ayuda-color`
                         }
-                        opciones={[
+                        options={[
                           {
-                            valor: ONLY,
-                            etiqueta: "Único — no se vende por color",
-                            nota: takenIds.has(ONLY) ? "ya cargado" : undefined,
-                            deshabilitada: takenIds.has(ONLY),
-                            muestra: <SmallSample hex={null} />,
+                            value: ONLY,
+                            label: "Único — no se vende por color",
+                            note: takenIds.has(ONLY) ? "ya cargado" : undefined,
+                            disabled: takenIds.has(ONLY),
+                            swatch: <SmallSample hex={null} />,
                           },
                           ...offered.map((c) =>
                             colorOption(
@@ -875,10 +875,10 @@ function VariantEdit({
                             ),
                           ),
                         ]}
-                        marcador="Elegí un color"
-                        buscar="Buscar un color…"
-                        sinResultados="No hay ningún color con ese nombre."
-                        crear={offerCreate("color")}
+                        placeholder="Elegí un color"
+                        searchPlaceholder="Buscar un color…"
+                        noResults="No hay ningún color con ese nombre."
+                        create={offerCreate("color")}
                       />
                       {errors.fields.colorId ? (
                         <FieldError id={`${baseId}-e-color`}>
@@ -905,10 +905,10 @@ function VariantEdit({
                             (opcional)
                           </span>
                         </Label>
-                        <SelectorConBuscador
+                        <SearchableSelect
                           id={`${baseId}-color2`}
-                          valor={color2}
-                          alCambiar={setColor2}
+                          value={color2}
+                          onValueChange={setColor2}
                           aria-invalid={
                             !!errors.fields.secondaryColorId || undefined
                           }
@@ -917,16 +917,14 @@ function VariantEdit({
                               ? `${baseId}-e-color2`
                               : `${baseId}-ayuda-color2`
                           }
-                          opciones={[
+                          options={[
                             {
-                              valor: NO_SECOND,
-                              etiqueta: "Ninguno — es de un solo color",
-                              nota: takenIds.has(combination(color, null))
+                              value: NO_SECOND,
+                              label: "Ninguno — es de un solo color",
+                              note: takenIds.has(combination(color, null))
                                 ? "ya cargado"
                                 : undefined,
-                              deshabilitada: takenIds.has(
-                                combination(color, null),
-                              ),
+                              disabled: takenIds.has(combination(color, null)),
                             },
                             ...offered
                               .filter((c) => c.id !== color)
@@ -937,10 +935,10 @@ function VariantEdit({
                                 ),
                               ),
                           ]}
-                          marcador="Ninguno — es de un solo color"
-                          buscar="Buscar un color…"
-                          sinResultados="No hay ningún color con ese nombre."
-                          crear={offerCreate("color2")}
+                          placeholder="Ninguno — es de un solo color"
+                          searchPlaceholder="Buscar un color…"
+                          noResults="No hay ningún color con ese nombre."
+                          create={offerCreate("color2")}
                         />
                         {errors.fields.secondaryColorId ? (
                           <FieldError id={`${baseId}-e-color2`}>

@@ -365,8 +365,8 @@ function MasVendidos({
 
           <div className="overflow-hidden rounded-panel-card border border-border">
             <Table
-              conTope={false}
-              deslizable="Tabla de los más vendidos"
+              capped={false}
+              scrollableLabel="Tabla de los más vendidos"
               className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
             >
               <TableHeader>
@@ -457,8 +457,8 @@ function Agrupadas({
 
       <div className="overflow-hidden rounded-panel-card border border-border">
         <Table
-          conTope={false}
-          deslizable={`Tabla de ventas ${titulo.toLowerCase()}`}
+          capped={false}
+          scrollableLabel={`Tabla de ventas ${titulo.toLowerCase()}`}
           className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
         >
           <TableHeader>

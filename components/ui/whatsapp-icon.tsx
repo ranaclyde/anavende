@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * siempre (DR §2.6); dentro del botón `whatsapp` el botón lo pasa a la tinta
  * inversa. `aria-hidden` porque el botón dice «por WhatsApp» en texto.
  */
-export function IconoWhatsApp({ className }: { className?: string }) {
+export function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden

@@ -396,7 +396,7 @@ function LabeledSlider({
         min={min}
         max={max}
         step={1}
-        etiquetas={[label]}
+        labels={[label]}
         onValueChange={([v]) => onChange(v)}
       />
     </div>

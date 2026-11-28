@@ -2,7 +2,7 @@
 
 import { Link2 } from "lucide-react";
 
-import { avisar, avisarConPero } from "@/components/ui/aviso";
+import { notify, notifyWithCaveat } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -14,9 +14,9 @@ export function CopyLink({ url }: { url: string }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      avisar("Copiaste el enlace del producto.");
+      notify("Copiaste el enlace del producto.");
     } catch {
-      avisarConPero("No pudimos copiarlo. El enlace es: " + url);
+      notifyWithCaveat("No pudimos copiarlo. El enlace es: " + url);
     }
   }
 

@@ -19,8 +19,8 @@ import { BotonFavorito } from "@/components/shop/favorito";
 import { Galeria, comoDesplazar } from "@/components/shop/ficha/galeria";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EsferaDeColor } from "@/components/ui/esfera-de-color";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { ColorSwatch } from "@/components/ui/color-swatch";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { cn } from "@/lib/utils";
 import {
   whatsappLink,
@@ -389,7 +389,7 @@ function SelectorDeColor({
                 )}
               >
                 {v.colorHex ? (
-                  <EsferaDeColor
+                  <ColorSwatch
                     hex={v.colorHex}
                     hex2={v.colorHex2}
                     className={cn("size-8", agotado ? "opacity-40" : "")}
@@ -436,7 +436,7 @@ function BotonDeWhatsApp({
       data-ayuda={ayuda}
     >
       <a href={href} target="_blank" rel="noopener noreferrer">
-        <IconoWhatsApp className="size-4" />
+        <WhatsAppIcon className="size-4" />
         {children}
       </a>
     </Button>

@@ -7,7 +7,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { CHECKERBOARD } from "@/components/admin/watermark/types";
 import { AdminEmpty } from "@/components/admin/empty";
-import { avisar, avisarConPero } from "@/components/ui/aviso";
+import { notify, notifyWithCaveat } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -95,11 +95,11 @@ export function WatermarkLibrary({
         return;
       }
       if (r.data.turnedOff) {
-        avisarConPero(
+        notifyWithCaveat(
           `Borramos «${image.name}». Era la única capa, así que la marca de agua quedó desactivada.`,
         );
       } else {
-        avisar(`Borramos «${image.name}».`);
+        notify(`Borramos «${image.name}».`);
       }
     });
   }

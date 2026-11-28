@@ -3,7 +3,7 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -170,7 +170,7 @@ function UploadDialog({
         setError(r.message);
         return;
       }
-      avisar(
+      notify(
         `${describe(item)} queda en ${quantity} en la orden #${orderNumber}.`,
       );
       close();
@@ -296,7 +296,7 @@ function QuantityDialog({
       }
       // Hay que cerrarlo a mano: el renglón sigue montado y el diálogo
       // quedaría abierto con el número viejo.
-      avisar(
+      notify(
         `${describe(item)} queda en ${quantity} en la orden #${orderNumber}.`,
       );
       close();
@@ -394,7 +394,7 @@ function RemoveDialog({
       }
       // Casi siempre redundante (el renglón se desmonta), pero no hay que
       // depender del orden en que desmonta React.
-      avisar(
+      notify(
         isOnly
           ? `Quitaste ${describe(item)}, que era el único renglón: la orden #${orderNumber} quedó cancelada.`
           : `Quitaste ${describe(item)} de la orden #${orderNumber}.`,

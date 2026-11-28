@@ -13,7 +13,7 @@ import { AdminEmpty } from "@/components/admin/empty";
 import { ItemEdit } from "@/components/admin/catalog/edit";
 import { AdminPagination, rangeLabel } from "@/components/admin/pagination";
 import { Badge } from "@/components/ui/badge";
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -102,7 +102,7 @@ export function CatalogPanel({
       // Avisa el borrado y no la desactivación: borrar se lleva la fila y no
       // queda dónde mirar (DR §6.15).
       if (c.action === "borrar") {
-        avisar(`Borraste ${words.article} ${words.singular} «${c.item.name}».`);
+        notify(`Borraste ${words.article} ${words.singular} «${c.item.name}».`);
       }
       setConfirmation(null);
     });

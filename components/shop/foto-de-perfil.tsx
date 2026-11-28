@@ -117,8 +117,8 @@ export function FotoDePerfil({
         {vistaPrevia ? (
           <Avatar
             src={vistaPrevia}
-            tamano={96}
-            arriba
+            size={96}
+            eager
             className={subiendo ? "opacity-60 transition-opacity" : undefined}
           />
         ) : (

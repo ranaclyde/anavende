@@ -10,31 +10,31 @@ import { cn } from "@/lib/utils";
  * contexto lleva la escala hasta ahí para que el contenido la repita.
  */
 
-export type Escala = "tienda" | "admin";
+export type Scale = "tienda" | "admin";
 
-const Contexto = React.createContext<Escala>("tienda");
+const ScaleContext = React.createContext<Scale>("tienda");
 
 /** Pone el atributo y provee el contexto juntos, para que no discrepen. */
-export function MarcoDeEscala({
-  escala,
+export function ScaleFrame({
+  scale,
   className,
   children,
   ...props
-}: React.ComponentProps<"div"> & { escala: Escala }) {
+}: React.ComponentProps<"div"> & { scale: Scale }) {
   return (
-    <Contexto value={escala}>
+    <ScaleContext value={scale}>
       <div
-        data-scale={escala === "admin" ? "admin" : undefined}
+        data-scale={scale === "admin" ? "admin" : undefined}
         className={cn(className)}
         {...props}
       >
         {children}
       </div>
-    </Contexto>
+    </ScaleContext>
   );
 }
 
 /** El `data-scale` que tiene que repetir un contenido que viaja en un portal. */
 export function useDataScale(): "admin" | undefined {
-  return React.useContext(Contexto) === "admin" ? "admin" : undefined;
+  return React.useContext(ScaleContext) === "admin" ? "admin" : undefined;
 }

@@ -3,7 +3,7 @@
 import { Ban } from "lucide-react";
 import { useId, useState, useTransition } from "react";
 
-import { avisar } from "@/components/ui/aviso";
+import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -87,7 +87,7 @@ function VoidDialog({
         setError(errors.general);
         return;
       }
-      avisar("Anulaste la devolución.");
+      notify("Anulaste la devolución.");
       close();
     });
   }
