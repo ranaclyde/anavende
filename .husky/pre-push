@@ -12,8 +12,8 @@
 # Si lo que se va a subir es solo documentación, no hay nada que compilar.
 base=$(git merge-base HEAD origin/main 2>/dev/null)
 if [ -n "$base" ]; then
-  cambios=$(git diff --name-only "$base" HEAD)
-  if [ -n "$cambios" ] && ! printf '%s\n' "$cambios" | grep -qvE '\.md$'; then
+  changes=$(git diff --name-only "$base" HEAD)
+  if [ -n "$changes" ] && ! printf '%s\n' "$changes" | grep -qvE '\.md$'; then
     echo "pre-push: solo cambió documentación, no corro nada."
     exit 0
   fi
@@ -29,4 +29,4 @@ npm run --silent typecheck
 # `next.config.ts`). Y sin el token de Sentry de `.env.local`: con él, cada
 # push crearía un release y subiría los mapas de un build que no se despliega.
 echo "pre-push: build sin base"
-NEXT_DIST_DIR=.next-verificacion SENTRY_AUTH_TOKEN= DATABASE_URL= npx next build
+NEXT_DIST_DIR=.next-verify SENTRY_AUTH_TOKEN= DATABASE_URL= npx next build

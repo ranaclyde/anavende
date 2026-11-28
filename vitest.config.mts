@@ -12,14 +12,14 @@ import { defineConfig } from "vitest/config";
  * sea el stack local y no producción.
  */
 
-const raiz = fileURLToPath(new URL("./", import.meta.url));
+const root = fileURLToPath(new URL("./", import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: [
       // El alias del tsconfig, con la barra incluida en el patrón: sin ella
       // `@lexical/react` también empieza con `@` y terminaría reescrito.
-      { find: /^@\//, replacement: raiz },
+      { find: /^@\//, replacement: root },
     ],
   },
 
