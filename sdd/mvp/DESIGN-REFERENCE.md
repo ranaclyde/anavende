@@ -137,7 +137,7 @@ Una cuadrícula de cuatro celdas —**A**, un joystick, unos auriculares y una *
 
 > **Redibujado en F10.7c (2026-11-13).** El original era un PNG de 1180×1128 sin versión horizontal, y la palabra iba en Inter, que no tiene nada que ver con la A y la V del dibujo. Se rehízo sobre el mismo dibujo: caja cuadrada con medidas exactas, la A y la V en **Figtree ExtraBold** —la fuente de Google Fonts que mejor calza con las originales: 90,7 % de superposición a igual alto—, el joystick y los auriculares simétricos, y la palabra «AnaVende» en la misma letra. Cómo se construyó y con qué medidas está en `docs/MARCA.md`. **Figtree es la letra del logo, no de la interfaz**: los textos siguen en Inter (§1.2), y la palabra va convertida en trazo, así que no se carga ninguna fuente.
 
-La fuente de verdad son los trazos de `lib/logo.ts`. Los componentes los dibujan en línea (`components/shop/logo.tsx`); lo que no puede dibujarlos —la pestaña, los correos, Google, la vista previa al compartir— usa archivos que `scripts/derivar-logo.mts` y `derivar-og.mts` sacan de ahí.
+La fuente de verdad son los trazos de `lib/logo.ts`. Los componentes los dibujan en línea (`components/shop/logo.tsx`); lo que no puede dibujarlos —la pestaña, los correos, Google, la vista previa al compartir— usa archivos que `scripts/derive-logo.mts` y `derive-og.mts` sacan de ahí.
 
 | Uso | Tamaño | Tratamiento |
 |---|---|---|
@@ -982,7 +982,7 @@ Ahora ese `div` lleva **`max-h-[calc(100svh-20rem)]`** y es el que scrollea. De 
 
 ### 6.10 Logo de marca
 
-**El recuadro del logo es siempre claro, en los dos modos.** Un logo de marca llega casi siempre como trazo sobre fondo transparente, y el trazo suele ser oscuro: sobre la superficie del panel en modo oscuro desaparece —es el mismo 1,83:1 de §2.3—. Con el logo de AnaVende eso se resuelve derivando una versión clara (`scripts/derivar-logo.mts`), pero el logo de Logitech no es nuestro y no se puede repintar.
+**El recuadro del logo es siempre claro, en los dos modos.** Un logo de marca llega casi siempre como trazo sobre fondo transparente, y el trazo suele ser oscuro: sobre la superficie del panel en modo oscuro desaparece —es el mismo 1,83:1 de §2.3—. Con el logo de AnaVende eso se resuelve derivando una versión clara (`scripts/derive-logo.mts`), pero el logo de Logitech no es nuestro y no se puede repintar.
 
 La salida es no depender del modo: el logo va sobre un chip claro fijo, con el borde de §3. Se elige claro y no oscuro porque **es el fondo que va a tener en la tienda**, que es acromática sobre `--canvas`. Un logo que se ve bien acá se ve bien allá.
 
