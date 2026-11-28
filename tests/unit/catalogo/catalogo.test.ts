@@ -284,7 +284,7 @@ describe("una variante de dos colores", () => {
       q: T,
       color: [slugDe.get(azul)!],
     });
-    expect(pagina.products[0].colores).toEqual([
+    expect(pagina.products[0].colors).toEqual([
       { nombre: `Azul ${T}/Amarillo ${T}`, hex: "#1c1e21", hex2: "#1c1e21" },
     ]);
   });
@@ -552,7 +552,7 @@ describe("la búsqueda tolera errores de tipeo", () => {
       q,
       brand: [slugDe.get(marca)!],
     });
-    return pagina.products.map((p) => p.nombre);
+    return pagina.products.map((p) => p.name);
   }
 
   test("«adactador» encuentra los adaptadores", async () => {

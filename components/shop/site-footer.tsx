@@ -1,62 +1,62 @@
 import Link from "next/link";
 
-import { LogoHorizontal } from "@/components/shop/logo";
+import { HorizontalLogo } from "@/components/shop/logo";
 import { FacebookIcon, InstagramIcon } from "@/components/ui/social-icons";
 import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 import type { SocialLinks } from "@/modules/settings/queries";
 
 /** Pie de la tienda (DESIGN-REFERENCE §5.1). */
 
-export type MedioDePago = { id: string; name: string };
+export type FooterPaymentMethod = { id: string; name: string };
 
 const legal = (slug: string) => {
   const p = LEGAL_PAGES.find((p) => p.slug === slug)!;
-  return { href: `/legales/${p.slug}`, titulo: p.title };
+  return { href: `/legales/${p.slug}`, title: p.title };
 };
 
-const GRUPOS = [
+const GROUPS = [
   {
-    titulo: "Tienda",
-    enlaces: [
-      { href: "/productos", titulo: "Productos" },
-      { href: "/categorias", titulo: "Categorías" },
-      { href: "/nosotros", titulo: "Nosotros" },
+    title: "Tienda",
+    links: [
+      { href: "/productos", title: "Productos" },
+      { href: "/categorias", title: "Categorías" },
+      { href: "/nosotros", title: "Nosotros" },
     ],
   },
   {
-    titulo: "Ayuda",
-    enlaces: [
-      { href: "/contacto", titulo: "Contacto" },
+    title: "Ayuda",
+    links: [
+      { href: "/contacto", title: "Contacto" },
       legal("como-comprar"),
       legal("garantias"),
       // Lleva a «Mis compras», donde un pedido activo se cancela (RF-23).
-      { href: "/mi-cuenta/compras", titulo: "Botón de arrepentimiento" },
+      { href: "/mi-cuenta/compras", title: "Botón de arrepentimiento" },
     ],
   },
   {
-    titulo: "Legales",
-    enlaces: [
+    title: "Legales",
+    links: [
       legal("terminos"),
       legal("privacidad"),
       // Requisito legal: la baja tiene que estar a la vista (RF-34).
-      { href: "/mi-cuenta#baja", titulo: "Dar de baja mi cuenta" },
+      { href: "/mi-cuenta#baja", title: "Dar de baja mi cuenta" },
     ],
   },
 ];
 
-const TITULO_DE_GRUPO =
+const GROUP_TITLE_CLASSES =
   "text-caption font-semibold tracking-wide text-ink-inverse uppercase";
 
 export function SiteFooter({
-  mediosDePago = [],
-  redes = { facebook: null, instagram: null },
+  paymentMethods = [],
+  socialLinks = { facebook: null, instagram: null },
 }: {
-  mediosDePago?: MedioDePago[];
-  redes?: SocialLinks;
+  paymentMethods?: FooterPaymentMethod[];
+  socialLinks?: SocialLinks;
 }) {
-  const perfiles = [
-    { red: "Instagram", href: redes.instagram, Icono: InstagramIcon },
-    { red: "Facebook", href: redes.facebook, Icono: FacebookIcon },
+  const profiles = [
+    { network: "Instagram", href: socialLinks.instagram, Icon: InstagramIcon },
+    { network: "Facebook", href: socialLinks.facebook, Icon: FacebookIcon },
   ].flatMap((p) => (p.href ? [{ ...p, href: p.href }] : []));
 
   return (
@@ -66,25 +66,25 @@ export function SiteFooter({
           <div className="flex max-w-sm flex-col gap-3">
             <div className="flex flex-col gap-1.5">
               {/* Versión clara: el burdeos no se lee sobre este fondo. */}
-              <LogoHorizontal claro className="self-start" />
+              <HorizontalLogo light className="self-start" />
               {/* El eslogan en su forma canónica: acá no rota. */}
               <p className="text-body text-white/85">
                 Ana vende, vos elegís la tecnología.
               </p>
             </div>
-            {perfiles.length > 0 && (
+            {profiles.length > 0 && (
               // `-ml-2.5`: alinea el primer ícono con el isotipo y no con su aire.
               <ul aria-label="Redes sociales" className="-ml-2.5 flex gap-1">
-                {perfiles.map(({ red, href, Icono }) => (
-                  <li key={red}>
+                {profiles.map(({ network, href, Icon }) => (
+                  <li key={network}>
                     <a
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`AnaVende en ${red}`}
+                      aria-label={`AnaVende en ${network}`}
                       className="flex size-11 items-center justify-center rounded-pill text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-ink-inverse"
                     >
-                      <Icono className="size-5" />
+                      <Icon className="size-5" />
                     </a>
                   </li>
                 ))}
@@ -97,25 +97,25 @@ export function SiteFooter({
 
           {/* En el teléfono, un grupo debajo del otro. */}
           <div className="flex flex-col gap-6 md:flex-row md:gap-16">
-            {GRUPOS.map((grupo) => (
+            {GROUPS.map((group) => (
               <nav
-                key={grupo.titulo}
-                aria-label={grupo.titulo}
+                key={group.title}
+                aria-label={group.title}
                 className="flex flex-col gap-3 max-md:gap-1"
               >
-                <h2 className={TITULO_DE_GRUPO}>{grupo.titulo}</h2>
+                <h2 className={GROUP_TITLE_CLASSES}>{group.title}</h2>
                 {/*
                   40px por fila en teléfono y no 44, a propósito (sobra para
                   WCAG 2.5.8). Sin `TOUCH_AREA`: se metería en la fila vecina.
                 */}
                 <ul className="flex flex-col gap-2 max-md:gap-0">
-                  {grupo.enlaces.map((l) => (
+                  {group.links.map((l) => (
                     <li key={l.href}>
                       <Link
                         href={l.href}
                         className="inline-flex items-center rounded-pill text-body-sm text-white/70 underline-offset-4 transition-colors duration-150 max-md:min-h-10 hover:text-ink-inverse hover:underline"
                       >
-                        {l.titulo}
+                        {l.title}
                       </Link>
                     </li>
                   ))}
@@ -124,11 +124,11 @@ export function SiteFooter({
             ))}
           </div>
 
-          {mediosDePago.length > 0 && (
+          {paymentMethods.length > 0 && (
             <div className="flex flex-col gap-3">
-              <h2 className={TITULO_DE_GRUPO}>Medios de pago</h2>
+              <h2 className={GROUP_TITLE_CLASSES}>Medios de pago</h2>
               <ul className="flex flex-wrap gap-2">
-                {mediosDePago.map((m) => (
+                {paymentMethods.map((m) => (
                   <li
                     key={m.id}
                     className="rounded-pill bg-white/10 px-3 py-1 text-body-sm text-white/85"

@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { argentinaDayNumber } from "@/lib/scenes";
 import { dailyPick } from "@/lib/daily-pick";
-import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
+import type { CardProduct } from "@/components/shop/product-card";
 import { logoUrlFor } from "@/modules/media/upload";
 import {
   toCard,
@@ -31,7 +31,7 @@ export type HomeCategory = {
   id: string;
   slug: string;
   name: string;
-  products: ProductoEnTarjeta[];
+  products: CardProduct[];
 };
 
 export const HERO_CATEGORIES = 6;
@@ -60,8 +60,8 @@ export type CategoryCard = {
 export type HomeData = {
   /** Son los chips y las secciones. */
   featured: HomeCategory[];
-  featuredProducts: ProductoEnTarjeta[];
-  onSale: ProductoEnTarjeta[];
+  featuredProducts: CardProduct[];
+  onSale: CardProduct[];
   moreCategories: CategoryCard[];
   /** Sorteadas por día entre todas las que tienen productos. */
   hero: HeroCategory[];

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { AvisoDeVerificacion } from "@/components/shop/aviso-verificacion";
+import { VerificationNotice } from "@/components/shop/verification-notice";
 
 export const metadata: Metadata = { title: "Revisá tu email" };
 
@@ -10,5 +10,5 @@ export default async function Verificar({
   searchParams: Promise<{ email?: string; volver?: string }>;
 }) {
   const { email, volver } = await searchParams;
-  return <AvisoDeVerificacion email={email} volver={volver} />;
+  return <VerificationNotice email={email} returnTo={volver} />;
 }

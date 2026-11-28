@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { LogoHorizontal } from "@/components/shop/logo";
+import { HorizontalLogo } from "@/components/shop/logo";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { NO_INDEX } from "@/lib/seo";
@@ -46,7 +46,7 @@ export default async function Mantenimiento() {
 
   return (
     <main className="mx-auto flex min-h-svh max-w-shop flex-col items-center justify-center gap-8 px-4 py-16 text-center">
-      <LogoHorizontal />
+      <HorizontalLogo />
 
       <div className="flex flex-col items-center gap-3">
         <h1 className="text-title text-balance text-ink">

@@ -10,12 +10,9 @@ import {
 } from "react";
 import { Ban, Check, Share2, ShoppingCart } from "lucide-react";
 
-import { Cantidad } from "@/components/shop/cantidad";
-import {
-  propsDePausa,
-  useCuentaEnPausa,
-} from "@/components/shop/cuenta-en-pausa";
-import { BotonFavorito } from "@/components/shop/favorito";
+import { QuantityPicker } from "@/components/shop/quantity-picker";
+import { pauseProps, usePausedAccount } from "@/components/shop/paused-account";
+import { FavoriteButton } from "@/components/shop/favorite";
 import { Galeria, comoDesplazar } from "@/components/shop/ficha/galeria";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -88,7 +85,7 @@ export function Compra({
   informacion,
 }: Props) {
   // Con la baja pedida no se retoma: la acción la rechazaría.
-  const enPausa = useCuentaEnPausa();
+  const enPausa = usePausedAccount();
   const retomada = useRetomarPendiente(pendiente && !enPausa);
   const [iVariante, setVariante] = useState(inicial);
   const [iImagen, setImagen] = useState(0);
@@ -471,7 +468,7 @@ function ConStock({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-4">
-        <Cantidad valor={cantidad} maximo={tope} onCambio={onCantidad} />
+        <QuantityPicker value={cantidad} max={tope} onChange={onCantidad} />
         {/* Sin color a propósito: es un dato, no una etiqueta de estado. */}
         <p className="flex items-center gap-1.5 text-body-sm text-ink-secondary">
           <Check aria-hidden className="size-4" />
@@ -562,7 +559,7 @@ function AgregarAlCarrito({
 }) {
   const [enCurso, iniciar] = useTransition();
   const [propio, setPropio] = useState<ResultadoDelCarrito | null>(null);
-  const pausa = propsDePausa(useCuentaEnPausa());
+  const pausa = pauseProps(usePausedAccount());
 
   function agregar() {
     setPropio(null);
@@ -717,13 +714,13 @@ function AccionesSecundarias({
   return (
     <div className="pt-4">
       <div className="flex gap-2">
-        <BotonFavorito
-          forma="guardar"
+        <FavoriteButton
+          shape="guardar"
           productId={favorito.productId}
-          nombre={nombre}
-          marcado={favorito.marcado}
-          conSesion={conSesion}
-          volver={volver}
+          name={nombre}
+          marked={favorito.marcado}
+          signedIn={conSesion}
+          returnTo={volver}
         />
 
         <Button

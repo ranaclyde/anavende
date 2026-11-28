@@ -14,30 +14,30 @@ import {
  * el token viaja como `captchaToken`. Sin `NEXT_PUBLIC_TURNSTILE_SITE_KEY` no
  * dibuja nada y la pantalla no espera token.
  *
- * Cada token sirve para un solo pedido: la pantalla llama a `reiniciar()`
+ * Cada token sirve para un solo pedido: la pantalla llama a `reset()`
  * después de cada envío, haya salido bien o mal.
  */
 
-const CLAVE_DEL_SITIO = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 /** Sin verificación, la pantalla no espera ningún token. */
-export const TURNSTILE_ACTIVO = CLAVE_DEL_SITIO !== "";
+export const TURNSTILE_ENABLED = SITE_KEY !== "";
 
 /**
  * Letras, números, `-` y `_`, hasta 32: lo que acepta Cloudflare. GoTrue no
  * la compara: sirve para contar intentos por pantalla, no para frenarlos.
  */
-export type AccionDeTurnstile = "ingreso" | "alta" | "recuperacion" | "reenvio";
+export type TurnstileAction = "ingreso" | "alta" | "recuperacion" | "reenvio";
 
-const SCRIPT =
+const SCRIPT_URL =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-type ApiDeTurnstile = {
+type TurnstileApi = {
   render(
-    elemento: HTMLElement,
-    opciones: {
+    element: HTMLElement,
+    options: {
       sitekey: string;
-      action: AccionDeTurnstile;
+      action: TurnstileAction;
       language: string;
       theme: "light" | "dark" | "auto";
       size: "normal" | "flexible" | "compact";
@@ -52,94 +52,94 @@ type ApiDeTurnstile = {
 
 declare global {
   interface Window {
-    turnstile?: ApiDeTurnstile;
+    turnstile?: TurnstileApi;
   }
 }
 
-let cargando: Promise<ApiDeTurnstile> | null = null;
+let loading: Promise<TurnstileApi> | null = null;
 
-function cargarElScript(): Promise<ApiDeTurnstile> {
+function loadScript(): Promise<TurnstileApi> {
   if (window.turnstile) return Promise.resolve(window.turnstile);
 
-  cargando ??= new Promise((listo, fallo) => {
+  loading ??= new Promise((ready, reject) => {
     const script = document.createElement("script");
-    script.src = SCRIPT;
+    script.src = SCRIPT_URL;
     script.async = true;
     script.onload = () =>
       window.turnstile
-        ? listo(window.turnstile)
-        : fallo(new Error("Turnstile no quedó disponible"));
+        ? ready(window.turnstile)
+        : reject(new Error("Turnstile no quedó disponible"));
     script.onerror = () => {
       // Si no, un fallo de red dejaría la promesa rechazada para siempre.
-      cargando = null;
-      fallo(new Error("No se pudo cargar Turnstile"));
+      loading = null;
+      reject(new Error("No se pudo cargar Turnstile"));
     };
     document.head.appendChild(script);
   });
 
-  return cargando;
+  return loading;
 }
 
-export type ControlDeTurnstile = {
+export type TurnstileHandle = {
   /** Descarta el token usado y pide uno nuevo. */
-  reiniciar(): void;
+  reset(): void;
 };
 
 export function Turnstile({
-  accion,
+  action,
   onToken,
-  idDelAviso,
+  noticeId,
   ref,
 }: {
-  accion: AccionDeTurnstile;
+  action: TurnstileAction;
   /** El token listo, o `null` cuando vence, falla o se reinicia. */
   onToken: (token: string | null) => void;
   /** Para el `aria-describedby` del botón, que espera al token. */
-  idDelAviso: string;
-  ref?: Ref<ControlDeTurnstile>;
+  noticeId: string;
+  ref?: Ref<TurnstileHandle>;
 }) {
-  const contenedor = useRef<HTMLDivElement>(null);
+  const container = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
-  const [listo, setListo] = useState(false);
-  const [noCargo, setNoCargo] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  const avisar = useEffectEvent((token: string | null) => {
-    setListo(token !== null);
+  const emitToken = useEffectEvent((token: string | null) => {
+    setReady(token !== null);
     onToken(token);
   });
 
   useImperativeHandle(ref, () => ({
-    reiniciar() {
-      setListo(false);
+    reset() {
+      setReady(false);
       onToken(null);
       if (widget.current) window.turnstile?.reset(widget.current);
     },
   }));
 
   useEffect(() => {
-    if (!TURNSTILE_ACTIVO) return;
-    let montado = true;
+    if (!TURNSTILE_ENABLED) return;
+    let mounted = true;
 
-    cargarElScript()
+    loadScript()
       .then((turnstile) => {
-        if (!montado || !contenedor.current) return;
-        widget.current = turnstile.render(contenedor.current, {
-          sitekey: CLAVE_DEL_SITIO,
-          action: accion,
+        if (!mounted || !container.current) return;
+        widget.current = turnstile.render(container.current, {
+          sitekey: SITE_KEY,
+          action,
           language: "es",
           theme: "light",
           size: "flexible",
-          callback: (token) => avisar(token),
-          "expired-callback": () => avisar(null),
-          "error-callback": () => avisar(null),
+          callback: (token) => emitToken(token),
+          "expired-callback": () => emitToken(null),
+          "error-callback": () => emitToken(null),
         });
       })
       .catch(() => {
-        if (montado) setNoCargo(true);
+        if (mounted) setLoadFailed(true);
       });
 
     return () => {
-      montado = false;
+      mounted = false;
       if (widget.current) window.turnstile?.remove(widget.current);
       widget.current = null;
     };
@@ -147,24 +147,24 @@ export function Turnstile({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!TURNSTILE_ACTIVO) return null;
+  if (!TURNSTILE_ENABLED) return null;
 
   return (
     <div className="flex flex-col gap-2">
       {/* Alto reservado: si no, el formulario salta al aparecer el widget. */}
-      <div ref={contenedor} className="min-h-[65px]" />
+      <div ref={container} className="min-h-[65px]" />
       <p
-        id={idDelAviso}
+        id={noticeId}
         aria-live="polite"
         className={
-          noCargo
+          loadFailed
             ? "text-caption text-danger"
             : "text-caption text-ink-secondary"
         }
       >
-        {noCargo
+        {loadFailed
           ? "No pudimos cargar la verificación. Revisá la conexión, desactivá el bloqueador de anuncios si tenés uno, y recargá la página."
-          : listo
+          : ready
             ? ""
             : "Esperá un segundo: estamos comprobando que sos una persona."}
       </p>

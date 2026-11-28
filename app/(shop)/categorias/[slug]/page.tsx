@@ -4,10 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { StructuredData } from "@/components/seo/structured-data";
-import {
-  leerElCatalogo,
-  VistaDelCatalogo,
-} from "@/components/shop/vista-del-catalogo";
+import { readCatalog, CatalogView } from "@/components/shop/catalog-view";
 import { categoryBreadcrumbsJsonLd } from "@/lib/structured-data";
 import { OPEN_GRAPH_BASE, metaDescription, DELIVERY_AREA } from "@/lib/seo";
 import { TOUCH_AREA, cn } from "@/lib/utils";
@@ -74,7 +71,7 @@ export default async function PaginaDeCategoria({
   if (!categoria) notFound();
 
   const filtros = readShopFilters(await searchParams, categoria.slug);
-  const datos = await leerElCatalogo(filtros);
+  const datos = await readCatalog(filtros);
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 lg:px-8">
@@ -91,14 +88,14 @@ export default async function PaginaDeCategoria({
         </p>
       </header>
 
-      <VistaDelCatalogo
-        filtros={filtros}
-        datos={datos}
+      <CatalogView
+        filters={filtros}
+        data={datos}
         placeholder={`Buscá en ${categoria.name.toLowerCase()}`}
-        vacio={{
-          titulo: `Todavía no hay productos en ${categoria.name}`,
-          detalle: "Mirá lo que hay en las otras categorías.",
-          accion: { texto: "Ver las categorías", href: "/categorias" },
+        emptyState={{
+          title: `Todavía no hay productos en ${categoria.name}`,
+          detail: "Mirá lo que hay en las otras categorías.",
+          action: { text: "Ver las categorías", href: "/categorias" },
         }}
       />
     </div>

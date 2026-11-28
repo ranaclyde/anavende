@@ -43,6 +43,6 @@ export default async function Ingresar({
   ]);
 
   return (
-    <LoginForm volver={volver} whatsapp={whatsapp} proveedores={proveedores} />
+    <LoginForm returnTo={volver} whatsapp={whatsapp} providers={proveedores} />
   );
 }

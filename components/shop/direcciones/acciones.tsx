@@ -4,10 +4,7 @@ import { Pencil, Star, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import {
-  propsDePausa,
-  useCuentaEnPausa,
-} from "@/components/shop/cuenta-en-pausa";
+import { pauseProps, usePausedAccount } from "@/components/shop/paused-account";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,8 +39,8 @@ export function AccionesDeDireccion({
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Con la baja pedida la libreta se mira y no se cambia.
-  const enPausa = useCuentaEnPausa();
-  const pausa = propsDePausa(enPausa);
+  const enPausa = usePausedAccount();
+  const pausa = pauseProps(enPausa);
 
   function elegir() {
     setError(null);

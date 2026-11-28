@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { Precio } from "@/components/shop/precio";
-import { PuntosDeColor } from "@/components/shop/tarjeta-producto";
+import { Price } from "@/components/shop/price";
+import { ColorDots } from "@/components/shop/product-card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { imageUrlFor } from "@/modules/media/upload";
@@ -21,10 +21,10 @@ export function RenglonDeFavorito({
   accionFavorito: ReactNode;
 }) {
   const noDisponible = !f.isActive;
-  const sinStock = !noDisponible && f.disponible <= 0;
+  const sinStock = !noDisponible && f.available <= 0;
 
   const alt =
-    `${f.nombre} ${f.marca}` + (f.color ? `, ${f.color.toLowerCase()}` : "");
+    `${f.name} ${f.brand}` + (f.color ? `, ${f.color.toLowerCase()}` : "");
 
   return (
     <article
@@ -35,9 +35,9 @@ export function RenglonDeFavorito({
       )}
     >
       <div className="relative size-20 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
-        {f.imagenKey ? (
+        {f.imageKey ? (
           <Image
-            src={imageUrlFor(f.imagenKey, "thumb")}
+            src={imageUrlFor(f.imageKey, "thumb")}
             alt={alt}
             fill
             sizes="80px"
@@ -52,30 +52,30 @@ export function RenglonDeFavorito({
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <p className="text-caption font-medium tracking-wide text-ink-secondary uppercase">
-          {f.marca}
+          {f.brand}
         </p>
         <h3 className="text-body-sm font-medium text-ink">
           {noDisponible ? (
-            f.nombre
+            f.name
           ) : (
             <Link
               href={`/productos/${f.slug}`}
               className="line-clamp-2 after:absolute after:inset-0 after:rounded-card after:content-['']"
             >
-              {f.nombre}
+              {f.name}
             </Link>
           )}
         </h3>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {noDisponible ? null : (
-            <Precio
-              precio={f.precio}
-              descuento={f.descuento}
-              precioFinal={f.precioFinal}
+            <Price
+              price={f.price}
+              discount={f.discount}
+              finalPrice={f.finalPrice}
             />
           )}
-          <PuntosDeColor colores={f.colores ?? []} />
+          <ColorDots colors={f.colors ?? []} />
           {noDisponible ? (
             <Badge tone="neutral">No disponible</Badge>
           ) : sinStock ? (

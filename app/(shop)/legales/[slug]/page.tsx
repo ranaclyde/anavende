@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { BloquesDeTexto } from "@/components/shop/texto-con-formato";
+import { TextBlocks } from "@/components/shop/formatted-text";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { longDate } from "@/lib/dates";
@@ -80,10 +80,10 @@ export default async function PaginaLegal({ params }: Props) {
 
           {/* 18px: se lee de corrido, y en el teléfono 16px de gris cansa (DR §3.3). */}
           <div className="flex flex-col gap-5 text-body-lg text-ink-secondary">
-            <BloquesDeTexto
-              nodos={nodos}
-              subtitulo={{
-                nivel: "h2",
+            <TextBlocks
+              nodes={nodos}
+              headingStyle={{
+                level: "h2",
                 className: "mt-5 text-heading text-ink first:mt-0",
               }}
             />

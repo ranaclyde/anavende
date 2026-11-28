@@ -27,7 +27,7 @@ import {
 } from "react";
 
 import { ThemeToggle } from "@/components/admin/theme";
-import { Isotipo, LogoHorizontal } from "@/components/shop/logo";
+import { LogoMark, HorizontalLogo } from "@/components/shop/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { createPreference } from "@/lib/local-preference";
 import { cn } from "@/lib/utils";
@@ -205,7 +205,7 @@ export function AdminSidebar({
             className="inline-flex h-8 max-md:h-11 items-center gap-2.5 rounded-panel-control"
             aria-label="AnaVende, inicio del panel"
           >
-            {!collapsed || openOnMobile ? <LogoHorizontal /> : <Isotipo />}
+            {!collapsed || openOnMobile ? <HorizontalLogo /> : <LogoMark />}
           </Link>
 
           <button

@@ -6,10 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/shop/logo";
-import {
-  MenuDelTelefono,
-  NavegacionPrincipal,
-} from "@/components/shop/navegacion-principal";
+import { MobileMenu, MainNav } from "@/components/shop/main-nav";
 import { SearchBox } from "@/components/shop/search-box";
 import type { Scene } from "@/lib/scenes";
 import { cn } from "@/lib/utils";
@@ -21,42 +18,42 @@ import { cn } from "@/lib/utils";
 export function SiteHeader({
   cartCount = 0,
   userName,
-  userCara = null,
-  escena = null,
+  userFace = null,
+  scene = null,
 }: {
   cartCount?: number;
   userName?: string | null;
   /** La cara de quien entró, ya armada en el servidor. */
-  userCara?: React.ReactNode;
-  escena?: Scene | null;
+  userFace?: React.ReactNode;
+  scene?: Scene | null;
 }) {
-  const [conSombra, setConSombra] = useState(false);
-  const [buscadorAbierto, setBuscadorAbierto] = useState(false);
-  const lupa = useRef<HTMLButtonElement>(null);
+  const [hasShadow, setHasShadow] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
-    const alScrollear = () => setConSombra(window.scrollY > 0);
-    alScrollear();
-    window.addEventListener("scroll", alScrollear, { passive: true });
-    return () => window.removeEventListener("scroll", alScrollear);
+    const onScroll = () => setHasShadow(window.scrollY > 0);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   // Se cierra al navegar, durante el render y no en un efecto, que pintaría
   // un cuadro con el buscador abierto sobre la página nueva.
-  const [rutaVista, setRutaVista] = useState(pathname);
-  if (rutaVista !== pathname) {
-    setRutaVista(pathname);
-    setBuscadorAbierto(false);
+  const [viewedPath, setViewedPath] = useState(pathname);
+  if (viewedPath !== pathname) {
+    setViewedPath(pathname);
+    setSearchOpen(false);
   }
 
   // El número salta solo cuando sube. Cada salto cambia la `key`, así la
   // animación vuelve a empezar aunque se agregue dos veces seguidas.
-  const [cuentaVista, setCuentaVista] = useState(cartCount);
-  const [saltos, setSaltos] = useState(0);
-  if (cuentaVista !== cartCount) {
-    if (cartCount > cuentaVista) setSaltos((n) => n + 1);
-    setCuentaVista(cartCount);
+  const [seenCount, setSeenCount] = useState(cartCount);
+  const [bumps, setBumps] = useState(0);
+  if (seenCount !== cartCount) {
+    if (cartCount > seenCount) setBumps((n) => n + 1);
+    setSeenCount(cartCount);
   }
 
   return (
@@ -65,43 +62,39 @@ export function SiteHeader({
         "sticky top-0 z-40 bg-surface transition-shadow duration-150",
         // Que nada de una View Transition le pase por encima.
         "[view-transition-name:encabezado]",
-        conSombra && "shadow-lg",
+        hasShadow && "shadow-lg",
       )}
     >
       <div className="mx-auto flex h-14 max-w-shop items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <MenuDelTelefono
-          userName={userName}
-          userCara={userCara}
-          escena={escena}
-        />
-        <Logo escena={escena} />
-        <NavegacionPrincipal />
+        <MobileMenu userName={userName} userFace={userFace} scene={scene} />
+        <Logo scene={scene} />
+        <MainNav />
 
         <div className="flex-1" />
 
         <nav aria-label="Tu cuenta" className="flex items-center gap-1">
           <button
-            ref={lupa}
+            ref={searchButton}
             type="button"
             data-buscador-navbar
-            onClick={() => setBuscadorAbierto((v) => !v)}
-            aria-expanded={buscadorAbierto}
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-expanded={searchOpen}
             aria-controls="buscador-del-encabezado"
             className="grid size-11 place-items-center rounded-pill text-ink-secondary transition-colors duration-150 hover:bg-surface-sunken hover:text-ink"
           >
-            {buscadorAbierto ? (
+            {searchOpen ? (
               <X aria-hidden className="size-5" />
             ) : (
               <Search aria-hidden className="size-5" />
             )}
             <span className="sr-only">
-              {buscadorAbierto ? "Cerrar el buscador" : "Buscar productos"}
+              {searchOpen ? "Cerrar el buscador" : "Buscar productos"}
             </span>
           </button>
 
-          <AccionDelEncabezado href="/mi-cuenta/favoritos" etiqueta="Favoritos">
+          <HeaderAction href="/mi-cuenta/favoritos" label="Favoritos">
             <Heart aria-hidden className="size-5" />
-          </AccionDelEncabezado>
+          </HeaderAction>
 
           {/* Píldora y no ícono con insignia: la de 18px no se leía. */}
           <Link
@@ -114,11 +107,11 @@ export function SiteHeader({
             <ShoppingCart aria-hidden className="size-4 shrink-0" />
             {cartCount > 0 ? (
               <span
-                key={saltos}
+                key={bumps}
                 aria-hidden
                 className={cn(
                   "grid h-7 min-w-7 place-items-center rounded-pill bg-brand px-1.5 text-caption font-semibold text-ink-inverse tabular-nums",
-                  saltos > 0 && "motion-safe:animate-salto",
+                  bumps > 0 && "motion-safe:animate-salto",
                 )}
               >
                 {cartCount > 99 ? "99+" : cartCount}
@@ -137,11 +130,11 @@ export function SiteHeader({
             data-anima-cara
             className={cn(
               "flex h-11 items-center gap-2 rounded-pill px-3 text-body-sm text-ink-secondary transition-colors duration-150 hover:bg-surface-sunken hover:text-ink max-md:hidden",
-              userCara && "pl-1.5 lg:pr-3",
+              userFace && "pl-1.5 lg:pr-3",
             )}
           >
-            {userCara ? (
-              userCara
+            {userFace ? (
+              userFace
             ) : (
               <User aria-hidden className="size-5 shrink-0" />
             )}
@@ -157,14 +150,14 @@ export function SiteHeader({
       </div>
 
       {/* Escape lo cierra y devuelve el foco a la lupa. */}
-      {buscadorAbierto && (
+      {searchOpen && (
         <div
           id="buscador-del-encabezado"
           data-buscador-navbar
           onKeyDown={(e) => {
             if (e.key === "Escape") {
-              setBuscadorAbierto(false);
-              lupa.current?.focus();
+              setSearchOpen(false);
+              searchButton.current?.focus();
             }
           }}
           className="border-t border-border"
@@ -178,13 +171,13 @@ export function SiteHeader({
   );
 }
 
-function AccionDelEncabezado({
+function HeaderAction({
   href,
-  etiqueta,
+  label,
   children,
 }: {
   href: string;
-  etiqueta: string;
+  label: string;
   children: React.ReactNode;
 }) {
   return (
@@ -193,7 +186,7 @@ function AccionDelEncabezado({
       className="grid size-11 place-items-center rounded-pill text-ink-secondary transition-colors duration-150 hover:bg-surface-sunken hover:text-ink"
     >
       {children}
-      <span className="sr-only">{etiqueta}</span>
+      <span className="sr-only">{label}</span>
     </Link>
   );
 }

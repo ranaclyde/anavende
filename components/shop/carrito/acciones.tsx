@@ -3,12 +3,9 @@
 import { Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 
-import { Cantidad } from "@/components/shop/cantidad";
-import {
-  propsDePausa,
-  useCuentaEnPausa,
-} from "@/components/shop/cuenta-en-pausa";
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
+import { QuantityPicker } from "@/components/shop/quantity-picker";
+import { pauseProps, usePausedAccount } from "@/components/shop/paused-account";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,7 +46,7 @@ export function ControlesDelItem({
   const [enCurso, iniciar] = useTransition();
   const [mostrada, setMostrada] = useOptimistic(cantidad);
   const [error, setError] = useState<string | null>(null);
-  const enPausa = useCuentaEnPausa();
+  const enPausa = usePausedAccount();
 
   function cambiar(n: number) {
     setError(null);
@@ -73,16 +70,16 @@ export function ControlesDelItem({
       {/* El `fieldset` apaga todo lo de adentro sin que `Cantidad` sepa de la pausa. */}
       <fieldset
         disabled={enPausa}
-        aria-describedby={enPausa ? ID_AVISO_DE_PAUSA : undefined}
+        aria-describedby={enPausa ? PAUSE_NOTICE_ID : undefined}
         className="contents"
       >
         <div className="flex flex-wrap items-center gap-1">
           {soloQuitar ? null : (
-            <Cantidad
-              valor={mostrada}
-              maximo={maximo}
-              onCambio={cambiar}
-              etiqueta={`Cantidad de ${nombre}`}
+            <QuantityPicker
+              value={mostrada}
+              max={maximo}
+              onChange={cambiar}
+              label={`Cantidad de ${nombre}`}
             />
           )}
           <Button
@@ -112,7 +109,7 @@ export function VaciarCarrito({ renglones }: { renglones: number }) {
   const [abierto, setAbierto] = useState(false);
   const [enCurso, iniciar] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const pausa = propsDePausa(useCuentaEnPausa());
+  const pausa = pauseProps(usePausedAccount());
 
   function vaciar() {
     setError(null);

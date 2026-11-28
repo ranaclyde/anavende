@@ -1,5 +1,5 @@
 import { DescripcionPlegable } from "@/components/shop/ficha/descripcion-plegable";
-import { BloquesDeTexto } from "@/components/shop/texto-con-formato";
+import { TextBlocks } from "@/components/shop/formatted-text";
 import { markdownNodes } from "@/modules/content/markdown";
 
 /**
@@ -25,11 +25,11 @@ export function Descripcion({ markdown }: { markdown: string }) {
       <div className="mt-3 flex flex-col">
         <DescripcionPlegable>
           <div className="flex max-w-prose flex-col gap-4 text-body-sm text-ink-secondary">
-            <BloquesDeTexto
-              nodos={nodos}
+            <TextBlocks
+              nodes={nodos}
               // El nombre del producto es el `h1` y «Sobre el producto» el `h2`.
-              subtitulo={{
-                nivel: "h3",
+              headingStyle={{
+                level: "h3",
                 className: "text-body font-medium text-ink",
               }}
             />

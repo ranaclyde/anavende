@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LogoHorizontal } from "@/components/shop/logo";
+import { HorizontalLogo } from "@/components/shop/logo";
 import { NO_INDEX } from "@/lib/seo";
 
 // Se hereda campo por campo: las páginas siguen poniendo su título.
@@ -20,7 +20,7 @@ export default function AuthLayout({
         className="inline-flex items-center gap-2.5 rounded-pill"
         aria-label="AnaVende, ir a la tienda"
       >
-        <LogoHorizontal />
+        <HorizontalLogo />
       </Link>
       <div className="w-full max-w-sm">{children}</div>
     </main>

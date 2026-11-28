@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { llegadaDeLaFoto } from "@/components/shop/foto-viajera";
+import { photoArrival } from "@/components/shop/traveling-photo";
 import { Thumbnails, PhotoViewer } from "@/components/ui/photo-viewer";
 import { cn } from "@/lib/utils";
 import type { DetailVariant } from "@/modules/catalog/products/product-detail";
@@ -108,7 +108,7 @@ export function Galeria({
             return (
               <li key={img.large} className="w-full shrink-0 snap-center">
                 {i === 0 ? (
-                  <div {...llegadaDeLaFoto(transicion)}>{foto}</div>
+                  <div {...photoArrival(transicion)}>{foto}</div>
                 ) : (
                   foto
                 )}

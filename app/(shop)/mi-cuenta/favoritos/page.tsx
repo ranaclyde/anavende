@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { BotonFavorito } from "@/components/shop/favorito";
+import { FavoriteButton } from "@/components/shop/favorite";
 import { BotonDeVista } from "@/components/shop/favoritos/boton-de-vista";
 import { RenglonDeFavorito } from "@/components/shop/favoritos/renglon";
 import { Pagination } from "@/components/ui/pagination";
-import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
+import { ProductCard } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
 import { getIdentity, getSession } from "@/lib/session";
 import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
@@ -65,13 +65,13 @@ export default async function Favoritos({ searchParams }: Props) {
   if (pagina > paginas) redirect(urlDePagina(paginas));
 
   const corazon = (f: Favorite) => (
-    <BotonFavorito
-      forma="corazon"
+    <FavoriteButton
+      shape="corazon"
       productId={f.id}
-      nombre={f.nombre}
-      marcado
-      conSesion
-      volver={urlDePagina(pagina)}
+      name={f.name}
+      marked
+      signedIn
+      returnTo={urlDePagina(pagina)}
     />
   );
 
@@ -105,11 +105,11 @@ export default async function Favoritos({ searchParams }: Props) {
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {favorites.map((f, i) => (
             <li key={f.id}>
-              <TarjetaProducto
-                producto={f}
-                noDisponible={!f.isActive}
-                inmediata={i < 3}
-                accionFavorito={corazon(f)}
+              <ProductCard
+                product={f}
+                unavailable={!f.isActive}
+                eager={i < 3}
+                favoriteAction={corazon(f)}
               />
             </li>
           ))}

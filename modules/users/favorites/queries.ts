@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { cache } from "react";
 
 import { db } from "@/db";
-import type { ProductoEnTarjeta } from "@/components/shop/tarjeta-producto";
+import type { CardProduct } from "@/components/shop/product-card";
 import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
   toCard,
@@ -39,7 +39,7 @@ export async function isFavorite(
   return row.is;
 }
 
-export type Favorite = ProductoEnTarjeta & {
+export type Favorite = CardProduct & {
   /** `false`: «No disponible» y sin enlace, la ficha sería un 404. */
   isActive: boolean;
 };

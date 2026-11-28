@@ -1,5 +1,5 @@
-import { BotonSalir } from "@/components/shop/boton-salir";
-import { MenuDeLaCuenta } from "@/components/shop/menu-de-la-cuenta";
+import { SignOutButton } from "@/components/shop/sign-out-button";
+import { AccountMenu } from "@/components/shop/account-menu";
 import type { Metadata } from "next";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -35,12 +35,12 @@ export default async function LayoutDeLaCuenta({
           </h1>
         </div>
         <div>
-          <BotonSalir />
+          <SignOutButton />
         </div>
       </div>
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-        <MenuDeLaCuenta />
+        <AccountMenu />
         <div className="min-w-0">{children}</div>
       </div>
     </div>

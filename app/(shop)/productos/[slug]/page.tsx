@@ -10,12 +10,12 @@ import { Compra } from "@/components/shop/ficha/compra";
 import { CuotasDeLaFicha } from "@/components/shop/ficha/cuotas";
 import { Descripcion } from "@/components/shop/ficha/descripcion";
 import {
-  EsqueletoDeRecomendados,
-  Recomendados,
-} from "@/components/shop/recomendados";
-import { VistosRecientemente } from "@/components/shop/vistos";
-import { RegistrarVista } from "@/components/shop/vistos-cliente";
-import { Precio } from "@/components/shop/precio";
+  RecommendedSkeleton,
+  RecommendedProducts,
+} from "@/components/shop/recommended";
+import { RecentlyViewed } from "@/components/shop/recently-viewed";
+import { RecordView } from "@/components/shop/recently-viewed-client";
+import { Price } from "@/components/shop/price";
 import { Sku } from "@/components/shop/ficha/sku";
 import { Button } from "@/components/ui/button";
 import {
@@ -232,12 +232,12 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
             <h1 className="text-title text-ink">{ficha.name}</h1>
             {/* Entre el nombre y el precio. */}
             {ficha.sku ? <Sku sku={ficha.sku} /> : null}
-            <Precio
+            <Price
               className="pt-2"
-              tamano="ficha"
-              precio={ficha.price}
-              descuento={ficha.discount}
-              precioFinal={ficha.finalPrice}
+              size="ficha"
+              price={ficha.price}
+              discount={ficha.discount}
+              finalPrice={ficha.finalPrice}
             />
             {/* Debajo del precio, porque divide ese número. */}
             <CuotasDeLaFicha
@@ -251,21 +251,21 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
         }
       />
 
-      <Suspense fallback={<EsqueletoDeRecomendados />}>
-        <Recomendados
-          productoId={ficha.id}
-          ruta={`/productos/${ficha.slug}`}
-          categoria={{ slug: ficha.categorySlug, nombre: ficha.category }}
+      <Suspense fallback={<RecommendedSkeleton />}>
+        <RecommendedProducts
+          productId={ficha.id}
+          returnPath={`/productos/${ficha.slug}`}
+          category={{ slug: ficha.categorySlug, name: ficha.category }}
           userId={identidad?.userId ?? null}
         />
       </Suspense>
 
       {/* La ficha se anota en el historial y muestra el resto. */}
-      <RegistrarVista productoId={ficha.id} />
+      <RecordView productId={ficha.id} />
       <Suspense fallback={null}>
-        <VistosRecientemente
-          excluir={ficha.id}
-          ruta={`/productos/${ficha.slug}`}
+        <RecentlyViewed
+          exclude={ficha.id}
+          returnPath={`/productos/${ficha.slug}`}
           className="mt-16"
         />
       </Suspense>

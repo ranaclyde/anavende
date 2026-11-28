@@ -9,12 +9,12 @@ import {
   VaciarCarrito,
 } from "@/components/shop/carrito/acciones";
 import { Avisos } from "@/components/shop/carrito/avisos";
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
-import { Precio } from "@/components/shop/precio";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
+import { Price } from "@/components/shop/price";
 import {
-  CompletaTuSetup,
-  EsqueletoDeRecomendados,
-} from "@/components/shop/recomendados";
+  CompleteYourSetup,
+  RecommendedSkeleton,
+} from "@/components/shop/recommended";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney, type Money } from "@/lib/money";
@@ -99,9 +99,9 @@ export default async function PaginaDelCarrito() {
 
       {/* Con el carrito vacío no hay nada que completar. */}
       {carrito.items.length > 0 ? (
-        <Suspense fallback={<EsqueletoDeRecomendados bloques={1} />}>
-          <CompletaTuSetup
-            variantes={carrito.items.map((i) => i.variantId)}
+        <Suspense fallback={<RecommendedSkeleton blocks={1} />}>
+          <CompleteYourSetup
+            variants={carrito.items.map((i) => i.variantId)}
             userId={sesion.profile.id}
           />
         </Suspense>
@@ -175,10 +175,10 @@ function Renglon({ item }: { item: CartItem }) {
           {seVende ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <div className="flex items-end gap-1.5">
-                <Precio
-                  precio={item.price}
-                  descuento={item.discount}
-                  precioFinal={item.finalPrice}
+                <Price
+                  price={item.price}
+                  discount={item.discount}
+                  finalPrice={item.finalPrice}
                 />
                 <span className="text-caption text-ink-secondary">c/u</span>
               </div>
@@ -291,7 +291,7 @@ function Resumen({
               variant="brand"
               disabled
               aria-describedby={
-                continuar === "pausa" ? ID_AVISO_DE_PAUSA : "continuar-motivo"
+                continuar === "pausa" ? PAUSE_NOTICE_ID : "continuar-motivo"
               }
               className="w-full"
             >

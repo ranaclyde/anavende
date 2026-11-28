@@ -17,7 +17,7 @@ import { FieldHint, Label } from "@/components/ui/label";
 import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { definePassword } from "@/modules/users/actions";
 
-type Campo = "newPassword" | "repeated";
+type Field = "newPassword" | "repeated";
 
 /**
  * Definición de una contraseña nueva (RF-05). También es el destino del email
@@ -25,28 +25,28 @@ type Campo = "newPassword" | "repeated";
  */
 export function UpdatePasswordForm() {
   const [password, setPassword] = useState("");
-  const [repetida, setRepetida] = useState("");
-  const [errores, setErrores] = useState<FormErrors<Campo>>(NO_ERRORS);
-  const [enviando, iniciar] = useTransition();
+  const [repeated, setRepeated] = useState("");
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const [submitting, startTransition] = useTransition();
   const router = useRouter();
 
-  const noCoinciden = repetida.length > 0 && password !== repetida;
-  const errorRepetida = noCoinciden
+  const mismatch = repeated.length > 0 && password !== repeated;
+  const repeatedError = mismatch
     ? "Las dos contraseñas tienen que ser iguales."
-    : errores.fields.repeated;
+    : errors.fields.repeated;
 
-  const guardar = (e: React.FormEvent) => {
+  const save = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrores(NO_ERRORS);
+    setErrors(NO_ERRORS);
 
-    iniciar(async () => {
+    startTransition(async () => {
       const r = await definePassword({
         newPassword: password,
-        repeated: repetida,
+        repeated,
       });
 
       if (!r.ok) {
-        setErrores(readErrors<Campo>(r));
+        setErrors(readErrors<Field>(r));
         return;
       }
 
@@ -64,7 +64,7 @@ export function UpdatePasswordForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={guardar} className="flex flex-col gap-5" noValidate>
+        <form onSubmit={save} className="flex flex-col gap-5" noValidate>
           <div className="flex flex-col gap-2">
             <Label htmlFor="password">Contraseña nueva</Label>
             <Input
@@ -74,16 +74,16 @@ export function UpdatePasswordForm() {
               autoComplete="new-password"
               minLength={8}
               required
-              aria-invalid={errores.fields.newPassword ? true : undefined}
+              aria-invalid={errors.fields.newPassword ? true : undefined}
               aria-describedby={
-                errores.fields.newPassword ? "password-error" : "password-ayuda"
+                errors.fields.newPassword ? "password-error" : "password-ayuda"
               }
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            {errores.fields.newPassword ? (
+            {errors.fields.newPassword ? (
               <FieldError id="password-error">
-                {errores.fields.newPassword}
+                {errors.fields.newPassword}
               </FieldError>
             ) : (
               <FieldHint id="password-ayuda">Al menos 8 caracteres.</FieldHint>
@@ -94,28 +94,28 @@ export function UpdatePasswordForm() {
             <Label htmlFor="repetida">Repetila</Label>
             <Input
               id="repetida"
-              name="repetida"
+              name="repeated"
               type="password"
               autoComplete="new-password"
               required
-              aria-invalid={errorRepetida ? true : undefined}
-              aria-describedby={errorRepetida ? "repetida-error" : undefined}
-              value={repetida}
-              onChange={(e) => setRepetida(e.target.value)}
+              aria-invalid={repeatedError ? true : undefined}
+              aria-describedby={repeatedError ? "repetida-error" : undefined}
+              value={repeated}
+              onChange={(e) => setRepeated(e.target.value)}
             />
-            {errorRepetida && (
-              <FieldError id="repetida-error">{errorRepetida}</FieldError>
+            {repeatedError && (
+              <FieldError id="repetida-error">{repeatedError}</FieldError>
             )}
           </div>
 
-          <FieldError>{errores.general}</FieldError>
+          <FieldError>{errors.general}</FieldError>
 
           <Button
             type="submit"
             variant="brand"
             size="lg"
             className="w-full"
-            loading={enviando}
+            loading={submitting}
             loadingLabel="Guardando"
           >
             Guardar contraseña

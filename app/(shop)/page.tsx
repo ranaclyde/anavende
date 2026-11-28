@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { StructuredData } from "@/components/seo/structured-data";
-import { BotonFavorito } from "@/components/shop/favorito";
+import { FavoriteButton } from "@/components/shop/favorite";
 import { HeroDeLaHome } from "@/components/shop/home/hero";
 import { HileraDePagos } from "@/components/shop/home/pagos";
 import {
@@ -13,12 +13,12 @@ import {
 } from "@/components/shop/home/seccion";
 import { SearchBox } from "@/components/shop/search-box";
 import {
-  ANCHO_EN_FILA_DE_CATEGORIAS,
-  FilaDeCategorias,
-  TarjetaCuadradaDeCategoria,
-} from "@/components/shop/tarjeta-de-categoria";
-import { TarjetaProducto } from "@/components/shop/tarjeta-producto";
-import { VistosRecientemente } from "@/components/shop/vistos";
+  CATEGORY_ROW_ITEM_WIDTH,
+  CategoryRow,
+  SquareCategoryCard,
+} from "@/components/shop/category-card";
+import { ProductCard } from "@/components/shop/product-card";
+import { RecentlyViewed } from "@/components/shop/recently-viewed";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/structured-data";
 import { SITE_NAME, OPEN_GRAPH_BASE } from "@/lib/seo";
 import { getIdentity } from "@/lib/session";
@@ -70,19 +70,19 @@ export default async function Home() {
   ) =>
     productos.map((producto, i) => (
       <li key={producto.slug}>
-        <TarjetaProducto
-          producto={producto}
+        <ProductCard
+          product={producto}
           // La primera fila no puede ir diferida: en tableta y escritorio el
           // LCP es una de sus tarjetas. Cuatro es el ancho de la grilla.
-          inmediata={seccion === primeraSeccion && i < 4}
-          accionFavorito={
-            <BotonFavorito
-              forma="corazon"
+          eager={seccion === primeraSeccion && i < 4}
+          favoriteAction={
+            <FavoriteButton
+              shape="corazon"
               productId={producto.id}
-              nombre={producto.nombre}
-              marcado={guardados.has(producto.id)}
-              conSesion={favoritos !== null}
-              volver="/"
+              name={producto.name}
+              marked={guardados.has(producto.id)}
+              signedIn={favoritos !== null}
+              returnTo="/"
             />
           }
         />
@@ -131,7 +131,7 @@ export default async function Home() {
         }))}
       >
         <SearchBox
-          principal
+          primary
           placeholder="¿Qué estás buscando hoy?"
           className="w-full max-w-[520px]"
         />
@@ -209,7 +209,7 @@ export default async function Home() {
           ) : null}
 
           <Suspense fallback={null}>
-            <VistosRecientemente ruta="/" />
+            <RecentlyViewed returnPath="/" />
           </Suspense>
 
           {/* Más categorías. */}
@@ -223,20 +223,17 @@ export default async function Home() {
                 texto: "Ver todas",
               }}
             >
-              <FilaDeCategorias grilla="sm:grid-cols-4 lg:grid-cols-8">
+              <CategoryRow gridClasses="sm:grid-cols-4 lg:grid-cols-8">
                 {datos.moreCategories.map((categoria) => (
-                  <li
-                    key={categoria.id}
-                    className={ANCHO_EN_FILA_DE_CATEGORIAS}
-                  >
-                    <TarjetaCuadradaDeCategoria
-                      categoria={categoria}
-                      imagenUrl={categoria.imageUrl}
+                  <li key={categoria.id} className={CATEGORY_ROW_ITEM_WIDTH}>
+                    <SquareCategoryCard
+                      category={categoria}
+                      imageUrl={categoria.imageUrl}
                       sizes="(min-width: 1024px) 12vw, (min-width: 640px) 25vw, 40vw"
                     />
                   </li>
                 ))}
-              </FilaDeCategorias>
+              </CategoryRow>
             </SeccionDeLaHome>
           ) : null}
         </div>

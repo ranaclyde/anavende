@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
 import { AccionesDeDireccion } from "@/components/shop/direcciones/acciones";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,7 @@ export default async function Direcciones() {
             variant="secondary"
             size="md"
             disabled
-            aria-describedby={ID_AVISO_DE_PAUSA}
+            aria-describedby={PAUSE_NOTICE_ID}
           >
             <Plus aria-hidden />
             Agregar dirección
@@ -160,7 +160,7 @@ function SinDirecciones({ enPausa }: { enPausa: boolean }) {
           size="lg"
           className="mt-2"
           disabled
-          aria-describedby={ID_AVISO_DE_PAUSA}
+          aria-describedby={PAUSE_NOTICE_ID}
         >
           Agregar una dirección
         </Button>
