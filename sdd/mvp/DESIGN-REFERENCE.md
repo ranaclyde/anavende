@@ -1147,8 +1147,8 @@ un diálogo.
 
 | Tono | Disco | Cuándo |
 |---|---|---|
-| **Éxito** (`avisar`) | Verde con el check | Salió como se pidió |
-| **Pero** (`avisarConPero`) | Ámbar con el triángulo | Salió, **pero no como se pidió**. El caso real es «Borrar»: si el producto está en una orden no se borra, se desactiva (RF-15). Con el check verde al lado, esa frase se lee de reojo como «listo, borrado», que es justo lo que no pasó |
+| **Éxito** (`notify`) | Verde con el check | Salió como se pidió |
+| **Pero** (`notifyWithCaveat`) | Ámbar con el triángulo | Salió, **pero no como se pidió**. El caso real es «Borrar»: si el producto está en una orden no se borra, se desactiva (RF-15). Con el check verde al lado, esa frase se lee de reojo como «listo, borrado», que es justo lo que no pasó |
 
 **El disco va en el color semántico y el glifo en su tinte**, no al revés ni en blanco fijo. En claro eso da el disco verde con el check casi blanco, que es lo pedido; en oscuro el par se da vuelta solo —verde claro con el glifo casi negro—. Con blanco fijo, el check sobre el verde del modo oscuro (`#4ade80`) queda en 1,5:1 y §9 pide 3:1 para un objeto gráfico.
 
@@ -1166,7 +1166,7 @@ Tres decisiones de integración, las tres con motivo:
 
 - **Sin `next-themes`.** La receta de shadcn lee el tema con `useTheme` y se lo pasa a `sonner` para que elija su paleta. Acá el tema es `data-theme` en `<html>` y los colores salen de los tokens, que ya se dan vuelta solos: dos fuentes para el mismo color es una de más.
 - **`unstyled`.** Los selectores de `sonner` —`[data-sonner-toast]`— pesan lo mismo que una utilidad de Tailwind, y quién gana depende del orden de las hojas. Apagadas sus reglas de aspecto no hay empate que resolver, y el aviso se dibuja con los tokens del panel. Lo que se conserva son sus reglas de posición y animación, que no dependen de ese interruptor.
-- **Adentro de `ScaleFrame` y no al final del `<body>`.** `sonner` **no usa un portal**: se dibuja donde se lo monta y se posiciona con `fixed`. Puesto adentro hereda el `data-scale="admin"` y no hace falta el truco de `escala.tsx`. Verificado: la tipografía del aviso sale a 14px, la del panel.
+- **Adentro de `ScaleFrame` y no al final del `<body>`.** `sonner` **no usa un portal**: se dibuja donde se lo monta y se posiciona con `fixed`. Puesto adentro hereda el `data-scale="admin"` y no hace falta el truco de `scale.tsx`. Verificado: la tipografía del aviso sale a 14px, la del panel.
 
 **El apilado no necesita ayuda.** `sonner` pone su lista en `z-index: 999999999`, y medido, ni ella ni la capa del diálogo tienen un ancestro que cree contexto de apilado: los dos están en el raíz, así que el aviso pinta encima. **Mientras el diálogo está abierto, el aviso se lee pero no se puede tocar**, porque Radix marca el `<body>` con `pointer-events: none`. Eso es lo correcto para un modal y no se corrige: el aviso se va solo a los cuatro segundos.
 
@@ -1186,7 +1186,7 @@ Tres decisiones de integración, las tres con motivo:
 **Dos canales que no se pisan.** Bloquear y dar de baja una cuenta tienen las dos cosas: el flotante confirma que se hizo, y la caja de aviso que ya estaba se queda **sólo cuando Supabase Auth no respondió**. Eso último no es un éxito limpio —la persona todavía puede iniciar sesión— y es información que hay que ir a revisar: un cartel que se va a los cuatro segundos no sirve para eso.
 
 **Y un caso que enseña dónde está el límite de la regla.** Subir o bajar la cantidad de un ítem cambia el renglón a la vista, así que por la tabla de arriba no haría falta aviso. Lleva uno igual, y el motivo es que **cada uno escribe en el libro de stock**: agregar reserva unidades y quitar las libera, y eso es justamente lo que no se ve desde la pantalla. La pregunta no es «¿cambió algo en pantalla?» sino «¿alcanza lo que cambió para saber qué pasó?».
-**La única excepción: «Se actualizó AnaVende»** (2026-11-17). Cuando hay un despliegue con el panel abierto, la página queda con los códigos de las Server Actions del build anterior y el próximo «Guardar» falla (`UnrecognizedActionError`; lo vio Sentry cargando un producto). El panel compara su versión con la de `/api/salud` y, si cambió, muestra un flotante que **no confirma nada, no se va solo y no se puede cerrar**: cerrado, la página seguiría rota sin que se note. Va en ámbar, porque pide algo, y es el único aviso con botón, «Recargar», que tiene el aspecto del `brand` de `Button` en chico. Se llama con `avisarVersionNueva` y no con `avisarConPero`, para que la excepción tenga nombre y no se copie por accidente.
+**La única excepción: «Se actualizó AnaVende»** (2026-11-17). Cuando hay un despliegue con el panel abierto, la página queda con los códigos de las Server Actions del build anterior y el próximo «Guardar» falla (`UnrecognizedActionError`; lo vio Sentry cargando un producto). El panel compara su versión con la de `/api/salud` y, si cambió, muestra un flotante que **no confirma nada, no se va solo y no se puede cerrar**: cerrado, la página seguiría rota sin que se note. Va en ámbar, porque pide algo, y es el único aviso con botón, «Recargar», que tiene el aspecto del `brand` de `Button` en chico. Se llama con `notifyNewVersion` y no con `notifyWithCaveat`, para que la excepción tenga nombre y no se copie por accidente.
 
 ### 6.16 Gráficos del panel (2026-10-15)
 

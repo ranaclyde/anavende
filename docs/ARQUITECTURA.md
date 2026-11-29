@@ -100,7 +100,7 @@ marcas, colores), `cart`, `orders`, `stock`, `returns`, `users`, `media`,
 tablero de inicio). Adentro, los archivos se separan por lo que hacen:
 `queries.ts` lee, `actions.ts` son las Server Actions y `schemas.ts` las
 validaciones de Zod. **Las lecturas del panel van en archivos aparte de las
-del comprador** (`queries-panel.ts`): las del comprador filtran siempre por
+del comprador** (`queries-admin.ts`): las del comprador filtran siempre por
 usuario y las del panel no, así que mezclarlas invita a llamar a la que no
 corresponde (TS §10).
 

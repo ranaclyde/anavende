@@ -411,7 +411,7 @@ flotantes confirman y no reportan errores**: un error tiene que decir qué hacer
 y a veces ofrecer reintentar, y eso no entra en algo que se va a los cuatro
 segundos, así que se queda donde estuvo la acción.
 
-**Con una excepción, y tiene nombre** (2026-11-17): `avisarVersionNueva`.
+**Con una excepción, y tiene nombre** (2026-11-17): `notifyNewVersion`.
 Después de un despliegue, una página abierta ya no puede guardar, y el panel
 lo avisa con un flotante en ámbar que no se va solo, no se cierra y lleva el
 único botón de los avisos, «Recargar». No confirma nada: pide algo que hay que
@@ -608,10 +608,10 @@ diálogo.** DR §6.14.3.
 **Los filtros del catálogo de la tienda también son un drawer a la derecha**
 (`components/shop/catalog-filters.tsx`, 2026-11-03), con el mismo contrato:
 alto entero, título y pie fijos, «Ver N productos» siempre a la vista. Es el
-mismo `Sheet` (`drawer-de-filtros.tsx`), así que entra y sale igual que los
+mismo `Sheet` (`filters-drawer.tsx`), así que entra y sale igual que los
 del panel, y mide lo mismo: 512px. Los filtros
 siguen siendo enlaces con todo en la dirección. Los grupos van en una
-columna, y cada uno muestra 8 opciones y un «Ver las N» (`grupo-de-filtro.tsx`).
+columna, y cada uno muestra 8 opciones y un «Ver las N» (`filter-group.tsx`).
 El chip elegido va con tinte de marca, borde burdeos y una ✓ a la derecha, nunca relleno
 sólido: el relleno burdeos es del botón principal, «Ver N productos».
 
