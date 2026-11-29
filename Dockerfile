@@ -117,8 +117,6 @@ COPY --from=deps --chown=nextjs:nodejs /app/node_modules/drizzle-orm ./node_modu
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postgres ./node_modules/postgres
 COPY --from=builder --chown=nextjs:nodejs /app/db/migrations ./db/migrations
 COPY --chown=nextjs:nodejs scripts/migrate.mjs scripts/health.mjs scripts/clean-accounts.mjs ./scripts/
-# Respaldos con los nombres viejos, mientras Coolify los siga llamando.
-COPY --chown=nextjs:nodejs scripts/salud.mjs scripts/limpiar-cuentas.mjs ./scripts/
 COPY --chown=nextjs:nodejs docker-entrypoint.sh ./docker-entrypoint.sh
 
 # sharp explícito y no confiando en el trazado: es la pieza que §18.1 señala
