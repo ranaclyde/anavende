@@ -33,7 +33,7 @@ export async function cleanUnverifiedAccounts(
   return deleted.length;
 }
 
-export async function main() {
+async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) {
     console.error("[limpiar-cuentas] Falta DATABASE_URL.");
