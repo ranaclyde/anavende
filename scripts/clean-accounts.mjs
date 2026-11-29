@@ -33,11 +33,7 @@ export async function cleanUnverifiedAccounts(
   return deleted.length;
 }
 
-// Solo cuando se corre como programa, no cuando lo importa un test.
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+export async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) {
     console.error("[limpiar-cuentas] Falta DATABASE_URL.");
@@ -56,4 +52,12 @@ if (
   } finally {
     await sql.end();
   }
+}
+
+// Solo cuando se corre como programa, no cuando lo importa un test.
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  await main();
 }
