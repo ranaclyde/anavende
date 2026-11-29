@@ -1,0 +1,235 @@
+import postgres from "postgres";
+import sharp from "sharp";
+
+import { expect, test, type Browser, type Page } from "./support/test";
+
+import { testData, type Account } from "./support/test-data";
+import { signIn } from "./support/session";
+
+/**
+ * La foto de perfil, de punta a punta. La foto es un archivo bajo
+ * `usuarios/{id}/`; el blobatar, un SVG en la página.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+const db = testData();
+const sql = postgres(process.env.DATABASE_URL!, { max: 1 });
+let admin: Account;
+let customer: Account;
+
+test.beforeAll(async () => {
+  admin = await db.createAccount("Ana", "admin");
+  customer = await db.createAccount("Compradora");
+});
+
+test.afterAll(async () => {
+  await db.teardown();
+  await sql.end();
+});
+
+/** Vertical, más grande que 256 y con algo adentro, como una de celular. */
+async function createPhoto(): Promise<Buffer> {
+  return sharp({
+    create: {
+      width: 900,
+      height: 1200,
+      channels: 3,
+      background: { r: 210, g: 160, b: 120 },
+    },
+  })
+    .composite([
+      {
+        input: Buffer.from(
+          '<svg width="900" height="1200"><circle cx="450" cy="420" r="220" fill="#5a3b2a"/></svg>',
+        ),
+      },
+    ])
+    .jpeg({ quality: 85 })
+    .toBuffer();
+}
+
+/**
+ * **La que se ve**: mientras llega el HTML en streaming, y tras el refresco
+ * de después de subir, el encabezado está dos veces en el DOM (el de
+ * Suspense y uno escondido que React después pone en su lugar).
+ */
+function headerAvatar(page: Page) {
+  return page
+    .locator('header a[href="/mi-cuenta"] img')
+    .filter({ visible: true });
+}
+
+/** Es SVG y no `<img>` porque se mueve; `.mo-root` es su grupo de adentro. */
+function headerBlobatar(page: Page) {
+  return page
+    .locator('header a[href="/mi-cuenta"] svg .mo-root')
+    .filter({ visible: true });
+}
+
+async function storedKey(): Promise<string | null> {
+  const [row] = await sql<{ avatar_key: string | null }[]>`
+    SELECT avatar_key FROM user_profiles WHERE id = ${customer.id}`;
+  return row.avatar_key;
+}
+
+async function otherBrowser(browser: Browser) {
+  return (await browser.newContext()).newPage();
+}
+
+test("sin foto, la cuenta se ve con su blobatar", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+
+  await expect(headerBlobatar(page)).toBeVisible();
+  await expect(headerAvatar(page)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Subir una foto" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Quitar foto" })).toHaveCount(
+    0,
+  );
+});
+
+test("el blobatar se mueve al pasar el mouse, y no con «reducir movimiento»", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+
+  const blob = headerBlobatar(page);
+  const transform = () => blob.evaluate((el) => getComputedStyle(el).transform);
+  expect(await transform()).toBe("none");
+
+  // Sobre el nombre, no el dibujo: es la píldora entera la que lo mueve.
+  await page
+    .locator('header a[href="/mi-cuenta"]')
+    .filter({ visible: true })
+    .hover({ position: { x: 90, y: 22 } });
+  await expect.poll(transform).not.toBe("none");
+
+  await page.mouse.move(5, 500);
+  await expect.poll(transform).toBe("none");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page
+    .locator('header a[href="/mi-cuenta"]')
+    .filter({ visible: true })
+    .hover({ position: { x: 90, y: 22 } });
+  await page.waitForTimeout(400);
+  expect(await transform()).toBe("none");
+});
+
+test("sube una foto y se ve en la tienda y en el panel", async ({
+  page,
+  browser,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+
+  const fileChooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Subir una foto" }).click();
+  await (
+    await fileChooser
+  ).setFiles({
+    name: "yo.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createPhoto(),
+  });
+
+  await expect(page.getByRole("status")).toHaveText(
+    "Listo, cambiamos tu foto.",
+  );
+  await expect(headerAvatar(page)).toHaveAttribute(
+    "src",
+    new RegExp(`/usuarios/${customer.id}/[^/]+-avatar\\.webp$`),
+  );
+  await expect(
+    page.getByRole("button", { name: "Cambiar foto" }),
+  ).toBeVisible();
+
+  // Una sola versión, cuadrada, de 256px.
+  const key = await storedKey();
+  expect(key).toMatch(new RegExp(`^usuarios/${customer.id}/`));
+  const src = await headerAvatar(page).getAttribute("src");
+  const file = await (await fetch(src!)).arrayBuffer();
+  const meta = await sharp(Buffer.from(file)).metadata();
+  expect([meta.format, meta.width, meta.height]).toEqual(["webp", 256, 256]);
+
+  const ana = await otherBrowser(browser);
+  await signIn(ana, admin);
+  await ana.goto(`/admin/usuarios?q=${encodeURIComponent(customer.email)}`);
+  await expect(
+    ana.locator(`tr:has(a[href="/admin/usuarios/${customer.id}"]) img`),
+  ).toHaveAttribute("src", src!);
+
+  await ana.goto(`/admin/usuarios/${customer.id}`);
+  await ana.getByRole("button", { name: /Ver la foto de Compradora/ }).click();
+  const dialog = ana.getByRole("dialog", { name: /Foto de Compradora/ });
+  await expect(dialog.getByRole("img")).toHaveAttribute("src", src!);
+  expect(new URL(ana.url()).pathname).toBe(`/admin/usuarios/${customer.id}`);
+  await ana.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await ana.context().close();
+});
+
+test("cambiarla borra la anterior", async ({ page }) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+  const previous = await headerAvatar(page).getAttribute("src");
+
+  const fileChooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Cambiar foto" }).click();
+  await (
+    await fileChooser
+  ).setFiles({
+    name: "otra.jpg",
+    mimeType: "image/jpeg",
+    buffer: await createPhoto(),
+  });
+
+  await expect(page.getByRole("status")).toHaveText(
+    "Listo, cambiamos tu foto.",
+  );
+  await expect(headerAvatar(page)).not.toHaveAttribute("src", previous!);
+  expect((await fetch(previous!)).status).toBeGreaterThanOrEqual(400);
+});
+
+test("quitarla vuelve al blobatar y borra el archivo", async ({ page }) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+  const photo = await headerAvatar(page).getAttribute("src");
+
+  await page.getByRole("button", { name: "Quitar foto" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("Listo, quitamos tu foto.");
+  await expect(headerBlobatar(page)).toBeVisible();
+  await expect(headerAvatar(page)).toHaveCount(0);
+  expect(await storedKey()).toBeNull();
+  expect((await fetch(photo!)).status).toBeGreaterThanOrEqual(400);
+});
+
+test("un archivo que no es imagen se rechaza sin subir nada", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+
+  const fileChooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Subir una foto" }).click();
+  await (
+    await fileChooser
+  ).setFiles({
+    name: "notas.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("no soy una foto"),
+  });
+
+  await expect(
+    page.getByText("Ese archivo no es una imagen JPG, PNG ni WEBP."),
+  ).toBeVisible();
+  expect(await storedKey()).toBeNull();
+});

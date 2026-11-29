@@ -70,7 +70,7 @@ Supabase (TS §2.3, §13.8). Desde internet, nginx deja pasar solo
 La consecuencia es la regla más importante del proyecto: **la autorización
 vive en el servidor de Next, no en la base.** Un comprador no ve los datos de
 otro porque cada consulta suya filtra por el id de la sesión, y un test de
-extremo a extremo lo comprueba (`tests/e2e/aislamiento.spec.ts`).
+extremo a extremo lo comprueba (`tests/e2e/isolation.spec.ts`).
 
 ## Cómo está organizado el código
 
@@ -148,7 +148,7 @@ Hay dos roles, `customer` y `admin`, en `user_profiles.role` (TS §13).
   reenvío y la recuperación, validado por GoTrue; límites de intentos por
   persona, con la IP real del comprador que la tienda le pasa a GoTrue
   (`lib/supabase/client-ip.ts`); y una tarea que borra a las 48 horas las
-  cuentas que nunca confirmaron el email (`scripts/limpiar-cuentas.mjs`).
+  cuentas que nunca confirmaron el email (`scripts/clean-accounts.mjs`).
 
 ## Stock: el núcleo delicado
 
@@ -217,7 +217,7 @@ en la página, porque ahí se mueve al pasar el mouse
 
 - Un push a `main` dispara a Coolify, que construye la imagen **en el
   servidor APP**. No hay CI (TS §18.2).
-- Al arrancar, el contenedor corre `scripts/migrar.mjs` **antes** de levantar
+- Al arrancar, el contenedor corre `scripts/migrate.mjs` **antes** de levantar
   Next. Si una migración falla, el contenedor no arranca, en vez de quedar
   sirviendo contra un esquema que no es el suyo.
 - `/api/salud` es el healthcheck. A propósito, no consulta la base: un hipo

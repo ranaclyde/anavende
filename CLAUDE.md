@@ -40,7 +40,7 @@ lineamientos.
   tests no van en el gancho: se corren antes de abrir cada PR.
 - **Accesibilidad:** lo que toque una pantalla pasa, antes del PR, la lista
   de `DESIGN.md` («Accesibilidad: lo que se revisa en cada tarea») y
-  `tests/e2e/accesibilidad.spec.ts`; una página nueva se suma a `PANTALLAS`.
+  `tests/e2e/accessibility.spec.ts`; una página nueva se suma a `SCREENS`.
 - **Tests:** `npm test` corre contra el Postgres del stack local, nunca contra
   producción, y un archivo por vez.
 - **Servidores:** no hay acceso. Lo de adentro lo ejecuta el usuario; se

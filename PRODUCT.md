@@ -133,7 +133,7 @@ es una decisión abierta.
   auriculares y una **V**— a trazo burdeos sobre transparente, con versión
   horizontal: la palabra «AnaVende» en Figtree ExtraBold, la letra de la A y la
   V. Los trazos viven en `lib/logo.ts`; los archivos de `public/marca/` y el
-  favicon se derivan con `scripts/derivar-logo.mts` (`docs/MARCA.md`).
+  favicon se derivan con `scripts/derive-logo.mts` (`docs/MARCA.md`).
   **Nunca** se deforma, recolorea, sombrea ni rota, y no se usa por debajo de
   24px salvo en el favicon (DESIGN-REFERENCE §2.3). Lo único que lleva encima
   es el adorno de una fecha especial en la barra de la tienda (RF-38), como

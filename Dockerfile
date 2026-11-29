@@ -116,7 +116,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/drizzle-orm ./node_modules/drizzle-orm
 COPY --from=deps --chown=nextjs:nodejs /app/node_modules/postgres ./node_modules/postgres
 COPY --from=builder --chown=nextjs:nodejs /app/db/migrations ./db/migrations
-COPY --chown=nextjs:nodejs scripts/migrar.mjs scripts/salud.mjs scripts/limpiar-cuentas.mjs ./scripts/
+COPY --chown=nextjs:nodejs scripts/migrate.mjs scripts/health.mjs scripts/clean-accounts.mjs ./scripts/
 COPY --chown=nextjs:nodejs docker-entrypoint.sh ./docker-entrypoint.sh
 
 # sharp explícito y no confiando en el trazado: es la pieza que §18.1 señala
@@ -132,8 +132,8 @@ EXPOSE 3000
 # más—, así que el healthcheck lo hace el propio Node con `fetch`. Vive en un
 # archivo y no en esta línea porque el chequeo de Coolify corre el comando SIN
 # shell y rechaza `>` y comillas: el motivo entero está en la cabecera de
-# `scripts/salud.mjs`. Una sola copia del chequeo, y la usan los dos.
+# `scripts/health.mjs`. Una sola copia del chequeo, y la usan los dos.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD ["node", "scripts/salud.mjs"]
+  CMD ["node", "scripts/health.mjs"]
 
 ENTRYPOINT ["./docker-entrypoint.sh"]

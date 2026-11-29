@@ -254,7 +254,7 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
   aparece solo si GoTrue tiene Google prendido. Facebook salió del MVP el
   2026-11-18: si se suma, aparece solo al prenderlo, sin tocar la tienda.
 - **Cuentas sin confirmar:** a las 48 horas se borran solas, con una tarea
-  programada (`scripts/limpiar-cuentas.mjs`), para que nadie deje tomado el
+  programada (`scripts/clean-accounts.mjs`), para que nadie deje tomado el
   email de otra persona. No se borran las que invitó Ana desde el panel ni
   las que tienen órdenes.
 - **Bloquear** (panel, «Usuarios»): corta todo en el momento. Las acciones se

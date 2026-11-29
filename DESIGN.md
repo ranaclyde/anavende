@@ -693,14 +693,14 @@ botón de limpiar cuando hay texto, y su etiqueta vive en `sr-only`.
 `DESIGN-REFERENCE.md` §9 dice qué se pide; esto es cómo se comprueba antes de
 abrir un PR que toque una pantalla (F10.3).
 
-**Lo automático.** `npm run e2e` corre `tests/e2e/accesibilidad.spec.ts`:
+**Lo automático.** `npm run e2e` corre `tests/e2e/accessibility.spec.ts`:
 axe con WCAG 2.2 AA sobre todas las páginas de `app/` —la tienda a 320px y a
 1280, el panel también en oscuro—, sin scroll horizontal a 320px, y una muestra
-de diálogos con el foco que entra y vuelve. `tests/e2e/teclado.spec.ts` hace una
+de diálogos con el foco que entra y vuelve. `tests/e2e/keyboard.spec.ts` hace una
 compra entera solo con teclado y falla si alguna parada del Tab no muestra el
 foco. **Una página nueva hace fallar el primer test hasta que se suma a
-`PANTALLAS`**, con los datos que la llenan. Un diálogo nuevo se suma a
-`DIALOGOS` si no se parece a ninguno de los que están.
+`SCREENS`**, con los datos que la llenan. Un diálogo nuevo se suma a
+`DIALOGS` si no se parece a ninguno de los que están.
 
 **Lo que se mira a mano**, porque axe no lo ve:
 

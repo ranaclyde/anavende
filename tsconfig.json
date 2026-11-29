@@ -12,7 +12,7 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
-    // Para que `tests/` pueda importar `scripts/solo-local.mts` con su
+    // Para que `tests/` pueda importar `scripts/local-only.mts` con su
     // extensión a la vista. TypeScript solo la acepta con este permiso, y con
     // `noEmit` no cambia nada de lo que sale: es un permiso de escritura, no
     // de compilación. La alternativa era duplicar en los tests la regla que
@@ -36,8 +36,8 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    ".next-verificacion/types/**/*.ts",
-    ".next-verificacion/dev/types/**/*.ts"
+    ".next-verify/types/**/*.ts",
+    ".next-verify/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

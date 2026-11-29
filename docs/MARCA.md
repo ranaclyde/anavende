@@ -105,8 +105,8 @@ convertida en trazo, así que no se carga ninguna fuente para dibujarla.
 Si cambia algo en `lib/logo.ts`, en este orden:
 
 ```sh
-npx tsx scripts/derivar-logo.mts   # isotipo.svg, logo.png, logo-horizontal.png, favicon.ico
-npx tsx scripts/derivar-og.mts     # og.png
+npx tsx scripts/derive-logo.mts   # isotipo.svg, logo.png, logo-horizontal.png, favicon.ico
+npx tsx scripts/derive-og.mts     # og.png
 npm run email                      # las plantillas de correo de public/emails/
 ```
 

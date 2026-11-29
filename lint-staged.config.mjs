@@ -3,7 +3,7 @@
  * al revés no pasa. Los Markdown quedan afuera: Prettier reacomodaría las
  * tablas de `PROGRESO.md`.
  */
-const configuracion = {
+const config = {
   "*.{ts,tsx,mts,mjs,cjs,js}": [
     "eslint --fix --no-warn-ignored",
     "prettier --write",
@@ -11,4 +11,4 @@ const configuracion = {
   "*.css": "prettier --write",
 };
 
-export default configuracion;
+export default config;

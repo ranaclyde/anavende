@@ -113,11 +113,11 @@ es lo que se quiere; contra cualquier otra cosa, no.
 | `npm run test:coverage`                | Los mismos tests, con el resumen de coverage en la terminal y el detalle en `coverage/index.html`                                          |
 | `npm run e2e`                          | Los tests de Playwright. Levantan `npm run dev` si no está corriendo                                                                       |
 | `npm run lint` / `typecheck`           | ESLint y el chequeo de tipos                                                                                                               |
-| `npm run format` / `format:revisar`    | Formatea con Prettier el código (no los Markdown), o solo revisa que esté formateado                                                       |
+| `npm run format` / `format:check`      | Formatea con Prettier el código (no los Markdown), o solo revisa que esté formateado                                                       |
 | `npm run db:generate`                  | Genera una migración a partir de cambios en `db/`                                                                                          |
 | `npm run db:migrate`                   | Aplica las migraciones pendientes                                                                                                          |
 | `npm run db:reset`                     | Recrea la base local desde cero y verifica el esquema                                                                                      |
-| `npm run seed` / `seed:limpiar`        | Siembra el catálogo de prueba, o borra solo lo que sembró                                                                                  |
+| `npm run seed` / `seed:clean`          | Siembra el catálogo de prueba, o borra solo lo que sembró                                                                                  |
 | `npm run email`                        | Convierte las plantillas de `lib/email/` en el HTML que usa Auth                                                                           |
 
 **Los ganchos de Git (Husky)** se instalan solos con `npm install`:

@@ -10,7 +10,7 @@ import { validateFile } from "@/modules/media/validate";
 // Se convierte al subir y no al servir (TECHNICAL-SPEC §9.0): el original no
 // se guarda ni se sirve nunca.
 
-/** El `--brand` de DESIGN-REFERENCE §3.1, el mismo fondo de `scripts/derivar-og.mts`. */
+/** El `--brand` de DESIGN-REFERENCE §3.1, el mismo fondo de `scripts/derive-og.mts`. */
 const OG_BACKGROUND = { r: 0x83, g: 0x28, b: 0x33, alpha: 1 };
 
 /**

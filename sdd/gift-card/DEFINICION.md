@@ -166,7 +166,7 @@ UPDATE`) dentro de la transacción de la orden. Dos órdenes simultáneas con
   guarda en un lugar público).
 - **Pantallas nuevas** (landing, consulta, «Mis gift cards» y las del panel):
   pasan por las skills de diseño, la lista de accesibilidad de `DESIGN.md` y
-  se suman a `PANTALLAS` en `tests/e2e/accesibilidad.spec.ts`.
+  se suman a `SCREENS` en `tests/e2e/accessibility.spec.ts`.
 - **Documentación:** `docs/FUNCIONAMIENTO.md` suma el recorrido.
 
 ## 7. Lo legal
