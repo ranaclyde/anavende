@@ -2742,11 +2742,9 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
    mediciones de **F10.4** —el LCP en el teléfono, el catálogo con filtros y
    el peso de la tarjeta—. Los 26 productos sembrados sirven para mirar
    pantallas, no para aprobarlas.
-2. **F1.7 — Facebook, para lo último** (decisión tuya del 2026-09-11).
-   Google se adelantó el 2026-10-26 y está andando en producción (el
-   detalle, en la fila de F1.7). Facebook sigue esperando la app en Meta
-   for Developers, con `/auth/v1/callback` como URI de retorno; su botón
-   aparece solo cuando GoTrue lo tenga prendido. **La marca de Google**
+2. **F1.7 — la marca de Google.** Google anda en producción desde el
+   2026-10-26 (el detalle, en la fila de F1.7). Facebook se descartó del
+   todo el 2026-11-28 (FA-23). **La marca de Google**
    —nombre y logo en la pantalla de consentimiento, y el pedido de
    verificación— espera a que haya parte del catálogo cargado y la tienda
    esté fuera de mantenimiento (decisión tuya del 2026-10-27; fila de F10.7b).
