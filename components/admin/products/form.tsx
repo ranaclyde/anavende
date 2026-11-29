@@ -62,16 +62,16 @@ const FIELDS = [
 type Field = (typeof FIELDS)[number];
 
 type Draft = {
-  nombre: string;
+  name: string;
   sku: string;
-  marcaId: string;
-  categoriaId: string;
-  precio: string;
-  descuento: string;
-  destacado: boolean;
-  activo: boolean;
+  brandId: string;
+  categoryId: string;
+  price: string;
+  discount: string;
+  isFeatured: boolean;
+  isActive: boolean;
   /** `null` si no se tocó. */
-  descripcion: string | null;
+  description: string | null;
 };
 
 /** En la base es la columna generada `final_price`; acá todavía no hay fila. */
@@ -196,29 +196,29 @@ export function ProductForm({
   const editor = useRef<LexicalEditor | null>(null);
 
   const draft = useDraft<Draft>({
-    key: `producto:${product?.id ?? "nuevo"}`,
+    key: `product:${product?.id ?? "new"}`,
     hasChanges,
     read: () => ({
-      nombre: name,
+      name,
       sku,
-      marcaId: brandId,
-      categoriaId: categoryId,
-      precio: price,
-      descuento: discount,
-      destacado: isFeatured,
-      activo: isActive,
-      descripcion: descriptionTouched ? readMarkdown(editor.current) : null,
+      brandId,
+      categoryId,
+      price,
+      discount,
+      isFeatured,
+      isActive,
+      description: descriptionTouched ? readMarkdown(editor.current) : null,
     }),
     restore: (b) => {
-      setName(b.nombre);
+      setName(b.name);
       setSku(b.sku);
-      setBrandId(b.marcaId);
-      setCategoryId(b.categoriaId);
-      setPrice(b.precio);
-      setDiscount(b.descuento);
-      setIsFeatured(b.destacado);
-      setIsActive(b.activo);
-      if (b.descripcion !== null) writeMarkdown(editor.current, b.descripcion);
+      setBrandId(b.brandId);
+      setCategoryId(b.categoryId);
+      setPrice(b.price);
+      setDiscount(b.discount);
+      setIsFeatured(b.isFeatured);
+      setIsActive(b.isActive);
+      if (b.description !== null) writeMarkdown(editor.current, b.description);
     },
   });
 

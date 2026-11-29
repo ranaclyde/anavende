@@ -16,7 +16,6 @@
     "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit",
     "db:verify": "tsx scripts/verify-schema.mts",
-    "db:drizzle": "tsx scripts/verify-drizzle.mts",
     "seed": "NODE_OPTIONS=--conditions=react-server tsx scripts/seed-catalog.mts",
     "seed:clean": "NODE_OPTIONS=--conditions=react-server tsx scripts/seed-catalog.mts --clean",
     "db:reset": "supabase db reset && drizzle-kit migrate && tsx scripts/verify-schema.mts",
