@@ -83,7 +83,7 @@ export function EditRow({
         <span className="sr-only">Quitar {item.name} de la orden</span>
       </Button>
 
-      {/* `key` con la cantidad: el selector toma `item.cantidad` solo al
+      {/* `key` con la cantidad: el selector toma `item.quantity` solo al
           montar, y sin la clave quedaba con el número viejo. */}
       <UploadDialog
         key={`subir-${item.quantity}`}
