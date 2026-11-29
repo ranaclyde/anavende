@@ -16,20 +16,6 @@ import { release, sell, type Transaction } from "@/modules/stock/operations";
 
 export type OrderStatus = "activa" | "finalizada" | "cancelada";
 
-/** Se exporta para que la vista decida qué botones mostrar sin repetir la regla. */
-export const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-  activa: ["finalizada", "cancelada"],
-  finalizada: [],
-  cancelada: [],
-};
-
-export function isTransitionAllowed(
-  from: OrderStatus,
-  to: OrderStatus,
-): boolean {
-  return TRANSITIONS[from].includes(to);
-}
-
 type OrderLine = {
   variantId: string | null;
   quantity: number;

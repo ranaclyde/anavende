@@ -151,7 +151,7 @@ export default async function AdminOrderPage({ params }: Props) {
               />
             ) : null}
 
-            {/* RF-23: solo desde `activa`, como dice `TRANSITIONS`. */}
+            {/* RF-23: solo desde `activa`; de finalizada o cancelada no se sale. */}
             {order.status === "activa" ? (
               <ResolveOrder
                 orderNumber={order.orderNumber}

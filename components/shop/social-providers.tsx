@@ -17,14 +17,9 @@ import type { SocialProvider } from "@/modules/users/providers";
 
 const PROVIDER_NAMES: Record<SocialProvider, string> = {
   google: "Google",
-  facebook: "Facebook",
 };
 
-/**
- * En sus colores. Facebook va sin logo: el de `iconos-de-redes.tsx` está en
- * `currentColor`, y acá tendría que ser el azul de la marca.
- */
-const LOGOS: Partial<Record<SocialProvider, ReactNode>> = {
+const LOGOS: Record<SocialProvider, ReactNode> = {
   google: <GoogleIcon />,
 };
 

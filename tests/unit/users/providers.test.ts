@@ -29,16 +29,16 @@ describe("availableProviders", () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  test("devuelve solo los prendidos, en el orden de los botones", async () => {
+  test("Google prendido: solo Google, aunque GoTrue tenga otros", async () => {
     jsonResponse({
       external: { facebook: true, github: true, google: true, email: true },
     });
-    expect(await availableProviders()).toEqual(["google", "facebook"]);
+    expect(await availableProviders()).toEqual(["google"]);
   });
 
-  test("Google prendido y Facebook apagado: solo Google", async () => {
-    jsonResponse({ external: { google: true, facebook: false } });
-    expect(await availableProviders()).toEqual(["google"]);
+  test("Google apagado: ninguno", async () => {
+    jsonResponse({ external: { google: false, facebook: true } });
+    expect(await availableProviders()).toEqual([]);
   });
 
   test("si GoTrue responde con error, ninguno", async () => {

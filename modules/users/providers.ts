@@ -6,7 +6,7 @@ import "server-only";
  * Si GoTrue no contesta, ninguno: el email sigue andando.
  */
 
-export const SOCIAL_PROVIDERS = ["google", "facebook"] as const;
+export const SOCIAL_PROVIDERS = ["google"] as const;
 
 export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
 

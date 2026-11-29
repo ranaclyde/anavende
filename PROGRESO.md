@@ -3071,23 +3071,36 @@ Tres cosas que hacen que esto sea seguro, y que conviene no redescubrir:
 con `knip` y un barrido a mano; lo seguro se borró en el mismo PR que anota
 esto. Queda:
 
-- **Facebook, fuera del MVP (FA-23), sigue en el código.**
-  `SOCIAL_PROVIDERS = ["google", "facebook"]` en
-  `modules/users/providers.ts`, el nombre en
-  `components/shop/social-providers.tsx`, un texto que se ve en «Mi
-  cuenta» («Entraste con Google o Facebook…», `app/(shop)/mi-cuenta/page.tsx`)
-  y comentarios en seis archivos. El botón no aparece porque GoTrue no lo
-  tiene prendido. Decisión tuya: sacarlo todo o dejarlo preparado.
-- **La máquina de estados de las órdenes solo la usan los tests.**
-  `TRANSITIONS` y `isTransitionAllowed` (`modules/orders/statuses.ts`): las
-  transiciones las hace cumplir el `UPDATE` condicional (TS §8.3, regla 6).
-  O se borran con su test, o el código las usa de verdad.
-- **Dos sondas sin documentar.** `scripts/probe-auth.mts` y
-  `scripts/verify-drizzle.mts` (`npm run db:drizzle`): F4.0b decidió
-  conservarlas, pero `docs/` no dice cuándo usarlas. Documentarlas o borrarlas.
-- **El CLI de Supabase prende lo que la tienda no usa**: `realtime`,
-  `storage.vector` y `storage.s3_protocol` en `supabase/config.toml`. Solo
-  afecta al stack local.
+- **~~Facebook sigue en el código~~ — resuelto el 2026-11-29.** El
+  2026-11-28 decidiste que no se hace nunca, ni después del MVP (FA-23).
+  - Se sacó del ingreso: `SOCIAL_PROVIDERS` solo tiene `google`, y el texto
+    de «Mi cuenta» dice «Entraste con Google».
+  - El enlace a la página de Facebook de la tienda (RF-29, pie y contacto) es
+    otra cosa y sigue.
+- **~~La máquina de estados solo la usaban los tests~~ — resuelto el
+  2026-11-29.** Se borraron `TRANSITIONS` e `isTransitionAllowed` con su
+  test, por decisión tuya.
+  - La regla la sigue haciendo cumplir el `UPDATE` condicional.
+  - Los tests de `finalizeOrder` y `cancelOrder` ya probaban que de
+    finalizada o cancelada no se sale.
+- **~~Dos sondas sin documentar~~ — resuelto el 2026-11-29.** Se borraron
+  `scripts/probe-auth.mts` y `scripts/verify-drizzle.mts`, con el script
+  `npm run db:drizzle`.
+  - Eran del armado del entorno local (septiembre).
+  - Que el cliente de Drizzle llega a producción lo prueba hoy la tienda
+    misma, en cada página.
+- **~~El CLI de Supabase prende lo que la tienda no usa~~ — resuelto el
+  2026-11-29.** En `supabase/config.toml` quedan apagados `realtime`,
+  `storage.s3_protocol` y `storage.vector`.
+  - Storage sigue prendido: guarda las fotos de producto.
+  - Toma efecto al reiniciar el stack local.
+- **Las claves del borrador del panel, en inglés** (2026-11-29, decisión
+  tuya; es la única excepción a «los valores guardados quedan» de F10.7f).
+  - La clave pasa de `anavende:borrador:producto:nuevo` a
+    `anavende:draft:product:new`, y los campos, a inglés.
+  - `FORMAT` sube a 2.
+  - Un borrador sin guardar en una pestaña abierta durante el deploy se
+    pierde una vez.
 - **Exportaciones de shadcn sin usar** en `components/ui` (`DropdownMenuSub…`,
   `DialogTrigger`, `CardFooter`, `ChartLegend`, `TableCaption`,
   `badgeVariants`): vienen con la receta. Lo normal es dejarlas.

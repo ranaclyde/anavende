@@ -251,8 +251,8 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
   `/completar-perfil`, porque Google no da el teléfono; el nombre y el
   apellido llegan precargados, por separado, como los tiene en Google. Si ya había una cuenta
   con ese email, se vinculan solo si el email estaba confirmado. El botón
-  aparece solo si GoTrue tiene Google prendido. Facebook salió del MVP el
-  2026-11-18: si se suma, aparece solo al prenderlo, sin tocar la tienda.
+  aparece solo si GoTrue tiene Google prendido. Facebook se descartó el
+  2026-11-28 (FA-23).
 - **Cuentas sin confirmar:** a las 48 horas se borran solas, con una tarea
   programada (`scripts/clean-accounts.mjs`), para que nadie deje tomado el
   email de otra persona. No se borran las que invitó Ana desde el panel ni

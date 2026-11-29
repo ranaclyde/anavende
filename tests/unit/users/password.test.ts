@@ -49,7 +49,7 @@ describe("passwordMatches", () => {
   });
 
   test("una cuenta sin contraseña nunca coincide", async () => {
-    // La de Google o Facebook que nunca la definió: el hash queda vacío.
+    // La de Google que nunca la definió: el hash queda vacío.
     const email = await createAccount();
 
     expect(await passwordMatches(email, "")).toBe(false);

@@ -81,7 +81,7 @@ export default async function MyAccountPage({
           <CardDescription>
             {identity.hasPassword
               ? "Para cambiarla te pedimos la actual"
-              : "Entraste con Google o Facebook. Si definís una, también vas a poder entrar con tu email"}
+              : "Entraste con Google. Si definís una, también vas a poder entrar con tu email"}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">

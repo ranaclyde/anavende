@@ -2,13 +2,13 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-const PREFIX = "anavende:borrador:";
+const PREFIX = "anavende:draft:";
 
 /**
  * Subirlo si cambian los campos: los borradores viejos se ignoran en vez de
  * reponerse a medias.
  */
-const FORMAT = 1;
+const FORMAT = 2;
 
 /**
  * Lo escrito en un formulario sobrevive a una recarga, por ejemplo la que
@@ -22,7 +22,7 @@ export function useDraft<T>({
   read,
   restore,
 }: {
-  /** Única por formulario y por registro: `producto:nuevo`, `producto:<id>`. */
+  /** Única por formulario y por registro: `product:new`, `product:<id>`. */
   key: string;
   hasChanges: boolean;
   read: () => T;
@@ -38,10 +38,10 @@ export function useDraft<T>({
       const raw = sessionStorage.getItem(storageKey);
       sessionStorage.removeItem(storageKey);
       const saved = raw
-        ? (JSON.parse(raw) as { formato?: number; datos?: T })
+        ? (JSON.parse(raw) as { format?: number; data?: T })
         : null;
-      if (saved?.formato === FORMAT && saved.datos) {
-        data = saved.datos;
+      if (saved?.format === FORMAT && saved.data) {
+        data = saved.data;
       }
     } catch {
       // Sin almacenamiento (modo privado, bloqueado).
@@ -56,7 +56,7 @@ export function useDraft<T>({
       if (hasChanges && !discarded.current) {
         sessionStorage.setItem(
           storageKey,
-          JSON.stringify({ formato: FORMAT, datos: read() }),
+          JSON.stringify({ format: FORMAT, data: read() }),
         );
       } else {
         sessionStorage.removeItem(storageKey);

@@ -3,12 +3,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
 import { DomainError } from "@/lib/errors";
-import {
-  TRANSITIONS,
-  cancelOrder,
-  finalizeOrder,
-  isTransitionAllowed,
-} from "@/modules/orders/statuses";
+import { cancelOrder, finalizeOrder } from "@/modules/orders/statuses";
 import {
   counters,
   cleanCatalog,
@@ -39,21 +34,6 @@ function inTransaction<T>(
 ): Promise<T> {
   return db.transaction(fn);
 }
-
-describe("la tabla de RF-13", () => {
-  test("desde activa se sale para los dos lados", () => {
-    expect(isTransitionAllowed("activa", "finalizada")).toBe(true);
-    expect(isTransitionAllowed("activa", "cancelada")).toBe(true);
-  });
-
-  test("finalizada y cancelada no van a ningún lado", () => {
-    expect(TRANSITIONS.finalizada).toEqual([]);
-    expect(TRANSITIONS.cancelada).toEqual([]);
-    expect(isTransitionAllowed("finalizada", "cancelada")).toBe(false);
-    expect(isTransitionAllowed("cancelada", "finalizada")).toBe(false);
-    expect(isTransitionAllowed("finalizada", "activa")).toBe(false);
-  });
-});
 
 describe("finalizeOrder", () => {
   test("descuenta el stock real, suelta la reserva y deja fecha", async () => {
