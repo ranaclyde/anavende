@@ -22,7 +22,7 @@ function newPasswordUrl(): string {
   )}`;
 }
 
-export type NewUserData = {
+type NewUserData = {
   firstName: string;
   lastName: string;
   email: string;

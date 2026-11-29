@@ -17,7 +17,7 @@ import {
  * un `<form>` con su propio envío; esto es parte de otro formulario.
  */
 
-export type AddressValues = {
+type AddressValues = {
   recipientName: string;
   phone: string;
   street: string;

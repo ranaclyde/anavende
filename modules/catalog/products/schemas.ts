@@ -106,8 +106,3 @@ export const productFeaturedInput = z.object({
   id: z.uuid(),
   isFeatured: z.boolean(),
 });
-
-export type CreateProductInput = z.infer<typeof createProductInput>;
-export type EditProductInput = z.infer<typeof editProductInput>;
-
-export type ProductField = keyof typeof fields;

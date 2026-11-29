@@ -190,7 +190,7 @@ export function ProductCards({
   ));
 }
 
-export function Blocks({ children }: { children: React.ReactNode }) {
+function Blocks({ children }: { children: React.ReactNode }) {
   return <div className="mt-16 flex flex-col gap-16">{children}</div>;
 }
 

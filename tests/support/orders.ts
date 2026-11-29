@@ -11,13 +11,13 @@ import { createVariant } from "../support/catalog";
 
 const created: string[] = [];
 
-export type OrderItemInput = {
+type OrderItemInput = {
   variantId: string;
   quantity: number;
   unitPrice?: string;
 };
 
-export type TestOrder = {
+type TestOrder = {
   orderId: string;
   items: OrderItemInput[];
 };
@@ -102,7 +102,7 @@ export async function readOrderTotal(orderId: string): Promise<string> {
   return row.total;
 }
 
-export type HistoryEntry = {
+type HistoryEntry = {
   fromStatus: string | null;
   toStatus: string;
   reason: string | null;

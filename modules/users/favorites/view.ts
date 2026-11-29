@@ -10,7 +10,7 @@ import {
 // Cookie y no `localStorage`: la página es de servidor y, sin conocer la
 // vista, la dibujaría como lista y saltaría a tarjetas al cargar.
 
-export const FAVORITES_VIEW_COOKIE = "vista_favoritos";
+const FAVORITES_VIEW_COOKIE = "vista_favoritos";
 
 const PATH = "/mi-cuenta/favoritos";
 const ONE_YEAR = 60 * 60 * 24 * 365;

@@ -17,7 +17,7 @@ export const PRESETS = [
 export type Preset = (typeof PRESETS)[number]["value"] | "personalizado";
 
 /** Lo mismo que cuenta el inicio del panel, para que coincida el número. */
-export const DEFAULT_PRESET = "este-mes" satisfies Preset;
+const DEFAULT_PRESET = "este-mes" satisfies Preset;
 
 export const RANKINGS = [
   { value: "ingresos", label: "Por ingresos" },
@@ -60,7 +60,7 @@ function toDay(f: Date): string {
   return f.toISOString().slice(0, 10);
 }
 
-export function addDays(day: string, n: number): string {
+function addDays(day: string, n: number): string {
   const f = toDate(day);
   f.setUTCDate(f.getUTCDate() + n);
   return toDay(f);
@@ -115,7 +115,7 @@ export function previousPeriod({ from, to }: DateRange): DateRange {
   return { from: addDays(from, -length), to: addDays(from, -1) };
 }
 
-export function presetRange(
+function presetRange(
   preset: Exclude<Preset, "personalizado">,
   today: string,
 ): DateRange {

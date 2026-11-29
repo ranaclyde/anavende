@@ -18,7 +18,7 @@ import {
 
 export const PER_BLOCK = 4;
 
-export const MAX_PER_BLOCK = 8;
+const MAX_PER_BLOCK = 8;
 
 export type RelatedCategory = { id: string; slug: string; name: string };
 
@@ -28,7 +28,7 @@ export type Complements = {
   categories: RelatedCategory[];
 };
 
-export type Recommended = {
+type Recommended = {
   complements: Complements;
   similar: CardProduct[];
 };

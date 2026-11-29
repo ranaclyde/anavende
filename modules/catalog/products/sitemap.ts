@@ -8,9 +8,9 @@ import { db } from "@/db";
 // ficha existe (RN-05).
 
 /** El tope del protocolo por archivo. Si se supera, hay que partirlo con `generateSitemaps`. */
-export const SITEMAP_LIMIT = 50_000;
+const SITEMAP_LIMIT = 50_000;
 
-export type SitemapProduct = {
+type SitemapProduct = {
   slug: string;
   /**
    * Ya formateada por Postgres: una consulta cruda devuelve `timestamptz` con
@@ -34,7 +34,7 @@ export async function sitemapProducts(): Promise<SitemapProduct[]> {
 }
 
 /** Solo las activas con algún producto activo; la fecha es la del producto más reciente. */
-export type SitemapCategory = { slug: string; updatedAt: string };
+type SitemapCategory = { slug: string; updatedAt: string };
 
 export async function sitemapCategories(): Promise<SitemapCategory[]> {
   const rows = await db.execute<SitemapCategory>(sql`

@@ -19,7 +19,7 @@ import {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Con menos de dos, el bloque no se muestra (RF-33). */
-export const MIN_RECENTLY_VIEWED = 2;
+const MIN_RECENTLY_VIEWED = 2;
 
 /**
  * En el orden de la lista. Los inactivos se descartan acá y no de la cookie:

@@ -216,7 +216,7 @@ export function countShopFilters(f: ShopFilters): number {
 }
 
 /** Conserva el orden y la categoría de la página. */
-export function withoutShopFilters(f: ShopFilters): ShopFilters {
+function withoutShopFilters(f: ShopFilters): ShopFilters {
   return { ...EMPTY_SHOP_FILTERS, sort: f.sort, section: f.section };
 }
 

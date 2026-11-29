@@ -59,7 +59,7 @@ const fields = z.object({
   ),
 });
 
-export type Location = {
+type Location = {
   locality: string;
   otherLocality: string | null;
   otherProvince?: string;

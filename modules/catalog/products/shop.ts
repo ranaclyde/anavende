@@ -214,7 +214,7 @@ export function toCard(r: CardRow): CardProduct {
   };
 }
 
-export type CatalogPage = {
+type CatalogPage = {
   products: CardProduct[];
   total: number;
   /** En la tienda o en la categoría de la página. */

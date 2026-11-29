@@ -11,7 +11,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 // siempre tiene la del otro sentido, recíproca también. Una dirigida es solo de
 // su categoría. Toda escritura pasa por `saveRelations`, que la mantiene.
 
-export type RequestedRelation = { id: string; reciprocal: boolean };
+type RequestedRelation = { id: string; reciprocal: boolean };
 
 /**
  * Reemplaza las relacionadas de `categoryId` por `lista`, en ese orden, y

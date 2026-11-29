@@ -21,7 +21,7 @@ import { resendVerification } from "@/modules/users/actions";
 
 type Field = "name" | "phone" | "delivery" | "addressId";
 
-export type CheckoutAddress = {
+type CheckoutAddress = {
   id: string;
   name: string;
   /** «Mitre 123, 3° B · Viedma · Recibe Ana Pérez», armado en el servidor. */

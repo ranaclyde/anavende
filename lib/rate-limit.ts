@@ -9,7 +9,7 @@ import { domainError } from "@/lib/errors";
 
 const requests = new Map<string, number[]>();
 
-export type RateLimitResult =
+type RateLimitResult =
   { allowed: true } | { allowed: false; retryAfterSeconds: number };
 
 export function consume(

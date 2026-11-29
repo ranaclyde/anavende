@@ -23,7 +23,7 @@ import { recordReturn } from "@/modules/returns/actions";
 import { MAX_REASON_LENGTH } from "@/modules/returns/schemas";
 
 /** Sólo si la orden está finalizada y queda algo por devolver (RF-25). */
-export type RowToReturn = {
+type RowToReturn = {
   id: string;
   name: string;
   color: string | null;

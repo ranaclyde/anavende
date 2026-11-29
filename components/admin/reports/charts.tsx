@@ -187,7 +187,7 @@ export function SalesChart({
   );
 }
 
-export type RankingBar = {
+type RankingBar = {
   id: string;
   name: string;
   value: Money | number;

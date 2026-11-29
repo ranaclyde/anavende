@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 /** El visor de fotos en grande (DR §6.8), compartido por la ficha y el panel. */
 
-export type ViewerPhoto = {
+type ViewerPhoto = {
   /** La versión `detail` (1400px, §9.2): el zoom 1:1 mira este archivo. */
   large: string;
   /** La versión `thumb` (200px), para la tira de miniaturas. */

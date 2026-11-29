@@ -42,7 +42,7 @@ import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 // de Markdown. `import type` porque `modules/catalog/products/product-detail` es
 // `server-only`.
 
-export type DetailProduct = {
+type DetailProduct = {
   name: string;
   brand: string;
   /** Absoluta y sin consulta: el `?color=` lo agrega el enlace de WhatsApp. */

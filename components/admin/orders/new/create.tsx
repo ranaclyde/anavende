@@ -454,7 +454,7 @@ function rowSubtotal(r: Row): string {
   return isMoney(price) ? multiply(price, r.quantity) : "0.00";
 }
 
-export const EMPTY_ADDRESS = {
+const EMPTY_ADDRESS = {
   recipientName: "",
   phone: "",
   street: "",

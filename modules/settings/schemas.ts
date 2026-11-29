@@ -49,12 +49,9 @@ export const paymentMethodMoveInput = z.object({
   direction: z.enum(["arriba", "abajo"]),
 });
 
-export type CreatePaymentMethodInput = z.infer<typeof createPaymentMethodInput>;
-export type EditPaymentMethodInput = z.infer<typeof editPaymentMethodInput>;
-
 export const MIN_INSTALLMENTS = 2;
 export const MAX_INSTALLMENTS = 48;
-export const MAX_SURCHARGE = 200;
+const MAX_SURCHARGE = 200;
 
 const installments = z
   .number({ error: "Poné cuántas cuotas." })
@@ -135,8 +132,6 @@ export const promotionStatusInput = z.object({
   id: z.uuid(),
   isActive: z.boolean(),
 });
-
-export type CreatePromotionInput = z.input<typeof createPromotionInput>;
 
 /** Normalizado a `+549…`, para que `wa.me` se arme concatenando. */
 const whatsappNumber = argentinePhone({
@@ -245,8 +240,6 @@ export const siteSettingsInput = z.object({
   christmasScene: z.boolean().default(true),
   easterScene: z.boolean().default(true),
 });
-
-export type SiteSettingsInput = z.input<typeof siteSettingsInput>;
 
 /** El estado deseado y no «cambiá»: otra pestaña pudo haberlo cambiado ya. */
 export const maintenanceModeInput = z.object({ enabled: z.boolean() });

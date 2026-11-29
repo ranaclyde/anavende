@@ -70,7 +70,7 @@ function keysOf(base: string, sizes: readonly Size[]): string[] {
  * y en la base, o no quedó nada. Si la limpieza falla, gana el error original.
  */
 
-export type PublishedImage = {
+type PublishedImage = {
   id: string;
   storageKey: string;
   width: number;

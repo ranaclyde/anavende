@@ -93,6 +93,3 @@ export const categoryFeaturedInput = z.object({
 });
 
 export const idInput = z.object({ id: z.uuid() });
-
-export type CreateColorInput = z.infer<typeof createColorInput>;
-export type EditColorInput = z.infer<typeof editColorInput>;

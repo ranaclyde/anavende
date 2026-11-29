@@ -28,13 +28,13 @@ export type OrderItem = {
  * `byShop` compara el autor con el dueño de la orden, no el rol. Un autor
  * en blanco cuenta como la tienda: el comprador siempre queda registrado.
  */
-export type OrderCancellation = {
+type OrderCancellation = {
   byShop: boolean;
   /** Sólo el que escribe la vendedora. */
   reason: string | null;
 };
 
-export type CustomerOrder = {
+type CustomerOrder = {
   orderNumber: number;
   status: OrderStatus;
   /** ISO, como la devuelve el driver con SQL crudo. */

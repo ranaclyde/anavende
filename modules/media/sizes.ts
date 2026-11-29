@@ -17,7 +17,6 @@ export type Size = {
   /** Recorta a un cuadrado. Solo la foto de perfil, que se dibuja en un círculo. */
   square?: boolean;
 };
-export type Suffix = (typeof SIZES)[number]["suffix"];
 
 /**
  * WhatsApp no dibuja vistas previas en WEBP: por eso `og` sale en JPEG, y con

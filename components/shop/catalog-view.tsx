@@ -36,7 +36,7 @@ export async function readCatalog(filters: ShopFilters) {
   return { page, options, favorites };
 }
 
-export type CatalogData = Awaited<ReturnType<typeof readCatalog>>;
+type CatalogData = Awaited<ReturnType<typeof readCatalog>>;
 
 /**
  * El catálogo debajo del encabezado, compartido por `/productos` y la página

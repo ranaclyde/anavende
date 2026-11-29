@@ -57,8 +57,6 @@ export const createUserInput = z.object({
   role,
 });
 
-export type CreateUserInput = z.input<typeof createUserInput>;
-
 /** El email no se edita, igual que en «Mis datos» (ver `profile.ts`). */
 export const editUserInput = z.object({
   id: z.uuid(),

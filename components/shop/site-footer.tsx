@@ -7,7 +7,7 @@ import type { SocialLinks } from "@/modules/settings/queries";
 
 /** Pie de la tienda (DESIGN-REFERENCE §5.1). */
 
-export type FooterPaymentMethod = { id: string; name: string };
+type FooterPaymentMethod = { id: string; name: string };
 
 const legal = (slug: string) => {
   const p = LEGAL_PAGES.find((p) => p.slug === slug)!;

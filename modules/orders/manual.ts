@@ -15,14 +15,14 @@ import { reserve, sell, type Transaction } from "@/modules/stock/operations";
  * finalizada, vende sin pasar por la reserva y el stock puede quedar negativo (§5.4).
  */
 
-export type ManualItem = {
+type ManualItem = {
   variantId: string;
   quantity: number;
   /** El acordado, que puede no ser el del catálogo. */
   unitPrice: Money;
 };
 
-export type ManualOrderData = {
+type ManualOrderData = {
   createdBy: string;
   userId: string | null;
   status: "activa" | "finalizada";

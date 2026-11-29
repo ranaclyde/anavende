@@ -41,7 +41,7 @@ export async function readShopCategories(): Promise<ShopCategory[]> {
   }));
 }
 
-export type CategoryPage = {
+type CategoryPage = {
   slug: string;
   name: string;
   /** El texto que escribió la vendedora; `null` si no escribió nada. */

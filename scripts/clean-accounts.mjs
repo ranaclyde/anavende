@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 
 import postgres from "postgres";
 
-export const GRACE_HOURS = 48;
+const GRACE_HOURS = 48;
 
 /**
  * @param {import("postgres").Sql} sql

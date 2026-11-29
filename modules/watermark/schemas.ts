@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ANCHORS, MAX_LAYERS, MODES } from "@/modules/media/watermark-layers";
 
 /** Los topes son los mismos CHECK de `watermark_layers`: acá dan un mensaje, en la base un error. */
-export const layer = z.object({
+const layer = z.object({
   imageId: z.uuid(),
   mode: z.enum(MODES),
   anchor: z.enum(ANCHORS),

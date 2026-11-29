@@ -4,7 +4,6 @@ import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 
 import {
-  DomainError,
   domainMessage,
   isDomainError,
   type DomainErrorCode,
@@ -26,7 +25,7 @@ export type ActionErr = {
 
 export type ActionResult<T> = ActionOk<T> | ActionErr;
 
-export type AuthLevel = "public" | "customer" | "admin";
+type AuthLevel = "public" | "customer" | "admin";
 
 type Ctx<L extends AuthLevel> = L extends "public"
   ? { session: Session | null }
@@ -177,5 +176,3 @@ class ActionBuilder<TInput, L extends AuthLevel> {
  *     .handler(async ({ input, ctx }) => { … });
  */
 export const action = new ActionBuilder<unknown, "public">(null, "public");
-
-export { DomainError };
