@@ -3072,14 +3072,14 @@ con `knip` y un barrido a mano; lo seguro se borró en el mismo PR que anota
 esto. Queda:
 
 - **Facebook, fuera del MVP (FA-23), sigue en el código.**
-  `PROVEEDORES_SOCIALES = ["google", "facebook"]` en
-  `modules/users/proveedores.ts`, el nombre en
-  `components/shop/proveedores-sociales.tsx`, un texto que se ve en «Mi
+  `SOCIAL_PROVIDERS = ["google", "facebook"]` en
+  `modules/users/providers.ts`, el nombre en
+  `components/shop/social-providers.tsx`, un texto que se ve en «Mi
   cuenta» («Entraste con Google o Facebook…», `app/(shop)/mi-cuenta/page.tsx`)
   y comentarios en seis archivos. El botón no aparece porque GoTrue no lo
   tiene prendido. Decisión tuya: sacarlo todo o dejarlo preparado.
 - **La máquina de estados de las órdenes solo la usan los tests.**
-  `TRANSICIONES` y `transicionPermitida` (`modules/orders/estados.ts`): las
+  `TRANSITIONS` y `isTransitionAllowed` (`modules/orders/statuses.ts`): las
   transiciones las hace cumplir el `UPDATE` condicional (TS §8.3, regla 6).
   O se borran con su test, o el código las usa de verdad.
 - **Dos sondas sin documentar.** `scripts/probe-auth.mts` y
