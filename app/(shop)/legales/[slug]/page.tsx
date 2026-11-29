@@ -3,17 +3,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { BloquesDeTexto } from "@/components/shop/texto-con-formato";
+import { TextBlocks } from "@/components/shop/formatted-text";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
-import { fechaLarga } from "@/lib/fechas";
-import { OPEN_GRAPH_BASE, resumenDeMetadatos } from "@/lib/seo";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { longDate } from "@/lib/dates";
+import { OPEN_GRAPH_BASE, metaDescription } from "@/lib/seo";
 import { cn } from "@/lib/utils";
-import { enlaceDeWhatsApp } from "@/lib/whatsapp";
-import { leerTextoLegal } from "@/modules/content/legales";
-import { nodosDeMarkdown } from "@/modules/content/markdown";
-import { PAGINAS_LEGALES, paginaLegal } from "@/modules/content/paginas";
-import { leerLaConfiguracion } from "@/modules/settings/queries";
+import { whatsappLink } from "@/lib/whatsapp";
+import { readLegalText } from "@/modules/content/legal-text";
+import { markdownNodes } from "@/modules/content/markdown";
+import { LEGAL_PAGES, legalPage } from "@/modules/content/legal-pages";
+import { readSiteSettings } from "@/modules/settings/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -22,40 +22,40 @@ type Props = { params: Promise<{ slug: string }> };
 // acotado.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const pagina = paginaLegal(slug);
-  if (!pagina) return { title: "Página no encontrada" };
+  const page = legalPage(slug);
+  if (!page) return { title: "Página no encontrada" };
 
-  const texto = await leerTextoLegal(pagina.slug);
-  const ruta = `/legales/${pagina.slug}`;
-  const descripcion = texto
-    ? resumenDeMetadatos(textoPlano(texto.contenido))
+  const text = await readLegalText(page.slug);
+  const path = `/legales/${page.slug}`;
+  const description = text
+    ? metaDescription(plainText(text.content))
     : undefined;
 
   return {
-    title: pagina.titulo,
-    description: descripcion,
-    alternates: { canonical: ruta },
+    title: page.title,
+    description,
+    alternates: { canonical: path },
     openGraph: {
       ...OPEN_GRAPH_BASE,
-      url: ruta,
-      title: pagina.titulo,
-      description: descripcion,
+      url: path,
+      title: page.title,
+      description,
     },
   };
 }
 
-export default async function PaginaLegal({ params }: Props) {
+export default async function LegalPage({ params }: Props) {
   const { slug } = await params;
-  const pagina = paginaLegal(slug);
-  if (!pagina) notFound();
+  const page = legalPage(slug);
+  if (!page) notFound();
 
-  const [texto, configuracion] = await Promise.all([
-    leerTextoLegal(pagina.slug),
-    leerLaConfiguracion(),
+  const [text, settings] = await Promise.all([
+    readLegalText(page.slug),
+    readSiteSettings(),
   ]);
-  if (!texto) notFound();
+  if (!text) notFound();
 
-  const nodos = nodosDeMarkdown(texto.contenido);
+  const nodes = markdownNodes(text.content);
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -66,39 +66,39 @@ export default async function PaginaLegal({ params }: Props) {
         >
           <header className="flex flex-col gap-2">
             <h1 id="titulo" className="text-title text-ink">
-              {pagina.titulo}
+              {page.title}
             </h1>
             <p className="text-body-sm text-ink-secondary">
               Actualizada el{" "}
-              <time dateTime={texto.actualizada.toISOString()}>
-                {fechaLarga(texto.actualizada)}
+              <time dateTime={text.updatedAt.toISOString()}>
+                {longDate(text.updatedAt)}
               </time>
             </p>
           </header>
 
-          {pagina.slug === "garantias" ? <Arrepentimiento /> : null}
+          {page.slug === "garantias" ? <Withdrawal /> : null}
 
           {/* 18px: se lee de corrido, y en el teléfono 16px de gris cansa (DR §3.3). */}
           <div className="flex flex-col gap-5 text-body-lg text-ink-secondary">
-            <BloquesDeTexto
-              nodos={nodos}
-              subtitulo={{
-                nivel: "h2",
+            <TextBlocks
+              nodes={nodes}
+              headingStyle={{
+                level: "h2",
                 className: "mt-5 text-heading text-ink first:mt-0",
               }}
             />
           </div>
 
-          {configuracion ? (
-            <Contacto
-              titulo={pagina.titulo}
-              whatsapp={configuracion.whatsappNumber}
-              email={configuracion.adminNotificationEmail}
+          {settings ? (
+            <ContactSection
+              title={page.title}
+              whatsapp={settings.whatsappNumber}
+              email={settings.adminNotificationEmail}
             />
           ) : null}
         </article>
 
-        <OtrasPaginas actual={pagina.slug} />
+        <OtherPages current={page.slug} />
       </div>
     </div>
   );
@@ -108,7 +108,7 @@ export default async function PaginaLegal({ params }: Props) {
  * Va arriba y no al final: quien llega para arrepentirse no tiene que leer la
  * garantía entera para encontrarlo.
  */
-function Arrepentimiento() {
+function Withdrawal() {
   return (
     <section
       aria-labelledby="arrepentimiento"
@@ -132,12 +132,12 @@ function Arrepentimiento() {
   );
 }
 
-function Contacto({
-  titulo,
+function ContactSection({
+  title,
   whatsapp,
   email,
 }: {
-  titulo: string;
+  title: string;
   whatsapp: string;
   email: string;
 }) {
@@ -157,14 +157,14 @@ function Contacto({
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         <Button asChild variant="secondary">
           <a
-            href={enlaceDeWhatsApp(
+            href={whatsappLink(
               whatsapp,
-              `Hola, tengo una consulta sobre «${titulo}».`,
+              `Hola, tengo una consulta sobre «${title}».`,
             )}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <IconoWhatsApp aria-hidden />
+            <WhatsAppIcon aria-hidden />
             Escribir por WhatsApp
           </a>
         </Button>
@@ -179,28 +179,28 @@ function Contacto({
   );
 }
 
-function OtrasPaginas({ actual }: { actual: string }) {
+function OtherPages({ current }: { current: string }) {
   return (
     <nav aria-label="Información" className="lg:w-60 lg:shrink-0">
       <h2 className="text-caption tracking-wide text-ink-secondary uppercase">
         Información
       </h2>
       <ul className="mt-3 flex flex-col">
-        {PAGINAS_LEGALES.map((p) => {
-          const esLaActual = p.slug === actual;
+        {LEGAL_PAGES.map((p) => {
+          const isCurrent = p.slug === current;
           return (
             <li key={p.slug}>
               <Link
                 href={`/legales/${p.slug}`}
-                aria-current={esLaActual ? "page" : undefined}
+                aria-current={isCurrent ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center border-l-2 pl-3 text-body-sm transition-colors duration-150 lg:min-h-9",
-                  esLaActual
+                  isCurrent
                     ? "border-brand font-medium text-ink"
                     : "border-border text-ink-secondary hover:border-border-strong hover:text-ink",
                 )}
               >
-                {p.titulo}
+                {p.title}
               </Link>
             </li>
           );
@@ -210,6 +210,6 @@ function OtrasPaginas({ actual }: { actual: string }) {
   );
 }
 
-function textoPlano(markdown: string): string {
+function plainText(markdown: string): string {
   return markdown.replace(/[*#_]/g, "").replace(/^- /gm, "");
 }

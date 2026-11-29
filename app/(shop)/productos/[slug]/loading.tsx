@@ -1,11 +1,11 @@
-import { FotoQueLlega } from "@/components/shop/foto-viajera";
+import { ArrivingPhoto } from "@/components/shop/traveling-photo";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Esqueleto con la forma real de la ficha (DESIGN-REFERENCE §8): ocupa lo
  * mismo que lo que llega, así la página no salta al aparecer la foto.
  */
-export default function CargandoFicha() {
+export default function ProductDetailLoading() {
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       <div className="flex items-center gap-2 pb-6">
@@ -21,9 +21,9 @@ export default function CargandoFicha() {
             ))}
           </div>
           {/* Acá aterriza la foto de la tarjeta tocada: mismo lugar y forma que la galería. */}
-          <FotoQueLlega className="aspect-square min-w-0 flex-1 overflow-hidden rounded-card bg-surface shadow-md">
+          <ArrivingPhoto className="aspect-square min-w-0 flex-1 overflow-hidden rounded-card bg-surface shadow-md">
             <Skeleton className="aspect-square min-w-0 flex-1 rounded-card" />
-          </FotoQueLlega>
+          </ArrivingPhoto>
         </div>
 
         <div className="flex flex-col">

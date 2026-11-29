@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { SolapasDeCatalogo } from "@/components/admin/catalogo/tabs";
+import { AdminHeader } from "@/components/admin/header";
+import { CatalogTabs } from "@/components/admin/catalog/tabs";
 
 export const metadata: Metadata = { title: "Catálogo" };
 
 /** Marcas, categorías y colores comparten encabezado y solapas (RF-18). */
-export default function CatalogoLayout({
+export default function CatalogLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Catálogo"
-        bajada="Marcas, categorías, colores y medios de pago."
+      <AdminHeader
+        title="Catálogo"
+        subtitle="Marcas, categorías, colores y medios de pago."
       />
 
-      <SolapasDeCatalogo />
+      <CatalogTabs />
 
       {children}
     </div>

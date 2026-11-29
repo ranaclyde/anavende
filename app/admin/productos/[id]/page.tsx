@@ -2,24 +2,24 @@ import { ArrowDown, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { CopiarEnlace } from "@/components/admin/productos/copiar-enlace";
-import { FormularioDeProducto } from "@/components/admin/productos/formulario";
-import { VariantesDelProducto } from "@/components/admin/productos/variantes";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+import { AdminHeader } from "@/components/admin/header";
+import { CopyLink } from "@/components/admin/products/copy-link";
+import { ProductForm } from "@/components/admin/products/form";
+import { ProductVariants } from "@/components/admin/products/variants";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import { Button } from "@/components/ui/button";
 import {
-  obtenerProducto,
-  opcionesDeProducto,
+  readEditableProduct,
+  productOptions,
 } from "@/modules/catalog/products/queries";
 import {
-  categoriaQueSeVendePorColor,
-  opcionesDeColor,
-  variantesDelProducto,
+  colorSoldCategory,
+  colorOptions,
+  productVariants,
 } from "@/modules/catalog/variants/queries";
-import { laMarcaDeAguaEstaActiva } from "@/modules/marca-de-agua/queries";
-import { urlAbsoluta } from "@/lib/seo";
-import { exigirAdmin } from "@/lib/session";
+import { isWatermarkEnabled } from "@/modules/watermark/queries";
+import { absoluteUrl } from "@/lib/seo";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Editar producto" };
 
@@ -27,18 +27,16 @@ export const metadata: Metadata = { title: "Editar producto" };
  * El segundo paso es el que más ahorra: escribir el total sin lo reservado
  * deja el stock por debajo del real.
  */
-const PASOS_DEL_PRODUCTO: PasoDeAyuda[] = [
+const PRODUCT_STEPS: HintStep[] = [
   {
-    elemento: "stock-del-color",
-    titulo: "¿Cuánto podés vender?",
-    texto:
-      "Lo que manda es «disponibles»: el total menos lo guardado para órdenes activas. Las reservadas salen del total cuando finalizás la orden.",
+    element: "stock-del-color",
+    title: "¿Cuánto podés vender?",
+    text: "Lo que manda es «disponibles»: el total menos lo guardado para órdenes activas. Las reservadas salen del total cuando finalizás la orden.",
   },
   {
-    elemento: "corregir-stock",
-    titulo: "Acá corregís el stock",
-    texto:
-      "Cuando entra mercadería o contás de nuevo, poné el total que tenés en la mano, con lo reservado incluido. Las reservas se descuentan solas.",
+    element: "corregir-stock",
+    title: "Acá corregís el stock",
+    text: "Cuando entra mercadería o contás de nuevo, poné el total que tenés en la mano, con lo reservado incluido. Las reservas se descuentan solas.",
   },
 ];
 
@@ -51,55 +49,61 @@ type Props = {
  * `?agregar=color` abre el diálogo de «Agregar color»: el alta termina acá.
  * Al cerrarlo el parámetro se saca, o recargar lo volvería a abrir.
  */
-const ABRIR_ALTA_DE_COLOR = "color";
+const OPEN_COLOR_CREATE = "color";
 
 /** Sin esta guarda, un `id` que no es uuid da un 500 de Postgres y no un 404. */
-const ES_UUID =
+const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function EditarProducto({ params, searchParams }: Props) {
-  await exigirAdmin();
+export default async function EditProductPage({ params, searchParams }: Props) {
+  await requireAdmin();
 
-  const [{ id }, consulta] = await Promise.all([params, searchParams]);
+  const [{ id }, query] = await Promise.all([params, searchParams]);
 
-  if (!ES_UUID.test(id)) notFound();
+  if (!UUID_PATTERN.test(id)) notFound();
 
-  const [producto, opciones, variantes, colores, categoriaConColor, marca] =
-    await Promise.all([
-      obtenerProducto(id),
-      opcionesDeProducto(),
-      variantesDelProducto(id),
-      opcionesDeColor(),
-      categoriaQueSeVendePorColor(id),
-      laMarcaDeAguaEstaActiva(),
-    ]);
+  const [
+    product,
+    options,
+    variants,
+    colors,
+    categoryWithColor,
+    watermarkEnabled,
+  ] = await Promise.all([
+    readEditableProduct(id),
+    productOptions(),
+    productVariants(id),
+    colorOptions(),
+    colorSoldCategory(id),
+    isWatermarkEnabled(),
+  ]);
 
-  if (!producto) notFound();
+  if (!product) notFound();
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <EncabezadoDePanel
-        titulo={producto.name}
-        volver={{ href: "/admin/productos", etiqueta: "Productos" }}
-        acciones={
+      <AdminHeader
+        title={product.name}
+        back={{ href: "/admin/productos", label: "Productos" }}
+        actions={
           // `flex-wrap`: a 390px los tres botones no entran en un renglón.
           <div className="flex flex-wrap items-center gap-2">
             {/* Sin colores no hay stock que explicar. */}
-            {variantes.length > 0 ? (
-              <AyudaGuiada
+            {variants.length > 0 ? (
+              <GuidedHints
                 id="panel-producto"
-                pasos={PASOS_DEL_PRODUCTO}
-                tamano="sm"
+                hintSteps={PRODUCT_STEPS}
+                size="sm"
               />
             ) : null}
             {/* Solo activo: uno inactivo da 404 en la tienda también para
                 quien administra (RN-05). */}
-            {producto.isActive ? (
+            {product.isActive ? (
               <>
                 {/* En otra pestaña, para no perder lo que se está editando. */}
                 <Button asChild variant="tertiary" size="sm">
                   <a
-                    href={`/productos/${producto.slug}`}
+                    href={`/productos/${product.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -107,9 +111,7 @@ export default async function EditarProducto({ params, searchParams }: Props) {
                     <ExternalLink aria-hidden />
                   </a>
                 </Button>
-                <CopiarEnlace
-                  url={urlAbsoluta(`/productos/${producto.slug}`)}
-                />
+                <CopyLink url={absoluteUrl(`/productos/${product.slug}`)} />
               </>
             ) : null}
           </div>
@@ -127,36 +129,34 @@ export default async function EditarProducto({ params, searchParams }: Props) {
         >
           <ArrowDown aria-hidden className="size-4" />
           Ir a colores, stock y fotos
-          {variantes.length > 0 ? (
+          {variants.length > 0 ? (
             <span className="tabular-nums">
               (
-              {variantes.length === 1
-                ? "1 color"
-                : `${variantes.length} colores`}
+              {variants.length === 1 ? "1 color" : `${variants.length} colores`}
               )
             </span>
           ) : null}
         </a>
         <div className="flex max-w-admin-form flex-col gap-4 @min-[1400px]:max-w-none @min-[1400px]:flex-row @min-[1400px]:items-start">
           <div className="min-w-0 @min-[1400px]:w-admin-form @min-[1400px]:shrink-0">
-            <FormularioDeProducto
-              producto={producto}
-              marcas={opciones.marcas}
-              categorias={opciones.categorias}
+            <ProductForm
+              product={product}
+              brands={options.brands}
+              categories={options.categories}
             />
           </div>
 
           {/* Fuera del formulario a propósito: cada variante se guarda sola, en
               el momento, y no se puede anidar un `<form>` en otro. */}
           <div className="min-w-0 @min-[1400px]:flex-1">
-            <VariantesDelProducto
-              productId={producto.id}
-              productoActivo={producto.isActive}
-              variantes={variantes}
-              colores={colores}
-              categoriaConColor={categoriaConColor}
-              marcaDeAgua={marca}
-              abrirAlta={consulta.agregar === ABRIR_ALTA_DE_COLOR}
+            <ProductVariants
+              productId={product.id}
+              productIsActive={product.isActive}
+              variants={variants}
+              colors={colors}
+              categoryWithColor={categoryWithColor}
+              watermark={watermarkEnabled}
+              openCreate={query.agregar === OPEN_COLOR_CREATE}
             />
           </div>
         </div>

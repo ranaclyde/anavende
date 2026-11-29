@@ -1,25 +1,25 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** También el encabezado y los filtros: si llegaran después, las filas saltarían. */
-export default function CargandoProductos() {
+export default function ProductsLoading() {
   return (
     <div className="flex flex-col gap-4">
-      <EsqueletoDeEncabezado
-        titulo="w-40"
-        bajada="w-72 max-w-full"
-        acciones={["w-36"]}
+      <HeaderSkeleton
+        title="w-40"
+        subtitle="w-72 max-w-full"
+        actions={["w-36"]}
       />
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2 md:flex-row md:flex-wrap">
           <Skeleton className="h-10 flex-1 rounded-panel-control md:min-w-64" />
           <div className="grid grid-cols-2 gap-2 md:flex">
-            {[44, 44, 40, 40].map((ancho, i) => (
+            {[44, 44, 40, 40].map((width, i) => (
               <Skeleton
                 key={i}
                 className="h-10 rounded-panel-control"
-                style={{ width: `${ancho * 0.25}rem` }}
+                style={{ width: `${width * 0.25}rem` }}
               />
             ))}
           </div>

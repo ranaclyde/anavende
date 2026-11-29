@@ -3,26 +3,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { BarraDeFiltros } from "@/components/admin/ordenes/filtros";
-import {
-  ListadoDeOrdenes,
-  SinOrdenes,
-} from "@/components/admin/ordenes/listado";
-import { SolapasDeEstado } from "@/components/admin/ordenes/solapas";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
+import { AdminHeader } from "@/components/admin/header";
+import { FilterBar } from "@/components/admin/orders/filters";
+import { OrderList, NoOrders } from "@/components/admin/orders/list";
+import { StatusTabs } from "@/components/admin/orders/tabs";
+import { AdminPagination } from "@/components/admin/pagination";
 import { Button } from "@/components/ui/button";
 import {
-  POR_PAGINA,
-  leerFiltros,
-  urlDeFiltros,
-  type ParametrosDeBusqueda,
-} from "@/modules/orders/filtros-panel";
-import {
-  contarPorEstado,
-  listarOrdenesDelPanel,
-} from "@/modules/orders/queries-panel";
-import { exigirAdmin } from "@/lib/session";
+  PAGE_SIZE,
+  readFilters,
+  filtersUrl,
+  type SearchParamsRecord,
+} from "@/modules/orders/filters-admin";
+import { countByStatus, listAdminOrders } from "@/modules/orders/queries-admin";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Órdenes" };
 
@@ -30,34 +24,34 @@ export const metadata: Metadata = { title: "Órdenes" };
  * Abre en «Activas», lo que hay que preparar. El estado vive en la URL
  * (§10.2): el inicio del panel y los emails enlazan a vistas concretas.
  */
-export default async function OrdenesDelPanel({
+export default async function AdminOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParamsRecord>;
 }) {
-  await exigirAdmin();
+  await requireAdmin();
 
-  const filtros = leerFiltros(await searchParams);
+  const filters = readFilters(await searchParams);
 
-  const [{ ordenes, total }, conteo] = await Promise.all([
-    listarOrdenesDelPanel(filtros),
-    contarPorEstado(),
+  const [{ orders, total }, count] = await Promise.all([
+    listAdminOrders(filters),
+    countByStatus(),
   ]);
 
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Una página que ya no existe lleva a la última que sí.
-  if (filtros.pagina > paginas) {
-    redirect(urlDeFiltros({ ...filtros, pagina: paginas }));
+  if (filters.page > pageCount) {
+    redirect(filtersUrl({ ...filters, page: pageCount }));
   }
 
-  const hayOrdenes = conteo.activa + conteo.finalizada + conteo.cancelada > 0;
+  const hasOrders = count.activa + count.finalizada + count.cancelada > 0;
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Órdenes"
-        bajada="Los pedidos de la tienda y los que cargues a mano, con su estado."
-        acciones={
+      <AdminHeader
+        title="Órdenes"
+        subtitle="Los pedidos de la tienda y los que cargues a mano, con su estado."
+        actions={
           /* RF-24: arriba, porque no actúa sobre lo que se está mirando. */
           <Button asChild variant="brand" size="sm">
             <Link href="/admin/ordenes/nueva">
@@ -69,21 +63,17 @@ export default async function OrdenesDelPanel({
       />
 
       {/* Sin órdenes, no se muestran solapas ni filtros (§8). */}
-      {!hayOrdenes ? (
-        <SinOrdenes />
+      {!hasOrders ? (
+        <NoOrders />
       ) : (
         <>
-          <SolapasDeEstado filtros={filtros} conteo={conteo} />
-          <BarraDeFiltros
-            filtros={filtros}
-            total={total}
-            porPagina={POR_PAGINA}
-          />
-          <ListadoDeOrdenes ordenes={ordenes} filtros={filtros} />
-          <PaginacionDelPanel
-            pagina={filtros.pagina}
-            paginas={paginas}
-            href={(n) => urlDeFiltros({ ...filtros, pagina: n })}
+          <StatusTabs filters={filters} count={count} />
+          <FilterBar filters={filters} total={total} perPage={PAGE_SIZE} />
+          <OrderList orders={orders} filters={filters} />
+          <AdminPagination
+            page={filters.page}
+            pageCount={pageCount}
+            href={(n) => filtersUrl({ ...filters, page: n })}
           />
         </>
       )}

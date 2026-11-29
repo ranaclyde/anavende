@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { FormularioDeDireccion } from "@/components/shop/direcciones/formulario";
+import { AddressForm } from "@/components/shop/addresses/form";
 import {
   Card,
   CardContent,
@@ -10,9 +10,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
-import { telefonoLocal } from "@/lib/telefono";
-import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
-import { listarDirecciones } from "@/modules/users/direcciones/operaciones";
+import { localPhone } from "@/lib/phone";
+import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
+import { listAddresses } from "@/modules/users/addresses/operations";
 
 export const metadata: Metadata = { title: "Nueva dirección" };
 
@@ -20,22 +20,22 @@ export const metadata: Metadata = { title: "Nueva dirección" };
  * Con el tope de direcciones no hay formulario: vuelve a la lista, que dice
  * por qué.
  */
-export default async function NuevaDireccion() {
-  const sesion = await getSession();
+export default async function NewAddressPage() {
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/direcciones/nueva");
   }
 
-  const { profile } = sesion;
+  const { profile } = session;
 
   // Con la baja pedida la libreta se mira y no se cambia; guardar lo
   // rechazaría igual el envoltorio de acciones.
   if (profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
 
-  const direcciones = await listarDirecciones(profile.id);
-  if (direcciones.length >= MAXIMO_DE_DIRECCIONES) {
+  const addresses = await listAddresses(profile.id);
+  if (addresses.length >= MAX_ADDRESSES) {
     redirect("/mi-cuenta/direcciones");
   }
 
@@ -44,23 +44,23 @@ export default async function NuevaDireccion() {
       <CardHeader>
         <CardTitle>Nueva dirección</CardTitle>
         <CardDescription>
-          {direcciones.length === 0
+          {addresses.length === 0
             ? "Va a ser tu dirección predeterminada"
             : "La vas a poder elegir al comprar, o hacerla predeterminada desde la lista"}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <FormularioDeDireccion
-          inicial={{
+        <AddressForm
+          initialValues={{
             label: "",
             recipientName: profile.fullName,
-            phone: telefonoLocal(profile.phone),
+            phone: localPhone(profile.phone),
             street: "",
             number: "",
             apartment: "",
-            localidad: "",
-            otraLocalidad: "",
-            provinciaDeOtra: "",
+            locality: "",
+            otherLocality: "",
+            otherProvince: "",
             notes: "",
           }}
         />

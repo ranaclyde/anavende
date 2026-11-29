@@ -1,40 +1,40 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { ListadoDeMediosDePago } from "@/components/admin/pagos/listado";
+import { PaymentMethodList } from "@/components/admin/payments/list";
 import {
-  cuantasPaginas,
-  leerPaginaDeCatalogo,
-  urlDePagina,
-  type ParametrosDeBusqueda,
-} from "@/modules/catalog/filtros-panel";
-import { listarMediosDePago } from "@/modules/settings/queries";
-import { exigirAdmin } from "@/lib/session";
+  pageCountFor,
+  readCatalogPage,
+  pageUrl,
+  type SearchParamsRecord,
+} from "@/modules/catalog/pagination";
+import { listPaymentMethods } from "@/modules/settings/queries";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Medios de pago" };
 
 const BASE = "/admin/catalogo/medios-de-pago";
 
-export default async function MediosDePagoDelCatalogo({
+export default async function CatalogPaymentMethodsPage({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParamsRecord>;
 }) {
-  await exigirAdmin();
+  await requireAdmin();
 
-  const pagina = leerPaginaDeCatalogo(await searchParams);
-  const { items, total } = await listarMediosDePago(pagina);
+  const page = readCatalogPage(await searchParams);
+  const { items, total } = await listPaymentMethods(page);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = cuantasPaginas(total);
-  if (pagina > paginas) redirect(urlDePagina(BASE, paginas));
+  const pageCount = pageCountFor(total);
+  if (page > pageCount) redirect(pageUrl(BASE, pageCount));
 
   return (
-    <ListadoDeMediosDePago
+    <PaymentMethodList
       items={items}
       total={total}
-      pagina={pagina}
-      paginas={paginas}
+      page={page}
+      pageCount={pageCount}
       base={BASE}
     />
   );

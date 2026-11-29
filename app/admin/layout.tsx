@@ -1,11 +1,11 @@
 import { AdminSidebar } from "@/components/admin/sidebar";
-import { AvisoDeVersion } from "@/components/admin/aviso-de-version";
-import { scriptDeTema } from "@/components/admin/theme";
-import { MarcoDeEscala } from "@/components/ui/escala";
+import { VersionNotice } from "@/components/admin/version-notice";
+import { themeScript } from "@/components/admin/theme";
+import { ScaleFrame } from "@/components/ui/scale";
 import { Toaster } from "@/components/ui/sonner";
-import { exigirAdmin } from "@/lib/session";
-import { versionDelBuild } from "@/lib/version";
-import { caraDe } from "@/modules/users/avatar";
+import { requireAdmin } from "@/lib/session";
+import { buildVersion } from "@/lib/version";
+import { faceFor } from "@/modules/users/avatar";
 
 /**
  * Segunda capa de autorización (TECHNICAL-SPEC §13.7): el proxy solo mira la
@@ -20,23 +20,23 @@ export default async function AdminLayout({
 }) {
   // Cada página lo repite: acá solo no alcanza, porque Next renderiza
   // layout y página en paralelo.
-  const session = await exigirAdmin();
+  const session = await requireAdmin();
 
   return (
     <>
       {/* Corre antes de pintar: sin esto el panel aparece claro y salta a
           oscuro en el primer render. */}
-      <script dangerouslySetInnerHTML={{ __html: scriptDeTema }} />
+      <script dangerouslySetInnerHTML={{ __html: themeScript }} />
 
       {/* En columna hasta `lg`: la barra del teléfono de `AdminSidebar` va
           arriba del contenido, no como primera columna. */}
-      <MarcoDeEscala
-        escala="admin"
+      <ScaleFrame
+        scale="admin"
         className="flex min-h-svh flex-col bg-canvas text-ink lg:flex-row"
       >
         <AdminSidebar
-          nombre={session.profile.fullName}
-          cara={caraDe(session.profile)}
+          name={session.profile.fullName}
+          avatar={faceFor(session.profile)}
         />
         <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
 
@@ -48,8 +48,8 @@ export default async function AdminLayout({
 
         {/* Avisa si hubo un despliegue con el panel abierto: desde ahí
             «Guardar» falla (`lib/version.ts`). */}
-        <AvisoDeVersion version={versionDelBuild()} />
-      </MarcoDeEscala>
+        <VersionNotice version={buildVersion()} />
+      </ScaleFrame>
     </>
   );
 }

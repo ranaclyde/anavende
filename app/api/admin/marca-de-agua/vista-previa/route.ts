@@ -5,27 +5,27 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { variantImages } from "@/db/schema/catalog";
 import { isDomainError } from "@/lib/errors";
-import { consumir } from "@/lib/limite";
+import { consume } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
-import { almacenamiento } from "@/lib/storage";
-import { prepararCapas } from "@/modules/marca-de-agua/service";
-import { capas as esquemaDeCapas } from "@/modules/marca-de-agua/schemas";
-import { procesarImagen } from "@/modules/media/procesar";
-import { clave, TAMANO_MAXIMO, TAMANOS } from "@/modules/media/tamanos";
+import { getStorage } from "@/lib/storage";
+import { prepareLayers } from "@/modules/watermark/service";
+import { layers as layersSchema } from "@/modules/watermark/schemas";
+import { processImage } from "@/modules/media/process";
+import { fileKey, MAX_FILE_SIZE, SIZES } from "@/modules/media/sizes";
 
 /**
  * Vista previa de la marca de agua (§9.6) con las capas sin guardar, armada
- * por la misma `procesarImagen` que la subida. La foto no se guarda. En vez
+ * por la misma `processImage` que la subida. La foto no se guarda. En vez
  * de la foto puede venir `muestra`, el id de una foto de producto sin marca.
  */
 export const runtime = "nodejs";
 
 /** Más holgado que la subida: arrastrar un deslizador dispara varias. */
-const VISTAS = { tope: 120, ventanaMs: 60_000 };
+const PREVIEWS = { max: 120, windowMs: 60_000 };
 
-const DETALLE = TAMANOS.filter((t) => t.sufijo === "detail");
+const DETAIL_SIZES = SIZES.filter((t) => t.suffix === "detail");
 
-const ES_UUID =
+const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function error(message: string, status: number) {
@@ -33,15 +33,15 @@ function error(message: string, status: number) {
 }
 
 /** Los bytes de la foto de muestra, o `null` si no es una sin marca. */
-async function bytesDeMuestra(id: string): Promise<Buffer | null> {
-  if (!ES_UUID.test(id)) return null;
-  const [fila] = await db
+async function sampleBytes(id: string): Promise<Buffer | null> {
+  if (!UUID_PATTERN.test(id)) return null;
+  const [row] = await db
     .select({ storageKey: variantImages.storageKey })
     .from(variantImages)
     .where(and(eq(variantImages.id, id), eq(variantImages.hasWatermark, false)))
     .limit(1);
-  if (!fila) return null;
-  return almacenamiento().get(clave(fila.storageKey, "detail"));
+  if (!row) return null;
+  return getStorage().get(fileKey(row.storageKey, "detail"));
 }
 
 export async function POST(request: NextRequest) {
@@ -51,10 +51,10 @@ export async function POST(request: NextRequest) {
     return error("No pudimos armar la vista previa. Actualizá la página.", 404);
   }
 
-  const limite = consumir(`vista-marca:${session.profile.id}`, VISTAS);
-  if (!limite.permitido) {
+  const limit = consume(`vista-marca:${session.profile.id}`, PREVIEWS);
+  if (!limit.allowed) {
     return error(
-      `Demasiadas vistas seguidas. Esperá ${limite.reintentarEnSegundos} segundos.`,
+      `Demasiadas vistas seguidas. Esperá ${limit.retryAfterSeconds} segundos.`,
       429,
     );
   }
@@ -66,39 +66,43 @@ export async function POST(request: NextRequest) {
     return error("No pudimos leer la foto. Elegila de nuevo.", 400);
   }
 
-  const foto = form.get("foto");
-  const muestra = form.get("muestra");
-  if (foto instanceof File && foto.size > TAMANO_MAXIMO) {
+  const photo = form.get("foto");
+  const sample = form.get("muestra");
+  if (photo instanceof File && photo.size > MAX_FILE_SIZE) {
     return error("La foto pesa más de 10 MB. Probá con una más chica.", 413);
   }
-  if (!(foto instanceof File) && typeof muestra !== "string") {
+  if (!(photo instanceof File) && typeof sample !== "string") {
     return error("Elegí una foto para probar.", 400);
   }
 
-  let crudas: unknown;
+  let rawLayers: unknown;
   try {
-    crudas = JSON.parse(String(form.get("capas") ?? "[]"));
+    rawLayers = JSON.parse(String(form.get("capas") ?? "[]"));
   } catch {
-    crudas = null;
+    rawLayers = null;
   }
-  const capas = esquemaDeCapas.safeParse(crudas);
-  if (!capas.success) {
+  const layers = layersSchema.safeParse(rawLayers);
+  if (!layers.success) {
     return error("Alguna capa tiene un valor fuera de rango.", 400);
   }
 
   try {
     const original =
-      foto instanceof File
-        ? Buffer.from(await foto.arrayBuffer())
-        : await bytesDeMuestra(String(muestra));
+      photo instanceof File
+        ? Buffer.from(await photo.arrayBuffer())
+        : await sampleBytes(String(sample));
     if (!original) {
       return error("Esa foto ya no está. Elegí otra para probar.", 400);
     }
-    const listas = await prepararCapas(capas.data);
-    const { versiones } = await procesarImagen(original, DETALLE, listas);
-    const [detalle] = versiones;
+    const preparedLayers = await prepareLayers(layers.data);
+    const { versions } = await processImage(
+      original,
+      DETAIL_SIZES,
+      preparedLayers,
+    );
+    const [detail] = versions;
 
-    return new NextResponse(new Uint8Array(detalle.cuerpo), {
+    return new NextResponse(new Uint8Array(detail.body), {
       status: 200,
       headers: {
         "Content-Type": "image/webp",

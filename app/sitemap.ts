@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
 
-import { urlAbsoluta } from "@/lib/seo";
-import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
+import { absoluteUrl } from "@/lib/seo";
+import { categoryUrl } from "@/modules/catalog/products/shop-filters";
 import {
-  categoriasDelMapa,
-  productosDelMapa,
-} from "@/modules/catalog/products/mapa-del-sitio";
-import { PAGINAS_LEGALES } from "@/modules/content/paginas";
+  sitemapCategories,
+  sitemapProducts,
+} from "@/modules/catalog/products/sitemap";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 
 /**
- * Solo lo que se indexa: los filtros salen `noindex` (`catalogoIndexable`) y
+ * Solo lo que se indexa: los filtros salen `noindex` (`isCatalogIndexable`) y
  * no entran. Sin `priority` ni `changeFrequency`, que Google ignora.
  */
 
@@ -18,31 +18,31 @@ import { PAGINAS_LEGALES } from "@/modules/content/paginas";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [productos, categorias] = await Promise.all([
-    productosDelMapa(),
-    categoriasDelMapa(),
+  const [products, categories] = await Promise.all([
+    sitemapProducts(),
+    sitemapCategories(),
   ]);
 
   // Viene ordenada por `updated_at DESC`: el primero es el último cambio.
-  const ultimoCambio = productos[0]?.actualizado;
+  const lastChange = products[0]?.updatedAt;
 
   return [
-    { url: urlAbsoluta("/"), lastModified: ultimoCambio },
-    { url: urlAbsoluta("/productos"), lastModified: ultimoCambio },
-    { url: urlAbsoluta("/categorias"), lastModified: ultimoCambio },
-    ...categorias.map((c) => ({
-      url: urlAbsoluta(urlDeCategoria(c.slug)),
-      lastModified: c.actualizado,
+    { url: absoluteUrl("/"), lastModified: lastChange },
+    { url: absoluteUrl("/productos"), lastModified: lastChange },
+    { url: absoluteUrl("/categorias"), lastModified: lastChange },
+    ...categories.map((c) => ({
+      url: absoluteUrl(categoryUrl(c.slug)),
+      lastModified: c.updatedAt,
     })),
-    ...productos.map((p) => ({
-      url: urlAbsoluta(`/productos/${p.slug}`),
-      lastModified: p.actualizado,
+    ...products.map((p) => ({
+      url: absoluteUrl(`/productos/${p.slug}`),
+      lastModified: p.updatedAt,
     })),
     // Sin fecha: sería una consulta más para un dato que nadie usa.
-    ...PAGINAS_LEGALES.map((p) => ({
-      url: urlAbsoluta(`/legales/${p.slug}`),
+    ...LEGAL_PAGES.map((p) => ({
+      url: absoluteUrl(`/legales/${p.slug}`),
     })),
-    { url: urlAbsoluta("/contacto") },
-    { url: urlAbsoluta("/nosotros") },
+    { url: absoluteUrl("/contacto") },
+    { url: absoluteUrl("/nosotros") },
   ];
 }

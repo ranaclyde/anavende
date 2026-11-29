@@ -1,13 +1,13 @@
 import * as Sentry from "@sentry/nextjs";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { destinoInterno } from "@/lib/destino";
-import { urlDelSitio } from "@/lib/env";
+import { internalRedirectTarget } from "@/lib/redirect-target";
+import { getSiteUrl } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { needsProfile } from "@/lib/session";
-import { laTiendaEstaCerradaPara } from "@/modules/settings/mantenimiento";
-import { anotarDatosDeGoogle } from "@/modules/users/datos-de-google";
+import { isShopClosedFor } from "@/modules/settings/maintenance";
+import { storeGoogleProfile } from "@/modules/users/google-profile";
 
 // Callback de OAuth (§13.4): GoTrue ya creó la identidad antes de llegar
 // acá, así que el perfil se resuelve DESPUÉS.
@@ -16,8 +16,8 @@ import { anotarDatosDeGoogle } from "@/modules/users/datos-de-google";
  * Creada en este mismo ingreso: una cuenta sin perfil de antes no la borra
  * este camino.
  */
-function esReciente(creadaEl: string): boolean {
-  return Date.now() - new Date(creadaEl).getTime() < 10 * 60_000;
+function isRecent(createdAt: string): boolean {
+  return Date.now() - new Date(createdAt).getTime() < 10 * 60_000;
 }
 
 export async function GET(request: NextRequest) {
@@ -25,13 +25,13 @@ export async function GET(request: NextRequest) {
 
   // De la configuración y no de `request.url`: detrás del proxy, esa
   // dirección es `0.0.0.0:3000`.
-  const origin = urlDelSitio();
+  const origin = getSiteUrl();
   const code = searchParams.get("code");
-  const volverCrudo = searchParams.get("volver");
+  const rawReturnTo = searchParams.get("volver");
 
   // Solo destinos internos: un `volver` con host lo convertiría en un
   // redirector abierto.
-  const volver = destinoInterno(volverCrudo) ?? "/";
+  const returnTo = internalRedirectTarget(rawReturnTo) ?? "/";
 
   if (!code) {
     return NextResponse.redirect(`${origin}/error?motivo=enlace-invalido`);
@@ -49,17 +49,17 @@ export async function GET(request: NextRequest) {
   }
 
   const { session } = data;
-  const sinPerfil = await needsProfile();
+  const missingProfile = await needsProfile();
 
   // Con la tienda cerrada solo entran las administradoras. GoTrue ya creó la
   // cuenta, así que si es nueva se borra para no dejarla a medias.
-  if (await laTiendaEstaCerradaPara(session.user.id)) {
+  if (await isShopClosedFor(session.user.id)) {
     await supabase.auth.signOut();
-    if (sinPerfil && esReciente(session.user.created_at)) {
-      const { error: alBorrar } =
+    if (missingProfile && isRecent(session.user.created_at)) {
+      const { error: deleteError } =
         await createServiceClient().auth.admin.deleteUser(session.user.id);
-      if (alBorrar) {
-        Sentry.captureException(alBorrar, {
+      if (deleteError) {
+        Sentry.captureException(deleteError, {
           tags: { capa: "auth-callback", paso: "tienda-cerrada" },
         });
       }
@@ -67,19 +67,19 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/mantenimiento`);
   }
 
-  if (sinPerfil) {
+  if (missingProfile) {
     // Ahora o nunca: `provider_token` solo viene en este intercambio.
     if (
       session.user.app_metadata.provider === "google" &&
       session.provider_token
     ) {
-      await anotarDatosDeGoogle(session.user.id, session.provider_token);
+      await storeGoogleProfile(session.user.id, session.provider_token);
     }
 
-    const destino = new URL("/completar-perfil", origin);
-    destino.searchParams.set("volver", volver);
-    return NextResponse.redirect(destino);
+    const target = new URL("/completar-perfil", origin);
+    target.searchParams.set("volver", returnTo);
+    return NextResponse.redirect(target);
   }
 
-  return NextResponse.redirect(`${origin}${volver}`);
+  return NextResponse.redirect(`${origin}${returnTo}`);
 }

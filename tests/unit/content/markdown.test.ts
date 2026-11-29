@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import {
-  LIMITE_DE_TEXTO,
-  longitudDeTexto,
-  sanitizarMarkdown,
+  TEXT_LIMIT,
+  textLength,
+  sanitizeMarkdown,
 } from "@/modules/content/markdown";
 
 /**
@@ -13,37 +13,39 @@ import {
  */
 
 /** El serializador agrega un \n al final. */
-const sale = (entrada: string) => sanitizarMarkdown(entrada).trim();
+const output = (input: string) => sanitizeMarkdown(input).trim();
 
 describe("lo que la vendedora puede usar", () => {
   test("la negrita sobrevive", () => {
-    expect(sale("Teclado **mecánico** de verdad.")).toBe(
+    expect(output("Teclado **mecánico** de verdad.")).toBe(
       "Teclado **mecánico** de verdad.",
     );
   });
 
   test("la cursiva sobrevive", () => {
-    expect(sale("Teclado *retroiluminado*.")).toBe("Teclado *retroiluminado*.");
+    expect(output("Teclado *retroiluminado*.")).toBe(
+      "Teclado *retroiluminado*.",
+    );
   });
 
   test("la lista con viñetas sobrevive", () => {
-    expect(sale("- Uno\n- Dos")).toBe("- Uno\n- Dos");
+    expect(output("- Uno\n- Dos")).toBe("- Uno\n- Dos");
   });
 
   test("la lista numerada sobrevive", () => {
-    expect(sale("1. Uno\n2. Dos")).toBe("1. Uno\n2. Dos");
+    expect(output("1. Uno\n2. Dos")).toBe("1. Uno\n2. Dos");
   });
 
   test("los párrafos sobreviven", () => {
-    expect(sale("Uno\n\nDos")).toBe("Uno\n\nDos");
+    expect(output("Uno\n\nDos")).toBe("Uno\n\nDos");
   });
 
   // Un solo nivel de subtítulo (DR §6.11): un `#` de la descripción
   // competiría con el nombre del producto en la ficha.
   test.each(["#", "##", "####", "######"])(
     "«%s Qué trae» se normaliza al único nivel",
-    (nivel) => {
-      expect(sale(`${nivel} Qué trae`)).toBe("### Qué trae");
+    (level) => {
+      expect(output(`${level} Qué trae`)).toBe("### Qué trae");
     },
   );
 });
@@ -52,22 +54,22 @@ describe("lo que se descarta conservando las palabras", () => {
   // Perder la palabra además del marcado sería descartar contenido.
   test("el enlace se va y las palabras quedan", () => {
     expect(
-      sale(
+      output(
         "Mirá el [manual del fabricante](https://ejemplo.com) antes de usarlo.",
       ),
     ).toBe("Mirá el manual del fabricante antes de usarlo.");
   });
 
   test("la cita pierde el marco y conserva el texto", () => {
-    expect(sale("> Garantía de 12 meses.")).toBe("Garantía de 12 meses.");
+    expect(output("> Garantía de 12 meses.")).toBe("Garantía de 12 meses.");
   });
 
   test("el tachado se va y el texto queda", () => {
-    expect(sale("Modelo ~~viejo~~ nuevo.")).toBe("Modelo viejo nuevo.");
+    expect(output("Modelo ~~viejo~~ nuevo.")).toBe("Modelo viejo nuevo.");
   });
 
   test("el código en línea queda como texto", () => {
-    expect(sale("Poné `sudo apt install` y listo.")).toBe(
+    expect(output("Poné `sudo apt install` y listo.")).toBe(
       "Poné sudo apt install y listo.",
     );
   });
@@ -76,34 +78,36 @@ describe("lo que se descarta conservando las palabras", () => {
 describe("lo que se borra entero", () => {
   // No hay nada legible que rescatar; las imágenes del producto van por RF-16.
   test("la imagen se borra entera", () => {
-    expect(sale("![Foto del teclado](https://ejemplo.com/foto.jpg)")).toBe("");
+    expect(output("![Foto del teclado](https://ejemplo.com/foto.jpg)")).toBe(
+      "",
+    );
   });
 
   test("el HTML crudo se borra y el texto de al lado no se rompe", () => {
-    expect(sale("Antes\n\n<script>alert(1)</script>\n\nDespués")).toBe(
+    expect(output("Antes\n\n<script>alert(1)</script>\n\nDespués")).toBe(
       "Antes\n\nDespués",
     );
   });
 
   test("el HTML en línea tampoco pasa", () => {
-    expect(sale('<img src=x onerror="alert(1)">')).toBe("");
+    expect(output('<img src=x onerror="alert(1)">')).toBe("");
   });
 
   test("la línea divisoria se borra", () => {
-    expect(sale("Uno\n\n---\n\nDos")).toBe("Uno\n\nDos");
+    expect(output("Uno\n\n---\n\nDos")).toBe("Uno\n\nDos");
   });
 
   // Sin la extensión GFM la tabla llega como texto suelto: lo que importa es
   // que no salga una tabla.
   test("la tabla no sobrevive como tabla", () => {
-    expect(sanitizarMarkdown("| a | b |\n|---|---|\n| 1 | 2 |")).not.toContain(
+    expect(sanitizeMarkdown("| a | b |\n|---|---|\n| 1 | 2 |")).not.toContain(
       "|---",
     );
   });
 });
 
 describe("pegar desde Word, que es el caso real", () => {
-  const pegado = [
+  const pasted = [
     "# Teclado mecánico K120",
     "",
     "El **mejor** teclado *de la línea*. Ver [ficha técnica](https://ejemplo.com).",
@@ -122,39 +126,39 @@ describe("pegar desde Word, que es el caso real", () => {
     '<div style="color:red">Oferta</div>',
   ].join("\n");
 
-  const limpio = sanitizarMarkdown(pegado);
+  const clean = sanitizeMarkdown(pasted);
 
   test("la negrita se conserva", () => {
-    expect(limpio).toContain("**mejor**");
+    expect(clean).toContain("**mejor**");
   });
 
   test("la cursiva se conserva", () => {
-    expect(limpio).toContain("*de la línea*");
+    expect(clean).toContain("*de la línea*");
   });
 
   test("la lista se conserva", () => {
-    expect(limpio).toContain("- Cable USB-C");
+    expect(clean).toContain("- Cable USB-C");
   });
 
   test("el título se conserva como subtítulo", () => {
-    expect(limpio).toContain("### Teclado mecánico K120");
+    expect(clean).toContain("### Teclado mecánico K120");
   });
 
   test("no queda ninguna URL", () => {
-    expect(limpio).not.toContain("ejemplo.com");
+    expect(clean).not.toContain("ejemplo.com");
   });
 
   test("no queda ninguna imagen", () => {
-    expect(limpio).not.toContain("![");
+    expect(clean).not.toContain("![");
   });
 
   test("no queda HTML", () => {
-    expect(limpio).not.toContain("<div");
-    expect(limpio).not.toContain("style=");
+    expect(clean).not.toContain("<div");
+    expect(clean).not.toContain("style=");
   });
 
   test("el texto del enlace no se pierde", () => {
-    expect(limpio).toContain("ficha técnica");
+    expect(clean).toContain("ficha técnica");
   });
 
   /**
@@ -162,21 +166,21 @@ describe("pegar desde Word, que es el caso real", () => {
    * ficha mostraría un texto distinto del guardado.
    */
   test("sanitizar dos veces da lo mismo que sanitizar una", () => {
-    expect(sanitizarMarkdown(limpio)).toBe(limpio);
+    expect(sanitizeMarkdown(clean)).toBe(clean);
   });
 });
 
 describe("el límite cuenta texto, no sintaxis (RF-15)", () => {
   test("cuenta las letras, no los asteriscos", () => {
-    expect(longitudDeTexto("**hola**")).toBe(4);
+    expect(textLength("**hola**")).toBe(4);
   });
 
   test("una descripción vacía mide cero", () => {
-    expect(longitudDeTexto("")).toBe(0);
+    expect(textLength("")).toBe(0);
   });
 
-  test(`el límite es de ${LIMITE_DE_TEXTO} caracteres de texto`, () => {
-    expect(longitudDeTexto("a".repeat(LIMITE_DE_TEXTO))).toBe(LIMITE_DE_TEXTO);
+  test(`el límite es de ${TEXT_LIMIT} caracteres de texto`, () => {
+    expect(textLength("a".repeat(TEXT_LIMIT))).toBe(TEXT_LIMIT);
   });
 
   /**
@@ -184,9 +188,7 @@ describe("el límite cuenta texto, no sintaxis (RF-15)", () => {
    * escribiría hasta el tope que le muestran y perdería el texto al guardar.
    */
   test("no cuenta los saltos entre bloques: cuenta menos que el editor", () => {
-    expect(longitudDeTexto("Uno\n\nDos")).toBeLessThanOrEqual(
-      "Uno\n\nDos".length,
-    );
+    expect(textLength("Uno\n\nDos")).toBeLessThanOrEqual("Uno\n\nDos".length);
   });
 });
 
@@ -194,10 +196,10 @@ describe("vacío", () => {
   // Cadena vacía y no el salto que agrega el serializador: «hay descripción»
   // se decide comparando contra "".
   test("una descripción vacía se guarda vacía", () => {
-    expect(sanitizarMarkdown("")).toBe("");
+    expect(sanitizeMarkdown("")).toBe("");
   });
 
   test("una descripción de puro espacio también", () => {
-    expect(sanitizarMarkdown("   \n\n  ")).toBe("");
+    expect(sanitizeMarkdown("   \n\n  ")).toBe("");
   });
 });

@@ -3,7 +3,7 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as React from "react";
 
-import { useDataScale } from "@/components/ui/escala";
+import { useDataScale } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /**

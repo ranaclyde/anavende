@@ -21,22 +21,22 @@ categorías y la ficha de cada producto.
 
 - **El catálogo** (`/productos`) guarda todo su estado en la dirección:
   filtros, orden y página. El botón atrás funciona, y el enlace se puede
-  mandar por WhatsApp tal como se está viendo (`modules/catalog/products/tienda.ts`).
+  mandar por WhatsApp tal como se está viendo (`modules/catalog/products/shop.ts`).
   La búsqueda ignora acentos y tolera errores de tipeo y plurales:
   «adactador» encuentra los adaptadores y «lojitech», Logitech. Con el orden
   por omisión, lo que contiene la palabra tal cual va primero y después lo
   que más se le parece (TS §10.1). La del panel, en cambio, busca solo lo
   que contiene la palabra.
   Los filtros se abren en un drawer a la derecha, y en el teléfono a
-  pantalla completa (`components/shop/filtros-catalogo.tsx`). Cada grupo
+  pantalla completa (`components/shop/catalog-filters.tsx`). Cada grupo
   muestra sus 8 opciones con más productos y un «Ver las N» para el resto,
-  con buscador cuando son más de 12 (`components/shop/grupo-de-filtro.tsx`).
+  con buscador cuando son más de 12 (`components/shop/filter-group.tsx`).
   Las opciones se ajustan a lo elegido: cada grupo ofrece solo lo que tiene
   productos con los filtros de los otros grupos, y lo ya elegido sigue a la
-  vista para poder sacarlo (`leerOpcionesDeFiltro`). La casilla de ofertas
+  vista para poder sacarlo (`readFilterOptions`). La casilla de ofertas
   también: si no hay nada en oferta con lo elegido, no aparece.
 - **Cada categoría tiene su página** (`/categorias/[slug]`): es el mismo
-  catálogo con la categoría fija (`components/shop/vista-del-catalogo.tsx`),
+  catálogo con la categoría fija (`components/shop/catalog-view.tsx`),
   con su texto opcional cargado desde el panel. Sin filtros se indexa y va
   en `sitemap.xml`; con filtros, no. La home, `/categorias`, la ficha y los
   recomendados llevan ahí. En el drawer, elegir otra categoría la suma y
@@ -46,14 +46,14 @@ categorías y la ficha de cada producto.
 - **La ficha** (`/productos/[slug]`) cambia de foto, stock y mensaje al
   elegir otro color, sin recargar. Si el producto tiene SKU, va entre el
   nombre y el precio con un botón para copiarlo
-  (`components/shop/ficha/sku.tsx`); un producto sin color muestra
+  (`components/shop/product-detail/sku.tsx`); un producto sin color muestra
   «Color: Único». El slug no cambia al renombrar un
   producto, para no romper los enlaces ya compartidos. Si la descripción
   pasa de unos doce renglones, se ven los primeros ocho y un «Mostrar más»
-  (`components/shop/ficha/descripcion-plegable.tsx`). El texto completo
+  (`components/shop/product-detail/collapsible-description.tsx`). El texto completo
   viene igual desde el servidor: solo se recorta. Debajo del precio van
   las **promociones de cuotas** vigentes (RF-40,
-  `components/shop/ficha/cuotas.tsx`): una a la vista, en verde hasta la cuota si es
+  `components/shop/product-detail/installments.tsx`): una a la vista, en verde hasta la cuota si es
   sin interés. Con dos o más, «Ver otras opciones» abre un modal
   con todas y el logo de cada medio, separadas en mismo precio y con
   recargo, de menos a más cuotas. No cambian el precio ni cobran nada.
@@ -61,7 +61,7 @@ categorías y la ficha de cada producto.
   color y la cantidad que se están mirando (`lib/whatsapp.ts`). Es la forma
   de comprar sin cuenta.
 - **Los recomendados** de la ficha y del carrito los calcula el servidor
-  (`modules/catalog/products/recomendados.ts`) y llegan después que el resto
+  (`modules/catalog/products/recommended.ts`) y llegan después que el resto
   de la página, para no demorarla. «Vistos recientemente» lo anota el
   navegador en una cookie.
 
@@ -79,7 +79,7 @@ flowchart LR
 
 1. **Agregar al carrito.** Si quien aprieta no tiene sesión, la compra queda
    en una cookie mientras se registra o ingresa, y se completa al volver
-   (`modules/cart/pendiente.ts`). Es una cookie y no un parámetro en la
+   (`modules/cart/pending.ts`). Es una cookie y no un parámetro en la
    dirección para que nadie pueda mandar un enlace que le agregue cosas al
    carrito de otro. Una cuenta sin perfil todavía —la de Google antes de
    `/completar-perfil`— cuenta como sin sesión: la ficha le ofrece «Iniciá
@@ -87,17 +87,17 @@ flowchart LR
    vuelta a la ficha, y la compra se retoma al llegar.
 2. **El carrito no reserva stock.** Se guarda en la base y dura entre
    visitas. Al abrirlo se lo compara con el catálogo
-   (`modules/cart/revision.ts`): si un precio cambió, queda el nuevo y se
+   (`modules/cart/review.ts`): si un precio cambió, queda el nuevo y se
    avisa una vez; si queda menos stock que lo pedido, la cantidad baja y se
    avisa; si no queda nada, el renglón se marca y sale del total, sin
    borrarse.
 3. **El checkout** (`app/(shop)/checkout/`) pide los datos, la forma de
    entrega y muestra los medios de pago. La entrega es **envío**, con
    dirección, o **retiro**, sin ella; no hay columna para eso: se deduce de
-   la dirección (`modules/orders/entrega.ts`). Para confirmar hace falta el
+   la dirección (`modules/orders/delivery.ts`). Para confirmar hace falta el
    email verificado y el perfil completo.
 4. **Confirmar el pedido** crea la orden en una sola transacción
-   (`modules/orders/crear.ts`, TS §8.4): relee el carrito y el catálogo; si
+   (`modules/orders/create.ts`, TS §8.4): relee el carrito y el catálogo; si
    algo cambió respecto de lo que el comprador vio, frena y le pide
    reconfirmar; si no, guarda la orden con una foto de los precios y los
    datos, **reserva el stock** de cada renglón y vacía el carrito.
@@ -112,7 +112,7 @@ flowchart LR
 **Las guías de uso** (RF-36) explican este camino la primera vez que alguien
 pasa por la ficha, el checkout, «Mis compras» y el detalle de un pedido en
 preparación: un globo que resalta cada parte, hecho con Driver.js
-(`components/ui/ayuda-guiada.tsx`). Lo visto se anota en el navegador, no
+(`components/ui/guided-hints.tsx`). Lo visto se anota en el navegador, no
 en la base, así que vale igual con o sin cuenta. «Ayuda» la vuelve a
 abrir; en la ficha es solo el ícono, a la derecha de las migas. Los pasos señalan elementos con `data-ayuda`: si se renombra uno, su
 paso deja de aparecer.
@@ -127,14 +127,14 @@ stateDiagram-v2
     finalizada --> finalizada: devoluciones
 ```
 
-- **Editar una orden activa** (`modules/orders/editar.ts`), para que coincida
+- **Editar una orden activa** (`modules/orders/edit.ts`), para que coincida
   con lo que se terminó acordando por WhatsApp. Quitar o reducir siempre se
   puede y libera la reserva. Sumar o agregar puede no poderse: hay que
   reservar, y si el stock no está, se niega y se dice cuánto hay.
 - **Finalizar** cuando se entregó y se cobró: descuenta del stock total.
   **Cancelar** si no se concretó: libera lo reservado. Las dos son finales.
   Dos clics simultáneos dan un ganador y un error, nunca un doble descuento
-  (`modules/orders/estados.ts`).
+  (`modules/orders/statuses.ts`).
 - **Cargar una orden manual** (`modules/orders/manual.ts`) para una venta que
   no pasó por la web, por WhatsApp o en persona. El precio lo pone Ana. Puede
   cargarse finalizada, y entonces descuenta directo; si eso deja el stock en
@@ -154,7 +154,7 @@ guía se ve una vez más.
 ## Devoluciones
 
 Se registran contra una orden **finalizada**: lo que no se entregó se edita o
-se cancela (`modules/returns/registrar.ts`).
+se cancela (`modules/returns/record.ts`).
 
 - Cada renglón dice si **repone** (el producto vuelve al stock) o **no
   repone** (estaba fallado: se registra y no toca el stock).
@@ -171,7 +171,7 @@ se cancela (`modules/returns/registrar.ts`).
    (`modules/catalog/products/actions.ts`). La descripción se escribe con
    los botones del editor; pegar texto con formato lo conserva, y pegar
    Markdown escrito como texto (`**negrita**`, `- ` para viñetas) lo
-   convierte (`components/admin/productos/formato.ts`). Si la marca o la
+   convierte (`components/admin/products/format.ts`). Si la marca o la
    categoría todavía no existen, se crean desde el mismo selector, sin salir
    del producto.
 2. **Variantes de color**, cada una con su stock
@@ -183,19 +183,19 @@ se cancela (`modules/returns/registrar.ts`).
    el primero. «Único» es la variante sin color, para lo que no se elige
    por color: no aparece al filtrar por color. Si en la categoría la mayoría
    de los productos tiene color, el panel avisa
-   (`categoriaQueSeVendePorColor`).
+   (`colorSoldCategory`).
 3. **Fotos de cada color.** Se suben por `/api/admin/upload`, se convierten
    en el momento y el original no se guarda (ver
    [Arquitectura](ARQUITECTURA.md#fotos)). Una variante puede reutilizar las
    fotos de otra del mismo producto. Tocar una miniatura, o «Ver más grande»
    en su menú, la abre en el mismo visor de la ficha
-   (`components/ui/visor-de-fotos.tsx`), con las fotos de ese color y el
+   (`components/ui/photo-viewer.tsx`), con las fotos de ese color y el
    zoom sobre la versión `detail`. Arriba de los colores se ve si la
    **marca de agua** está activada o desactivada, con un enlace a donde se
    arma; avisa y no frena la subida (abajo). **«Descargar fotos»** baja un
    zip con todas, una carpeta por color, en JPG y tal como están —con la
    marca de agua si la tienen— (`/api/admin/productos/[id]/fotos`,
-   `modules/media/descargar.ts`).
+   `modules/media/download.ts`).
 4. **Activarlo.** No se puede activar un producto con la marca, la categoría
    o un color desactivados, y no se puede desactivar una marca, una
    categoría o un color mientras haya un producto activo que lo use. Así,
@@ -254,19 +254,19 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
   aparece solo si GoTrue tiene Google prendido. Facebook salió del MVP el
   2026-11-18: si se suma, aparece solo al prenderlo, sin tocar la tienda.
 - **Cuentas sin confirmar:** a las 48 horas se borran solas, con una tarea
-  programada (`scripts/limpiar-cuentas.mjs`), para que nadie deje tomado el
+  programada (`scripts/clean-accounts.mjs`), para que nadie deje tomado el
   email de otra persona. No se borran las que invitó Ana desde el panel ni
   las que tienen órdenes.
 - **Bloquear** (panel, «Usuarios»): corta todo en el momento. Las acciones se
   rechazan porque releen el perfil, y las pantallas cierran la sesión aunque
-  el token todavía sea válido (`modules/users/acceso.ts`).
+  el token todavía sea válido (`modules/users/access.ts`).
 - **Foto de perfil** (`/mi-cuenta`, «Mis datos»): opcional, y no se pide en
   el alta. Se guarda al elegirla, por `/api/mi-cuenta/foto`, como una sola
-  versión cuadrada de 256px (`modules/media/subir.ts`); cambiarla o quitarla
+  versión cuadrada de 256px (`modules/media/upload.ts`); cambiarla o quitarla
   borra el archivo anterior. Sin foto, la cuenta se ve con un **blobatar**
   sacado de su id, siempre el mismo (`modules/users/avatar.ts`). **Quien se
   da de alta con Google** empieza con su foto de Google, bajada y procesada
-  como una subida al completar el perfil (`modules/users/datos-de-google.ts`);
+  como una subida al completar el perfil (`modules/users/google-profile.ts`);
   si no eligió ninguna en Google, o algo falla, con su blobatar. Se ve en
   «Mi cuenta», en el encabezado, en el menú del panel y en «Usuarios», y no
   la ve ningún otro comprador.
@@ -290,7 +290,7 @@ mes» da lo mismo en los dos. Los reportes se exportan a Excel desde
 En **Pascua** (la Semana Santa, del Domingo de Ramos al de Pascua),
 **Halloween** (1 de octubre al 1 de noviembre) y **Navidad** (1 de diciembre
 al 7 de enero) el logo de la barra lleva un adorno. Los períodos están en
-`lib/escenas.ts` y se cuentan con la fecha de Argentina; Pascua se calcula
+`lib/scenes.ts` y se cuentan con la fecha de Argentina; Pascua se calcula
 para cada año. Cada fecha se apaga desde «Configuración» → «Fechas
 especiales». Hasta el 2026-11-20 también cambiaba los dibujos del hero; el
 hero nuevo (F10.7d) no tiene dibujos que disfrazar.
@@ -300,7 +300,7 @@ hero nuevo (F10.7d) no tiene dibujos que disfrazar.
 Con el **modo mantenimiento** prendido desde «Configuración», el público ve
 una página de mantenimiento, con un 503 para que los buscadores no la
 indexen, y quien administra ve la tienda normal, para revisar cada ficha
-como la va a ver un comprador (`modules/settings/mantenimiento.ts`).
+como la va a ver un comprador (`modules/settings/maintenance.ts`).
 
 **Mientras está cerrada, solo entran las administradoras, y no se crean
 cuentas.** `/registro` responde 503 como el resto. En `/ingresar`, una

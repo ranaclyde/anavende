@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import { ProveedoresSociales } from "@/components/shop/proveedores-sociales";
+import { SocialProviderButtons } from "@/components/shop/social-providers";
 import {
   Turnstile,
-  TURNSTILE_ACTIVO,
-  type ControlDeTurnstile,
+  TURNSTILE_ENABLED,
+  type TurnstileHandle,
 } from "@/components/shop/turnstile";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,60 +21,59 @@ import {
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
-import { leerErrores, SIN_ERRORES, type ErroresDeFormulario } from "@/lib/form";
-import { registrar } from "@/modules/users/actions";
-import type { ProveedorSocial } from "@/modules/users/proveedores";
+import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { signUpUser } from "@/modules/users/actions";
+import type { SocialProvider } from "@/modules/users/providers";
 
-type Campo = "firstName" | "lastName" | "email" | "phone" | "password";
+type Field = "firstName" | "lastName" | "email" | "phone" | "password";
 
 /**
  * Alta de cuenta (RF-05). Va a una Server Action y no al `signUp` del
  * cliente: el alta tiene que poder compensarse si falla a mitad (TS §13.4).
  */
 export function SignUpForm({
-  volver,
-  proveedores,
+  returnTo,
+  providers,
 }: {
-  volver?: string;
-  proveedores: readonly ProveedorSocial[];
+  returnTo?: string;
+  providers: readonly SocialProvider[];
 }) {
   const router = useRouter();
-  const [enviando, iniciar] = useTransition();
-  const [errores, setErrores] =
-    useState<ErroresDeFormulario<Campo>>(SIN_ERRORES);
+  const [submitting, startTransition] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
 
   // El token de Turnstile, uno por envío.
   const [captcha, setCaptcha] = useState<string | null>(null);
-  const turnstile = useRef<ControlDeTurnstile>(null);
-  const idDelAviso = useId();
-  const faltaCaptcha = TURNSTILE_ACTIVO && !captcha;
+  const turnstile = useRef<TurnstileHandle>(null);
+  const noticeId = useId();
+  const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
-  const enviar = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const datos = new FormData(e.currentTarget);
-    setErrores(SIN_ERRORES);
+    const data = new FormData(e.currentTarget);
+    setErrors(NO_ERRORS);
 
-    iniciar(async () => {
-      const r = await registrar({
-        firstName: String(datos.get("firstName") ?? ""),
-        lastName: String(datos.get("lastName") ?? ""),
-        email: String(datos.get("email") ?? ""),
-        phone: String(datos.get("phone") ?? ""),
-        password: String(datos.get("password") ?? ""),
+    startTransition(async () => {
+      const r = await signUpUser({
+        firstName: String(data.get("firstName") ?? ""),
+        lastName: String(data.get("lastName") ?? ""),
+        email: String(data.get("email") ?? ""),
+        phone: String(data.get("phone") ?? ""),
+        password: String(data.get("password") ?? ""),
         // Para que el enlace del email devuelva a la ficha y no a «Mi cuenta».
-        volver,
+        returnTo,
         captcha: captcha ?? undefined,
       });
-      turnstile.current?.reiniciar();
+      turnstile.current?.reset();
 
       if (!r.ok) {
-        setErrores(leerErrores<Campo>(r));
+        setErrors(readErrors<Field>(r));
         return;
       }
 
-      const destino = new URLSearchParams({ email: r.data.email });
-      if (volver) destino.set("volver", volver);
-      router.push(`/registro/verificar?${destino}`);
+      const query = new URLSearchParams({ email: r.data.email });
+      if (returnTo) query.set("volver", returnTo);
+      router.push(`/registro/verificar?${query}`);
     });
   };
 
@@ -87,13 +86,13 @@ export function SignUpForm({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <ProveedoresSociales
-          volver={volver}
-          accion="registro"
-          disponibles={proveedores}
+        <SocialProviderButtons
+          returnTo={returnTo}
+          mode="registro"
+          available={providers}
         />
 
-        <form onSubmit={enviar} className="flex flex-col gap-5" noValidate>
+        <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
           {/* Dos campos: hace falta el nombre de pila para saludar en los emails. */}
           <div className="flex flex-col gap-5 sm:flex-row sm:gap-4">
             <div className="flex flex-1 flex-col gap-2">
@@ -103,13 +102,13 @@ export function SignUpForm({
                 name="firstName"
                 autoComplete="given-name"
                 required
-                aria-invalid={!!errores.campos.firstName || undefined}
+                aria-invalid={!!errors.fields.firstName || undefined}
                 aria-describedby={
-                  errores.campos.firstName ? "e-firstName" : undefined
+                  errors.fields.firstName ? "e-firstName" : undefined
                 }
               />
               <FieldError id="e-firstName">
-                {errores.campos.firstName}
+                {errors.fields.firstName}
               </FieldError>
             </div>
 
@@ -120,12 +119,12 @@ export function SignUpForm({
                 name="lastName"
                 autoComplete="family-name"
                 required
-                aria-invalid={!!errores.campos.lastName || undefined}
+                aria-invalid={!!errors.fields.lastName || undefined}
                 aria-describedby={
-                  errores.campos.lastName ? "e-lastName" : undefined
+                  errors.fields.lastName ? "e-lastName" : undefined
                 }
               />
-              <FieldError id="e-lastName">{errores.campos.lastName}</FieldError>
+              <FieldError id="e-lastName">{errors.fields.lastName}</FieldError>
             </div>
           </div>
 
@@ -137,10 +136,10 @@ export function SignUpForm({
               type="email"
               autoComplete="email"
               required
-              aria-invalid={!!errores.campos.email || undefined}
-              aria-describedby={errores.campos.email ? "e-email" : undefined}
+              aria-invalid={!!errors.fields.email || undefined}
+              aria-describedby={errors.fields.email ? "e-email" : undefined}
             />
-            <FieldError id="e-email">{errores.campos.email}</FieldError>
+            <FieldError id="e-email">{errors.fields.email}</FieldError>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -153,13 +152,11 @@ export function SignUpForm({
               autoComplete="tel"
               placeholder="11 5555 5555"
               required
-              aria-invalid={!!errores.campos.phone || undefined}
-              aria-describedby={
-                errores.campos.phone ? "e-phone" : "ayuda-phone"
-              }
+              aria-invalid={!!errors.fields.phone || undefined}
+              aria-describedby={errors.fields.phone ? "e-phone" : "ayuda-phone"}
             />
-            {errores.campos.phone ? (
-              <FieldError id="e-phone">{errores.campos.phone}</FieldError>
+            {errors.fields.phone ? (
+              <FieldError id="e-phone">{errors.fields.phone}</FieldError>
             ) : (
               <FieldHint id="ayuda-phone">
                 Por acá coordinamos la entrega y el pago.
@@ -176,25 +173,25 @@ export function SignUpForm({
               autoComplete="new-password"
               minLength={8}
               required
-              aria-invalid={!!errores.campos.password || undefined}
+              aria-invalid={!!errors.fields.password || undefined}
               aria-describedby={
-                errores.campos.password ? "e-password" : "ayuda-password"
+                errors.fields.password ? "e-password" : "ayuda-password"
               }
             />
-            {errores.campos.password ? (
-              <FieldError id="e-password">{errores.campos.password}</FieldError>
+            {errors.fields.password ? (
+              <FieldError id="e-password">{errors.fields.password}</FieldError>
             ) : (
               <FieldHint id="ayuda-password">Al menos 8 caracteres.</FieldHint>
             )}
           </div>
 
-          <FieldError>{errores.general}</FieldError>
+          <FieldError>{errors.general}</FieldError>
 
           <Turnstile
-            accion="alta"
+            action="alta"
             ref={turnstile}
             onToken={setCaptcha}
-            idDelAviso={idDelAviso}
+            noticeId={noticeId}
           />
 
           <Button
@@ -202,10 +199,10 @@ export function SignUpForm({
             variant="brand"
             size="lg"
             className="w-full"
-            loading={enviando}
+            loading={submitting}
             loadingLabel="Creando la cuenta"
-            disabled={faltaCaptcha}
-            aria-describedby={faltaCaptcha ? idDelAviso : undefined}
+            disabled={captchaMissing}
+            aria-describedby={captchaMissing ? noticeId : undefined}
           >
             Crear cuenta
           </Button>
@@ -214,8 +211,8 @@ export function SignUpForm({
             ¿Ya tenés cuenta?{" "}
             <Link
               href={
-                volver
-                  ? `/ingresar?volver=${encodeURIComponent(volver)}`
+                returnTo
+                  ? `/ingresar?volver=${encodeURIComponent(returnTo)}`
                   : "/ingresar"
               }
               className="rounded-pill text-ink underline underline-offset-4"

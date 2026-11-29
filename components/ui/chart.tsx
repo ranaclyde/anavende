@@ -54,10 +54,10 @@ function ChartContainer({
   const uniqueId = React.useId();
   const chartId = `chart-${id ?? uniqueId.replace(/:/g, "")}`;
 
-  const colores = Object.fromEntries(
+  const colorVars = Object.fromEntries(
     Object.entries(config)
       .filter(([, c]) => c.color)
-      .map(([clave, c]) => [`--color-${clave}`, c.color]),
+      .map(([key, c]) => [`--color-${key}`, c.color]),
   );
 
   return (
@@ -65,7 +65,7 @@ function ChartContainer({
       <div
         data-slot="chart"
         data-chart={chartId}
-        style={{ ...colores, ...style } as React.CSSProperties}
+        style={{ ...colorVars, ...style } as React.CSSProperties}
         className={cn(
           "flex aspect-video justify-center text-caption [&_.recharts-cartesian-axis-tick_text]:fill-ink-secondary [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-hidden [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-surface-sunken [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector]:outline-hidden [&_.recharts-surface]:outline-hidden",
           className,

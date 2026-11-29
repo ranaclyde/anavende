@@ -8,18 +8,18 @@ import { defineConfig } from "vitest/config";
  * Los tests de stock y órdenes corren contra POSTGRES DE VERDAD, no contra un
  * doble de prueba: lo que se verifica son transacciones, `CHECK` constraints y
  * condiciones de carrera, y nada de eso lo reproduce un *mock*. Cuál es esa
- * Postgres lo decide `.env.test`, y `tests/setup/entorno.ts` se asegura de que
+ * Postgres lo decide `.env.test`, y `tests/setup/environment.ts` se asegura de que
  * sea el stack local y no producción.
  */
 
-const raiz = fileURLToPath(new URL("./", import.meta.url));
+const root = fileURLToPath(new URL("./", import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: [
       // El alias del tsconfig, con la barra incluida en el patrón: sin ella
       // `@lexical/react` también empieza con `@` y terminaría reescrito.
-      { find: /^@\//, replacement: raiz },
+      { find: /^@\//, replacement: root },
     ],
   },
 
@@ -41,7 +41,7 @@ export default defineConfig({
     // `tests/e2e/` es de Playwright (desde F10.1) y no lo levanta Vitest.
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
-    setupFiles: ["tests/setup/entorno.ts"],
+    setupFiles: ["tests/setup/environment.ts"],
 
     /**
      * UN ARCHIVO POR VEZ, y no es por lentitud.

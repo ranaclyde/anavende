@@ -1,0 +1,120 @@
+import { sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+
+import { db } from "@/db";
+import { writeLegalText, readLegalText } from "@/modules/content/legal-text";
+import { sanitizeMarkdown } from "@/modules/content/markdown";
+import { LEGAL_PAGES } from "@/modules/content/legal-pages";
+import { legalText } from "@/modules/content/schemas";
+
+/**
+ * Escribe de verdad: `writeLegalText` abre su propia conexión y una
+ * transacción de test no la vería. El texto de «Cómo comprar» se guarda antes
+ * y se repone al final.
+ */
+
+const valid = (input: unknown) => legalText.safeParse(input);
+
+describe("las páginas que crea la migración", () => {
+  test.each(LEGAL_PAGES.map((p) => p.slug))(
+    "«%s» existe y su texto ya es Markdown de la lista blanca",
+    async (slug) => {
+      const text = await readLegalText(slug);
+
+      expect(text).not.toBeNull();
+      // Igual a lo que dejaría el sanitizador: guardar sin tocar nada no
+      // cambia el texto.
+      expect(sanitizeMarkdown(text!.content)).toBe(text!.content);
+    },
+  );
+
+  test("«Garantías y devoluciones» dice cómo arrepentirse (RF-29)", async () => {
+    const text = await readLegalText("garantias");
+    expect(text!.content).toContain("Cómo arrepentirte de una compra");
+    expect(text!.content).toContain("Mis compras");
+  });
+
+  test("«Privacidad» nombra lo que se guarda en el navegador", async () => {
+    const { content } = (await readLegalText("privacidad"))!;
+    for (const cookie of [
+      "sesión",
+      "compra pendiente",
+      "Vistos recientemente",
+    ]) {
+      expect(content).toContain(cookie);
+    }
+  });
+});
+
+describe("la validación al guardar", () => {
+  test("sanitiza: un enlace pierde el enlace y conserva las palabras", () => {
+    const r = valid({
+      slug: "terminos",
+      content: "Mirá [esta página](https://ejemplo.com)",
+    });
+    expect(r.data?.content).toBe("Mirá esta página");
+  });
+
+  test("no deja una página vacía", () => {
+    expect(valid({ slug: "terminos", content: "" }).success).toBe(false);
+    // Lo que solo tenía una imagen queda vacío después de sanitizar.
+    expect(
+      valid({ slug: "terminos", content: "![x](https://e.com/a.png)" }).success,
+    ).toBe(false);
+  });
+
+  test("solo acepta las cuatro páginas", () => {
+    expect(valid({ slug: "otra", content: "Hola" }).success).toBe(false);
+  });
+
+  test("el límite pasa de 5.000: una política de privacidad no entra", () => {
+    const contentLength = "a".repeat(10_000);
+    expect(valid({ slug: "privacidad", content: contentLength }).success).toBe(
+      true,
+    );
+    expect(
+      valid({ slug: "privacidad", content: "a".repeat(15_001) }).success,
+    ).toBe(false);
+  });
+});
+
+describe("writeLegalText", () => {
+  let previous: { content: string; updated_at: Date } | undefined;
+
+  beforeAll(async () => {
+    [previous] = await db.execute<{ content: string; updated_at: Date }>(sql`
+      SELECT content, updated_at FROM legal_pages WHERE slug = 'como-comprar'`);
+  });
+
+  afterAll(async () => {
+    if (!previous) return;
+    await db.execute(sql`
+      UPDATE legal_pages
+         SET content = ${previous.content}, updated_at = ${previous.updated_at}
+       WHERE slug = 'como-comprar'`);
+  });
+
+  test("pisa el texto y mueve la fecha, sin tocar el título", async () => {
+    const before = (await readLegalText("como-comprar"))!;
+
+    await writeLegalText({
+      slug: "como-comprar",
+      title: "Otro título que no se tiene que guardar",
+      content: "Texto nuevo.",
+    });
+
+    const [row] = await db.execute<{
+      title: string;
+      content: string;
+      updated_at: Date;
+    }>(sql`
+      SELECT title, content, updated_at FROM legal_pages
+       WHERE slug = 'como-comprar'`);
+
+    expect(row.content).toBe("Texto nuevo.");
+    expect(row.title).toBe("Cómo comprar");
+    expect(new Date(row.updated_at).getTime()).toBeGreaterThan(
+      before.updatedAt.getTime(),
+    );
+  });
+});

@@ -4,45 +4,42 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
-import { Avisos } from "@/components/shop/carrito/avisos";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
+import { CartNotices } from "@/components/shop/cart/notices";
 import { Checkout } from "@/components/shop/checkout/checkout";
 import { formatMoney, type Money } from "@/lib/money";
-import { FUERA_DEL_INDICE } from "@/lib/seo";
+import { NO_INDEX } from "@/lib/seo";
 import { getIdentity, getSession } from "@/lib/session";
-import { telefonoLocal } from "@/lib/telefono";
-import { leerCarrito, type ItemDelCarrito } from "@/modules/cart/queries";
-import { revisarCarrito } from "@/modules/cart/revision";
-import { urlDeImagen } from "@/modules/media/subir";
-import { mediosDePagoDeLaTienda } from "@/modules/settings/queries";
-import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
-import { listarDirecciones } from "@/modules/users/direcciones/operaciones";
+import { localPhone } from "@/lib/phone";
+import { readCart, type CartItem } from "@/modules/cart/queries";
+import { reviewCart } from "@/modules/cart/review";
+import { imageUrlFor } from "@/modules/media/upload";
+import { listShopPaymentMethods } from "@/modules/settings/queries";
+import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
+import { listAddresses } from "@/modules/users/addresses/operations";
 
 export const metadata: Metadata = {
   title: "Confirmá tu pedido",
-  robots: FUERA_DEL_INDICE,
+  robots: NO_INDEX,
 };
 
 // Los medios de pago son opcionales: sin ninguno cargado la sección no existe.
-const PASOS_DEL_CHECKOUT: PasoDeAyuda[] = [
+const CHECKOUT_STEPS: HintStep[] = [
   {
-    elemento: "entrega",
-    titulo: "¿Envío o retiro?",
-    texto:
-      "Te lo llevamos o pasás a buscarlo, como te quede mejor. El costo del envío lo charlamos por WhatsApp.",
+    element: "entrega",
+    title: "¿Envío o retiro?",
+    text: "Te lo llevamos o pasás a buscarlo, como te quede mejor. El costo del envío lo charlamos por WhatsApp.",
   },
   {
-    elemento: "pagos",
-    titulo: "¿Con qué pagás?",
-    texto:
-      "Para que vayas viendo cuál te queda más cómodo. Lo elegís cuando coordinamos.",
-    opcional: true,
+    element: "pagos",
+    title: "¿Con qué pagás?",
+    text: "Para que vayas viendo cuál te queda más cómodo. Lo elegís cuando coordinamos.",
+    optional: true,
   },
   {
-    elemento: "confirmar-pedido",
-    titulo: "Último paso",
-    texto:
-      "Al confirmar te guardamos lo que elegiste y le avisamos a la vendedora. Después seguimos por WhatsApp.",
+    element: "confirmar-pedido",
+    title: "Último paso",
+    text: "Al confirmar te guardamos lo que elegiste y le avisamos a la vendedora. Después seguimos por WhatsApp.",
   },
 ];
 
@@ -52,29 +49,29 @@ const PASOS_DEL_CHECKOUT: PasoDeAyuda[] = [
  * lo ataja la creación de la orden (TS §8.4). La clave de idempotencia es una
  * por cada vez que se arma la página: un doble clic devuelve la misma orden.
  */
-export default async function PaginaDelCheckout() {
-  const sesion = await getSession();
+export default async function CheckoutPage() {
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/checkout");
   }
 
-  const { profile, identity } = sesion;
+  const { profile, identity } = session;
   if (profile.closureRequestedAt != null) redirect("/carrito");
 
   // La revisión va antes de leer el carrito: lo que se muestra tiene que ser
   // lo ya ajustado.
-  const [avisos, direcciones, mediosDePago] = await Promise.all([
-    revisarCarrito(profile.id),
-    listarDirecciones(profile.id),
-    mediosDePagoDeLaTienda(),
+  const [notices, addresses, paymentMethods] = await Promise.all([
+    reviewCart(profile.id),
+    listAddresses(profile.id),
+    listShopPaymentMethods(),
   ]);
-  const carrito = await leerCarrito(profile.id);
+  const cart = await readCart(profile.id);
 
   if (
-    carrito.items.length === 0 ||
-    carrito.items.some((i) => i.estado !== "vigente")
+    cart.items.length === 0 ||
+    cart.items.some((i) => i.status !== "vigente")
   ) {
     redirect("/carrito");
   }
@@ -84,9 +81,9 @@ export default async function PaginaDelCheckout() {
       <header className="flex flex-col gap-2 pb-7">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h1 className="text-title text-ink">Confirmá tu pedido</h1>
-          <AyudaGuiada
+          <GuidedHints
             id="checkout"
-            pasos={PASOS_DEL_CHECKOUT}
+            hintSteps={CHECKOUT_STEPS}
             className="-mr-2"
           />
         </div>
@@ -96,51 +93,47 @@ export default async function PaginaDelCheckout() {
         </p>
       </header>
 
-      {avisos.length > 0 ? (
+      {notices.length > 0 ? (
         <div className="pb-6">
-          <Avisos avisos={avisos} />
+          <CartNotices notices={notices} />
         </div>
       ) : null}
 
       <Checkout
-        clave={randomUUID()}
+        idempotencyKey={randomUUID()}
         email={identity.email ?? profile.email}
-        emailVerificado={identity.emailVerified}
-        nombreInicial={profile.fullName}
-        telefonoInicial={telefonoLocal(profile.phone)}
-        direcciones={direcciones.map((d) => ({
+        emailVerified={identity.emailVerified}
+        initialName={profile.fullName}
+        initialPhone={localPhone(profile.phone)}
+        addresses={addresses.map((d) => ({
           id: d.id,
-          nombre: d.label,
-          detalle:
+          name: d.label,
+          detail:
             `${d.street} ${d.number}` +
             (d.apartment ? `, ${d.apartment}` : "") +
             ` · ${d.city} · Recibe ${d.recipientName}`,
         }))}
-        maximoAlcanzado={direcciones.length >= MAXIMO_DE_DIRECCIONES}
-        nuevaDireccion={{
+        maxReached={addresses.length >= MAX_ADDRESSES}
+        newAddress={{
           label: "",
           recipientName: profile.fullName,
-          phone: telefonoLocal(profile.phone),
+          phone: localPhone(profile.phone),
           street: "",
           number: "",
           apartment: "",
-          localidad: "",
-          otraLocalidad: "",
-          provinciaDeOtra: "",
+          locality: "",
+          otherLocality: "",
+          otherProvince: "",
           notes: "",
         }}
-        esperado={carrito.items.map((i) => ({
+        expected={cart.items.map((i) => ({
           variantId: i.variantId,
-          unitPrice: i.precioFinal,
-          quantity: i.cantidad,
+          unitPrice: i.finalPrice,
+          quantity: i.quantity,
         }))}
-        mediosDePago={mediosDePago.map((m) => ({ id: m.id, nombre: m.nombre }))}
-        resumen={
-          <Resumen
-            items={carrito.items}
-            total={carrito.total}
-            unidades={carrito.unidades}
-          />
+        paymentMethods={paymentMethods.map((m) => ({ id: m.id, name: m.name }))}
+        summary={
+          <Summary items={cart.items} total={cart.total} units={cart.units} />
         }
       />
     </div>
@@ -151,14 +144,14 @@ export default async function PaginaDelCheckout() {
  * Se dibuja en el servidor y entra armado al formulario: los montos no se
  * suman en el navegador (§7.1).
  */
-function Resumen({
+function Summary({
   items,
   total,
-  unidades,
+  units,
 }: {
-  items: ItemDelCarrito[];
+  items: CartItem[];
   total: Money;
-  unidades: number;
+  units: number;
 }) {
   return (
     <>
@@ -166,9 +159,9 @@ function Resumen({
         {items.map((item) => (
           <li key={item.variantId} className="flex gap-3">
             <div className="relative size-16 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
-              {item.imagenKey ? (
+              {item.imageKey ? (
                 <Image
-                  src={urlDeImagen(item.imagenKey, "thumb")}
+                  src={imageUrlFor(item.imageKey, "thumb")}
                   alt=""
                   fill
                   sizes="64px"
@@ -177,10 +170,10 @@ function Resumen({
               ) : null}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <p className="text-body-sm font-medium text-ink">{item.nombre}</p>
+              <p className="text-body-sm font-medium text-ink">{item.name}</p>
               <p className="text-caption text-ink-secondary tabular-nums">
-                {item.colorNombre ? `${item.colorNombre} · ` : ""}
-                {item.cantidad} × {formatMoney(item.precioFinal)}
+                {item.colorName ? `${item.colorName} · ` : ""}
+                {item.quantity} × {formatMoney(item.finalPrice)}
               </p>
             </div>
             <p className="text-body-sm font-medium text-ink tabular-nums">
@@ -194,7 +187,7 @@ function Resumen({
         <p className="text-body text-ink">
           Total{" "}
           <span className="text-body-sm text-ink-secondary">
-            ({unidades} {unidades === 1 ? "unidad" : "unidades"})
+            ({units} {units === 1 ? "unidad" : "unidades"})
           </span>
         </p>
         <p className="text-heading font-medium text-ink tabular-nums">

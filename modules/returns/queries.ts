@@ -3,44 +3,41 @@ import "server-only";
 import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
-import { ZONA_HORARIA } from "@/lib/fechas";
+import { TIME_ZONE } from "@/lib/dates";
 import type { Money } from "@/lib/money";
-import {
-  POR_PAGINA,
-  type FiltrosDeDevoluciones,
-} from "@/modules/returns/filtros";
+import { PAGE_SIZE, type ReturnFilters } from "@/modules/returns/filters";
 
 // Los montos salen como `::text`: `json_build_object` convertiría el `numeric`
 // a número de JavaScript y se perderían centavos.
 
-export type EstadoDeDevolucion = "registrada" | "anulada";
+export type ReturnStatus = "registrada" | "anulada";
 
-export type ItemDevuelto = {
+export type ReturnedItem = {
   orderItemId: string;
-  nombre: string;
+  name: string;
   color: string | null;
-  cantidad: number;
-  repone: boolean;
-  motivo: string | null;
+  quantity: number;
+  restocks: boolean;
+  reason: string | null;
 };
 
-export type Devolucion = {
+export type OrderReturn = {
   id: string;
-  estado: EstadoDeDevolucion;
-  motivo: string;
-  motivoDeAnulacion: string | null;
+  status: ReturnStatus;
+  reason: string;
+  voidReason: string | null;
   /** El nombre del perfil, o `null` si ya no está (`created_by` es `SET NULL`). */
-  autor: string | null;
-  creadaEn: string;
-  anuladaEn: string | null;
-  unidades: number;
+  author: string | null;
+  createdAt: string;
+  voidedAt: string | null;
+  units: number;
   /** Al precio de esa orden (RN-12), no al de hoy. */
-  monto: Money;
-  items: ItemDevuelto[];
+  amount: Money;
+  items: ReturnedItem[];
 };
 
-export type DevolucionDelListado = Devolucion & {
-  numero: number;
+export type ListedReturn = OrderReturn & {
+  orderNumber: number;
   customerName: string;
 };
 
@@ -49,11 +46,11 @@ const ITEMS = sql`
             json_agg(
               json_build_object(
                 'orderItemId', oi.id,
-                'nombre',      oi.product_name,
+                'name',        oi.product_name,
                 'color',       oi.color_name,
-                'cantidad',    ri.quantity,
-                'repone',      ri.restocks,
-                'motivo',      ri.reason
+                'quantity',    ri.quantity,
+                'restocks',    ri.restocks,
+                'reason',      ri.reason
               )
               ORDER BY oi.product_name, oi.color_name
             ),
@@ -62,137 +59,137 @@ const ITEMS = sql`
      JOIN order_items oi ON oi.id = ri.order_item_id
     WHERE ri.return_id = r.id) AS items`;
 
-const UNIDADES = sql`
+const UNITS = sql`
   (SELECT coalesce(sum(ri.quantity), 0)::int
      FROM return_items ri
-    WHERE ri.return_id = r.id) AS unidades`;
+    WHERE ri.return_id = r.id) AS units`;
 
-const MONTO = sql`
+const AMOUNT = sql`
   (SELECT coalesce(sum(ri.quantity * oi.unit_price), 0)::text
      FROM return_items ri
      JOIN order_items oi ON oi.id = ri.order_item_id
-    WHERE ri.return_id = r.id) AS monto`;
+    WHERE ri.return_id = r.id) AS amount`;
 
-const CAMPOS = sql`
+const FIELDS = sql`
   r.id,
-  r.status      AS estado,
-  r.reason      AS motivo,
-  r.void_reason AS "motivoDeAnulacion",
-  r.created_at  AS "creadaEn",
-  r.voided_at   AS "anuladaEn",
-  a.full_name   AS autor,
-  ${UNIDADES},
-  ${MONTO},
+  r.status      AS status,
+  r.reason      AS reason,
+  r.void_reason AS "voidReason",
+  r.created_at  AS "createdAt",
+  r.voided_at   AS "voidedAt",
+  a.full_name   AS author,
+  ${UNITS},
+  ${AMOUNT},
   ${ITEMS}`;
 
 /**
  * Por número de orden y no por `id`, para que el detalle la pida en paralelo
  * con la orden y no en cascada.
  */
-export async function devolucionesDeLaOrden(
-  numero: number,
-): Promise<Devolucion[]> {
-  const filas = await db.execute<Devolucion>(sql`
-    SELECT ${CAMPOS}
+export async function orderReturns(
+  orderNumber: number,
+): Promise<OrderReturn[]> {
+  const rows = await db.execute<OrderReturn>(sql`
+    SELECT ${FIELDS}
       FROM returns r
       JOIN orders o ON o.id = r.order_id
       LEFT JOIN user_profiles a ON a.id = r.created_by
-     WHERE o.order_number = ${numero}
+     WHERE o.order_number = ${orderNumber}
      ORDER BY r.created_at DESC, r.id DESC`);
 
-  return [...filas];
+  return [...rows];
 }
 
 /**
- * Solo cuenta las registradas, el mismo criterio del tope de `registrar.ts`:
+ * Solo cuenta las registradas, el mismo criterio del tope de `record.ts`:
  * si contaran distinto, la pantalla ofrecería lo que el dominio rechaza.
  */
-export function devueltasPorRenglon(
-  devoluciones: readonly Devolucion[],
+export function returnedByItem(
+  returns: readonly OrderReturn[],
 ): Map<string, number> {
-  const cuenta = new Map<string, number>();
+  const counts = new Map<string, number>();
 
-  for (const devolucion of devoluciones) {
-    if (devolucion.estado !== "registrada") continue;
-    for (const item of devolucion.items) {
-      cuenta.set(
+  for (const returnRow of returns) {
+    if (returnRow.status !== "registrada") continue;
+    for (const item of returnRow.items) {
+      counts.set(
         item.orderItemId,
-        (cuenta.get(item.orderItemId) ?? 0) + item.cantidad,
+        (counts.get(item.orderItemId) ?? 0) + item.quantity,
       );
     }
   }
 
-  return cuenta;
+  return counts;
 }
 
 /**
  * Compartido por las filas y el conteo. El rango va `AT TIME ZONE` a la zona
- * del negocio e incluye el día de `hasta` entero: el servidor corre en UTC.
+ * del negocio e incluye el día de `to` entero: el servidor corre en UTC.
  */
-function condiciones(filtros: FiltrosDeDevoluciones): SQL {
-  const partes: SQL[] = [];
+function conditions(filters: ReturnFilters): SQL {
+  const parts: SQL[] = [];
 
-  if (filtros.estado !== "todas") {
-    partes.push(
-      sql`r.status = ${filtros.estado === "registradas" ? "registrada" : "anulada"}`,
+  if (filters.status !== "todas") {
+    parts.push(
+      sql`r.status = ${filters.status === "registradas" ? "registrada" : "anulada"}`,
     );
   }
 
-  if (filtros.reposicion !== "todas") {
-    const reponeAlgo = sql`EXISTS (SELECT 1 FROM return_items ri
+  if (filters.restock !== "todas") {
+    const restocksAny = sql`EXISTS (SELECT 1 FROM return_items ri
                                     WHERE ri.return_id = r.id AND ri.restocks)`;
-    partes.push(
-      filtros.reposicion === "con" ? reponeAlgo : sql`NOT ${reponeAlgo}`,
+    parts.push(
+      filters.restock === "con" ? restocksAny : sql`NOT ${restocksAny}`,
     );
   }
 
-  if (filtros.desde) {
-    partes.push(sql`r.created_at >=
-      (${filtros.desde}::date)::timestamp AT TIME ZONE ${ZONA_HORARIA}`);
+  if (filters.from) {
+    parts.push(sql`r.created_at >=
+      (${filters.from}::date)::timestamp AT TIME ZONE ${TIME_ZONE}`);
   }
-  if (filtros.hasta) {
-    partes.push(sql`r.created_at <
-      (${filtros.hasta}::date + 1)::timestamp AT TIME ZONE ${ZONA_HORARIA}`);
+  if (filters.to) {
+    parts.push(sql`r.created_at <
+      (${filters.to}::date + 1)::timestamp AT TIME ZONE ${TIME_ZONE}`);
   }
 
-  return partes.length
-    ? sql`WHERE ${sql.join(partes, sql` AND `)}`
+  return parts.length
+    ? sql`WHERE ${sql.join(parts, sql` AND `)}`
     : sql`WHERE true`;
 }
 
-export async function listarDevoluciones(
-  filtros: FiltrosDeDevoluciones,
-): Promise<{ devoluciones: DevolucionDelListado[]; total: number }> {
-  const where = condiciones(filtros);
+export async function listReturns(
+  filters: ReturnFilters,
+): Promise<{ returns: ListedReturn[]; total: number }> {
+  const where = conditions(filters);
 
-  const [filas, [conteo]] = await Promise.all([
-    db.execute<DevolucionDelListado>(sql`
-      SELECT ${CAMPOS},
-             o.order_number  AS numero,
+  const [rows, [countRow]] = await Promise.all([
+    db.execute<ListedReturn>(sql`
+      SELECT ${FIELDS},
+             o.order_number  AS "orderNumber",
              o.customer_name AS "customerName"
         FROM returns r
         JOIN orders o ON o.id = r.order_id
         LEFT JOIN user_profiles a ON a.id = r.created_by
         ${where}
        ORDER BY r.created_at DESC, r.id DESC
-       LIMIT ${POR_PAGINA} OFFSET ${(filtros.pagina - 1) * POR_PAGINA}`),
+       LIMIT ${PAGE_SIZE} OFFSET ${(filters.page - 1) * PAGE_SIZE}`),
     db.execute<{ total: number }>(sql`
       SELECT count(*)::int AS total FROM returns r ${where}`),
   ]);
 
-  return { devoluciones: [...filas], total: conteo.total };
+  return { returns: [...rows], total: countRow.total };
 }
 
 /** Del total, no del filtro puesto: una solapa es un indicador. */
-export async function contarDevolucionesPorEstado(): Promise<{
-  registradas: number;
-  anuladas: number;
+export async function countReturnsByStatus(): Promise<{
+  recorded: number;
+  voided: number;
 }> {
-  const [fila] = await db.execute<{ registradas: number; anuladas: number }>(
+  const [row] = await db.execute<{ recorded: number; voided: number }>(
     sql`
-    SELECT count(*) FILTER (WHERE status = 'registrada')::int AS registradas,
-           count(*) FILTER (WHERE status = 'anulada')::int    AS anuladas
+    SELECT count(*) FILTER (WHERE status = 'registrada')::int AS recorded,
+           count(*) FILTER (WHERE status = 'anulada')::int    AS voided
       FROM returns`,
   );
-  return fila;
+  return row;
 }

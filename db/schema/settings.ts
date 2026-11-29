@@ -20,12 +20,12 @@ export const siteSettings = pgTable(
     whatsappNumber: text("whatsapp_number").notNull(),
     adminNotificationEmail: text("admin_notification_email").notNull(),
     lowStockThreshold: integer("low_stock_threshold").notNull().default(3),
-    /** Lo lee `proxy.ts`; ver `modules/settings/mantenimiento.ts`. */
+    /** Lo lee `proxy.ts`; ver `modules/settings/maintenance.ts`. */
     maintenanceMode: boolean("maintenance_mode").notNull().default(false),
     /** Enlace completo y normalizado (`modules/settings/schemas.ts`). */
     facebookUrl: text("facebook_url"),
     instagramUrl: text("instagram_url"),
-    /** Se encienden solas en su período (`lib/escenas.ts`); esto las apaga. */
+    /** Se encienden solas en su período (`lib/scenes.ts`); esto las apaga. */
     halloweenScene: boolean("halloween_scene").notNull().default(true),
     christmasScene: boolean("christmas_scene").notNull().default(true),
     easterScene: boolean("easter_scene").notNull().default(true),

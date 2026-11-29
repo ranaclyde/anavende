@@ -1,32 +1,28 @@
 import type { Metadata } from "next";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { FormularioDeProducto } from "@/components/admin/productos/formulario";
-import { opcionesDeProducto } from "@/modules/catalog/products/queries";
-import { exigirAdmin } from "@/lib/session";
+import { AdminHeader } from "@/components/admin/header";
+import { ProductForm } from "@/components/admin/products/form";
+import { productOptions } from "@/modules/catalog/products/queries";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Nuevo producto" };
 
-export default async function NuevoProducto() {
-  await exigirAdmin();
+export default async function NewProductPage() {
+  await requireAdmin();
 
-  const { marcas, categorias } = await opcionesDeProducto();
+  const { brands, categories } = await productOptions();
 
   // Sin marcas ni categorías se pinta igual: cada selector ofrece crear la
   // que falta.
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Nuevo producto"
-        bajada="Cargás primero los datos básicos y después el stock."
-        volver={{ href: "/admin/productos", etiqueta: "Productos" }}
+      <AdminHeader
+        title="Nuevo producto"
+        subtitle="Cargás primero los datos básicos y después el stock."
+        back={{ href: "/admin/productos", label: "Productos" }}
       />
 
-      <FormularioDeProducto
-        producto={null}
-        marcas={marcas}
-        categorias={categorias}
-      />
+      <ProductForm product={null} brands={brands} categories={categories} />
     </div>
   );
 }

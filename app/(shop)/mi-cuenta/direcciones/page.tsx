@@ -3,18 +3,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
-import { AccionesDeDireccion } from "@/components/shop/direcciones/acciones";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
+import { AddressActions } from "@/components/shop/addresses/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
-import { telefonoLocal } from "@/lib/telefono";
-import { MAXIMO_DE_DIRECCIONES } from "@/modules/users/direcciones/constantes";
+import { localPhone } from "@/lib/phone";
+import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
 import {
-  listarDirecciones,
-  type Direccion,
-} from "@/modules/users/direcciones/operaciones";
+  listAddresses,
+  type Address,
+} from "@/modules/users/addresses/operations";
 
 export const metadata: Metadata = { title: "Direcciones" };
 
@@ -23,22 +23,22 @@ export const metadata: Metadata = { title: "Direcciones" };
  * vista, porque un botón que se va sin explicación se lee como un error. Una
  * tarjeta por fila: en dos columnas las tres acciones no entran en un renglón.
  */
-export default async function Direcciones() {
-  const sesion = await getSession();
+export default async function AddressesPage() {
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/direcciones");
   }
 
-  const direcciones = await listarDirecciones(sesion.profile.id);
-  const llena = direcciones.length >= MAXIMO_DE_DIRECCIONES;
+  const addresses = await listAddresses(session.profile.id);
+  const isFull = addresses.length >= MAX_ADDRESSES;
   // Con la baja pedida la libreta se mira y no se cambia.
-  const enPausa = sesion.profile.closureRequestedAt !== null;
+  const paused = session.profile.closureRequestedAt !== null;
 
   // La lista viene con la predeterminada primero y después por antigüedad:
   // la primera que no es predeterminada es la que tomaría su lugar.
-  const siguiente = direcciones.find((d) => !d.isDefault)?.label ?? null;
+  const nextDefault = addresses.find((d) => !d.isDefault)?.label ?? null;
 
   return (
     <section aria-labelledby="titulo" className="flex flex-col gap-6">
@@ -48,29 +48,29 @@ export default async function Direcciones() {
             Direcciones
           </h2>
           <p className="text-body text-ink-secondary">
-            Podés guardar hasta {MAXIMO_DE_DIRECCIONES}. La predeterminada es la
-            que aparece elegida al comprar.
+            Podés guardar hasta {MAX_ADDRESSES}. La predeterminada es la que
+            aparece elegida al comprar.
           </p>
         </div>
 
-        {direcciones.length === 0 ? null : enPausa ? (
+        {addresses.length === 0 ? null : paused ? (
           <Button
             variant="secondary"
             size="md"
             disabled
-            aria-describedby={ID_AVISO_DE_PAUSA}
+            aria-describedby={PAUSE_NOTICE_ID}
           >
             <Plus aria-hidden />
             Agregar dirección
           </Button>
-        ) : llena ? (
+        ) : isFull ? (
           <div className="flex flex-col items-start gap-1 sm:items-end">
             <Button variant="secondary" size="md" disabled>
               <Plus aria-hidden />
               Agregar dirección
             </Button>
             <p className="text-caption text-ink-secondary">
-              Llegaste a {MAXIMO_DE_DIRECCIONES}. Eliminá una para agregar otra.
+              Llegaste a {MAX_ADDRESSES}. Eliminá una para agregar otra.
             </p>
           </div>
         ) : (
@@ -83,13 +83,13 @@ export default async function Direcciones() {
         )}
       </header>
 
-      {direcciones.length === 0 ? (
-        <SinDirecciones enPausa={enPausa} />
+      {addresses.length === 0 ? (
+        <NoAddresses paused={paused} />
       ) : (
         <ul className="flex flex-col gap-4">
-          {direcciones.map((d) => (
+          {addresses.map((d) => (
             <li key={d.id}>
-              <TarjetaDeDireccion direccion={d} siguiente={siguiente} />
+              <AddressCard address={d} nextDefault={nextDefault} />
             </li>
           ))}
         </ul>
@@ -98,12 +98,12 @@ export default async function Direcciones() {
   );
 }
 
-function TarjetaDeDireccion({
-  direccion: d,
-  siguiente,
+function AddressCard({
+  address: d,
+  nextDefault,
 }: {
-  direccion: Direccion;
-  siguiente: string | null;
+  address: Address;
+  nextDefault: string | null;
 }) {
   return (
     <Card>
@@ -126,25 +126,25 @@ function TarjetaDeDireccion({
             </span>
           </address>
           <p className="text-body-sm text-ink-secondary">
-            Recibe {d.recipientName} · {telefonoLocal(d.phone)}
+            Recibe {d.recipientName} · {localPhone(d.phone)}
           </p>
           {d.notes ? (
             <p className="text-body-sm text-ink-secondary">{d.notes}</p>
           ) : null}
         </div>
 
-        <AccionesDeDireccion
+        <AddressActions
           id={d.id}
-          etiqueta={d.label}
-          predeterminada={d.isDefault}
-          siguientePredeterminada={d.isDefault ? siguiente : null}
+          label={d.label}
+          isDefault={d.isDefault}
+          nextDefault={d.isDefault ? nextDefault : null}
         />
       </CardContent>
     </Card>
   );
 }
 
-function SinDirecciones({ enPausa }: { enPausa: boolean }) {
+function NoAddresses({ paused }: { paused: boolean }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-card bg-surface px-6 py-16 text-center shadow-md">
       <h3 className="text-heading text-ink">
@@ -154,13 +154,13 @@ function SinDirecciones({ enPausa }: { enPausa: boolean }) {
         La vas a necesitar si querés que te enviemos el pedido. Si lo retirás o
         lo coordinás con la vendedora, no hace falta.
       </p>
-      {enPausa ? (
+      {paused ? (
         <Button
           variant="brand"
           size="lg"
           className="mt-2"
           disabled
-          aria-describedby={ID_AVISO_DE_PAUSA}
+          aria-describedby={PAUSE_NOTICE_ID}
         >
           Agregar una dirección
         </Button>

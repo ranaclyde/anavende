@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 
-import { ProveedoresSociales } from "@/components/shop/proveedores-sociales";
+import { SocialProviderButtons } from "@/components/shop/social-providers";
 import {
   Turnstile,
-  TURNSTILE_ACTIVO,
-  type ControlDeTurnstile,
+  TURNSTILE_ENABLED,
+  type TurnstileHandle,
 } from "@/components/shop/turnstile";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,16 +19,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field-error";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { destinoInterno } from "@/lib/destino";
-import { leerErrores, SIN_ERRORES, type ErroresDeFormulario } from "@/lib/form";
-import { enlaceDeWhatsApp } from "@/lib/whatsapp";
-import { enviarVerificacion, ingresar } from "@/modules/users/actions";
-import type { ProveedorSocial } from "@/modules/users/proveedores";
+import { internalRedirectTarget } from "@/lib/redirect-target";
+import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { whatsappLink } from "@/lib/whatsapp";
+import { resendVerification, signInUser } from "@/modules/users/actions";
+import type { SocialProvider } from "@/modules/users/providers";
 
-type Campo = "email" | "password";
+type Field = "email" | "password";
 
 /**
  * Ingreso (RF-06). Bloqueado y dado de baja llegan de GoTrue como el mismo
@@ -36,70 +36,69 @@ type Campo = "email" | "password";
  * fue por su cuenta no se le dice que está bloqueado (RN-13).
  */
 export function LoginForm({
-  volver,
+  returnTo,
   whatsapp,
-  proveedores,
+  providers,
 }: {
-  volver?: string;
+  returnTo?: string;
   /** Para los avisos de cuenta bloqueada y dada de baja. */
   whatsapp?: string | null;
-  proveedores: readonly ProveedorSocial[];
+  providers: readonly SocialProvider[];
 }) {
   const router = useRouter();
-  const [enviando, iniciar] = useTransition();
-  const [reenviando, iniciarReenvio] = useTransition();
-  const [errores, setErrores] =
-    useState<ErroresDeFormulario<Campo>>(SIN_ERRORES);
-  const [reenviado, setReenviado] = useState(false);
+  const [submitting, startTransition] = useTransition();
+  const [resending, startResend] = useTransition();
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const [resent, setResent] = useState(false);
 
   // Un token por envío, para ingresar o para reenviar la verificación.
   const [captcha, setCaptcha] = useState<string | null>(null);
-  const turnstile = useRef<ControlDeTurnstile>(null);
-  const idDelAviso = useId();
-  const faltaCaptcha = TURNSTILE_ACTIVO && !captcha;
+  const turnstile = useRef<TurnstileHandle>(null);
+  const noticeId = useId();
+  const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
-  const bloqueado = errores.codigo === "USER_BANNED";
-  const dadoDeBaja = errores.codigo === "ACCOUNT_CLOSED";
-  const sinVerificar = errores.codigo === "EMAIL_NOT_VERIFIED";
-  const motivo = errores.detalles?.motivo as string | null | undefined;
-  const emailSinVerificar = errores.detalles?.email as string | undefined;
+  const banned = errors.code === "USER_BANNED";
+  const closed = errors.code === "ACCOUNT_CLOSED";
+  const unverified = errors.code === "EMAIL_NOT_VERIFIED";
+  const reason = errors.details?.reason as string | null | undefined;
+  const unverifiedEmail = errors.details?.email as string | undefined;
 
-  const enviar = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const datos = new FormData(e.currentTarget);
-    setErrores(SIN_ERRORES);
-    setReenviado(false);
+    const data = new FormData(e.currentTarget);
+    setErrors(NO_ERRORS);
+    setResent(false);
 
-    iniciar(async () => {
-      const r = await ingresar({
-        email: String(datos.get("email") ?? ""),
-        password: String(datos.get("password") ?? ""),
+    startTransition(async () => {
+      const r = await signInUser({
+        email: String(data.get("email") ?? ""),
+        password: String(data.get("password") ?? ""),
         captcha: captcha ?? undefined,
       });
-      turnstile.current?.reiniciar();
+      turnstile.current?.reset();
 
       if (!r.ok) {
-        setErrores(leerErrores<Campo>(r));
+        setErrors(readErrors<Field>(r));
         return;
       }
 
       // `//otro.com` también empieza con `/`.
-      router.push(destinoInterno(volver) ?? "/");
+      router.push(internalRedirectTarget(returnTo) ?? "/");
       router.refresh();
     });
   };
 
-  const reenviar = () => {
-    if (!emailSinVerificar) return;
-    iniciarReenvio(async () => {
-      const r = await enviarVerificacion({
-        email: emailSinVerificar,
-        volver,
+  const resend = () => {
+    if (!unverifiedEmail) return;
+    startResend(async () => {
+      const r = await resendVerification({
+        email: unverifiedEmail,
+        returnTo,
         captcha: captcha ?? undefined,
       });
-      turnstile.current?.reiniciar();
-      if (r.ok) setReenviado(true);
-      else setErrores((prev) => ({ ...prev, general: r.message }));
+      turnstile.current?.reset();
+      if (r.ok) setResent(true);
+      else setErrors((prev) => ({ ...prev, general: r.message }));
     });
   };
 
@@ -112,13 +111,13 @@ export function LoginForm({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <ProveedoresSociales
-          volver={volver}
-          accion="ingreso"
-          disponibles={proveedores}
+        <SocialProviderButtons
+          returnTo={returnTo}
+          mode="ingreso"
+          available={providers}
         />
 
-        <form onSubmit={enviar} className="flex flex-col gap-5" noValidate>
+        <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
           <div className="flex flex-col gap-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -127,9 +126,9 @@ export function LoginForm({
               type="email"
               autoComplete="email"
               required
-              aria-invalid={!!errores.campos.email || undefined}
+              aria-invalid={!!errors.fields.email || undefined}
             />
-            <FieldError>{errores.campos.email}</FieldError>
+            <FieldError>{errors.fields.email}</FieldError>
           </div>
 
           <div className="flex flex-col gap-2">
@@ -148,13 +147,13 @@ export function LoginForm({
               type="password"
               autoComplete="current-password"
               required
-              aria-invalid={!!errores.campos.password || undefined}
+              aria-invalid={!!errors.fields.password || undefined}
             />
-            <FieldError>{errores.campos.password}</FieldError>
+            <FieldError>{errors.fields.password}</FieldError>
           </div>
 
           {/* RF-27: hay que decir por qué. */}
-          {bloqueado && (
+          {banned && (
             <div
               role="alert"
               className="flex flex-col gap-2 rounded-image border border-danger bg-danger-tint p-4"
@@ -162,15 +161,15 @@ export function LoginForm({
               <p className="text-body-sm font-medium text-danger">
                 Tu cuenta está bloqueada
               </p>
-              {motivo && (
+              {reason && (
                 <p className="text-body-sm text-ink">
-                  Motivo registrado: {motivo}
+                  Motivo registrado: {reason}
                 </p>
               )}
               {/* Sin número configurado, la frase sola y no un enlace roto. */}
               {whatsapp ? (
                 <a
-                  href={enlaceDeWhatsApp(
+                  href={whatsappLink(
                     whatsapp,
                     "Hola, mi cuenta figura bloqueada y quería consultar.",
                   )}
@@ -178,7 +177,7 @@ export function LoginForm({
                   rel="noopener noreferrer"
                   className="inline-flex w-fit items-center gap-1.5 rounded-pill text-caption text-ink-secondary underline underline-offset-4 hover:text-ink"
                 >
-                  <IconoWhatsApp className="size-3.5" />
+                  <WhatsAppIcon className="size-3.5" />
                   Si creés que es un error, escribinos y lo vemos.
                 </a>
               ) : (
@@ -190,7 +189,7 @@ export function LoginForm({
           )}
 
           {/* Se fue por su cuenta (RN-13): sin motivo, y con la vuelta. */}
-          {dadoDeBaja && (
+          {closed && (
             <div
               role="alert"
               className="flex flex-col gap-2 rounded-image border border-border bg-surface-sunken p-4"
@@ -205,7 +204,7 @@ export function LoginForm({
               </p>
               {whatsapp ? (
                 <a
-                  href={enlaceDeWhatsApp(
+                  href={whatsappLink(
                     whatsapp,
                     "Hola, había dado de baja mi cuenta y quería volver.",
                   )}
@@ -213,7 +212,7 @@ export function LoginForm({
                   rel="noopener noreferrer"
                   className="inline-flex w-fit items-center gap-1.5 rounded-pill text-caption text-ink-secondary underline underline-offset-4 hover:text-ink"
                 >
-                  <IconoWhatsApp className="size-3.5" />
+                  <WhatsAppIcon className="size-3.5" />
                   Escribinos y la reactivamos.
                 </a>
               ) : (
@@ -225,26 +224,26 @@ export function LoginForm({
           )}
 
           {/* Se explica y se resuelve en el mismo lugar. */}
-          {sinVerificar && (
+          {unverified && (
             <div
               role="alert"
               className="flex flex-col items-start gap-3 rounded-image border border-warning bg-warning-tint p-4"
             >
               <p className="text-body-sm text-ink">
-                {reenviado
+                {resent
                   ? "Te mandamos otro email. Abrilo y volvé a entrar."
                   : "Todavía no confirmaste tu email. Abrí el enlace que te mandamos y después entrá."}
               </p>
-              {!reenviado && (
+              {!resent && (
                 <Button
                   type="button"
                   variant="secondary"
                   size="sm"
-                  loading={reenviando}
+                  loading={resending}
                   loadingLabel="Reenviando"
-                  disabled={faltaCaptcha}
-                  aria-describedby={faltaCaptcha ? idDelAviso : undefined}
-                  onClick={reenviar}
+                  disabled={captchaMissing}
+                  aria-describedby={captchaMissing ? noticeId : undefined}
+                  onClick={resend}
                 >
                   Reenviar verificación
                 </Button>
@@ -252,15 +251,15 @@ export function LoginForm({
             </div>
           )}
 
-          {!bloqueado && !dadoDeBaja && !sinVerificar && (
-            <FieldError>{errores.general}</FieldError>
+          {!banned && !closed && !unverified && (
+            <FieldError>{errors.general}</FieldError>
           )}
 
           <Turnstile
-            accion="ingreso"
+            action="ingreso"
             ref={turnstile}
             onToken={setCaptcha}
-            idDelAviso={idDelAviso}
+            noticeId={noticeId}
           />
 
           <Button
@@ -268,10 +267,10 @@ export function LoginForm({
             variant="brand"
             size="lg"
             className="w-full"
-            loading={enviando}
+            loading={submitting}
             loadingLabel="Ingresando"
-            disabled={faltaCaptcha}
-            aria-describedby={faltaCaptcha ? idDelAviso : undefined}
+            disabled={captchaMissing}
+            aria-describedby={captchaMissing ? noticeId : undefined}
           >
             Ingresar
           </Button>
@@ -280,8 +279,8 @@ export function LoginForm({
             ¿Todavía no tenés cuenta?{" "}
             <Link
               href={
-                volver
-                  ? `/registro?volver=${encodeURIComponent(volver)}`
+                returnTo
+                  ? `/registro?volver=${encodeURIComponent(returnTo)}`
                   : "/registro"
               }
               className="rounded-pill text-ink underline underline-offset-4"

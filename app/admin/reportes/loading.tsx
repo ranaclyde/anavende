@@ -1,12 +1,12 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CargandoReportes() {
+export default function ReportsLoading() {
   return (
     // El mismo marco que la página, para que nada cambie de ancho.
     <div className="@container">
       <div className="flex max-w-admin-form flex-col gap-4 @min-[1100px]:max-w-none">
-        <EsqueletoDeEncabezado titulo="w-28" bajada="w-80 max-w-full" />
+        <HeaderSkeleton title="w-28" subtitle="w-80 max-w-full" />
 
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Skeleton className="h-10 w-full max-w-md rounded-panel-control" />

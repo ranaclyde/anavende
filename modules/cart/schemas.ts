@@ -4,11 +4,11 @@ import { z } from "zod";
 // número que el servidor va a rechazar.
 
 /** Tope por variante en el carrito, aunque haya más stock (TECHNICAL-SPEC §6.2). */
-export const TOPE_POR_ITEM = 99;
+export const MAX_PER_ITEM = 99;
 
 const variantId = z.uuid();
-const cantidad = z.number().int().min(1).max(TOPE_POR_ITEM);
+const quantity = z.number().int().min(1).max(MAX_PER_ITEM);
 
-export const lineaDelCarrito = z.object({ variantId, cantidad });
-export const soloVariante = z.object({ variantId });
-export const sinDatos = z.object({});
+export const cartLine = z.object({ variantId, cantidad: quantity });
+export const variantOnly = z.object({ variantId });
+export const noInput = z.object({});

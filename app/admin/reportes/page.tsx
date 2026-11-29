@@ -2,17 +2,17 @@ import { ArrowDown, ArrowUp, ChartColumn, Download, Minus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { BarraDePeriodo } from "@/components/admin/reportes/barra-de-periodo";
+import { AdminHeader } from "@/components/admin/header";
+import { PeriodBar } from "@/components/admin/reports/period-bar";
 import {
-  BarraWebYManual,
-  COLOR_DE_ORIGEN,
-  GraficoDeRanking,
-  GraficoDeVentas,
-} from "@/components/admin/reportes/graficos";
-import { SolapasDelPanel } from "@/components/admin/solapas";
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { VacioDelPanel } from "@/components/admin/vacio";
+  WebAndManualBar,
+  ORIGIN_COLOR,
+  RankingChart,
+  SalesChart,
+} from "@/components/admin/reports/charts";
+import { AdminTabs } from "@/components/admin/tabs";
+import { SectionCard } from "@/components/admin/card";
+import { AdminEmpty } from "@/components/admin/empty";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -26,32 +26,32 @@ import {
   add,
   formatMoney,
   isZero,
-  porcentaje,
-  variacion,
+  percentOf,
+  percentChange,
   type Money,
 } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
   RANKINGS,
-  leerPeriodo,
-  urlConRanking,
-  urlDeExportacion,
-  type ParametrosDeBusqueda,
-  type Periodo,
-  type Rango,
-} from "@/modules/reports/periodo";
+  readPeriod,
+  urlWithRanking,
+  exportUrl,
+  type SearchParamsRecord,
+  type ReportPeriod,
+  type DateRange,
+} from "@/modules/reports/period";
 import {
-  masVendidos,
-  totalesDelPeriodo,
-  ventasAgrupadas,
-  ventasEnElTiempo,
-  webContraManual,
-  type FilaAgrupada,
-  type PorOrigen,
-  type ProductoVendido,
-  type Totales,
+  bestSellers,
+  periodTotals,
+  groupedSales,
+  salesOverTime,
+  webVersusManual,
+  type GroupedRow,
+  type ByOrigin,
+  type SoldProduct,
+  type Totals,
 } from "@/modules/reports/queries";
-import { exigirAdmin } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Reportes" };
 
@@ -60,41 +60,48 @@ export const metadata: Metadata = { title: "Reportes" };
  * devuelto, la misma definición que «Este mes» en el inicio del panel. Cada
  * gráfico lleva su tabla, que es lo que lee un lector de pantalla.
  */
-export default async function Reportes({
+export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParamsRecord>;
 }) {
-  await exigirAdmin();
+  await requireAdmin();
 
-  const periodo = leerPeriodo(await searchParams);
+  const period = readPeriod(await searchParams);
 
-  const [totales, anteriores, serie, productos, categorias, marcas, origenes] =
-    await Promise.all([
-      totalesDelPeriodo(periodo),
-      totalesDelPeriodo(periodo.anterior),
-      ventasEnElTiempo(periodo, periodo.agrupado),
-      masVendidos(periodo, periodo.ranking),
-      ventasAgrupadas(periodo, "categoria"),
-      ventasAgrupadas(periodo, "marca"),
-      webContraManual(periodo),
-    ]);
+  const [
+    totals,
+    previousTotals,
+    series,
+    products,
+    categories,
+    brands,
+    origins,
+  ] = await Promise.all([
+    periodTotals(period),
+    periodTotals(period.previous),
+    salesOverTime(period, period.grouping),
+    bestSellers(period, period.ranking),
+    groupedSales(period, "categoria"),
+    groupedSales(period, "marca"),
+    webVersusManual(period),
+  ]);
 
-  const huboAlgo = totales.ordenes > 0 || !isZero(totales.devuelto);
+  const hasSales = totals.orders > 0 || !isZero(totals.returned);
 
   return (
     // Dos anchos (DESIGN.md, «Layout»). Consulta de contenedor para que
     // contraer el menú también cuente.
     <div className="@container">
       <div className="flex max-w-admin-form flex-col gap-4 @min-[1100px]:max-w-none">
-        <EncabezadoDePanel
-          titulo="Reportes"
-          bajada="Lo vendido en el período: órdenes finalizadas, menos lo devuelto."
-          acciones={
+        <AdminHeader
+          title="Reportes"
+          subtitle="Lo vendido en el período: órdenes finalizadas, menos lo devuelto."
+          actions={
             // Un `<a>` y no un `Link`: es un archivo, y el enrutador del
             // cliente intentaría pintarlo.
             <Button asChild variant="secondary">
-              <a href={urlDeExportacion(periodo)} download>
+              <a href={exportUrl(period)} download>
                 <Download aria-hidden />
                 Exportar a Excel
               </a>
@@ -102,58 +109,58 @@ export default async function Reportes({
           }
         />
 
-        <BarraDePeriodo periodo={periodo} />
+        <PeriodBar period={period} />
 
-        <TotalesDelPeriodo
-          periodo={periodo}
-          totales={totales}
-          anteriores={anteriores}
+        <TotalsSection
+          period={period}
+          totals={totals}
+          previousTotals={previousTotals}
         />
 
-        {huboAlgo ? (
+        {hasSales ? (
           // Columnas de CSS y no grilla: cada sección cae donde haya lugar
           // según su alto real, y el orden del DOM sigue al de lectura.
           <div className="@min-[1100px]:columns-2 @min-[1100px]:gap-4 [&>*]:mb-4 [&>*]:break-inside-avoid [&>*:last-child]:mb-0">
-            <TarjetaDeSeccion
+            <SectionCard
               id="en-el-tiempo"
-              titulo={
-                periodo.agrupado === "dia" ? "Ventas por día" : "Ventas por mes"
+              title={
+                period.grouping === "dia" ? "Ventas por día" : "Ventas por mes"
               }
             >
-              <GraficoDeVentas
-                puntos={serie}
-                agrupado={periodo.agrupado}
-                etiqueta={
-                  periodo.agrupado === "dia"
+              <SalesChart
+                points={series}
+                grouping={period.grouping}
+                label={
+                  period.grouping === "dia"
                     ? "Lo vendido cada día del período"
                     : "Lo vendido cada mes del período"
                 }
               />
-            </TarjetaDeSeccion>
+            </SectionCard>
 
             {/* Acá y no al final: es chica y al fondo se perdía. */}
-            <WebYManual origenes={origenes} />
+            <WebAndManual origins={origins} />
 
-            <MasVendidos periodo={periodo} productos={productos} />
+            <BestSellersSection period={period} products={products} />
 
-            <Agrupadas
+            <GroupedSection
               id="por-categoria"
-              titulo="Por categoría"
-              columna="Categoría"
-              filas={categorias}
+              title="Por categoría"
+              column="Categoría"
+              rows={categories}
             />
-            <Agrupadas
+            <GroupedSection
               id="por-marca"
-              titulo="Por marca"
-              columna="Marca"
-              filas={marcas}
+              title="Por marca"
+              column="Marca"
+              rows={brands}
             />
           </div>
         ) : (
-          <VacioDelPanel
-            icono={ChartColumn}
-            titulo="No hubo ventas en este período"
-            accion={
+          <AdminEmpty
+            icon={ChartColumn}
+            title="No hubo ventas en este período"
+            action={
               <Button asChild variant="secondary" size="sm">
                 <Link href="/admin/ordenes">Ver las órdenes activas</Link>
               </Button>
@@ -161,14 +168,14 @@ export default async function Reportes({
           >
             Una orden cuenta como venta el día en que se finaliza. Probá con
             otro período, o mirá las órdenes activas que todavía falta entregar.
-          </VacioDelPanel>
+          </AdminEmpty>
         )}
       </div>
     </div>
   );
 }
 
-const DIAS = new Intl.DateTimeFormat("es-AR", {
+const DAYS = new Intl.DateTimeFormat("es-AR", {
   day: "numeric",
   month: "long",
   year: "numeric",
@@ -176,199 +183,200 @@ const DIAS = new Intl.DateTimeFormat("es-AR", {
 });
 
 /** «1–15 de octubre de 2026», o un solo día si empieza y termina igual. */
-function nombreDelRango({ desde, hasta }: Rango): string {
-  const a = new Date(`${desde}T00:00:00Z`);
-  const b = new Date(`${hasta}T00:00:00Z`);
-  return desde === hasta ? DIAS.format(a) : DIAS.formatRange(a, b);
+function rangeName({ from, to }: DateRange): string {
+  const a = new Date(`${from}T00:00:00Z`);
+  const b = new Date(`${to}T00:00:00Z`);
+  return from === to ? DAYS.format(a) : DAYS.formatRange(a, b);
 }
 
 /** El color nunca dice solo para dónde fue: también la flecha y el signo. */
-function TotalesDelPeriodo({
-  periodo,
-  totales,
-  anteriores,
+function TotalsSection({
+  period,
+  totals,
+  previousTotals,
 }: {
-  periodo: Periodo;
-  totales: Totales;
-  anteriores: Totales;
+  period: ReportPeriod;
+  totals: Totals;
+  previousTotals: Totals;
 }) {
   // Sin nada antes se dice eso, en vez de «+∞ %» o «0 % contra $ 0».
-  const huboAntes = anteriores.ordenes > 0 || !isZero(anteriores.devuelto);
-  const antes = (valor: string) => (huboAntes ? valor : null);
+  const hadPrevious =
+    previousTotals.orders > 0 || !isZero(previousTotals.returned);
+  const ifPrevious = (value: string) => (hadPrevious ? value : null);
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="totales"
-      titulo="Totales"
-      ayuda={
+      title="Totales"
+      hint={
         <>
-          Del {nombreDelRango(periodo)}, comparado con el{" "}
-          {nombreDelRango(periodo.anterior)}.
+          Del {rangeName(period)}, comparado con el {rangeName(period.previous)}
+          .
         </>
       }
     >
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Total
-          titulo="Vendido"
-          valor={formatMoney(totales.vendido)}
-          cambio={variacion(totales.vendido, anteriores.vendido)}
-          antes={antes(formatMoney(anteriores.vendido))}
-          nota={
-            isZero(totales.devuelto)
+          title="Vendido"
+          value={formatMoney(totals.sold)}
+          change={percentChange(totals.sold, previousTotals.sold)}
+          previous={ifPrevious(formatMoney(previousTotals.sold))}
+          note={
+            isZero(totals.returned)
               ? undefined
-              : `Ya restados ${formatMoney(totales.devuelto)} de devoluciones`
+              : `Ya restados ${formatMoney(totals.returned)} de devoluciones`
           }
         />
         <Total
-          titulo="Órdenes finalizadas"
-          valor={String(totales.ordenes)}
-          cambio={cambioEntero(totales.ordenes, anteriores.ordenes)}
-          antes={antes(String(anteriores.ordenes))}
+          title="Órdenes finalizadas"
+          value={String(totals.orders)}
+          change={integerChange(totals.orders, previousTotals.orders)}
+          previous={ifPrevious(String(previousTotals.orders))}
         />
         <Total
-          titulo="Unidades vendidas"
-          valor={String(totales.unidades)}
-          cambio={cambioEntero(totales.unidades, anteriores.unidades)}
-          antes={antes(String(anteriores.unidades))}
+          title="Unidades vendidas"
+          value={String(totals.units)}
+          change={integerChange(totals.units, previousTotals.units)}
+          previous={ifPrevious(String(previousTotals.units))}
         />
         <Total
-          titulo="Ticket promedio"
-          valor={totales.ordenes ? formatMoney(totales.ticket) : "—"}
-          cambio={
-            totales.ordenes && anteriores.ordenes
-              ? variacion(totales.ticket, anteriores.ticket)
+          title="Ticket promedio"
+          value={totals.orders ? formatMoney(totals.ticket) : "—"}
+          change={
+            totals.orders && previousTotals.orders
+              ? percentChange(totals.ticket, previousTotals.ticket)
               : null
           }
-          antes={
-            anteriores.ordenes ? antes(formatMoney(anteriores.ticket)) : null
+          previous={
+            previousTotals.orders
+              ? ifPrevious(formatMoney(previousTotals.ticket))
+              : null
           }
-          nota="Lo que deja una orden, antes de devoluciones"
+          note="Lo que deja una orden, antes de devoluciones"
         />
       </dl>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
 /** Cambio porcentual entre dos cantidades. No son montos: van en JS. */
-function cambioEntero(actual: number, anterior: number): number | null {
-  if (anterior <= 0) return null;
-  return Math.round(((actual - anterior) / anterior) * 100);
+function integerChange(current: number, previous: number): number | null {
+  if (previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
 }
 
 function Total({
-  titulo,
-  valor,
-  cambio,
-  antes,
-  nota,
+  title,
+  value,
+  change,
+  previous,
+  note,
 }: {
-  titulo: string;
-  valor: string;
-  cambio: number | null;
+  title: string;
+  value: string;
+  change: number | null;
   /** El valor del período anterior, o `null` si no hubo nada contra qué. */
-  antes: string | null;
-  nota?: string;
+  previous: string | null;
+  note?: string;
 }) {
-  const Flecha =
-    cambio === null || cambio === 0 ? Minus : cambio > 0 ? ArrowUp : ArrowDown;
+  const Arrow =
+    change === null || change === 0 ? Minus : change > 0 ? ArrowUp : ArrowDown;
 
   return (
     <div className="flex flex-col gap-0.5 rounded-panel-card border border-border p-3">
-      <dt className="text-caption text-ink-secondary">{titulo}</dt>
+      <dt className="text-caption text-ink-secondary">{title}</dt>
       <dd className="text-body-lg font-medium text-ink tabular-nums">
-        {valor}
+        {value}
       </dd>
       <dd className="flex items-center gap-1 text-caption text-ink-secondary tabular-nums">
-        {antes === null ? (
+        {previous === null ? (
           "Sin ventas en el período anterior"
-        ) : cambio === null ? (
+        ) : change === null ? (
           // Hay un antes, pero no un porcentaje: venía de cero o de negativo.
-          <>Antes: {antes}</>
+          <>Antes: {previous}</>
         ) : (
           <>
             <span
               className={cn(
                 "flex items-center gap-1 font-medium",
-                cambio > 0 && "text-success",
-                cambio < 0 && "text-danger",
+                change > 0 && "text-success",
+                change < 0 && "text-danger",
               )}
             >
-              <Flecha aria-hidden className="size-3.5 shrink-0" />
-              {cambio > 0 ? "+" : ""}
-              {cambio} %
+              <Arrow aria-hidden className="size-3.5 shrink-0" />
+              {change > 0 ? "+" : ""}
+              {change} %
             </span>
-            <span>contra {antes}</span>
+            <span>contra {previous}</span>
           </>
         )}
       </dd>
-      {nota ? (
-        <dd className="text-caption text-ink-secondary">{nota}</dd>
+      {note ? (
+        <dd className="text-caption text-ink-secondary">{note}</dd>
       ) : null}
     </div>
   );
 }
 
 /** «Negro 3 · Blanco 1», si el producto tiene colores que separar. */
-function desgloseDeColores(p: ProductoVendido): string | null {
-  const conColor = p.colores.filter((c) => c.color);
-  if (conColor.length === 0) return null;
-  return p.colores
-    .map((c) => `${c.color ?? "Sin color"} ${c.unidades}`)
+function colorBreakdown(p: SoldProduct): string | null {
+  const withColor = p.colors.filter((c) => c.color);
+  if (withColor.length === 0) return null;
+  return p.colors
+    .map((c) => `${c.color ?? "Sin color"} ${c.units}`)
     .join(" · ");
 }
 
-function unidades(n: number): string {
+function unitsText(n: number): string {
   return n === 1 ? "1 unidad" : `${n} unidades`;
 }
 
-function MasVendidos({
-  periodo,
-  productos,
+function BestSellersSection({
+  period,
+  products,
 }: {
-  periodo: Periodo;
-  productos: ProductoVendido[];
+  period: ReportPeriod;
+  products: SoldProduct[];
 }) {
-  const porUnidades = periodo.ranking === "unidades";
+  const byUnits = period.ranking === "unidades";
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="mas-vendidos"
-      titulo="Más vendidos"
-      ayuda="Los diez primeros, netos de devoluciones, con el desglose por color."
-      acciones={
-        <SolapasDelPanel
-          etiqueta="Ordenar el ranking"
-          variante="segmentado"
-          solapas={RANKINGS.map((r) => ({
-            href: urlConRanking(periodo, r.valor),
-            etiqueta: r.etiqueta,
-            activa: periodo.ranking === r.valor,
+      title="Más vendidos"
+      hint="Los diez primeros, netos de devoluciones, con el desglose por color."
+      actions={
+        <AdminTabs
+          label="Ordenar el ranking"
+          variant="segmentado"
+          tabs={RANKINGS.map((r) => ({
+            href: urlWithRanking(period, r.value),
+            label: r.label,
+            isActive: period.ranking === r.value,
           }))}
         />
       }
     >
-      {productos.length === 0 ? (
+      {products.length === 0 ? (
         <p className="text-body-sm text-ink-secondary">
           En este período solo hubo devoluciones de ventas anteriores.
         </p>
       ) : (
         <>
-          <GraficoDeRanking
-            medida={porUnidades ? "unidades" : "monto"}
-            barras={productos.map((p) => ({
+          <RankingChart
+            measure={byUnits ? "unidades" : "monto"}
+            bars={products.map((p) => ({
               id: p.id,
-              nombre: p.nombre,
-              valor: porUnidades ? p.unidades : p.vendido,
-              etiqueta: porUnidades
-                ? unidades(p.unidades)
-                : formatMoney(p.vendido),
+              name: p.name,
+              value: byUnits ? p.units : p.sold,
+              label: byUnits ? unitsText(p.units) : formatMoney(p.sold),
             }))}
           />
 
           <div className="overflow-hidden rounded-panel-card border border-border">
             <Table
-              conTope={false}
-              deslizable="Tabla de los más vendidos"
+              capped={false}
+              scrollableLabel="Tabla de los más vendidos"
               className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
             >
               <TableHeader>
@@ -386,8 +394,8 @@ function MasVendidos({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {productos.map((p, i) => {
-                  const colores = desgloseDeColores(p);
+                {products.map((p, i) => {
+                  const colors = colorBreakdown(p);
                   return (
                     <TableRow key={p.id}>
                       <TableCell
@@ -398,16 +406,16 @@ function MasVendidos({
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col py-1">
-                          <span className="text-ink">{p.nombre}</span>
+                          <span className="text-ink">{p.name}</span>
                           <span className="text-caption text-ink-secondary">
-                            {p.marca}
-                            {colores ? ` · ${colores}` : null}
+                            {p.brand}
+                            {colors ? ` · ${colors}` : null}
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell data-align="right">{p.unidades}</TableCell>
+                      <TableCell data-align="right">{p.units}</TableCell>
                       <TableCell data-align="right" className="font-medium">
-                        {formatMoney(p.vendido)}
+                        {formatMoney(p.sold)}
                       </TableCell>
                     </TableRow>
                   );
@@ -417,55 +425,55 @@ function MasVendidos({
           </div>
         </>
       )}
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
 /** Cuántas barras entran en el gráfico; la tabla las tiene todas. */
-const BARRAS_AGRUPADAS = 8;
+const GROUPED_BARS = 8;
 
-function Agrupadas({
+function GroupedSection({
   id,
-  titulo,
-  columna,
-  filas,
+  title,
+  column,
+  rows,
 }: {
   id: string;
-  titulo: string;
-  columna: string;
-  filas: FilaAgrupada[];
+  title: string;
+  column: string;
+  rows: GroupedRow[];
 }) {
-  const recortado = filas.length > BARRAS_AGRUPADAS;
+  const isCropped = rows.length > GROUPED_BARS;
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id={id}
-      titulo={titulo}
-      ayuda={
-        recortado
-          ? `En el gráfico, las ${BARRAS_AGRUPADAS} que más vendieron; en la tabla, todas.`
+      title={title}
+      hint={
+        isCropped
+          ? `En el gráfico, las ${GROUPED_BARS} que más vendieron; en la tabla, todas.`
           : undefined
       }
     >
-      <GraficoDeRanking
-        medida="monto"
-        barras={filas.slice(0, BARRAS_AGRUPADAS).map((f) => ({
+      <RankingChart
+        measure="monto"
+        bars={rows.slice(0, GROUPED_BARS).map((f) => ({
           id: f.id,
-          nombre: f.nombre,
-          valor: f.vendido,
-          etiqueta: formatMoney(f.vendido),
+          name: f.name,
+          value: f.sold,
+          label: formatMoney(f.sold),
         }))}
       />
 
       <div className="overflow-hidden rounded-panel-card border border-border">
         <Table
-          conTope={false}
-          deslizable={`Tabla de ventas ${titulo.toLowerCase()}`}
+          capped={false}
+          scrollableLabel={`Tabla de ventas ${title.toLowerCase()}`}
           className="max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
         >
           <TableHeader>
             <TableRow className="hover:bg-surface-sunken">
-              <TableHead>{columna}</TableHead>
+              <TableHead>{column}</TableHead>
               <TableHead data-align="right" className="w-20 sm:w-24">
                 Unidades
               </TableHead>
@@ -475,77 +483,77 @@ function Agrupadas({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filas.map((f) => (
+            {rows.map((f) => (
               <TableRow key={f.id}>
-                <TableCell className="text-ink">{f.nombre}</TableCell>
-                <TableCell data-align="right">{f.unidades}</TableCell>
+                <TableCell className="text-ink">{f.name}</TableCell>
+                <TableCell data-align="right">{f.units}</TableCell>
                 <TableCell data-align="right" className="font-medium">
-                  {formatMoney(f.vendido)}
+                  {formatMoney(f.sold)}
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
-const NOMBRE_DEL_ORIGEN = {
+const ORIGIN_LABELS = {
   web: "Web",
   manual: "Carga manual",
 } as const;
 
-function WebYManual({ origenes }: { origenes: PorOrigen[] }) {
-  const web = origenes.find((o) => o.origen === "web")!;
-  const manual = origenes.find((o) => o.origen === "manual")!;
-  const total: Money = add(web.vendido, manual.vendido);
-  const dibujable =
+function WebAndManual({ origins }: { origins: ByOrigin[] }) {
+  const web = origins.find((o) => o.origin === "web")!;
+  const manual = origins.find((o) => o.origin === "manual")!;
+  const total: Money = add(web.sold, manual.sold);
+  const isDrawable =
     !isZero(total) &&
-    porcentaje(web.vendido, total) !== null &&
-    porcentaje(manual.vendido, total) !== null;
+    percentOf(web.sold, total) !== null &&
+    percentOf(manual.sold, total) !== null;
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="web-y-manual"
-      titulo="Web y carga manual"
-      ayuda="Lo que entró por la tienda, contra lo vendido por WhatsApp o en persona y cargado a mano."
+      title="Web y carga manual"
+      hint="Lo que entró por la tienda, contra lo vendido por WhatsApp o en persona y cargado a mano."
     >
-      {dibujable ? (
-        <BarraWebYManual web={web.vendido} manual={manual.vendido} />
+      {isDrawable ? (
+        <WebAndManualBar web={web.sold} manual={manual.sold} />
       ) : null}
 
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[web, manual].map((o) => {
-          const parte = porcentaje(o.vendido, total);
+          const share = percentOf(o.sold, total);
           return (
             <li
-              key={o.origen}
+              key={o.origin}
               className="flex items-start gap-2 rounded-panel-card border border-border p-3"
             >
               <span
                 aria-hidden
                 className="mt-1.5 size-2.5 shrink-0 rounded-[2px]"
-                style={{ backgroundColor: COLOR_DE_ORIGEN[o.origen] }}
+                style={{ backgroundColor: ORIGIN_COLOR[o.origin] }}
               />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-caption text-ink-secondary">
-                  {NOMBRE_DEL_ORIGEN[o.origen]}
-                  {dibujable && parte !== null ? ` · ${parte} %` : null}
+                  {ORIGIN_LABELS[o.origin]}
+                  {isDrawable && share !== null ? ` · ${share} %` : null}
                 </span>
                 <span className="text-body-lg font-medium text-ink tabular-nums">
-                  {formatMoney(o.vendido)}
+                  {formatMoney(o.sold)}
                 </span>
                 <span className="text-caption text-ink-secondary">
-                  {o.ordenes === 1
+                  {o.orders === 1
                     ? "1 orden finalizada"
-                    : `${o.ordenes} órdenes finalizadas`}
+                    : `${o.orders} órdenes finalizadas`}
                 </span>
               </div>
             </li>
           );
         })}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }

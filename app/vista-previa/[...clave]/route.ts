@@ -1,4 +1,4 @@
-import { almacenamiento } from "@/lib/storage";
+import { getStorage } from "@/lib/storage";
 
 /**
  * El `-og.jpg` de una ficha desde el dominio de la tienda: la excepción de
@@ -11,34 +11,32 @@ import { almacenamiento } from "@/lib/storage";
  * sería una puerta a cualquier objeto del bucket.
  */
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const CLAVE_DE_VISTA_PREVIA = new RegExp(
-  `^productos/${UUID}/${UUID}/${UUID}-og\\.jpg$`,
-);
+const PREVIEW_KEY = new RegExp(`^productos/${UUID}/${UUID}/${UUID}-og\\.jpg$`);
 
 export async function GET(
   _request: Request,
   ctx: RouteContext<"/vista-previa/[...clave]">,
 ) {
-  const clave = (await ctx.params).clave.join("/");
+  const key = (await ctx.params).clave.join("/");
 
-  if (!CLAVE_DE_VISTA_PREVIA.test(clave)) {
+  if (!PREVIEW_KEY.test(key)) {
     return new Response(null, { status: 404 });
   }
 
-  const respuesta = await fetch(almacenamiento().publicUrl(clave), {
+  const response = await fetch(getStorage().publicUrl(key), {
     cache: "no-store",
   });
 
   // Sin caché: una foto que todavía no se subió no tiene que quedar como
   // 404 en Cloudflare para siempre.
-  if (!respuesta.ok || !respuesta.body) {
+  if (!response.ok || !response.body) {
     return new Response(null, {
       status: 404,
       headers: { "Cache-Control": "no-store" },
     });
   }
 
-  return new Response(respuesta.body, {
+  return new Response(response.body, {
     headers: {
       "Content-Type": "image/jpeg",
       // La clave nunca se reescribe: otra foto es otra URL.

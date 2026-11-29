@@ -3,84 +3,75 @@
 import { refresh } from "next/cache";
 
 import { action } from "@/lib/action";
-import {
-  agregar,
-  cambiarCantidad,
-  quitar,
-  vaciar,
-} from "@/modules/cart/operaciones";
-import { recordar, tomar } from "@/modules/cart/pendiente";
-import {
-  lineaDelCarrito,
-  sinDatos,
-  soloVariante,
-} from "@/modules/cart/schemas";
+import { add, changeQuantity, remove, clear } from "@/modules/cart/operations";
+import { remember, take } from "@/modules/cart/pending";
+import { cartLine, noInput, variantOnly } from "@/modules/cart/schemas";
 
 // `refresh()` y no `revalidatePath`: nada del carrito está cacheado (lee la
 // sesión), lo que hay que actualizar es la pantalla abierta.
 
-export const agregarAlCarrito = action
-  .input(lineaDelCarrito)
+export const addToCart = action
+  .input(cartLine)
   .auth("customer")
   .handler(async ({ input, ctx }) => {
-    const resultado = await agregar(ctx.session.profile.id, input);
+    const result = await add(ctx.session.profile.id, input);
     refresh();
-    return resultado;
+    return result;
   });
 
-export const cambiarCantidadDelCarrito = action
-  .input(lineaDelCarrito)
+export const changeCartQuantity = action
+  .input(cartLine)
   .auth("customer")
   .handler(async ({ input, ctx }) => {
-    const resultado = await cambiarCantidad(ctx.session.profile.id, input);
+    const result = await changeQuantity(ctx.session.profile.id, input);
     refresh();
-    return resultado;
+    return result;
   });
 
-export const quitarDelCarrito = action
-  .input(soloVariante)
+export const removeFromCart = action
+  .input(variantOnly)
   .auth("customer")
   .handler(async ({ input, ctx }) => {
-    const resultado = await quitar(ctx.session.profile.id, input.variantId);
+    const result = await remove(ctx.session.profile.id, input.variantId);
     refresh();
-    return resultado;
+    return result;
   });
 
-export const vaciarElCarrito = action
-  .input(sinDatos)
+export const emptyCart = action
+  .input(noInput)
   .auth("customer")
   .handler(async ({ ctx }) => {
-    const resultado = await vaciar(ctx.session.profile.id);
+    const result = await clear(ctx.session.profile.id);
     refresh();
-    return resultado;
+    return result;
   });
 
 /**
  * Es `public` porque quien la llama todavía no tiene sesión. No valida la
  * variante: el rechazo ocurre al retomar, con el stock de ese momento.
  */
-export const recordarCompraPendiente = action
-  .input(lineaDelCarrito)
+export const rememberPendingPurchase = action
+  .input(cartLine)
   .auth("public")
   .handler(async ({ input }) => {
-    await recordar(input);
-    return { recordado: true };
+    await remember(input);
+    return { remembered: true };
   });
 
 /**
  * La entrada no dice qué agregar, a propósito: sale de la cookie que escribió
  * el servidor. Si viniera del cliente, sería un «agregá esto» con otro nombre.
  */
-export const retomarCompraPendiente = action
-  .input(sinDatos)
+export const resumePendingPurchase = action
+  .input(noInput)
   .auth("customer")
   .handler(async ({ ctx }) => {
-    const pendiente = await tomar();
-    if (!pendiente) return { retomado: false as const };
+    const pending = await take();
+    if (!pending) return { resumed: false as const };
 
     // Si esto tira, la cookie ya se borró: el intento no se repite.
-    const { cantidad } = await agregar(ctx.session.profile.id, pendiente);
+    const { quantity } = await add(ctx.session.profile.id, pending);
     refresh();
 
-    return { retomado: true as const, cantidad };
+    return { resumed: true as const, quantity };
   });

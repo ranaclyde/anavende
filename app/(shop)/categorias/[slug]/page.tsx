@@ -3,29 +3,22 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { DatosEstructurados } from "@/components/seo/datos-estructurados";
+import { StructuredData } from "@/components/seo/structured-data";
+import { readCatalog, CatalogView } from "@/components/shop/catalog-view";
+import { categoryBreadcrumbsJsonLd } from "@/lib/structured-data";
+import { OPEN_GRAPH_BASE, metaDescription, DELIVERY_AREA } from "@/lib/seo";
+import { TOUCH_AREA, cn } from "@/lib/utils";
+import { readCategoryPage } from "@/modules/catalog/products/shop-categories";
 import {
-  leerElCatalogo,
-  VistaDelCatalogo,
-} from "@/components/shop/vista-del-catalogo";
-import { migasDeCategoria } from "@/lib/datos-estructurados";
-import {
-  OPEN_GRAPH_BASE,
-  resumenDeMetadatos,
-  ZONA_DE_ENTREGA,
-} from "@/lib/seo";
-import { AREA_TACTIL, cn } from "@/lib/utils";
-import { leerCategoriaConPagina } from "@/modules/catalog/products/categorias-de-la-tienda";
-import {
-  catalogoIndexable,
-  leerFiltrosDeTienda,
-  urlDeTienda,
-  type ParametrosDeBusqueda,
-} from "@/modules/catalog/products/filtros-tienda";
+  isCatalogIndexable,
+  readShopFilters,
+  shopUrl,
+  type SearchParams,
+} from "@/modules/catalog/products/shop-filters";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParams>;
 };
 
 /**
@@ -38,78 +31,75 @@ export async function generateMetadata({
   searchParams,
 }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const categoria = await leerCategoriaConPagina(slug);
-  if (!categoria) return {};
+  const category = await readCategoryPage(slug);
+  if (!category) return {};
 
-  const filtros = leerFiltrosDeTienda(await searchParams, categoria.slug);
-  const ruta = urlDeTienda(filtros);
-  const titulo = `${categoria.nombre} en Viedma y Patagones`;
-  const descripcion = categoria.texto
-    ? resumenDeMetadatos(categoria.texto)
-    : `${categoria.nombre} en AnaVende. ${ZONA_DE_ENTREGA}`;
+  const filters = readShopFilters(await searchParams, category.slug);
+  const path = shopUrl(filters);
+  const title = `${category.name} en Viedma y Patagones`;
+  const description = category.text
+    ? metaDescription(category.text)
+    : `${category.name} en AnaVende. ${DELIVERY_AREA}`;
 
   return {
-    title: titulo,
-    description: descripcion,
-    alternates: { canonical: ruta },
-    ...(catalogoIndexable(filtros)
+    title,
+    description,
+    alternates: { canonical: path },
+    ...(isCatalogIndexable(filters)
       ? {}
       : { robots: { index: false, follow: true } }),
     openGraph: {
       ...OPEN_GRAPH_BASE,
-      url: ruta,
-      title: titulo,
-      description: descripcion,
+      url: path,
+      title,
+      description,
     },
   };
 }
 
 /**
- * El catálogo con la categoría fija (`filtros.seccion`). Existe para los
+ * El catálogo con la categoría fija (`filters.section`). Existe para los
  * buscadores: en `/productos` la categoría es un filtro, y lo filtrado es
  * `noindex`.
  */
-export default async function PaginaDeCategoria({
-  params,
-  searchParams,
-}: Props) {
+export default async function CategoryPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const categoria = await leerCategoriaConPagina(slug);
-  if (!categoria) notFound();
+  const category = await readCategoryPage(slug);
+  if (!category) notFound();
 
-  const filtros = leerFiltrosDeTienda(await searchParams, categoria.slug);
-  const datos = await leerElCatalogo(filtros);
+  const filters = readShopFilters(await searchParams, category.slug);
+  const data = await readCatalog(filters);
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 lg:px-8">
       {/* Las mismas migas de arriba del título, para los buscadores. */}
-      <DatosEstructurados datos={[migasDeCategoria(categoria)]} />
+      <StructuredData data={[categoryBreadcrumbsJsonLd(category)]} />
 
       <header className="flex flex-col gap-2 pb-7">
-        <Migas nombre={categoria.nombre} />
-        <h1 className="text-title text-ink">{categoria.nombre}</h1>
+        <Breadcrumbs name={category.name} />
+        <h1 className="text-title text-ink">{category.name}</h1>
         {/* El texto de la vendedora puede llegar a tres renglones. */}
         <p className="max-w-prose text-body text-ink-secondary">
-          {categoria.texto ??
+          {category.text ??
             "Periféricos y accesorios. Entrega en Viedma, Carmen de Patagones y alrededores."}
         </p>
       </header>
 
-      <VistaDelCatalogo
-        filtros={filtros}
-        datos={datos}
-        placeholder={`Buscá en ${categoria.nombre.toLowerCase()}`}
-        vacio={{
-          titulo: `Todavía no hay productos en ${categoria.nombre}`,
-          detalle: "Mirá lo que hay en las otras categorías.",
-          accion: { texto: "Ver las categorías", href: "/categorias" },
+      <CatalogView
+        filters={filters}
+        data={data}
+        placeholder={`Buscá en ${category.name.toLowerCase()}`}
+        emptyState={{
+          title: `Todavía no hay productos en ${category.name}`,
+          detail: "Mirá lo que hay en las otras categorías.",
+          action: { text: "Ver las categorías", href: "/categorias" },
         }}
       />
     </div>
   );
 }
 
-function Migas({ nombre }: { nombre: string }) {
+function Breadcrumbs({ name }: { name: string }) {
   return (
     <nav aria-label="Miga de pan">
       <ol className="flex flex-wrap items-center gap-1 text-body-sm text-ink-secondary">
@@ -117,7 +107,7 @@ function Migas({ nombre }: { nombre: string }) {
           {/* La zona sensible se estira a 44px sin tocar el dibujo (§9). */}
           <Link
             href="/categorias"
-            className={cn("relative rounded-pill hover:text-ink", AREA_TACTIL)}
+            className={cn("relative rounded-pill hover:text-ink", TOUCH_AREA)}
           >
             Categorías
           </Link>
@@ -126,7 +116,7 @@ function Migas({ nombre }: { nombre: string }) {
           <ChevronRight className="size-4" />
         </li>
         <li aria-current="page" className="text-ink">
-          {nombre}
+          {name}
         </li>
       </ol>
     </nav>

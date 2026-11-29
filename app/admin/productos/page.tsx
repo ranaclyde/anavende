@@ -3,68 +3,65 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
-import { BarraDeFiltros } from "@/components/admin/productos/filtros";
-import {
-  ListadoDeProductos,
-  SinProductos,
-} from "@/components/admin/productos/listado";
-import { SolapasDeEstadoDeProducto } from "@/components/admin/productos/solapas";
+import { AdminHeader } from "@/components/admin/header";
+import { AdminPagination } from "@/components/admin/pagination";
+import { FilterBar } from "@/components/admin/products/filters";
+import { ProductList, NoProducts } from "@/components/admin/products/list";
+import { ProductStatusTabs } from "@/components/admin/products/tabs";
 import { Button } from "@/components/ui/button";
 import {
-  leerFiltros,
-  POR_PAGINA,
-  urlDeFiltros,
-  type ParametrosDeBusqueda,
-} from "@/modules/catalog/products/filtros";
+  readFilters,
+  PAGE_SIZE,
+  filtersUrl,
+  type SearchParamsRecord,
+} from "@/modules/catalog/products/filters";
 import {
-  contarPorEstado,
-  listarProductos,
-  opcionesDeProducto,
+  countByStatus,
+  listProducts,
+  productOptions,
 } from "@/modules/catalog/products/queries";
-import { umbralDeStockBajo } from "@/modules/settings/queries";
-import { exigirAdmin } from "@/lib/session";
+import { readLowStockThreshold } from "@/modules/settings/queries";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Productos" };
 
-export default async function ProductosDelPanel({
+export default async function AdminProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParamsRecord>;
 }) {
-  await exigirAdmin();
+  await requireAdmin();
 
-  const filtros = leerFiltros(await searchParams);
+  const filters = readFilters(await searchParams);
 
   // Antes que el listado: «para reponer» se filtra en la base con el umbral.
-  const umbral = await umbralDeStockBajo();
+  const threshold = await readLowStockThreshold();
 
-  // `coincidencias` pasa solapa y filtros (decide las páginas); `conteo` es
+  // `matches` pasa solapa y filtros (decide las páginas); `count` es
   // por solapa sin filtros (separa «no cargaste ninguno» de «ninguno
   // coincide»).
-  const [{ productos, total: coincidencias }, conteo, { marcas, categorias }] =
+  const [{ products, total: matches }, count, { brands, categories }] =
     await Promise.all([
-      listarProductos(filtros, umbral),
-      contarPorEstado(),
-      opcionesDeProducto(),
+      listProducts(filters, threshold),
+      countByStatus(),
+      productOptions(),
     ]);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = Math.max(1, Math.ceil(coincidencias / POR_PAGINA));
-  if (filtros.pagina > paginas) {
-    redirect(urlDeFiltros({ ...filtros, pagina: paginas }));
+  const pageCount = Math.max(1, Math.ceil(matches / PAGE_SIZE));
+  if (filters.page > pageCount) {
+    redirect(filtersUrl({ ...filters, page: pageCount }));
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Productos"
-        bajada="Lo que se ve en la tienda: nombre, precio, stock y estado."
-        acciones={
+      <AdminHeader
+        title="Productos"
+        subtitle="Lo que se ve en la tienda: nombre, precio, stock y estado."
+        actions={
           /* Con el catálogo vacío lo ofrece el estado vacío: un solo botón de
              marca por pantalla (§6.3). */
-          conteo.todos === 0 ? null : (
+          count.todos === 0 ? null : (
             <Button asChild variant="brand" size="sm">
               <Link href="/admin/productos/nuevo">
                 <Plus aria-hidden />
@@ -76,32 +73,32 @@ export default async function ProductosDelPanel({
       />
 
       {/* Sin productos, no se muestran solapas ni filtros (§8). */}
-      {conteo.todos === 0 ? (
-        <SinProductos />
+      {count.todos === 0 ? (
+        <NoProducts />
       ) : (
         <>
-          <SolapasDeEstadoDeProducto filtros={filtros} conteo={conteo} />
+          <ProductStatusTabs filters={filters} count={count} />
 
-          <BarraDeFiltros
-            filtros={filtros}
-            marcas={marcas}
-            categorias={categorias}
-            mostrados={coincidencias}
+          <FilterBar
+            filters={filters}
+            brands={brands}
+            categories={categories}
+            shown={matches}
             // El total es el de la solapa, no el del catálogo entero.
-            total={conteo[filtros.estado]}
-            porPagina={POR_PAGINA}
+            total={count[filters.status]}
+            perPage={PAGE_SIZE}
           />
 
-          <ListadoDeProductos
-            items={productos}
-            filtros={filtros}
-            umbral={umbral}
+          <ProductList
+            items={products}
+            filters={filters}
+            threshold={threshold}
           />
 
-          <PaginacionDelPanel
-            pagina={filtros.pagina}
-            paginas={paginas}
-            href={(n) => urlDeFiltros({ ...filtros, pagina: n })}
+          <AdminPagination
+            page={filters.page}
+            pageCount={pageCount}
+            href={(n) => filtersUrl({ ...filters, page: n })}
           />
         </>
       )}

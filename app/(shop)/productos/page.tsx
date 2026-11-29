@@ -1,66 +1,63 @@
 import type { Metadata } from "next";
 
+import { readCatalog, CatalogView } from "@/components/shop/catalog-view";
 import {
-  leerElCatalogo,
-  VistaDelCatalogo,
-} from "@/components/shop/vista-del-catalogo";
-import {
-  catalogoIndexable,
-  leerFiltrosDeTienda,
-  urlDeTienda,
-  type ParametrosDeBusqueda,
-} from "@/modules/catalog/products/filtros-tienda";
-import { OPEN_GRAPH_BASE, ZONA_DE_ENTREGA } from "@/lib/seo";
+  isCatalogIndexable,
+  readShopFilters,
+  shopUrl,
+  type SearchParams,
+} from "@/modules/catalog/products/shop-filters";
+import { OPEN_GRAPH_BASE, DELIVERY_AREA } from "@/lib/seo";
 
-const TITULO = "Productos";
-const DESCRIPCION = `Teclados, mouses, auriculares y cables. ${ZONA_DE_ENTREGA}`;
+const TITLE = "Productos";
+const DESCRIPTION = `Teclados, mouses, auriculares y cables. ${DELIVERY_AREA}`;
 
 /**
  * El `canonical` es la dirección normalizada, no la que llegó: si no, cada
  * forma de escribir el mismo filtro sería otra página. Lo filtrado va con
- * `noindex, follow` (el motivo está en `catalogoIndexable`).
+ * `noindex, follow` (el motivo está en `isCatalogIndexable`).
  */
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
-  const filtros = leerFiltrosDeTienda(await searchParams);
-  const ruta = urlDeTienda(filtros);
+  const filters = readShopFilters(await searchParams);
+  const path = shopUrl(filters);
 
   return {
-    title: TITULO,
-    description: DESCRIPCION,
-    alternates: { canonical: ruta },
-    ...(catalogoIndexable(filtros)
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: path },
+    ...(isCatalogIndexable(filters)
       ? {}
       : { robots: { index: false, follow: true } }),
     openGraph: {
       ...OPEN_GRAPH_BASE,
-      url: ruta,
-      title: TITULO,
-      description: DESCRIPCION,
+      url: path,
+      title: TITLE,
+      description: DESCRIPTION,
     },
   };
 }
 
-export default async function Catalogo({
+export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParams>;
 }) {
-  const filtros = leerFiltrosDeTienda(await searchParams);
-  const datos = await leerElCatalogo(filtros);
+  const filters = readShopFilters(await searchParams);
+  const data = await readCatalog(filters);
 
   // Con dos o más categorías el título vuelve a ser genérico: nombrarlas
   // prometería un recorte que no es el que hay (los chips lo muestran entero).
-  const unicaCategoria =
-    filtros.categoria.length === 1
-      ? datos.opciones.categorias.find((c) => c.slug === filtros.categoria[0])
+  const singleCategory =
+    filters.category.length === 1
+      ? data.options.categories.find((c) => c.slug === filters.category[0])
       : undefined;
-  const titulo = filtros.q
-    ? `Resultados para «${filtros.q}»`
-    : (unicaCategoria?.nombre ?? "Todos los productos");
+  const title = filters.q
+    ? `Resultados para «${filters.q}»`
+    : (singleCategory?.name ?? "Todos los productos");
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 lg:px-8">
@@ -68,20 +65,20 @@ export default async function Catalogo({
         <p className="text-caption font-medium tracking-wide text-ink-secondary uppercase">
           Productos
         </p>
-        <h1 className="text-title text-ink">{titulo}</h1>
+        <h1 className="text-title text-ink">{title}</h1>
         <p className="text-body text-ink-secondary">
           Periféricos y accesorios. Entrega en Viedma, Carmen de Patagones y
           alrededores.
         </p>
       </header>
 
-      <VistaDelCatalogo
-        filtros={filtros}
-        datos={datos}
+      <CatalogView
+        filters={filters}
+        data={data}
         placeholder="Buscá por producto, marca o categoría"
-        vacio={{
-          titulo: "Todavía no hay productos",
-          detalle: "Estamos cargando el catálogo. Volvé en un rato.",
+        emptyState={{
+          title: "Todavía no hay productos",
+          detail: "Estamos cargando el catálogo. Volvé en un rato.",
         }}
       />
     </div>

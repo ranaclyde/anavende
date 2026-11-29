@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { FormularioDeDireccion } from "@/components/shop/direcciones/formulario";
+import { AddressForm } from "@/components/shop/addresses/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getIdentity, getSession } from "@/lib/session";
-import { telefonoLocal } from "@/lib/telefono";
-import { valoresDeUbicacion } from "@/modules/users/direcciones/constantes";
-import { leerDireccion } from "@/modules/users/direcciones/operaciones";
-import { soloIdSchema } from "@/modules/users/direcciones/schemas";
+import { localPhone } from "@/lib/phone";
+import { locationValues } from "@/modules/users/addresses/constants";
+import { readAddress } from "@/modules/users/addresses/operations";
+import { idOnlySchema } from "@/modules/users/addresses/schemas";
 
 export const metadata: Metadata = { title: "Editar dirección" };
 
@@ -15,27 +15,27 @@ export const metadata: Metadata = { title: "Editar dirección" };
  * Una dirección ajena, eliminada o inexistente da el mismo 404: decir «es de
  * otra persona» confirmaría que el id existe.
  */
-export default async function EditarDireccion({
+export default async function EditAddressPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
 
-  const sesion = await getSession();
-  if (!sesion) {
+  const session = await getSession();
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect(
       `/ingresar?volver=/mi-cuenta/direcciones/${encodeURIComponent(id)}`,
     );
   }
 
-  if (!soloIdSchema.safeParse({ id }).success) notFound();
+  if (!idOnlySchema.safeParse({ id }).success) notFound();
 
   // Con la baja pedida la libreta se mira y no se cambia.
-  if (sesion.profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
+  if (session.profile.closureRequestedAt) redirect("/mi-cuenta/direcciones");
 
-  const d = await leerDireccion(sesion.profile.id, id);
+  const d = await readAddress(session.profile.id, id);
   if (!d) notFound();
 
   return (
@@ -44,16 +44,16 @@ export default async function EditarDireccion({
         <CardTitle>Editar «{d.label}»</CardTitle>
       </CardHeader>
       <CardContent>
-        <FormularioDeDireccion
+        <AddressForm
           id={d.id}
-          inicial={{
+          initialValues={{
             label: d.label,
             recipientName: d.recipientName,
-            phone: telefonoLocal(d.phone),
+            phone: localPhone(d.phone),
             street: d.street,
             number: d.number,
             apartment: d.apartment ?? "",
-            ...valoresDeUbicacion(d.city, d.province),
+            ...locationValues(d.city, d.province),
             notes: d.notes ?? "",
           }}
         />

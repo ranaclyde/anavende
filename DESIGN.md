@@ -398,7 +398,7 @@ densidades. La escala no es una prop de componente: el panel marca
 la variante `admin:`. No existen dos botones ni dos campos.
 
 **La regla del portal.** Lo que se pinta fuera del árbol —diálogos, menús,
-globos— se lleva la escala puesta explícitamente (`components/ui/escala.tsx`).
+globos— se lleva la escala puesta explícitamente (`components/ui/scale.tsx`).
 Arriba de `document.body` ya no hay `data-scale`, y un diálogo abierto desde el
 panel se pintaría con la escala de la tienda aunque tenga sus clases `admin:`.
 
@@ -454,7 +454,7 @@ campos de una sección** y **una línea fina con 24px de cada lado entre
 secciones**. El título de una sección tiene más aire arriba que abajo, su acción
 va en el renglón del título, y la ayuda de una casilla se alinea con el texto de
 la etiqueta. No hay estado vacío que repita lo que dice el botón de al lado. Está
-hecho en `Secciones` y `Seccion` (`components/admin/formulario.tsx`): un
+hecho en `FormSections` y `FormSection` (`components/admin/form.tsx`): un
 formulario nuevo los usa en vez de repetir los valores. DR §3.4.1.
 
 **La regla del buscador único.** El buscador del encabezado se esconde por CSS
@@ -531,12 +531,12 @@ fondo blanco se fundan con la página.
 - **Focus:** el borde pasa a línea marcada, más el anillo de foco global.
 - **16px en el teléfono.** Un campo de la tienda que en escritorio usa `text-body-sm` lleva `max-md:text-body`: con menos de 16px, iOS Safari amplía la página al enfocarlo y no la devuelve al salir, y la compradora queda con la tienda agrandada y corrida después de escribir una palabra.
 - **El marcador de posición instruye, no ejemplifica** (F2.15). «Nombre o email» en un buscador, sí; «Teclado mecánico K120» o «24500» adentro de un campo, no: en tinta secundaria parecen ya cargados, y con un error debajo («Poné un precio») la pantalla se contradice. El ejemplo va en la ayuda, como «Por ejemplo: …».
-- **Montos:** «$» adentro del campo, a la izquierda, sin enviarse; lo guardado se muestra como se escribe («89900», no «89900.00»), y se acepta coma decimal y punto de miles (`comoMonto`).
-- **Guardar:** un formulario que se queda en la pantalla o que convive con otras partes que se guardan solas lleva `EstadoDeGuardado` a la izquierda de la barra, lejos de los botones, y avisa al cerrar la pestaña con cambios (`useAvisoAlSalir`). Configuración, la ficha del producto y Legales. Tres estados, siempre con ícono: **«Guardado»** en gris mientras no haya cambios (y por eso el botón está apagado), **«Cambios sin guardar»** en ámbar en cuanto se toca algo, y **«Actualizado»** en verde recién guardado, si la pantalla se queda. Sin ícono, el «Todo guardado.» gris de antes era igual al «Cancelar» terciario de al lado (2026-11-03). Un formulario de alta no lleva leyenda: no hay nada guardado de qué hablar.
-- **Lo que se guarda con un botón es una tarjeta, con el botón adentro y al pie.** Varias tarjetas con la barra afuera parecen cosas separadas, y lo que venga debajo de la barra parece colgar de un botón que no lo guarda. Las partes de adentro se separan con una línea y un subtítulo (un grupo con nombre, no una región). Lo que surte efecto solo —abrir la tienda, activar la marca de agua— va en su propia tarjeta o en el encabezado. Con lugar, la pantalla se parte en **dos mitades iguales** (`@min-[56rem]:grid-cols-2`, como Reportes): una mitad para lo que se guarda y la otra para lo demás o para mirar. Lo que todavía no puede usarse no se muestra: sin imágenes, la marca de agua es solo «subí tu marca». Configuración y la marca de agua (2026-11-11); el producto, la orden nueva, el usuario nuevo y Legales (2026-11-13). Las piezas son `Apartado` y `PieDeGuardado`, en `components/admin/tarjeta.tsx`.
+- **Montos:** «$» adentro del campo, a la izquierda, sin enviarse; lo guardado se muestra como se escribe («89900», no «89900.00»), y se acepta coma decimal y punto de miles (`normalizeAmount`).
+- **Guardar:** un formulario que se queda en la pantalla o que convive con otras partes que se guardan solas lleva `SaveStatus` a la izquierda de la barra, lejos de los botones, y avisa al cerrar la pestaña con cambios (`useLeaveWarning`). Configuración, la ficha del producto y Legales. Tres estados, siempre con ícono: **«Guardado»** en gris mientras no haya cambios (y por eso el botón está apagado), **«Cambios sin guardar»** en ámbar en cuanto se toca algo, y **«Actualizado»** en verde recién guardado, si la pantalla se queda. Sin ícono, el «Todo guardado.» gris de antes era igual al «Cancelar» terciario de al lado (2026-11-03). Un formulario de alta no lleva leyenda: no hay nada guardado de qué hablar.
+- **Lo que se guarda con un botón es una tarjeta, con el botón adentro y al pie.** Varias tarjetas con la barra afuera parecen cosas separadas, y lo que venga debajo de la barra parece colgar de un botón que no lo guarda. Las partes de adentro se separan con una línea y un subtítulo (un grupo con nombre, no una región). Lo que surte efecto solo —abrir la tienda, activar la marca de agua— va en su propia tarjeta o en el encabezado. Con lugar, la pantalla se parte en **dos mitades iguales** (`@min-[56rem]:grid-cols-2`, como Reportes): una mitad para lo que se guarda y la otra para lo demás o para mirar. Lo que todavía no puede usarse no se muestra: sin imágenes, la marca de agua es solo «subí tu marca». Configuración y la marca de agua (2026-11-11); el producto, la orden nueva, el usuario nuevo y Legales (2026-11-13). Las piezas son `CardSection` y `SaveFooter`, en `components/admin/card.tsx`.
 - **Error:** se marca con `aria-invalid`, que pinta el borde en peligro **y** lo anuncia al lector de pantalla. El atributo es el mecanismo, no una clase.
 - **Textarea:** mismo contrato, radio de imagen en vez de píldora, y crece con el contenido (`field-sizing-content`).
-- **Selector:** dos, y se elige por lo largo de la lista. **`Select`**, el `<select>` del navegador, para las cortas y cerradas —estado, rol, orden, localidad—: en el teléfono abre la rueda nativa. **`SelectorConBuscador`** (`components/ui/selector-con-buscador.tsx`, F2.11) para las que crecen con el catálogo —marca, categoría, color—: un campo con el mismo contrato que abre un globo con buscador (`cmdk` sobre el Popover), que filtra sin tildes y respeta el orden en que llegan las opciones. Cada opción puede llevar una muestra a la izquierda —la esfera del color— y una nota en tinta secundaria —«inactiva», «ya cargado»—; la elegida lleva tilde. Dentro de un diálogo el globo es modal, o la rueda del mouse no mueve la lista. Con `crear`, la lista termina en un renglón «Crear…» fijo debajo de las opciones, que lleva lo escrito al drawer del catálogo y deja elegido lo creado (F2.13); se esconde si lo escrito ya existe tal cual. DR §6.6.
+- **Selector:** dos, y se elige por lo largo de la lista. **`Select`**, el `<select>` del navegador, para las cortas y cerradas —estado, rol, orden, localidad—: en el teléfono abre la rueda nativa. **`SearchableSelect`** (`components/ui/searchable-select.tsx`, F2.11) para las que crecen con el catálogo —marca, categoría, color—: un campo con el mismo contrato que abre un globo con buscador (`cmdk` sobre el Popover), que filtra sin tildes y respeta el orden en que llegan las opciones. Cada opción puede llevar una muestra a la izquierda —la esfera del color— y una nota en tinta secundaria —«inactiva», «ya cargado»—; la elegida lleva tilde. Dentro de un diálogo el globo es modal, o la rueda del mouse no mueve la lista. Con `crear`, la lista termina en un renglón «Crear…» fijo debajo de las opciones, que lleva lo escrito al drawer del catálogo y deja elegido lo creado (F2.13); se esconde si lo escrito ya existe tal cual. DR §6.6.
 
 ### Chips / Etiquetas de estado
 
@@ -606,7 +606,7 @@ con secciones o con una lista que crece → drawer; confirmar o decidir →
 diálogo.** DR §6.14.3.
 
 **Los filtros del catálogo de la tienda también son un drawer a la derecha**
-(`components/shop/filtros-catalogo.tsx`, 2026-11-03), con el mismo contrato:
+(`components/shop/catalog-filters.tsx`, 2026-11-03), con el mismo contrato:
 alto entero, título y pie fijos, «Ver N productos» siempre a la vista. Es el
 mismo `Sheet` (`drawer-de-filtros.tsx`), así que entra y sale igual que los
 del panel, y mide lo mismo: 512px. Los filtros
@@ -617,7 +617,7 @@ sólido: el relleno burdeos es del botón principal, «Ver N productos».
 
 ### Solapas del panel
 
-Dos formas, y la diferencia significa algo (`SolapasDelPanel`). **Segmentado**
+Dos formas, y la diferencia significa algo (`AdminTabs`). **Segmentado**
 —pastilla blanca sobre fondo hundido— cuando cambia qué se ve del mismo
 listado, y lleva el número de cada solapa; **subrayado** cuando cambia en qué
 pantalla se está, y no lo lleva, porque cada solapa es otra tabla y no hay un
@@ -628,7 +628,7 @@ es un filtro que se limpia: «Limpiar todo» la conserva. DR §6.9.
 ### Tarjeta de sección del panel
 
 Todo bloque con título dentro de una pantalla del panel es una
-`TarjetaDeSeccion`: `p-4` (los 12–16px que fija §4), `gap-4`, título en `body`
+`SectionCard`: `p-4` (los 12–16px que fija §4), `gap-4`, título en `body`
 de 16px con peso 500, y **nombre accesible** vía `aria-labelledby`, porque un
 `<section>` sin nombre no es una región. Estaba escrita cinco veces, con tres
 paddings, tres separaciones y tres tamaños de título para el mismo nivel
@@ -639,8 +639,8 @@ encabezado de pantalla. DR §6.13.
 
 No es el buscador firmado de la tienda: es un campo de 40px con la lupa adentro,
 porque convive con tres o cuatro controles en el mismo renglón. Sus tres piezas
-—`BuscadorDelPanel`, `RangoDeFechas` y `ContadorDeResultados`— viven en
-`components/admin/filtros.tsx` y guardan lo que cada copia tenía que acordarse de
+—`AdminSearch`, `DateRange` y `ResultCounter`— viven en
+`components/admin/filters.tsx` y guardan lo que cada copia tenía que acordarse de
 traer: el `admin:pl-9` que evita que la lupa se apoye sobre la primera letra, la
 cruz nativa de `type="search"` retirada a favor de un botón que devuelve el foco
 al campo, y el `role="search"` acotado a la búsqueda y no a toda la barra. El
@@ -648,7 +648,7 @@ contador se anuncia con `aria-live`. DR §6.2.1.
 
 ### Estado vacío del panel
 
-Uno solo para los once (`VacioDelPanel`), y **son dos situaciones**: «todavía no
+Uno solo para los once (`AdminEmpty`), y **son dos situaciones**: «todavía no
 hay ninguno» lleva ícono, explicación de dónde sale lo que va a aparecer y la
 acción del primer paso; «nada coincide con los filtros» lleva el texto buscado y
 «Limpiar todo», **sin ícono** — aparece y desaparece con cada tecla, y un dibujo
@@ -657,7 +657,7 @@ acorta. DR §6.9.
 
 ### Encabezado de pantalla del panel
 
-Uno solo para las trece pantallas (`EncabezadoDePanel`): volver, título, insignias,
+Uno solo para las trece pantallas (`AdminHeader`): volver, título, insignias,
 bajada y acciones, todo opcional menos el título. **La alineación la decide la
 bajada y no el tipo de pantalla** — con bajada la columna izquierda son dos
 renglones y va `items-start`, sin bajada es uno y va `items-center` —, que es el
@@ -693,14 +693,14 @@ botón de limpiar cuando hay texto, y su etiqueta vive en `sr-only`.
 `DESIGN-REFERENCE.md` §9 dice qué se pide; esto es cómo se comprueba antes de
 abrir un PR que toque una pantalla (F10.3).
 
-**Lo automático.** `npm run e2e` corre `tests/e2e/accesibilidad.spec.ts`:
+**Lo automático.** `npm run e2e` corre `tests/e2e/accessibility.spec.ts`:
 axe con WCAG 2.2 AA sobre todas las páginas de `app/` —la tienda a 320px y a
 1280, el panel también en oscuro—, sin scroll horizontal a 320px, y una muestra
-de diálogos con el foco que entra y vuelve. `tests/e2e/teclado.spec.ts` hace una
+de diálogos con el foco que entra y vuelve. `tests/e2e/keyboard.spec.ts` hace una
 compra entera solo con teclado y falla si alguna parada del Tab no muestra el
 foco. **Una página nueva hace fallar el primer test hasta que se suma a
-`PANTALLAS`**, con los datos que la llenan. Un diálogo nuevo se suma a
-`DIALOGOS` si no se parece a ninguno de los que están.
+`SCREENS`**, con los datos que la llenan. Un diálogo nuevo se suma a
+`DIALOGS` si no se parece a ninguno de los que están.
 
 **Lo que se mira a mano**, porque axe no lo ve:
 
@@ -711,7 +711,7 @@ foco. **Una página nueva hace fallar el primer test hasta que se suma a
    devuelve al botón al cerrarse. Después de una acción que hace desaparecer
    el elemento con foco, el foco cae en un lugar con sentido, no en `<body>`.
    Un borrado desde un diálogo ya lo resuelve el diálogo: si el botón que lo
-   abrió desaparece, el foco pasa a la fila siguiente (`useFocoQueVuelve`,
+   abrió desaparece, el foco pasa a la fila siguiente (`useFocusReturn`,
    F2.15).
 3. **El color.** Ningún estado, error ni selección se distingue solo por el
    color: lleva texto, ícono o forma. Se prueba mirando la pantalla en

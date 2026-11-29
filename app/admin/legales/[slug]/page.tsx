@@ -1,44 +1,39 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { FormularioDeTextoLegal } from "@/components/admin/legales/formulario";
-import { SolapasDeLegales } from "@/components/admin/legales/solapas";
-import { fechaConHora } from "@/lib/fechas";
-import { leerTextoLegal } from "@/modules/content/legales";
-import { paginaLegal } from "@/modules/content/paginas";
-import { exigirAdmin } from "@/lib/session";
+import { AdminHeader } from "@/components/admin/header";
+import { LegalTextForm } from "@/components/admin/legal/form";
+import { LegalTabs } from "@/components/admin/legal/tabs";
+import { dateWithTime } from "@/lib/dates";
+import { readLegalText } from "@/modules/content/legal-text";
+import { legalPage } from "@/modules/content/legal-pages";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Legales" };
 
 type Props = { params: Promise<{ slug: string }> };
 
 /** Los textos legales, editables sin deploy (RF-29). */
-export default async function EditarTextoLegal({ params }: Props) {
-  await exigirAdmin();
+export default async function EditLegalTextPage({ params }: Props) {
+  await requireAdmin();
 
   const { slug } = await params;
-  const pagina = paginaLegal(slug);
-  if (!pagina) notFound();
+  const page = legalPage(slug);
+  if (!page) notFound();
 
-  const texto = await leerTextoLegal(pagina.slug);
+  const text = await readLegalText(page.slug);
 
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Legales"
-        bajada="Páginas legales de la tienda."
-      />
+      <AdminHeader title="Legales" subtitle="Páginas legales de la tienda." />
 
-      <SolapasDeLegales />
+      <LegalTabs />
 
-      <FormularioDeTextoLegal
-        slug={pagina.slug}
-        titulo={pagina.titulo}
-        contenido={texto?.contenido ?? ""}
-        actualizada={
-          texto ? fechaConHora(texto.actualizada.toISOString()) : "nunca"
-        }
+      <LegalTextForm
+        slug={page.slug}
+        title={page.title}
+        content={text?.content ?? ""}
+        updatedAt={text ? dateWithTime(text.updatedAt.toISOString()) : "nunca"}
       />
     </div>
   );

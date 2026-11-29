@@ -4,49 +4,46 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChevronRight, RotateCcw } from "lucide-react";
 
-import { DatosEstructurados } from "@/components/seo/datos-estructurados";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
-import { Compra } from "@/components/shop/ficha/compra";
-import { CuotasDeLaFicha } from "@/components/shop/ficha/cuotas";
-import { Descripcion } from "@/components/shop/ficha/descripcion";
+import { StructuredData } from "@/components/seo/structured-data";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
+import { PurchasePanel } from "@/components/shop/product-detail/purchase";
+import { ProductInstallments } from "@/components/shop/product-detail/installments";
+import { ProductDescription } from "@/components/shop/product-detail/description";
 import {
-  EsqueletoDeRecomendados,
-  Recomendados,
-} from "@/components/shop/recomendados";
-import { VistosRecientemente } from "@/components/shop/vistos";
-import { RegistrarVista } from "@/components/shop/vistos-cliente";
-import { Precio } from "@/components/shop/precio";
-import { Sku } from "@/components/shop/ficha/sku";
+  RecommendedSkeleton,
+  RecommendedProducts,
+} from "@/components/shop/recommended";
+import { RecentlyViewed } from "@/components/shop/recently-viewed";
+import { RecordView } from "@/components/shop/recently-viewed-client";
+import { Price } from "@/components/shop/price";
+import { Sku } from "@/components/shop/product-detail/sku";
 import { Button } from "@/components/ui/button";
-import {
-  migas,
-  producto as productoEstructurado,
-} from "@/lib/datos-estructurados";
+import { breadcrumbsJsonLd, productJsonLd } from "@/lib/structured-data";
 import { formatMoney } from "@/lib/money";
 import {
   OPEN_GRAPH_BASE,
-  resumenDeMetadatos,
-  urlAbsoluta,
-  ZONA_DE_ENTREGA,
+  metaDescription,
+  absoluteUrl,
+  DELIVERY_AREA,
 } from "@/lib/seo";
 import { getSession } from "@/lib/session";
-import { AREA_TACTIL, cn } from "@/lib/utils";
-import { mirar } from "@/modules/cart/pendiente";
-import { urlDeCategoria } from "@/modules/catalog/products/filtros-tienda";
+import { TOUCH_AREA, cn } from "@/lib/utils";
+import { peek } from "@/modules/cart/pending";
+import { categoryUrl } from "@/modules/catalog/products/shop-filters";
 import {
-  leerFicha,
-  varianteInicial,
-  type Ficha,
-} from "@/modules/catalog/products/ficha";
-import { esFavorito } from "@/modules/users/favoritos/queries";
-import { promocionesParaElPrecio } from "@/modules/settings/promociones";
+  readProductDetail,
+  initialVariant,
+  type ProductDetail,
+} from "@/modules/catalog/products/product-detail";
+import { isFavorite } from "@/modules/users/favorites/queries";
+import { promotionsForPrice } from "@/modules/settings/promotions";
 import {
-  numeroDeWhatsApp,
-  promocionesVigentes,
+  readWhatsappNumber,
+  readActivePromotions,
 } from "@/modules/settings/queries";
 
 /**
- * Lo que cambia con el color vive en una isla de cliente (`Compra`); lo demás
+ * Lo que cambia con el color vive en una isla de cliente (`PurchasePanel`); lo demás
  * se pinta en el servidor y le entra como nodo. El precio llega formateado:
  * hacerlo en el navegador mandaría `decimal.js` entero.
  */
@@ -57,8 +54,8 @@ type Props = {
 };
 
 /** `?color=a&color=b` llega como arreglo y no debe fallar. */
-function unColor(valor: string | string[] | undefined): string | undefined {
-  return Array.isArray(valor) ? valor[0] : valor;
+function firstColor(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 /**
@@ -66,9 +63,9 @@ function unColor(valor: string | string[] | undefined): string | undefined {
  * lee WEBP y aprovecha varias; la vista previa de un chat muestra una y no
  * decodifica WEBP.
  */
-function fotosEstructuradas(ficha: Ficha): string[] {
-  const conFotos = ficha.variantes.find((v) => v.imagenes.length > 0);
-  return (conFotos?.imagenes ?? []).map((i) => i.grande);
+function structuredPhotos(productDetail: ProductDetail): string[] {
+  const withPhotos = productDetail.variants.find((v) => v.images.length > 0);
+  return (withPhotos?.images ?? []).map((i) => i.large);
 }
 
 /**
@@ -77,19 +74,20 @@ function fotosEstructuradas(ficha: Ficha): string[] {
  * lleva y la vista previa tiene que ser siempre la misma. Puede venir vacía:
  * el producto y las fotos se cargan en dos pasos.
  */
-function fotoDelProducto(
-  ficha: Ficha,
+function ogPhotos(
+  productDetail: ProductDetail,
 ): { url: string; alt: string; width: number; height: number }[] {
-  const foto = ficha.variantes.find((v) => v.imagenes.length > 0)?.imagenes[0];
+  const photo = productDetail.variants.find((v) => v.images.length > 0)
+    ?.images[0];
 
-  if (!foto) return [];
+  if (!photo) return [];
 
   return [
     {
-      url: foto.og,
+      url: photo.og,
       // El texto alternativo lo escribe la vendedora y puede no estar.
-      alt: foto.alt ?? `${ficha.nombre} — ${ficha.marca}`,
-      // El lienzo es fijo (TAMANOS.og). Sin las medidas, algunos clientes se
+      alt: photo.alt ?? `${productDetail.name} — ${productDetail.brand}`,
+      // El lienzo es fijo (SIZES.og). Sin las medidas, algunos clientes se
       // caen a la miniatura chica antes que bajar la imagen para averiguarlas.
       width: 1200,
       height: 630,
@@ -104,102 +102,108 @@ function fotoDelProducto(
  * guarda la tarjeta la primera vez y no la vuelve a pedir, así que un mensaje
  * viejo puede mostrar un precio viejo.
  *
- * `leerFicha` está en `cache()`: esta consulta y la de la página son la misma.
+ * `readProductDetail` está en `cache()`: esta consulta y la de la página son la misma.
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const ficha = await leerFicha(slug);
+  const productDetail = await readProductDetail(slug);
 
   // Un 404 no se indexa por definición, pero el título se ve en la pestaña.
-  if (!ficha) return { title: "Producto no encontrado" };
+  if (!productDetail) return { title: "Producto no encontrado" };
 
-  const ruta = `/productos/${ficha.slug}`;
-  const titulo = `${ficha.nombre} — ${ficha.marca}`;
-  const descripcion =
-    resumenDeMetadatos(ficha.descripcionTexto) ||
-    `${ficha.nombre} de ${ficha.marca}. ${ZONA_DE_ENTREGA}`;
-  const conPrecio = `${formatMoney(ficha.precioFinal)} · ${descripcion}`;
-  const fotos = fotoDelProducto(ficha);
+  const path = `/productos/${productDetail.slug}`;
+  const title = `${productDetail.name} — ${productDetail.brand}`;
+  const description =
+    metaDescription(productDetail.descriptionText) ||
+    `${productDetail.name} de ${productDetail.brand}. ${DELIVERY_AREA}`;
+  const withPrice = `${formatMoney(productDetail.finalPrice)} · ${description}`;
+  const photos = ogPhotos(productDetail);
 
   return {
-    title: titulo,
-    description: descripcion,
-    alternates: { canonical: ruta },
+    title,
+    description,
+    alternates: { canonical: path },
     openGraph: {
       ...OPEN_GRAPH_BASE,
-      url: ruta,
-      title: titulo,
-      description: conPrecio,
+      url: path,
+      title,
+      description: withPrice,
       // Sin fotos queda la tarjeta de la marca de `OPEN_GRAPH_BASE`.
-      ...(fotos.length > 0 ? { images: fotos } : {}),
+      ...(photos.length > 0 ? { images: photos } : {}),
     },
     twitter: {
       card: "summary_large_image",
-      title: titulo,
-      description: conPrecio,
-      ...(fotos.length > 0 ? { images: fotos } : {}),
+      title,
+      description: withPrice,
+      ...(photos.length > 0 ? { images: photos } : {}),
     },
   };
 }
 
-export default async function FichaDeProducto({ params, searchParams }: Props) {
+export default async function ProductDetailPage({
+  params,
+  searchParams,
+}: Props) {
   const { slug } = await params;
 
   // La sesión entera, con perfil, y no solo la identidad: las acciones de los
   // botones exigen perfil, y con la identidad sola quien no completó el perfil
   // veía «Agregá al carrito» y recibía «Necesitás iniciar sesión». No cuesta
   // otra ida: el layout ya la pidió y `getSession` está en `cache()`.
-  const [ficha, whatsapp, consulta, sesion, vigentes] = await Promise.all([
-    leerFicha(slug),
-    numeroDeWhatsApp(),
-    searchParams,
-    getSession(),
-    promocionesVigentes(),
-  ]);
-  const identidad = sesion?.identity ?? null;
+  const [productDetail, whatsapp, query, session, activePromotions] =
+    await Promise.all([
+      readProductDetail(slug),
+      readWhatsappNumber(),
+      searchParams,
+      getSession(),
+      readActivePromotions(),
+    ]);
+  const identity = session?.identity ?? null;
 
   // Un producto inactivo da el mismo 404 que uno que nunca existió (RN-05).
-  if (!ficha) notFound();
+  if (!productDetail) notFound();
 
   // La compra pendiente de ingresar: sin perfil la nota sigue esperando. Solo
   // se mira, no se toma: un Server Component puede leer cookies pero no
   // borrarlas, así que la consume la acción. Es una sola y global: si es de
   // otro producto, se queda para cuando vuelva a esa ficha.
-  const [pendiente, guardado] = identidad
-    ? await Promise.all([mirar(), esFavorito(identidad.userId, ficha.id)])
+  const [pendingPurchase, isSaved] = identity
+    ? await Promise.all([peek(), isFavorite(identity.userId, productDetail.id)])
     : [null, false];
-  const iPendiente = pendiente
-    ? ficha.variantes.findIndex((v) => v.id === pendiente.variantId)
+  const pendingIndex = pendingPurchase
+    ? productDetail.variants.findIndex(
+        (v) => v.id === pendingPurchase.variantId,
+      )
     : -1;
 
-  const color = unColor(consulta.color);
+  const color = firstColor(query.color);
 
   // El color de la dirección manda; la variante pendiente es el respaldo para
   // cuando el enlace del email llega con la consulta comida.
-  const inicial =
-    !color && iPendiente !== -1
-      ? iPendiente
-      : varianteInicial(ficha.variantes, color);
+  const initialIndex =
+    !color && pendingIndex !== -1
+      ? pendingIndex
+      : initialVariant(productDetail.variants, color);
 
   return (
     <div className="group/ficha mx-auto w-full max-w-shop px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
       {/* Lo mismo de la pantalla, en schema.org. */}
-      <DatosEstructurados
-        datos={[
-          productoEstructurado(ficha, fotosEstructuradas(ficha)),
-          migas(ficha),
+      <StructuredData
+        data={[
+          productJsonLd(productDetail, structuredPhotos(productDetail)),
+          breadcrumbsJsonLd(productDetail),
         ]}
       />
 
       {/* A la altura de las migas: al pie no la encontraba nadie. */}
       <div className="flex items-center justify-between gap-4 pb-6">
-        <Migas
-          categoria={ficha.categoria}
-          categoriaSlug={ficha.categoriaSlug}
+        <Breadcrumbs
+          category={productDetail.category}
+          categorySlug={productDetail.categorySlug}
         />
-        <AyudaGuiada
+        <GuidedHints
           id="ficha"
-          pasos={pasosDeLaFicha(identidad !== null)}
+          hintSteps={productDetailSteps(identity !== null)}
           // Con CSS y no con el stock del servidor: el stock depende del color
           // elegido en el navegador, y sin el botón del carrito la guía no arranca.
           className="-my-2 -mr-2 hidden shrink-0 group-has-[[data-ayuda=comprar-carrito]]/ficha:inline-flex"
@@ -207,68 +211,77 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
       </div>
 
       {/*
-        `encabezado` e `informacion` llevan `key` porque `Compra` los pone en
+        `header` y `details` llevan `key` porque `PurchasePanel` los pone en
         la misma lista que sus hijos; sin ella React avisa en algunas fichas.
       */}
-      <Compra
-        producto={{
-          nombre: ficha.nombre,
-          marca: ficha.marca,
+      <PurchasePanel
+        product={{
+          name: productDetail.name,
+          brand: productDetail.brand,
           // Absoluta: viaja adentro de un mensaje de WhatsApp.
-          url: urlAbsoluta(`/productos/${ficha.slug}`),
-          ruta: `/productos/${ficha.slug}`,
-          precioFinalFormateado: formatMoney(ficha.precioFinal),
+          url: absoluteUrl(`/productos/${productDetail.slug}`),
+          path: `/productos/${productDetail.slug}`,
+          formattedFinalPrice: formatMoney(productDetail.finalPrice),
         }}
-        variantes={ficha.variantes}
-        inicial={Math.max(0, inicial)}
+        variants={productDetail.variants}
+        initialIndex={Math.max(0, initialIndex)}
         whatsapp={whatsapp}
-        conSesion={identidad !== null}
-        pendiente={iPendiente !== -1}
-        favorito={{ productId: ficha.id, marcado: guardado }}
-        encabezado={
+        signedIn={identity !== null}
+        hasPendingPurchase={pendingIndex !== -1}
+        favorite={{ productId: productDetail.id, marked: isSaved }}
+        header={
           <header key="encabezado" className="flex flex-col gap-2">
             {/* Sin versalitas: en mayúsculas parecía más importante que el nombre. */}
             <p className="-mb-1 text-caption text-ink-secondary">
-              {ficha.marca}
+              {productDetail.brand}
             </p>
             {/* De este `h1` sale que «Descripción» sea `h2` y su subtítulo `h3`. */}
-            <h1 className="text-title text-ink">{ficha.nombre}</h1>
+            <h1 className="text-title text-ink">{productDetail.name}</h1>
             {/* Entre el nombre y el precio. */}
-            {ficha.sku ? <Sku sku={ficha.sku} /> : null}
-            <Precio
+            {productDetail.sku ? <Sku sku={productDetail.sku} /> : null}
+            <Price
               className="pt-2"
-              tamano="ficha"
-              precio={ficha.precio}
-              descuento={ficha.descuento}
-              precioFinal={ficha.precioFinal}
+              size="ficha"
+              price={productDetail.price}
+              discount={productDetail.discount}
+              finalPrice={productDetail.finalPrice}
             />
             {/* Debajo del precio, porque divide ese número. */}
-            <CuotasDeLaFicha
-              promociones={promocionesParaElPrecio(vigentes, ficha.precioFinal)}
+            <ProductInstallments
+              promotions={promotionsForPrice(
+                activePromotions,
+                productDetail.finalPrice,
+              )}
             />
-            <Datos />
+            <ProductCondition />
           </header>
         }
-        informacion={
-          <Informacion key="informacion" descripcion={ficha.descripcion} />
+        details={
+          <Information
+            key="informacion"
+            description={productDetail.description}
+          />
         }
       />
 
-      <Suspense fallback={<EsqueletoDeRecomendados />}>
-        <Recomendados
-          productoId={ficha.id}
-          ruta={`/productos/${ficha.slug}`}
-          categoria={{ slug: ficha.categoriaSlug, nombre: ficha.categoria }}
-          userId={identidad?.userId ?? null}
+      <Suspense fallback={<RecommendedSkeleton />}>
+        <RecommendedProducts
+          productId={productDetail.id}
+          returnPath={`/productos/${productDetail.slug}`}
+          category={{
+            slug: productDetail.categorySlug,
+            name: productDetail.category,
+          }}
+          userId={identity?.userId ?? null}
         />
       </Suspense>
 
       {/* La ficha se anota en el historial y muestra el resto. */}
-      <RegistrarVista productoId={ficha.id} />
+      <RecordView productId={productDetail.id} />
       <Suspense fallback={null}>
-        <VistosRecientemente
-          excluir={ficha.id}
-          ruta={`/productos/${ficha.slug}`}
+        <RecentlyViewed
+          exclude={productDetail.id}
+          returnPath={`/productos/${productDetail.slug}`}
           className="mt-16"
         />
       </Suspense>
@@ -276,12 +289,12 @@ export default async function FichaDeProducto({ params, searchParams }: Props) {
   );
 }
 
-function Migas({
-  categoria,
-  categoriaSlug,
+function Breadcrumbs({
+  category,
+  categorySlug,
 }: {
-  categoria: string;
-  categoriaSlug: string;
+  category: string;
+  categorySlug: string;
 }) {
   return (
     <nav aria-label="Miga de pan">
@@ -290,7 +303,7 @@ function Migas({
           {/* La zona sensible se estira a 44px sin tocar el dibujo (§9). */}
           <Link
             href="/productos"
-            className={cn("relative rounded-pill hover:text-ink", AREA_TACTIL)}
+            className={cn("relative rounded-pill hover:text-ink", TOUCH_AREA)}
           >
             Productos
           </Link>
@@ -300,10 +313,10 @@ function Migas({
         </li>
         <li>
           <Link
-            href={urlDeCategoria(categoriaSlug)}
-            className={cn("relative rounded-pill hover:text-ink", AREA_TACTIL)}
+            href={categoryUrl(categorySlug)}
+            className={cn("relative rounded-pill hover:text-ink", TOUCH_AREA)}
           >
-            {categoria}
+            {category}
           </Link>
         </li>
       </ol>
@@ -311,18 +324,18 @@ function Migas({
   );
 }
 
-function Informacion({ descripcion }: { descripcion: string }) {
+function Information({ description }: { description: string }) {
   // Mismo aire arriba y abajo de la línea: los bloques de adentro no traen
   // margen propio y los separa el `gap`.
   return (
     <div className="mt-8 flex flex-col gap-10 border-t border-border pt-8">
-      <Descripcion markdown={descripcion} />
-      <ComoSigue />
+      <ProductDescription markdown={description} />
+      <WhatHappensNext />
     </div>
   );
 }
 
-function Datos() {
+function ProductCondition() {
   return (
     <ul className="flex flex-col gap-1.5 pt-2 text-body-sm text-ink-secondary">
       <li>
@@ -334,52 +347,47 @@ function Datos() {
   );
 }
 
-const PASOS = [
+const NEXT_STEPS = [
   "Armás el pedido y lo mandás como orden de compra, o nos escribís directo por WhatsApp.",
   "Te confirmamos stock, precio final y forma de pago.",
   "Coordinamos la entrega en Viedma, Carmen de Patagones y alrededores, o pasás a retirarlo.",
 ];
 
 /** Solo arranca con stock: el botón del carrito es el paso obligatorio. */
-function pasosDeLaFicha(conSesion: boolean): PasoDeAyuda[] {
+function productDetailSteps(signedIn: boolean): HintStep[] {
   return [
     {
-      elemento: "elegir-color",
-      titulo: "Elegí tu color",
-      texto:
-        "Cada color tiene sus propias fotos y su stock, así ves exactamente lo que te llevás.",
-      opcional: true,
+      element: "elegir-color",
+      title: "Elegí tu color",
+      text: "Cada color tiene sus propias fotos y su stock, así ves exactamente lo que te llevás.",
+      optional: true,
     },
-    conSesion
+    signedIn
       ? {
-          elemento: "comprar-carrito",
-          titulo: "Sumalo al carrito",
-          texto:
-            "Juntá todo lo que quieras y, cuando confirmes el pedido, te lo guardamos.",
+          element: "comprar-carrito",
+          title: "Sumalo al carrito",
+          text: "Juntá todo lo que quieras y, cuando confirmes el pedido, te lo guardamos.",
         }
       : {
-          elemento: "comprar-carrito",
-          titulo: "Comprá con tu cuenta",
-          texto:
-            "Ingresá o creá tu cuenta y este producto te espera en el carrito. Además, vas a poder seguir tus pedidos.",
+          element: "comprar-carrito",
+          title: "Comprá con tu cuenta",
+          text: "Ingresá o creá tu cuenta y este producto te espera en el carrito. Además, vas a poder seguir tus pedidos.",
         },
     {
-      elemento: "comprar-whatsapp",
-      titulo: "¿Preferís escribirnos?",
-      texto:
-        "Comprá directo por WhatsApp, sin cuenta. El mensaje sale armado con el producto, el color y la cantidad.",
-      opcional: true,
+      element: "comprar-whatsapp",
+      title: "¿Preferís escribirnos?",
+      text: "Comprá directo por WhatsApp, sin cuenta. El mensaje sale armado con el producto, el color y la cantidad.",
+      optional: true,
     },
     {
-      elemento: "como-sigue",
-      titulo: "Acá no se paga nada",
-      texto:
-        "Pagás recién cuando hablemos por WhatsApp. En este recuadro te contamos cómo sigue todo.",
+      element: "como-sigue",
+      title: "Acá no se paga nada",
+      text: "Pagás recién cuando hablemos por WhatsApp. En este recuadro te contamos cómo sigue todo.",
     },
   ];
 }
 
-function ComoSigue() {
+function WhatHappensNext() {
   return (
     <section
       aria-labelledby="como-sigue"
@@ -391,8 +399,8 @@ function ComoSigue() {
       </h2>
 
       <ol className="mt-4 flex flex-col gap-3 text-body-sm text-ink-secondary">
-        {PASOS.map((paso, i) => (
-          <li key={paso} className="flex items-start gap-3">
+        {NEXT_STEPS.map((step, i) => (
+          <li key={step} className="flex items-start gap-3">
             {/* El `<ol>` ya numera para el lector de pantalla: si no, diría «uno, uno». */}
             <span
               aria-hidden
@@ -400,7 +408,7 @@ function ComoSigue() {
             >
               {i + 1}
             </span>
-            <span>{paso}</span>
+            <span>{step}</span>
           </li>
         ))}
       </ol>

@@ -2,53 +2,53 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { EstadoDeLaOrden } from "@/components/admin/ordenes/estado";
-import { BajaDeLaCuenta } from "@/components/admin/usuarios/baja";
-import { BloqueoDeLaCuenta } from "@/components/admin/usuarios/bloqueo";
+import { SectionCard } from "@/components/admin/card";
+import { AdminHeader } from "@/components/admin/header";
+import { OrderStatusBadge } from "@/components/admin/orders/status";
+import { AccountClosure } from "@/components/admin/users/closure";
+import { AccountBan } from "@/components/admin/users/ban";
 import {
-  EstadoDelUsuario,
-  RolDelUsuario,
-} from "@/components/admin/usuarios/estado";
-import { EditarDatosDelUsuario } from "@/components/admin/usuarios/editar";
-import { FotoAmpliada } from "@/components/admin/usuarios/foto-ampliada";
-import { RestablecerContrasena } from "@/components/admin/usuarios/restablecer";
-import { RolDelUsuarioEditable } from "@/components/admin/usuarios/rol";
+  UserStatusBadge,
+  UserRoleBadge,
+} from "@/components/admin/users/status";
+import { EditUserDetails } from "@/components/admin/users/edit";
+import { EnlargedPhoto } from "@/components/admin/users/enlarged-photo";
+import { ResetPassword } from "@/components/admin/users/reset-password";
+import { EditableUserRole } from "@/components/admin/users/role";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
-import { fechaConHora, fechaCorta } from "@/lib/fechas";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { dateWithTime, shortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { getSession, exigirAdmin } from "@/lib/session";
-import { enlaceDeWhatsApp } from "@/lib/whatsapp";
+import { getSession, requireAdmin } from "@/lib/session";
+import { whatsappLink } from "@/lib/whatsapp";
 import {
-  contarAdministradoras,
-  leerUsuarioDelPanel,
-  type MovimientoDeEstado,
-  type UsuarioDelPanel,
-} from "@/modules/users/panel/queries";
-import type { RolAsignable } from "@/modules/users/panel/schemas";
+  countAdmins,
+  readAdminUser,
+  type StatusChange,
+  type AdminUser,
+} from "@/modules/users/admin/queries";
+import type { AssignableRole } from "@/modules/users/admin/schemas";
 
 type Props = { params: Promise<{ id: string }> };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  await exigirAdmin();
+  await requireAdmin();
   const { id } = await params;
   if (!UUID.test(id)) return { title: "Usuario" };
 
-  const usuario = await leerUsuarioDelPanel(id);
-  return { title: usuario ? usuario.nombre : "Usuario" };
+  const user = await readAdminUser(id);
+  return { title: user ? user.name : "Usuario" };
 }
 
 /**
  * Ficha de un usuario (RF-26, RF-27, RF-34). No hay «eliminar» a propósito:
  * un comprador con órdenes no se puede borrar (§5.6).
  */
-export default async function FichaDeUsuario({ params }: Props) {
-  await exigirAdmin();
+export default async function AdminUserPage({ params }: Props) {
+  await requireAdmin();
 
   const { id } = await params;
 
@@ -56,100 +56,96 @@ export default async function FichaDeUsuario({ params }: Props) {
   if (!UUID.test(id)) notFound();
 
   // `getSession` está cacheada por petición: el layout ya la pidió.
-  const [usuario, administradoras, sesion] = await Promise.all([
-    leerUsuarioDelPanel(id),
-    contarAdministradoras(),
+  const [user, adminCount, session] = await Promise.all([
+    readAdminUser(id),
+    countAdmins(),
     getSession(),
   ]);
 
-  if (!usuario) notFound();
+  if (!user) notFound();
 
-  const esMiCuenta = sesion?.profile.id === usuario.id;
+  const isMyAccount = session?.profile.id === user.id;
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo={usuario.nombre}
-        retrato={<Retrato usuario={usuario} />}
-        volver={{ href: "/admin/usuarios", etiqueta: "Usuarios" }}
-        insignias={
+      <AdminHeader
+        title={user.name}
+        portrait={<Portrait user={user} />}
+        back={{ href: "/admin/usuarios", label: "Usuarios" }}
+        badges={
           <>
-            <RolDelUsuario rol={usuario.rol} />
-            <EstadoDelUsuario
-              bloqueado={usuario.bloqueado}
-              bajaPedida={usuario.bajaPedida}
-              dadoDeBaja={usuario.dadoDeBaja}
+            <UserRoleBadge role={user.role} />
+            <UserStatusBadge
+              banned={user.banned}
+              closureRequested={user.closureRequested}
+              closed={user.closed}
             />
-            {esMiCuenta ? (
+            {isMyAccount ? (
               <span className="text-caption text-ink-secondary">(sos vos)</span>
             ) : null}
           </>
         }
-        acciones={
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="secondary" size="sm">
               <a
-                href={enlaceDeWhatsApp(
-                  usuario.telefono,
-                  `¡Hola, ${usuario.firstName}! Te escribo de AnaVende.`,
+                href={whatsappLink(
+                  user.phone,
+                  `¡Hola, ${user.firstName}! Te escribo de AnaVende.`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <IconoWhatsApp className="size-4" />
+                <WhatsAppIcon className="size-4" />
                 Escribirle por WhatsApp
               </a>
             </Button>
 
-            <RestablecerContrasena
-              id={usuario.id}
-              nombre={usuario.firstName}
-              email={usuario.email}
+            <ResetPassword
+              id={user.id}
+              name={user.firstName}
+              email={user.email}
             />
           </div>
         }
       />
 
       <p className="text-body-sm text-ink-secondary">
-        {usuario.email} · cuenta creada el {fechaCorta(usuario.creadoEn)}
+        {user.email} · cuenta creada el {shortDate(user.createdAt)}
       </p>
 
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         <div className="flex flex-col gap-4">
-          <TarjetaDeSeccion id="datos" titulo="Datos">
-            <EditarDatosDelUsuario usuario={usuario} />
-          </TarjetaDeSeccion>
+          <SectionCard id="datos" title="Datos">
+            <EditUserDetails user={user} />
+          </SectionCard>
 
-          <SusOrdenes usuario={usuario} />
+          <UserOrders user={user} />
         </div>
 
         <div className="flex flex-col gap-4">
-          <TarjetaDeSeccion id="rol" titulo="Rol">
-            <RolDelUsuarioEditable
-              id={usuario.id}
-              rolActual={usuario.rol as RolAsignable}
-              nombre={usuario.firstName}
-              esMiCuenta={esMiCuenta}
-              esLaUnicaAdministradora={
-                usuario.rol === "admin" && administradoras <= 1
-              }
+          <SectionCard id="rol" title="Rol">
+            <EditableUserRole
+              id={user.id}
+              currentRole={user.role as AssignableRole}
+              name={user.firstName}
+              isMyAccount={isMyAccount}
+              isOnlyAdmin={user.role === "admin" && adminCount <= 1}
             />
-          </TarjetaDeSeccion>
+          </SectionCard>
 
-          <TarjetaDeSeccion id="estado" titulo="Estado de la cuenta">
-            {usuario.bloqueado ? (
+          <SectionCard id="estado" title="Estado de la cuenta">
+            {user.banned ? (
               <div className="flex flex-col gap-1">
                 <p className="text-body-sm text-ink">
                   Bloqueada
-                  {usuario.bloqueadoEn
-                    ? ` el ${fechaConHora(usuario.bloqueadoEn)}`
-                    : ""}
-                  {usuario.bloqueadoPor ? ` por ${usuario.bloqueadoPor}` : ""}.
+                  {user.bannedAt ? ` el ${dateWithTime(user.bannedAt)}` : ""}
+                  {user.bannedBy ? ` por ${user.bannedBy}` : ""}.
                 </p>
                 {/* Un CHECK garantiza el motivo si hay bloqueo (RF-27). */}
                 <p className="text-body-sm text-ink-secondary">
                   <span className="text-ink-secondary">Motivo: </span>
-                  {usuario.motivoDelBloqueo}
+                  {user.banReason}
                 </p>
                 <p className="text-caption text-ink-secondary">
                   No puede entrar, y eso es lo que ve al intentarlo.
@@ -159,27 +155,25 @@ export default async function FichaDeUsuario({ params }: Props) {
               // Con una baja encima, «compra con normalidad» contradiría al
               // bloque de la baja.
               <p className="text-body-sm text-ink-secondary">
-                {usuario.dadoDeBaja || usuario.bajaPedida
+                {user.closed || user.closureRequested
                   ? "No está bloqueada."
                   : "Entra y compra con normalidad."}
               </p>
             )}
 
-            <BloqueoDeLaCuenta
-              id={usuario.id}
-              nombre={usuario.firstName}
-              bloqueado={usuario.bloqueado}
-              dadoDeBaja={usuario.dadoDeBaja}
-              esMiCuenta={esMiCuenta}
-              esLaUnicaAdministradora={
-                usuario.rol === "admin" && administradoras <= 1
-              }
+            <AccountBan
+              id={user.id}
+              name={user.firstName}
+              banned={user.banned}
+              closed={user.closed}
+              isMyAccount={isMyAccount}
+              isOnlyAdmin={user.role === "admin" && adminCount <= 1}
             />
 
-            <LaBaja usuario={usuario} />
-          </TarjetaDeSeccion>
+            <ClosureSection user={user} />
+          </SectionCard>
 
-          <HistorialDeEstado movimientos={usuario.historialDeEstado} />
+          <StatusHistory changes={user.statusHistory} />
         </div>
       </div>
     </div>
@@ -187,14 +181,13 @@ export default async function FichaDeUsuario({ params }: Props) {
 }
 
 /** Con foto propia se amplía al tocarla; el blobatar no es un botón. */
-function Retrato({ usuario }: { usuario: UsuarioDelPanel }) {
-  if (!usuario.tieneFoto)
-    return <Avatar src={usuario.cara} tamano={64} arriba />;
+function Portrait({ user }: { user: AdminUser }) {
+  if (!user.hasPhoto) return <Avatar src={user.face} size={64} eager />;
 
   return (
-    <FotoAmpliada
-      src={usuario.cara}
-      nombre={`${usuario.firstName} ${usuario.lastName}`}
+    <EnlargedPhoto
+      src={user.face}
+      name={`${user.firstName} ${user.lastName}`}
     />
   );
 }
@@ -203,30 +196,27 @@ function Retrato({ usuario }: { usuario: UsuarioDelPanel }) {
  * Sin baja no se dibuja (la pide la persona, no se ofrece). Pedida, el botón
  * la ejecuta; ejecutada, la revierte (RF-34).
  */
-function LaBaja({ usuario }: { usuario: UsuarioDelPanel }) {
-  if (!usuario.bajaPedida && !usuario.dadoDeBaja) return null;
+function ClosureSection({ user }: { user: AdminUser }) {
+  if (!user.closureRequested && !user.closed) return null;
 
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-3">
       <div className="flex flex-col gap-1">
-        {usuario.dadoDeBaja ? (
+        {user.closed ? (
           <p className="text-body-sm text-ink">
             Dada de baja
-            {usuario.dadoDeBajaEn
-              ? ` el ${fechaConHora(usuario.dadoDeBajaEn)}`
-              : ""}
-            {usuario.dadoDeBajaPor ? ` por ${usuario.dadoDeBajaPor}` : ""}, a
-            pedido suyo
-            {usuario.bajaPedidaEn
-              ? ` del ${fechaCorta(usuario.bajaPedidaEn)}`
+            {user.closedAt ? ` el ${dateWithTime(user.closedAt)}` : ""}
+            {user.closedBy ? ` por ${user.closedBy}` : ""}, a pedido suyo
+            {user.closureRequestedAt
+              ? ` del ${shortDate(user.closureRequestedAt)}`
               : ""}
             .
           </p>
         ) : (
           <p className="text-body-sm text-ink">
             Pidió la baja de su cuenta
-            {usuario.bajaPedidaEn
-              ? ` el ${fechaConHora(usuario.bajaPedidaEn)}`
+            {user.closureRequestedAt
+              ? ` el ${dateWithTime(user.closureRequestedAt)}`
               : ""}
             .
           </p>
@@ -235,26 +225,22 @@ function LaBaja({ usuario }: { usuario: UsuarioDelPanel }) {
         {/* Un CHECK garantiza el motivo si hay baja (RF-34). */}
         <p className="text-body-sm text-ink-secondary">
           <span className="text-ink-secondary">Motivo: </span>
-          {usuario.motivoDeLaBaja}
+          {user.closureReason}
         </p>
 
         <p className="text-caption text-ink-secondary">
-          {usuario.dadoDeBaja
+          {user.closed
             ? "No puede entrar, y eso es lo que ve al intentarlo. No se borró nada: revertirla la devuelve con todo lo suyo."
             : "Mientras tanto su cuenta es de solo lectura: puede entrar y mirar, no comprar. Puede retirar el pedido ella misma."}
         </p>
       </div>
 
-      <BajaDeLaCuenta
-        id={usuario.id}
-        nombre={usuario.firstName}
-        dadoDeBaja={usuario.dadoDeBaja}
-      />
+      <AccountClosure id={user.id} name={user.firstName} closed={user.closed} />
     </div>
   );
 }
 
-const MOVIMIENTOS: Record<MovimientoDeEstado["evento"], string> = {
+const EVENT_LABELS: Record<StatusChange["event"], string> = {
   bloqueo: "Bloqueada",
   desbloqueo: "Desbloqueada",
   baja: "Dada de baja",
@@ -265,69 +251,65 @@ const MOVIMIENTOS: Record<MovimientoDeEstado["evento"], string> = {
  * Quién y cuándo, como pide §13.5. Es lo único que queda de una baja
  * revertida, que borra el pedido y su motivo.
  */
-function HistorialDeEstado({
-  movimientos,
-}: {
-  movimientos: MovimientoDeEstado[];
-}) {
-  if (movimientos.length === 0) return null;
+function StatusHistory({ changes }: { changes: StatusChange[] }) {
+  if (changes.length === 0) return null;
 
   return (
-    <TarjetaDeSeccion id="historial-cuenta" titulo="Historial de la cuenta">
+    <SectionCard id="historial-cuenta" title="Historial de la cuenta">
       <ul className="flex flex-col gap-3">
-        {movimientos.map((m) => (
-          <li key={m.fecha} className="flex flex-col gap-0.5">
+        {changes.map((m) => (
+          <li key={m.date} className="flex flex-col gap-0.5">
             <p className="text-body-sm text-ink">
-              {MOVIMIENTOS[m.evento]}
+              {EVENT_LABELS[m.event]}
               {" el "}
-              <time dateTime={m.fecha}>{fechaConHora(m.fecha)}</time>
+              <time dateTime={m.date}>{dateWithTime(m.date)}</time>
               {/* `actor_user_id` es SET NULL: si se borró esa cuenta, no hay
                   autor. */}
-              {m.autor ? ` por ${m.autor}` : ""}.
+              {m.author ? ` por ${m.author}` : ""}.
             </p>
-            {m.motivo ? (
+            {m.reason ? (
               <p className="text-caption text-ink-secondary">
                 <span className="text-ink-secondary">Motivo: </span>
-                {m.motivo}
+                {m.reason}
               </p>
             ) : null}
           </li>
         ))}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }
 
 /** Las últimas cinco y un enlace al listado (RF-26). */
-function SusOrdenes({ usuario }: { usuario: UsuarioDelPanel }) {
-  if (usuario.ordenes === 0) {
+function UserOrders({ user }: { user: AdminUser }) {
+  if (user.orders === 0) {
     return (
-      <TarjetaDeSeccion id="sus-ordenes" titulo="Sus órdenes">
+      <SectionCard id="sus-ordenes" title="Sus órdenes">
         <p className="text-body-sm text-ink-secondary">
           Todavía no compró nada por la tienda. Si le vendiste por WhatsApp,
           podés cargar esa venta como orden manual y asociársela.
         </p>
-      </TarjetaDeSeccion>
+      </SectionCard>
     );
   }
 
   return (
-    <TarjetaDeSeccion
+    <SectionCard
       id="sus-ordenes"
-      titulo={
+      title={
         <>
           Sus órdenes{" "}
           <span className="text-caption text-ink-secondary">
-            ({usuario.ordenes})
+            ({user.orders})
           </span>
         </>
       }
-      acciones={
-        usuario.ordenes > usuario.ultimasOrdenes.length ? (
+      actions={
+        user.orders > user.recentOrders.length ? (
           <Button asChild variant="tertiary" size="sm" className="-mr-2">
             {/* Al listado, buscando por su email. */}
             <Link
-              href={`/admin/ordenes?estado=todas&q=${encodeURIComponent(usuario.email)}`}
+              href={`/admin/ordenes?estado=todas&q=${encodeURIComponent(user.email)}`}
             >
               Ver todas
             </Link>
@@ -336,33 +318,32 @@ function SusOrdenes({ usuario }: { usuario: UsuarioDelPanel }) {
       }
     >
       <ul className="flex flex-col">
-        {usuario.ultimasOrdenes.map((orden) => (
+        {user.recentOrders.map((order) => (
           <li
-            key={orden.numero}
+            key={order.orderNumber}
             className="border-b border-border last:border-b-0"
           >
             <Link
-              href={`/admin/ordenes/${orden.numero}`}
+              href={`/admin/ordenes/${order.orderNumber}`}
               className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 transition-colors duration-150 hover:text-brand"
             >
               <span className="text-body-sm font-medium text-ink">
-                #{orden.numero}
+                #{order.orderNumber}
               </span>
-              <EstadoDeLaOrden estado={orden.estado} />
+              <OrderStatusBadge status={order.status} />
               <span className="text-caption text-ink-secondary tabular-nums">
-                <time dateTime={orden.creadaEn}>
-                  {fechaCorta(orden.creadaEn)}
+                <time dateTime={order.createdAt}>
+                  {shortDate(order.createdAt)}
                 </time>{" "}
-                · {orden.unidades}{" "}
-                {orden.unidades === 1 ? "unidad" : "unidades"}
+                · {order.units} {order.units === 1 ? "unidad" : "unidades"}
               </span>
               <span className="ml-auto text-body-sm font-medium text-ink tabular-nums">
-                {formatMoney(orden.total)}
+                {formatMoney(order.total)}
               </span>
             </Link>
           </li>
         ))}
       </ul>
-    </TarjetaDeSeccion>
+    </SectionCard>
   );
 }

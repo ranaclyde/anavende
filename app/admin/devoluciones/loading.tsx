@@ -1,10 +1,10 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function CargandoDevoluciones() {
+export default function ReturnsLoading() {
   return (
     <div className="flex flex-col gap-4">
-      <EsqueletoDeEncabezado titulo="w-40" bajada="w-96 max-w-full" />
+      <HeaderSkeleton title="w-40" subtitle="w-96 max-w-full" />
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2 md:flex-row md:flex-wrap">

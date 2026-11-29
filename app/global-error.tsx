@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
-import { inter } from "@/lib/fuente";
+import { inter } from "@/lib/font";
 
 import "./globals.css";
 
@@ -14,7 +14,7 @@ import "./globals.css";
  * global y carga Inter. El error va a Sentry a mano porque `onRequestError`
  * solo ve los del servidor.
  */
-export default function ErrorGlobal({
+export default function GlobalError({
   error,
   retry,
 }: {

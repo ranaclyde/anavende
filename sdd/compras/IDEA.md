@@ -9,7 +9,7 @@
 ## 1. El problema
 
 Hoy el stock entra por dos caminos: el **ajuste manual** (`ajustar` en
-`modules/stock/operaciones.ts`), donde la vendedora cuenta y **escribe el
+`modules/stock/operations.ts`), donde la vendedora cuenta y **escribe el
 total**, y la **devolución con reposición** (`reponer`), que suma lo que
 vuelve. Reserva, liberación y venta mueven stock que ya estaba. Todo queda en
 el libro `stock_movements`.
@@ -40,11 +40,11 @@ separados: vincular responde «qué producto es», sumar responde «ya está ac�
 
 Cada renglón tiene tres estados:
 
-| Estado | Qué quiere decir | Qué se puede hacer |
-|---|---|---|
-| **Sin vincular** | Solo el texto de la factura | Vincularlo a una variante existente, o crear el producto con el formulario precargado |
-| **Vinculado** | Se sabe qué variante es; el stock todavía no se tocó | Cambiar el vínculo, la cantidad o el costo |
-| **En stock ✓** | Ya se sumó, con su asiento en el libro | Queda fijo, salvo «Sacar del stock» (abajo) |
+| Estado           | Qué quiere decir                                     | Qué se puede hacer                                                                    |
+| ---------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| **Sin vincular** | Solo el texto de la factura                          | Vincularlo a una variante existente, o crear el producto con el formulario precargado |
+| **Vinculado**    | Se sabe qué variante es; el stock todavía no se tocó | Cambiar el vínculo, la cantidad o el costo                                            |
+| **En stock ✓**   | Ya se sumó, con su asiento en el libro               | Queda fijo, salvo «Sacar del stock» (abajo)                                           |
 
 ```
 Compra · Proveedor A · Factura 0003-00012345 · 12/11
@@ -72,8 +72,8 @@ Cable HDMI 2 m            ×20 → —             Sin vincular  [Vincular]
 - **El momento lo decide quien carga.** Una compra se puede cargar el día del
   pedido y sumar cuando llega; no hace falta una marca aparte de «llegó».
 
-**La compra calcula su estado sola**: *pendiente* (nada en stock), *parcial*
-(algo) y *completa* (todo). Los renglones sin vincular aparecen en el
+**La compra calcula su estado sola**: _pendiente_ (nada en stock), _parcial_
+(algo) y _completa_ (todo). Los renglones sin vincular aparecen en el
 dashboard como algo para hacer.
 
 **Casos que hay que contemplar:**
@@ -82,7 +82,7 @@ dashboard como algo para hacer.
   blancos): el renglón se divide en dos, cada uno con su variante, y cada uno
   sigue su camino.
 - **Un renglón en stock que estaba mal**: «Sacar del stock» resta lo que sumó,
-  con su asiento, y el renglón vuelve a *vinculado* para corregirlo. Si esas
+  con su asiento, y el renglón vuelve a _vinculado_ para corregirlo. Si esas
   unidades ya están reservadas o vendidas, no deja y lo explica, como hoy el
   ajuste manual.
 - **El costo se edita siempre**: no toca el stock.
@@ -129,12 +129,12 @@ cuenta.**
 
 ## 7. Tamaño y orden
 
-| Paso | Qué | Tamaño |
-|---|---|---|
-| 1 | Proveedores, compras, renglones con los tres estados, vincular, dividir, sumar y sacar del stock | L |
-| 2 | Adjuntar el archivo de la factura | S |
-| 3 | Margen en los reportes | M |
-| 4 | **Opcional**: leer el PDF o la foto | L |
+| Paso | Qué                                                                                              | Tamaño |
+| ---- | ------------------------------------------------------------------------------------------------ | ------ |
+| 1    | Proveedores, compras, renglones con los tres estados, vincular, dividir, sumar y sacar del stock | L      |
+| 2    | Adjuntar el archivo de la factura                                                                | S      |
+| 3    | Margen en los reportes                                                                           | M      |
+| 4    | **Opcional**: leer el PDF o la foto                                                              | L      |
 
 La lectura va al final porque se apoya en todo lo anterior, y es mucho más
 útil cuando `supplier_products` ya recuerda los códigos.

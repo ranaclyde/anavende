@@ -70,7 +70,7 @@ Supabase (TS §2.3, §13.8). Desde internet, nginx deja pasar solo
 La consecuencia es la regla más importante del proyecto: **la autorización
 vive en el servidor de Next, no en la base.** Un comprador no ve los datos de
 otro porque cada consulta suya filtra por el id de la sesión, y un test de
-extremo a extremo lo comprueba (`tests/e2e/aislamiento.spec.ts`).
+extremo a extremo lo comprueba (`tests/e2e/isolation.spec.ts`).
 
 ## Cómo está organizado el código
 
@@ -142,18 +142,18 @@ Hay dos roles, `customer` y `admin`, en `user_profiles.role` (TS §13).
   `/admin`, `/mi-cuenta`, `/carrito`, `/checkout` u `/orden`. Es una
   comodidad, **no el control de acceso**.
 - **El control de acceso** está en el layout de `/admin` y al principio de
-  cada página del panel (`exigirAdmin()`), en el envoltorio de cada acción y
+  cada página del panel (`requireAdmin()`), en el envoltorio de cada acción y
   en el filtro por usuario de cada consulta del comprador.
 - **Contra las altas falsas** (TS §16): Turnstile en el alta, el ingreso, el
   reenvío y la recuperación, validado por GoTrue; límites de intentos por
   persona, con la IP real del comprador que la tienda le pasa a GoTrue
-  (`lib/supabase/cliente-ip.ts`); y una tarea que borra a las 48 horas las
-  cuentas que nunca confirmaron el email (`scripts/limpiar-cuentas.mjs`).
+  (`lib/supabase/client-ip.ts`); y una tarea que borra a las 48 horas las
+  cuentas que nunca confirmaron el email (`scripts/clean-accounts.mjs`).
 
 ## Stock: el núcleo delicado
 
 Es la parte donde un error no se nota hasta que la misma unidad se vendió dos
-veces (TS §8). Todo pasa por `modules/stock/operaciones.ts`, y nada más
+veces (TS §8). Todo pasa por `modules/stock/operations.ts`, y nada más
 escribe los contadores.
 
 - Cada variante (producto y color) tiene **dos contadores**:
@@ -172,7 +172,7 @@ escribe los contadores.
 Las fotos se convierten **al subirlas**, no al mostrarlas (TS §9).
 
 1. El panel sube el original a `app/api/admin/upload`.
-2. `modules/media/procesar.ts` lo pasa por sharp, en memoria: tres WEBP de
+2. `modules/media/process.ts` lo pasa por sharp, en memoria: tres WEBP de
    distintos tamaños para la pantalla y un JPEG para la vista previa al
    compartir. **El original no se guarda.**
 3. `lib/storage/` los sube a Storage. El resto del código maneja claves,
@@ -182,11 +182,11 @@ Las fotos se convierten **al subirlas**, no al mostrarlas (TS §9).
    de la tienda (`app/vista-previa/`) porque desde el de Storage WhatsApp no
    la mostraba.
 
-**La marca de agua** (RF-39, TS §9.6) se pone dentro de `procesarImagen`,
+**La marca de agua** (RF-39, TS §9.6) se pone dentro de `processImage`,
 sobre cada versión ya redimensionada y antes de codificarla
-(`modules/media/marca-de-agua.ts`). Solo la piden las fotos de producto, y
+(`modules/media/watermark.ts`). Solo la piden las fotos de producto, y
 solo en `card` y `detail`. La configuración se lee en cada subida
-(`modules/marca-de-agua/service.ts`), sin caché que invalidar. Las imágenes
+(`modules/watermark/service.ts`), sin caché que invalidar. Las imágenes
 de la biblioteca se guardan una vez en `marcas-de-agua/`, en WEBP sin
 pérdida, y se leen de Storage con `get`, con una memoria chica en el
 proceso: la clave no cambia nunca. La vista previa del panel
@@ -200,7 +200,7 @@ cuadrada, en `usuarios/{id}/`. Sin foto no hay archivo: el blobatar se arma
 en el servidor y la biblioteca no llega al navegador. En el panel viaja como
 un `data:` de unos 700 bytes; en el encabezado y en «Mis datos» va como SVG
 en la página, porque ahí se mueve al pasar el mouse
-(`components/shop/cara-animada.tsx`), y lo anima `blobatar/motion.css`.
+(`components/shop/animated-face.tsx`), y lo anima `blobatar/motion.css`.
 
 ## Emails
 
@@ -209,7 +209,7 @@ en la página, porque ahí se mueve al pasar el mouse
   Resend. Las plantillas están en `lib/email/`, y `npm run email` las
   convierte en el HTML que GoTrue descarga de `public/emails/`.
 - **El aviso de nueva orden a Ana** (E4) lo manda la tienda por la API de
-  Resend (`lib/email/enviar.ts`). Sale después de que la orden quedó
+  Resend (`lib/email/send.ts`). Sale después de que la orden quedó
   guardada, y un fallo de envío nunca la revierte: queda registrado en
   Sentry.
 
@@ -217,7 +217,7 @@ en la página, porque ahí se mueve al pasar el mouse
 
 - Un push a `main` dispara a Coolify, que construye la imagen **en el
   servidor APP**. No hay CI (TS §18.2).
-- Al arrancar, el contenedor corre `scripts/migrar.mjs` **antes** de levantar
+- Al arrancar, el contenedor corre `scripts/migrate.mjs` **antes** de levantar
   Next. Si una migración falla, el contenedor no arranca, en vez de quedar
   sirviendo contra un esquema que no es el suyo.
 - `/api/salud` es el healthcheck. A propósito, no consulta la base: un hipo
@@ -228,15 +228,15 @@ en la página, porque ahí se mueve al pasar el mouse
   viejos: «Guardar» falla con `UnrecognizedActionError` hasta recargar. El
   panel compara su versión con la de `/api/salud` cada dos minutos y al
   volver a la pestaña, y si cambió pide recargar con un aviso que no se va
-  (`components/admin/aviso-de-version.tsx`). Si alguien guarda antes, la
+  (`components/admin/version-notice.tsx`). Si alguien guarda antes, la
   pantalla de error lo reconoce y recarga en vez de reintentar
-  (`components/ui/fallo-de-pantalla.tsx`). El formulario de producto ataja
+  (`components/ui/screen-error.tsx`). El formulario de producto ataja
   el error él mismo y guarda lo escrito al recargar, para reponerlo
-  (`components/admin/borrador.ts`).
+  (`components/admin/draft.ts`).
 - La compilación no tiene acceso a la base. Por eso la conexión de
   `db/index.ts` es perezosa, y por eso se prueba `DATABASE_URL= npx next build`
   antes de commitear.
-- **Modo mantenimiento** (`modules/settings/mantenimiento.ts`): con el
+- **Modo mantenimiento** (`modules/settings/maintenance.ts`): con el
   interruptor del panel, la tienda contesta 503 al público y sigue normal
   para quien administra.
 - Sentry recibe los errores del servidor y del navegador; lo del navegador
@@ -250,7 +250,7 @@ en la página, porque ahí se mueve al pasar el mouse
 | --------------------------------------- | ----------------------------------------------------------------- |
 | El modelo de datos, tabla por tabla     | TS §5 y `db/schema/`                                              |
 | Las reglas de negocio                   | [Especificación funcional](../sdd/mvp/FUNCTIONAL-SPEC.md) y TS §7 |
-| La creación de una orden, paso a paso   | TS §8.4 y `modules/orders/crear.ts`                               |
+| La creación de una orden, paso a paso   | TS §8.4 y `modules/orders/create.ts`                              |
 | Búsqueda y catálogo                     | TS §10                                                            |
 | Seguridad                               | TS §16                                                            |
 | Qué se apartó de lo planeado, y por qué | La tabla de desviaciones de [PROGRESO.md](../PROGRESO.md)         |

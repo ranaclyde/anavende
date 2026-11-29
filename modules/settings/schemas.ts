@@ -1,24 +1,24 @@
 import { z } from "zod";
 
-import { comoMonto, compare, isMoney, money } from "@/lib/money";
-import { telefonoArgentino } from "@/lib/telefono";
+import { normalizeAmount, compare, isMoney, money } from "@/lib/money";
+import { argentinePhone } from "@/lib/phone";
 import {
-  AYUDA_DEL_UMBRAL,
-  UMBRAL_MAXIMO,
-  UMBRAL_MINIMO,
-} from "@/modules/settings/limites";
+  THRESHOLD_HINT,
+  MAX_THRESHOLD,
+  MIN_THRESHOLD,
+} from "@/modules/settings/limits";
 
 // Sin `server-only`: no hay nada que sanitizar y el formulario los usa para
 // avisar antes de enviar. El servidor los vuelve a correr.
 
-const nombre = z
+const name = z
   .string()
   .trim()
   .min(2, "El nombre necesita al menos 2 caracteres.")
   .max(60, "El nombre no puede pasar de 60 caracteres.");
 
 /** Vacía se guarda `null`. 120 es lo que entra en la franja de la tienda. */
-const descripcion = z
+const description = z
   .string()
   .trim()
   .max(120, "La descripción no puede pasar de 120 caracteres.")
@@ -26,44 +26,41 @@ const descripcion = z
   .nullable()
   .default(null);
 
-export const crearMedioDePago = z.object({
-  name: nombre,
-  description: descripcion,
+export const createPaymentMethodInput = z.object({
+  name: name,
+  description: description,
 });
 
-export const editarMedioDePago = z.object({
+export const editPaymentMethodInput = z.object({
   id: z.uuid(),
-  name: nombre,
-  description: descripcion,
+  name: name,
+  description: description,
 });
 
-export const soloMedioDePago = z.object({ id: z.uuid() });
+export const paymentMethodIdInput = z.object({ id: z.uuid() });
 
-export const cambioDeEstadoDePago = z.object({
+export const paymentMethodStatusInput = z.object({
   id: z.uuid(),
-  activo: z.boolean(),
+  isActive: z.boolean(),
 });
 
-export const movimientoDePago = z.object({
+export const paymentMethodMoveInput = z.object({
   id: z.uuid(),
-  direccion: z.enum(["arriba", "abajo"]),
+  direction: z.enum(["arriba", "abajo"]),
 });
 
-export type CrearMedioDePago = z.infer<typeof crearMedioDePago>;
-export type EditarMedioDePago = z.infer<typeof editarMedioDePago>;
+export const MIN_INSTALLMENTS = 2;
+export const MAX_INSTALLMENTS = 48;
+const MAX_SURCHARGE = 200;
 
-export const CUOTAS_MINIMAS = 2;
-export const CUOTAS_MAXIMAS = 48;
-export const RECARGO_MAXIMO = 200;
-
-const cuotas = z
+const installments = z
   .number({ error: "Poné cuántas cuotas." })
   .int("Las cuotas son un número entero.")
-  .min(CUOTAS_MINIMAS, `Tienen que ser al menos ${CUOTAS_MINIMAS} cuotas.`)
-  .max(CUOTAS_MAXIMAS, `Pueden ser hasta ${CUOTAS_MAXIMAS} cuotas.`);
+  .min(MIN_INSTALLMENTS, `Tienen que ser al menos ${MIN_INSTALLMENTS} cuotas.`)
+  .max(MAX_INSTALLMENTS, `Pueden ser hasta ${MAX_INSTALLMENTS} cuotas.`);
 
 /** En %, con coma o con punto. Vacío es 0, sin interés. */
-const recargo = z
+const surcharge = z
   .string()
   .trim()
   .transform((v) =>
@@ -73,17 +70,17 @@ const recargo = z
     message: "Poné el recargo como un número, con hasta dos decimales.",
   })
   .transform(money)
-  .refine((v) => compare(v, `${RECARGO_MAXIMO}.00`) <= 0, {
-    message: `El recargo puede ser hasta ${RECARGO_MAXIMO} %.`,
+  .refine((v) => compare(v, `${MAX_SURCHARGE}.00`) <= 0, {
+    message: `El recargo puede ser hasta ${MAX_SURCHARGE} %.`,
   });
 
-const fecha = z.iso.date({ error: "Elegí una fecha." });
+const date = z.iso.date({ error: "Elegí una fecha." });
 
 /** Vacío = sin mínimo. */
-const montoMinimo = z
+const minAmount = z
   .string()
   .trim()
-  .transform((v) => (v === "" ? null : comoMonto(v)))
+  .transform((v) => (v === "" ? null : normalizeAmount(v)))
   .refine((v) => v === null || isMoney(v), {
     message: "Poné el monto con hasta dos decimales.",
   })
@@ -99,53 +96,51 @@ const plan = z
   .max(40, "El plan puede tener hasta 40 caracteres.")
   .transform((v) => (v === "" ? null : v));
 
-const camposDePromocion = {
+const promotionFields = {
   plan,
-  cuotas,
-  recargo,
-  desde: fecha,
+  installments,
+  surcharge,
+  startsOn: date,
   /** Vacío = no vence. */
-  hasta: z
+  endsOn: z
     .string()
     .trim()
     .transform((v) => (v === "" ? null : v))
-    .pipe(fecha.nullable()),
-  montoMinimo,
+    .pipe(date.nullable()),
+  minAmount,
 };
 
 /** Las fechas `AAAA-MM-DD` se comparan bien como texto. */
-const hastaDespuesDeDesde = (p: { desde: string; hasta: string | null }) =>
-  p.hasta === null || p.hasta >= p.desde;
-const errorDeFechas = {
+const endsAfterStart = (p: { startsOn: string; endsOn: string | null }) =>
+  p.endsOn === null || p.endsOn >= p.startsOn;
+const dateRangeError = {
   message: "La fecha de fin no puede ser anterior a la de inicio.",
-  path: ["hasta"],
+  path: ["endsOn"],
 };
 
-export const crearPromocion = z
-  .object({ paymentMethodId: z.uuid(), ...camposDePromocion })
-  .refine(hastaDespuesDeDesde, errorDeFechas);
+export const createPromotionInput = z
+  .object({ paymentMethodId: z.uuid(), ...promotionFields })
+  .refine(endsAfterStart, dateRangeError);
 
-export const editarPromocion = z
-  .object({ id: z.uuid(), ...camposDePromocion })
-  .refine(hastaDespuesDeDesde, errorDeFechas);
+export const editPromotionInput = z
+  .object({ id: z.uuid(), ...promotionFields })
+  .refine(endsAfterStart, dateRangeError);
 
-export const soloPromocion = z.object({ id: z.uuid() });
+export const promotionIdInput = z.object({ id: z.uuid() });
 
-export const cambioDeEstadoDePromocion = z.object({
+export const promotionStatusInput = z.object({
   id: z.uuid(),
-  activa: z.boolean(),
+  isActive: z.boolean(),
 });
 
-export type CrearPromocion = z.input<typeof crearPromocion>;
-
 /** Normalizado a `+549…`, para que `wa.me` se arme concatenando. */
-const numeroDeWhatsapp = telefonoArgentino({
-  requerido: "Escribí el número de WhatsApp por el que vendés.",
-  invalido:
+const whatsappNumber = argentinePhone({
+  required: "Escribí el número de WhatsApp por el que vendés.",
+  invalid:
     "Ese número no parece válido. Escribilo con característica, por ejemplo 11 5555 5555.",
 });
 
-const emailDeAvisos = z
+const notificationEmail = z
   .string()
   .trim()
   .toLowerCase()
@@ -155,13 +150,13 @@ const emailDeAvisos = z
  * Llega como número: el formulario ya comprobó la forma. El máximo tiene
  * mensaje propio porque se choca con un número bien escrito.
  */
-const umbralDeStock = z
-  .number({ error: AYUDA_DEL_UMBRAL })
-  .int(AYUDA_DEL_UMBRAL)
-  .min(UMBRAL_MINIMO, AYUDA_DEL_UMBRAL)
+const stockThreshold = z
+  .number({ error: THRESHOLD_HINT })
+  .int(THRESHOLD_HINT)
+  .min(MIN_THRESHOLD, THRESHOLD_HINT)
   .max(
-    UMBRAL_MAXIMO,
-    `Más de ${UMBRAL_MAXIMO} marca casi todo el catálogo, y el aviso deja de señalar nada.`,
+    MAX_THRESHOLD,
+    `Más de ${MAX_THRESHOLD} marca casi todo el catálogo, y el aviso deja de señalar nada.`,
   );
 
 /**
@@ -169,78 +164,76 @@ const umbralDeStock = z
  * guarda como `https://www.<red>.com/usuario`. Solo enlaces de esa red: el pie
  * los muestra con su logo. Vacío es `null`.
  */
-function redSocial({
-  red,
-  dominios,
-  ejemplo,
+function socialProfileUrl({
+  network,
+  domains,
+  example,
 }: {
-  red: string;
-  dominios: readonly string[];
-  ejemplo: string;
+  network: string;
+  domains: readonly string[];
+  example: string;
 }) {
-  const invalido = `Ese enlace no es de un perfil de ${red}. Pegá el de tu perfil, por ejemplo ${ejemplo}.`;
+  const invalidMessage = `Ese enlace no es de un perfil de ${network}. Pegá el de tu perfil, por ejemplo ${example}.`;
 
   return z
     .string()
     .trim()
-    .max(200, invalido)
-    .transform((escrito, ctx) => {
-      if (escrito === "") return null;
+    .max(200, invalidMessage)
+    .transform((input, ctx) => {
+      if (input === "") return null;
 
-      const sinArroba = escrito.replace(/^@/, "");
+      const withoutAt = input.replace(/^@/, "");
 
       // Solo el usuario: sin barras ni algo que parezca un dominio. Los puntos
       // sueltos sí, que un usuario de Instagram puede ser «ana.vende».
       if (
-        /^[a-z0-9._]+$/i.test(sinArroba) &&
-        !/\.(com|net|org|ar|me)(\.|$)/i.test(sinArroba)
+        /^[a-z0-9._]+$/i.test(withoutAt) &&
+        !/\.(com|net|org|ar|me)(\.|$)/i.test(withoutAt)
       ) {
-        return `https://www.${dominios[0]}/${sinArroba}`;
+        return `https://www.${domains[0]}/${withoutAt}`;
       }
 
       let url: URL;
       try {
-        url = new URL(
-          /^https?:\/\//i.test(escrito) ? escrito : `https://${escrito}`,
-        );
+        url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
       } catch {
-        ctx.addIssue({ code: "custom", message: invalido });
+        ctx.addIssue({ code: "custom", message: invalidMessage });
         return z.NEVER;
       }
 
       const host = url.hostname.toLowerCase();
-      const esDeLaRed = dominios.some(
+      const isNetworkDomain = domains.some(
         (d) => host === d || host.endsWith(`.${d}`),
       );
-      const ruta = url.pathname.replace(/\/+$/, "");
+      const path = url.pathname.replace(/\/+$/, "");
 
-      if (!esDeLaRed || ruta === "") {
-        ctx.addIssue({ code: "custom", message: invalido });
+      if (!isNetworkDomain || path === "") {
+        ctx.addIssue({ code: "custom", message: invalidMessage });
         return z.NEVER;
       }
 
       // Lo que viene después del `?` es rastreo de la app (`igsh`, `mibextid`),
       // salvo en los perfiles sin usuario de Facebook, que son `?id=`.
-      const id = ruta === "/profile.php" ? url.searchParams.get("id") : null;
-      return `https://www.${dominios[0]}${ruta}${id ? `?id=${id}` : ""}`;
+      const id = path === "/profile.php" ? url.searchParams.get("id") : null;
+      return `https://www.${domains[0]}${path}${id ? `?id=${id}` : ""}`;
     })
     .nullable()
     .default(null);
 }
 
-export const configuracionDelSitio = z.object({
-  whatsappNumber: numeroDeWhatsapp,
-  adminNotificationEmail: emailDeAvisos,
-  lowStockThreshold: umbralDeStock,
-  facebookUrl: redSocial({
-    red: "Facebook",
-    dominios: ["facebook.com", "fb.com"],
-    ejemplo: "facebook.com/anavende",
+export const siteSettingsInput = z.object({
+  whatsappNumber: whatsappNumber,
+  adminNotificationEmail: notificationEmail,
+  lowStockThreshold: stockThreshold,
+  facebookUrl: socialProfileUrl({
+    network: "Facebook",
+    domains: ["facebook.com", "fb.com"],
+    example: "facebook.com/anavende",
   }),
-  instagramUrl: redSocial({
-    red: "Instagram",
-    dominios: ["instagram.com"],
-    ejemplo: "instagram.com/anavende",
+  instagramUrl: socialProfileUrl({
+    network: "Instagram",
+    domains: ["instagram.com"],
+    example: "instagram.com/anavende",
   }),
   // Un envío que no las nombre no apaga ninguna.
   halloweenScene: z.boolean().default(true),
@@ -248,7 +241,5 @@ export const configuracionDelSitio = z.object({
   easterScene: z.boolean().default(true),
 });
 
-export type EntradaDeConfiguracion = z.input<typeof configuracionDelSitio>;
-
 /** El estado deseado y no «cambiá»: otra pestaña pudo haberlo cambiado ya. */
-export const modoMantenimiento = z.object({ activo: z.boolean() });
+export const maintenanceModeInput = z.object({ enabled: z.boolean() });

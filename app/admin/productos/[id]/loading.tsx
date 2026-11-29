@@ -1,20 +1,20 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
-import { EsqueletoDeFormularioDeProducto } from "@/components/admin/productos/esqueleto";
+import { HeaderSkeleton } from "@/components/admin/header";
+import { ProductFormSkeleton } from "@/components/admin/products/skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Repite el reparto en dos columnas de la ficha, con la misma consulta de
  * contenedor, o la tarjeta de stock saltaría al llegar el contenido.
  */
-export default function CargandoLaEdicion() {
+export default function EditProductLoading() {
   return (
     <div className="flex w-full flex-col gap-4">
-      <EsqueletoDeEncabezado titulo="w-64" volver="w-28" />
+      <HeaderSkeleton title="w-64" back="w-28" />
 
       <div className="@container">
         <div className="flex max-w-admin-form flex-col gap-4 @min-[1400px]:max-w-none @min-[1400px]:flex-row @min-[1400px]:items-start">
           <div className="min-w-0 @min-[1400px]:w-admin-form @min-[1400px]:shrink-0">
-            <EsqueletoDeFormularioDeProducto />
+            <ProductFormSkeleton />
           </div>
 
           <div className="min-w-0 @min-[1400px]:flex-1">

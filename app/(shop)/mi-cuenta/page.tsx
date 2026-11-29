@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { RetirarPedidoDeBaja } from "@/components/shop/baja/retirar";
-import { CambiarContrasenaForm } from "@/components/shop/cambiar-contrasena-form";
-import { CaraAnimada } from "@/components/shop/cara-animada";
-import { FotoDePerfil } from "@/components/shop/foto-de-perfil";
-import { MisDatosForm } from "@/components/shop/mis-datos-form";
+import { WithdrawClosureButton } from "@/components/shop/closure/withdraw";
+import { ChangePasswordForm } from "@/components/shop/change-password-form";
+import { AnimatedFace } from "@/components/shop/animated-face";
+import { ProfileAvatar } from "@/components/shop/profile-avatar";
+import { MyProfileForm } from "@/components/shop/my-profile-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { telefonoLocal } from "@/lib/telefono";
+import { localPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { getIdentity, getSession } from "@/lib/session";
 
@@ -29,23 +29,23 @@ export const metadata: Metadata = { title: "Mi cuenta" };
  * Dos columnas recién desde `xl`: con el menú al costado, a 1024px Nombre y
  * Apellido no entran cómodos uno al lado del otro.
  */
-export default async function MiCuenta({
+export default async function MyAccountPage({
   searchParams,
 }: {
   searchParams: Promise<{ contrasena?: string }>;
 }) {
-  const sesion = await getSession();
+  const session = await getSession();
   // Quien viene de definir la contraseña desde el enlace de recuperación no
   // tiene otra señal de que salió bien: se dice en la tarjeta de la contraseña.
-  const { contrasena } = await searchParams;
+  const { contrasena: passwordStatus } = await searchParams;
 
-  if (!sesion) {
+  if (!session) {
     // Hay identidad pero no perfil: falta completarlo.
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta");
   }
 
-  const { profile, identity } = sesion;
+  const { profile, identity } = session;
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
@@ -58,19 +58,19 @@ export default async function MiCuenta({
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
           {/* Arriba de todo, que es donde se busca. */}
-          <FotoDePerfil
-            cara={<CaraAnimada cuenta={profile} tamano={96} arriba />}
-            fotoActual={profile.avatarKey}
+          <ProfileAvatar
+            face={<AnimatedFace account={profile} size={96} eager />}
+            currentAvatarKey={profile.avatarKey}
           />
-          <EmailDeLaCuenta
+          <AccountEmail
             email={profile.email}
-            verificado={identity.emailVerified}
+            verified={identity.emailVerified}
           />
-          <MisDatosForm
+          <MyProfileForm
             firstName={profile.firstName}
             lastName={profile.lastName}
             // Se guarda como +549…; se muestra como lo escribe la gente.
-            telefono={telefonoLocal(profile.phone)}
+            phone={localPhone(profile.phone)}
           />
         </CardContent>
       </Card>
@@ -79,36 +79,36 @@ export default async function MiCuenta({
         <CardHeader>
           <CardTitle>Contraseña</CardTitle>
           <CardDescription>
-            {identity.tieneContrasena
+            {identity.hasPassword
               ? "Para cambiarla te pedimos la actual"
               : "Entraste con Google o Facebook. Si definís una, también vas a poder entrar con tu email"}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
-          {contrasena === "nueva" ? (
+          {passwordStatus === "nueva" ? (
             <p role="status" className="text-body-sm text-success">
               Listo, ya tenés tu contraseña nueva.
             </p>
           ) : null}
-          <CambiarContrasenaForm
+          <ChangePasswordForm
             email={profile.email}
-            tieneContrasena={identity.tieneContrasena}
+            hasPassword={identity.hasPassword}
           />
         </CardContent>
       </Card>
 
       {/* Una administradora no se da de baja (RF-34 es de compradores). */}
-      {sesion.role === "customer" ? (
-        <BajaDeLaCuenta
-          pedidaEl={profile.closureRequestedAt}
-          motivo={profile.closureReason}
+      {session.role === "customer" ? (
+        <AccountClosureSection
+          requestedOn={profile.closureRequestedAt}
+          reason={profile.closureReason}
         />
       ) : null}
     </div>
   );
 }
 
-const FECHA = new Intl.DateTimeFormat("es-AR", {
+const DATE_FORMAT = new Intl.DateTimeFormat("es-AR", {
   day: "numeric",
   month: "long",
   year: "numeric",
@@ -120,12 +120,12 @@ const FECHA = new Intl.DateTimeFormat("es-AR", {
  * el pie de la tienda enlaza acá; `scroll-mt`, para que no la tape el
  * encabezado fijo.
  */
-function BajaDeLaCuenta({
-  pedidaEl,
-  motivo,
+function AccountClosureSection({
+  requestedOn,
+  reason,
 }: {
-  pedidaEl: Date | null;
-  motivo: string | null;
+  requestedOn: Date | null;
+  reason: string | null;
 }) {
   return (
     <section
@@ -137,23 +137,23 @@ function BajaDeLaCuenta({
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
             Baja de la cuenta
-            {pedidaEl ? <Badge tone="warning">Pedida</Badge> : null}
+            {requestedOn ? <Badge tone="warning">Pedida</Badge> : null}
           </CardTitle>
           <CardDescription>
-            {pedidaEl
-              ? `La pediste el ${FECHA.format(pedidaEl)}. Hasta que la procesemos podés mirar la tienda, pero no comprar ni hacer cambios.`
+            {requestedOn
+              ? `La pediste el ${DATE_FORMAT.format(requestedOn)}. Hasta que la procesemos podés mirar la tienda, pero no comprar ni hacer cambios.`
               : "Si ya no querés usar tu cuenta, podés pedir que la demos de baja. Tus compras no se borran."}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {pedidaEl ? (
+          {requestedOn ? (
             <>
-              {motivo ? (
+              {reason ? (
                 <p className="text-body-sm text-ink-secondary">
-                  Tu motivo: «{motivo}»
+                  Tu motivo: «{reason}»
                 </p>
               ) : null}
-              <RetirarPedidoDeBaja />
+              <WithdrawClosureButton />
             </>
           ) : (
             <Button
@@ -180,12 +180,12 @@ function BajaDeLaCuenta({
  * agrisa. Sin verificar casi no se ve (no se puede entrar así), pero un estado
  * raro de la cuenta no tiene que dibujarse como bueno.
  */
-function EmailDeLaCuenta({
+function AccountEmail({
   email,
-  verificado,
+  verified,
 }: {
   email: string;
-  verificado: boolean;
+  verified: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -199,10 +199,10 @@ function EmailDeLaCuenta({
           aria-describedby="email-estado"
           className={cn(
             "cursor-default truncate bg-canvas",
-            verificado ? "pr-12" : "pr-36",
+            verified ? "pr-12" : "pr-36",
           )}
         />
-        {verificado ? (
+        {verified ? (
           <span
             id="email-estado"
             title="Email verificado"

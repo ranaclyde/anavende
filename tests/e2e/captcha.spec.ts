@@ -1,8 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 
-import { expect, test } from "./apoyo/test";
+import { expect, test } from "./support/test";
 
-import { sufijo } from "./apoyo/datos";
+import { suffix } from "./support/test-data";
 
 /**
  * Sin Turnstile no hay alta, ni ingreso, ni recuperación, ni reenvío (TS
@@ -11,7 +11,7 @@ import { sufijo } from "./apoyo/datos";
  * GoTrue directo, como un programa que se saltea la tienda.
  */
 
-const SCRIPT_DE_TURNSTILE =
+const TURNSTILE_SCRIPT =
   /^https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/;
 
 const gotrue = createClient(
@@ -21,47 +21,49 @@ const gotrue = createClient(
 ).auth;
 
 test("GoTrue rechaza las cuatro sin token", async () => {
-  const email = `e2e-captcha-${sufijo()}@ejemplo.test`;
+  const email = `e2e-captcha-${suffix()}@ejemplo.test`;
 
-  const alta = await gotrue.signUp({ email, password: `Prueba-${sufijo()}` });
-  const ingreso = await gotrue.signInWithPassword({ email, password: "x" });
-  const recuperacion = await gotrue.resetPasswordForEmail(email);
-  const reenvio = await gotrue.signInWithOtp({
+  const signUp = await gotrue.signUp({ email, password: `Prueba-${suffix()}` });
+  const signIn = await gotrue.signInWithPassword({ email, password: "x" });
+  const passwordReset = await gotrue.resetPasswordForEmail(email);
+  const resend = await gotrue.signInWithOtp({
     email,
     options: { shouldCreateUser: false },
   });
 
-  for (const [nombre, { error }] of Object.entries({
-    alta,
-    ingreso,
-    recuperacion,
-    reenvio,
+  for (const [name, { error }] of Object.entries({
+    signUp,
+    signIn,
+    passwordReset,
+    resend,
   })) {
-    expect(error?.code, nombre).toBe("captcha_failed");
+    expect(error?.code, name).toBe("captcha_failed");
   }
 });
 
 test("las pantallas cargan el widget y el botón se habilita con el token", async ({
   page,
 }) => {
-  for (const [ruta, boton] of [
+  for (const [route, button] of [
     ["/ingresar", "Ingresar"],
     ["/registro", "Crear cuenta"],
     ["/recuperar", "Mandame el enlace"],
   ] as const) {
     // El iframe de Turnstile vive en un shadow DOM cerrado que Playwright no
     // ve: se mira que la pantalla cargue su script.
-    const script = page.waitForRequest(SCRIPT_DE_TURNSTILE);
-    await page.goto(ruta);
+    const script = page.waitForRequest(TURNSTILE_SCRIPT);
+    await page.goto(route);
     await script;
 
     // Con la clave de prueba el token llega solo.
-    await expect(page.getByRole("button", { name: boton }), ruta).toBeEnabled({
-      timeout: 15_000,
-    });
+    await expect(page.getByRole("button", { name: button }), route).toBeEnabled(
+      {
+        timeout: 15_000,
+      },
+    );
   }
 
-  const script = page.waitForRequest(SCRIPT_DE_TURNSTILE);
+  const script = page.waitForRequest(TURNSTILE_SCRIPT);
   await page.goto("/registro/verificar?email=alguien%40ejemplo.test");
   await script;
   await expect(
@@ -73,15 +75,15 @@ test("sin el script de Cloudflare el botón no se habilita, y se dice por qué",
   page,
 }) => {
   // Como con un bloqueador de anuncios.
-  await page.route(SCRIPT_DE_TURNSTILE, (ruta) => ruta.abort());
+  await page.route(TURNSTILE_SCRIPT, (route) => route.abort());
   await page.goto("/ingresar");
 
-  const boton = page.getByRole("button", { name: "Ingresar" });
+  const button = page.getByRole("button", { name: "Ingresar" });
   await expect(
     page.getByText("No pudimos cargar la verificación", { exact: false }),
   ).toBeVisible();
-  await expect(boton).toBeDisabled();
-  await expect(boton).toHaveAccessibleDescription(
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveAccessibleDescription(
     /No pudimos cargar la verificación/,
   );
 });

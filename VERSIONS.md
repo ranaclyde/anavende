@@ -80,7 +80,7 @@ Lo comprobado contra el stack local **no cierra una tarea de F0**
 |---|---|---|
 | F0.3 Supabase en el servidor DATA | — | ✅ |
 | F0.4 Cerrar Postgres al mundo | — | ✅ **completa desde el 2026-09-09**: el firewall local que faltaba esperaba a que existiera el servidor APP. `ufw` en los dos, más dos reglas en `DOCKER-USER` que abren el 5432 sólo desde `192.168.200.193` |
-| F0.6 `pg_trgm` y `unaccent` con similitud real | ✅ comprobado | ✅ `db:verificar` contra el VPS |
+| F0.6 `pg_trgm` y `unaccent` con similitud real | ✅ comprobado | ✅ `db:verify` contra el VPS    |
 | F0.7 Storage: subir, leer, borrar | ⬜ | ✅ `db:imagenes` contra el bucket `productos` del VPS |
 | F0.11 Resend como SMTP | — sin equivalente local (Mailpit) | ✅ emails reales a una casilla de verdad |
 | F0.12 Admin API de Auth | ⬜ | ✅ listar y borrar por `service_role` |

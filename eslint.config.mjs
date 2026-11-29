@@ -6,35 +6,35 @@ import nextTs from "eslint-config-next/typescript";
  * Montos `numeric(12,2)` como `string` (TECHNICAL-SPEC §7.1): convertirlos a
  * flotante pierde precisión. La única excepción es `lib/money.ts`.
  */
-const MOTIVO_MONTOS =
+const MONEY_RULE_REASON =
   "Los montos son numeric(12,2) y viajan como string (TECHNICAL-SPEC §7.1). " +
   "Usá lib/money.ts: add, subtract, multiply, sum, compare, formatMoney. " +
   "Convertir a número pierde precisión.";
 
-const reglasDeDinero = {
+const moneyRules = {
   "no-restricted-globals": [
     "error",
-    { name: "parseFloat", message: MOTIVO_MONTOS },
+    { name: "parseFloat", message: MONEY_RULE_REASON },
     {
       name: "parseInt",
       message:
-        MOTIVO_MONTOS + " Para enteros usá Number.parseInt explícitamente.",
+        MONEY_RULE_REASON + " Para enteros usá Number.parseInt explícitamente.",
     },
   ],
   "no-restricted-properties": [
     "error",
-    { object: "Number", property: "parseFloat", message: MOTIVO_MONTOS },
+    { object: "Number", property: "parseFloat", message: MONEY_RULE_REASON },
   ],
   "no-restricted-syntax": [
     "error",
     {
       selector: 'CallExpression[callee.name="Number"]',
-      message: MOTIVO_MONTOS,
+      message: MONEY_RULE_REASON,
     },
     {
       // `+monto` es el mismo error escrito más corto.
       selector: 'UnaryExpression[operator="+"][argument.type!="Literal"]',
-      message: MOTIVO_MONTOS,
+      message: MONEY_RULE_REASON,
     },
   ],
 };
@@ -43,7 +43,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     ".next/**",
     // El build del gancho de pre-push (`distDir` en `next.config.ts`).
-    ".next-verificacion/**",
+    ".next-verify/**",
     "coverage/**",
     "node_modules/**",
     "next-env.d.ts",
@@ -53,7 +53,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     files: ["**/*.{ts,tsx}"],
-    rules: reglasDeDinero,
+    rules: moneyRules,
   },
   {
     files: ["lib/money.ts"],

@@ -4,12 +4,12 @@ import { sql, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import {
-  POR_PAGINA,
-  type EstadoDeProductos,
-  type FiltrosDeProductos,
-} from "@/modules/catalog/products/filtros";
+  PAGE_SIZE,
+  type ProductStatusFilter,
+  type ProductFilters,
+} from "@/modules/catalog/products/filters";
 
-export type ProductoDelListado = {
+export type ListedProduct = {
   id: string;
   name: string;
   slug: string;
@@ -22,83 +22,83 @@ export type ProductoDelListado = {
   isActive: boolean;
   /** `0` mientras el producto no tenga variantes. */
   stockTotal: number;
-  reservado: number;
-  disponible: number;
-  variantes: number;
+  reserved: number;
+  available: number;
+  variants: number;
   /** Por variante: una en −3 y otra en +10 suman 7 y en el total no se vería. */
-  variantesEnNegativo: number;
+  negativeVariants: number;
 };
 
 /** Sin esto, buscar «50%» traería todo. */
-function escaparComodines(termino: string): string {
-  return termino.replace(/[\\%_]/g, "\\$&");
+function escapeWildcards(term: string): string {
+  return term.replace(/[\\%_]/g, "\\$&");
 }
 
 /**
  * Solo la mitad por subcadena de TECHNICAL-SPEC §10.1, sin trigramas: la
  * vendedora busca algo que sabe que existe, y los parecidos se lo esconden.
  */
-function condicionDeBusqueda(q: string): SQL {
-  const termino = sql`immutable_unaccent(lower(${escaparComodines(q)}))`;
+function searchCondition(q: string): SQL {
+  const term = sql`immutable_unaccent(lower(${escapeWildcards(q)}))`;
   return sql`(
-       immutable_unaccent(lower(p.name))             ILIKE '%' || ${termino} || '%'
-    OR immutable_unaccent(lower(p.sku))              ILIKE '%' || ${termino} || '%'
-    OR immutable_unaccent(lower(b.name))             ILIKE '%' || ${termino} || '%'
-    OR immutable_unaccent(lower(p.description_text)) ILIKE '%' || ${termino} || '%'
+       immutable_unaccent(lower(p.name))             ILIKE '%' || ${term} || '%'
+    OR immutable_unaccent(lower(p.sku))              ILIKE '%' || ${term} || '%'
+    OR immutable_unaccent(lower(b.name))             ILIKE '%' || ${term} || '%'
+    OR immutable_unaccent(lower(p.description_text)) ILIKE '%' || ${term} || '%'
   )`;
 }
 
-const DISPONIBLE = sql`COALESCE(sum(v.stock_total - v.reserved_stock), 0)`;
+const AVAILABLE = sql`COALESCE(sum(v.stock_total - v.reserved_stock), 0)`;
 
 /**
  * `total` es el de los filtros puestos, no el de la página. Se cuenta por
  * subconsulta porque el filtro de stock está en un `HAVING`.
  */
-export async function listarProductos(
-  filtros: FiltrosDeProductos,
-  umbralDeStockBajo: number,
-): Promise<{ productos: ProductoDelListado[]; total: number }> {
-  const condiciones: SQL[] = [];
-  if (filtros.q) condiciones.push(condicionDeBusqueda(filtros.q));
-  if (filtros.categoria) {
-    condiciones.push(sql`p.category_id = ${filtros.categoria}::uuid`);
+export async function listProducts(
+  filters: ProductFilters,
+  lowStockThreshold: number,
+): Promise<{ products: ListedProduct[]; total: number }> {
+  const conditions: SQL[] = [];
+  if (filters.q) conditions.push(searchCondition(filters.q));
+  if (filters.category) {
+    conditions.push(sql`p.category_id = ${filters.category}::uuid`);
   }
-  if (filtros.marca) {
-    condiciones.push(sql`p.brand_id = ${filtros.marca}::uuid`);
+  if (filters.brand) {
+    conditions.push(sql`p.brand_id = ${filters.brand}::uuid`);
   }
-  if (filtros.estado !== "todos") {
-    condiciones.push(
-      filtros.estado === "activos" ? sql`p.is_active` : sql`NOT p.is_active`,
+  if (filters.status !== "todos") {
+    conditions.push(
+      filters.status === "activos" ? sql`p.is_active` : sql`NOT p.is_active`,
     );
   }
-  const where = condiciones.length
-    ? sql`WHERE ${sql.join(condiciones, sql` AND `)}`
+  const where = conditions.length
+    ? sql`WHERE ${sql.join(conditions, sql` AND `)}`
     : sql``;
 
   // En HAVING y no en WHERE: en WHERE se evaluaría variante por variante.
   const having =
-    filtros.stock === "todos"
+    filters.stock === "todos"
       ? sql``
-      : filtros.stock === "sin"
-        ? sql`HAVING ${DISPONIBLE} <= 0`
-        : sql`HAVING ${DISPONIBLE} <= ${umbralDeStockBajo}`;
+      : filters.stock === "sin"
+        ? sql`HAVING ${AVAILABLE} <= 0`
+        : sql`HAVING ${AVAILABLE} <= ${lowStockThreshold}`;
 
-  const dir = filtros.dir === "asc" ? sql`ASC` : sql`DESC`;
-  const porNombre = sql`immutable_unaccent(lower(p.name))`;
-  const criterio: SQL =
-    filtros.orden === "nombre"
-      ? sql`${porNombre} ${dir}`
-      : filtros.orden === "precio"
+  const dir = filters.dir === "asc" ? sql`ASC` : sql`DESC`;
+  const byName = sql`immutable_unaccent(lower(p.name))`;
+  const sortSql: SQL =
+    filters.sort === "nombre"
+      ? sql`${byName} ${dir}`
+      : filters.sort === "precio"
         ? sql`p.final_price ${dir}`
-        : filtros.orden === "stock"
-          ? sql`${DISPONIBLE} ${dir}`
-          : filtros.orden === "fecha"
+        : filters.sort === "stock"
+          ? sql`${AVAILABLE} ${dir}`
+          : filters.sort === "fecha"
             ? sql`p.created_at ${dir}`
             : // Es una bandera, no una escala: ignora la dirección.
               sql`p.is_featured DESC`;
 
   // El conteo no puede recortar junturas: la búsqueda y el filtro las usan.
-  const deDonde = sql`
+  const fromSql = sql`
       FROM products p
       JOIN brands b     ON b.id = p.brand_id
       JOIN categories c ON c.id = p.category_id
@@ -107,8 +107,8 @@ export async function listarProductos(
      GROUP BY p.id, b.name, c.name
       ${having}`;
 
-  const [productos, [conteo]] = await Promise.all([
-    db.execute<ProductoDelListado>(sql`
+  const [products, [countRow]] = await Promise.all([
+    db.execute<ListedProduct>(sql`
     SELECT p.id, p.name, p.slug,
            b.name AS "brandName",
            c.name AS "categoryName",
@@ -117,43 +117,43 @@ export async function listarProductos(
            p.is_featured  AS "isFeatured",
            p.is_active    AS "isActive",
            COALESCE(sum(v.stock_total), 0)::int    AS "stockTotal",
-           COALESCE(sum(v.reserved_stock), 0)::int AS "reservado",
-           ${DISPONIBLE}::int                      AS "disponible",
-           count(v.id)::int                        AS variantes,
+           COALESCE(sum(v.reserved_stock), 0)::int AS reserved,
+           ${AVAILABLE}::int                      AS available,
+           count(v.id)::int                        AS variants,
            count(v.id) FILTER (WHERE v.stock_total < 0)::int
-             AS "variantesEnNegativo"
-      ${deDonde}
+             AS "negativeVariants"
+      ${fromSql}
      -- El nombre desempata siempre, y el id detrás: sin un criterio único,
      -- dos productos del mismo precio pueden cambiar de lugar entre dos
      -- cargas de la misma pantalla. Con paginación deja de ser cosmético: sin
      -- desempate, un producto puede aparecer en dos páginas o en ninguna.
-     ORDER BY ${criterio}, ${porNombre} ASC, p.id
-     LIMIT ${POR_PAGINA} OFFSET ${(filtros.pagina - 1) * POR_PAGINA}
+     ORDER BY ${sortSql}, ${byName} ASC, p.id
+     LIMIT ${PAGE_SIZE} OFFSET ${(filters.page - 1) * PAGE_SIZE}
   `),
     db.execute<{ total: number }>(sql`
-      SELECT count(*)::int AS total FROM (SELECT p.id ${deDonde}) AS t`),
+      SELECT count(*)::int AS total FROM (SELECT p.id ${fromSql}) AS t`),
   ]);
 
-  return { productos: [...productos], total: conteo?.total ?? 0 };
+  return { products: [...products], total: countRow?.total ?? 0 };
 }
 
 /**
  * Sin mirar los filtros, a propósito. `todos` separa «todavía no cargaste
  * ninguno» de «ninguno coincide».
  */
-export async function contarPorEstado(): Promise<
-  Record<EstadoDeProductos, number>
+export async function countByStatus(): Promise<
+  Record<ProductStatusFilter, number>
 > {
-  const [fila] = await db.execute<Record<EstadoDeProductos, number>>(sql`
+  const [row] = await db.execute<Record<ProductStatusFilter, number>>(sql`
     SELECT count(*)::int                                     AS "todos",
            count(*) FILTER (WHERE is_active)::int            AS "activos",
            count(*) FILTER (WHERE NOT is_active)::int        AS "inactivos"
       FROM products`);
 
-  return fila ?? { todos: 0, activos: 0, inactivos: 0 };
+  return row ?? { todos: 0, activos: 0, inactivos: 0 };
 }
 
-export type ProductoParaEditar = {
+export type EditableProduct = {
   id: string;
   name: string;
   sku: string | null;
@@ -167,10 +167,10 @@ export type ProductoParaEditar = {
   isActive: boolean;
 };
 
-export async function obtenerProducto(
+export async function readEditableProduct(
   id: string,
-): Promise<ProductoParaEditar | null> {
-  const [fila] = await db.execute<ProductoParaEditar>(sql`
+): Promise<EditableProduct | null> {
+  const [row] = await db.execute<EditableProduct>(sql`
     SELECT id, name, sku, slug, description,
            brand_id    AS "brandId",
            category_id AS "categoryId",
@@ -179,27 +179,27 @@ export async function obtenerProducto(
            is_active   AS "isActive"
       FROM products WHERE id = ${id}
   `);
-  return fila ?? null;
+  return row ?? null;
 }
 
-export type OpcionDeCatalogo = { id: string; name: string; isActive: boolean };
+export type CatalogOption = { id: string; name: string; isActive: boolean };
 
 /**
  * Todas, con su estado: un producto inactivo puede tener marca inactiva, y
  * sin ella el selector quedaría en blanco y guardar se la cambiaría.
  */
-export async function opcionesDeProducto(): Promise<{
-  marcas: OpcionDeCatalogo[];
-  categorias: OpcionDeCatalogo[];
+export async function productOptions(): Promise<{
+  brands: CatalogOption[];
+  categories: CatalogOption[];
 }> {
-  const [marcas, categorias] = await Promise.all([
-    db.execute<OpcionDeCatalogo>(sql`
+  const [brands, categories] = await Promise.all([
+    db.execute<CatalogOption>(sql`
       SELECT id, name, is_active AS "isActive" FROM brands
        ORDER BY is_active DESC, immutable_unaccent(lower(name))`),
-    db.execute<OpcionDeCatalogo>(sql`
+    db.execute<CatalogOption>(sql`
       SELECT id, name, is_active AS "isActive" FROM categories
        ORDER BY is_active DESC, is_featured DESC, immutable_unaccent(lower(name))`),
   ]);
 
-  return { marcas, categorias };
+  return { brands, categories };
 }

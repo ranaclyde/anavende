@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-const CLASES_DEL_CAMPO = [
+const FIELD_CLASSES = [
   "h-12 w-full rounded-pill border border-border bg-surface px-4 text-body text-ink",
   "transition-colors duration-150",
   "placeholder:text-ink-secondary",
@@ -19,12 +19,12 @@ const CLASES_DEL_CAMPO = [
  * formulario para que ningún teléfono quede sin él.
  */
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  if (type === "tel") return <InputTelefono className={className} {...props} />;
+  if (type === "tel") return <PhoneInput className={className} {...props} />;
   return (
     <input
       type={type}
       data-slot="input"
-      className={cn(...CLASES_DEL_CAMPO, className)}
+      className={cn(...FIELD_CLASSES, className)}
       {...props}
     />
   );
@@ -33,9 +33,9 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
 /**
  * El `className` va a la caja y no al campo: se usa para el ancho, y el
  * prefijo tiene que quedar adentro. El prefijo es `aria-hidden` y no se envía.
- * Va escrito y no importado de `lib/telefono.ts`, que trae zod.
+ * Va escrito y no importado de `lib/phone.ts`, que trae zod.
  */
-function InputTelefono({
+function PhoneInput({
   className,
   ...props
 }: Omit<React.ComponentProps<"input">, "type">) {
@@ -45,14 +45,14 @@ function InputTelefono({
         aria-hidden
         className="pointer-events-none absolute inset-y-0 left-4 flex items-center gap-1.5 text-body text-ink-secondary admin:left-3 admin:text-body-sm"
       >
-        <BanderaArgentina />
+        <ArgentineFlag />
         +54
       </span>
       <input
         type="tel"
         inputMode="tel"
         data-slot="input"
-        className={cn(...CLASES_DEL_CAMPO, "pl-20 admin:pl-[4.25rem]")}
+        className={cn(...FIELD_CLASSES, "pl-20 admin:pl-[4.25rem]")}
         {...props}
       />
     </div>
@@ -60,7 +60,7 @@ function InputTelefono({
 }
 
 /** Dibujada y no emoji: en Windows 🇦🇷 se ve como «AR». */
-function BanderaArgentina() {
+function ArgentineFlag() {
   return (
     <svg
       viewBox="0 0 20 14"

@@ -4,59 +4,55 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 
+import { ItemControls, EmptyCartButton } from "@/components/shop/cart/actions";
+import { CartNotices } from "@/components/shop/cart/notices";
+import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
+import { Price } from "@/components/shop/price";
 import {
-  ControlesDelItem,
-  VaciarCarrito,
-} from "@/components/shop/carrito/acciones";
-import { Avisos } from "@/components/shop/carrito/avisos";
-import { ID_AVISO_DE_PAUSA } from "@/components/shop/cuenta-en-pausa-id";
-import { Precio } from "@/components/shop/precio";
-import {
-  CompletaTuSetup,
-  EsqueletoDeRecomendados,
-} from "@/components/shop/recomendados";
+  CompleteYourSetup,
+  RecommendedSkeleton,
+} from "@/components/shop/recommended";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney, type Money } from "@/lib/money";
-import { FUERA_DEL_INDICE } from "@/lib/seo";
+import { NO_INDEX } from "@/lib/seo";
 import { getIdentity, getSession } from "@/lib/session";
-import { leerCarrito, type ItemDelCarrito } from "@/modules/cart/queries";
-import { revisarCarrito } from "@/modules/cart/revision";
-import { TOPE_POR_ITEM } from "@/modules/cart/schemas";
-import { urlDeImagen } from "@/modules/media/subir";
+import { readCart, type CartItem } from "@/modules/cart/queries";
+import { reviewCart } from "@/modules/cart/review";
+import { MAX_PER_ITEM } from "@/modules/cart/schemas";
+import { imageUrlFor } from "@/modules/media/upload";
 
 export const metadata: Metadata = {
   title: "Tu carrito",
-  robots: FUERA_DEL_INDICE,
+  robots: NO_INDEX,
 };
 
-export default async function PaginaDelCarrito() {
+export default async function CartPage() {
   // El proxy solo mira la cookie: la guardia de verdad es esta.
-  const sesion = await getSession();
+  const session = await getSession();
 
-  if (!sesion) {
+  if (!session) {
     if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/carrito");
   }
 
   // La revisión primero y la lectura después, no en paralelo: lo que se
   // muestra tiene que ser el carrito ya ajustado.
-  const avisos = await revisarCarrito(sesion.profile.id);
-  const carrito = await leerCarrito(sesion.profile.id);
+  const notices = await reviewCart(session.profile.id);
+  const cart = await readCart(session.profile.id);
 
-  const enElPedido: ItemDelCarrito[] = [];
-  const apartados: ItemDelCarrito[] = [];
-  for (const item of carrito.items) {
-    (item.estado === "no-disponible" ? apartados : enElPedido).push(item);
+  const inOrder: CartItem[] = [];
+  const setAside: CartItem[] = [];
+  for (const item of cart.items) {
+    (item.status === "no-disponible" ? setAside : inOrder).push(item);
   }
 
   // La orden es todo o nada (TS §8.3): con algo sin stock o que no se vende
   // adentro, confirmar fallaría siempre.
-  const continuar: Continuar =
-    sesion.profile.closureRequestedAt != null
+  const checkoutState: CheckoutState =
+    session.profile.closureRequestedAt != null
       ? "pausa"
-      : carrito.items.length > 0 &&
-          carrito.items.every((i) => i.estado === "vigente")
+      : cart.items.length > 0 && cart.items.every((i) => i.status === "vigente")
         ? "si"
         : "quitar";
 
@@ -70,39 +66,41 @@ export default async function PaginaDelCarrito() {
         </p>
       </header>
 
-      {carrito.items.length === 0 ? (
-        <CarritoVacio />
+      {cart.items.length === 0 ? (
+        <EmptyCart />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
           <div className="flex flex-col gap-6">
-            {avisos.length > 0 ? <Avisos avisos={avisos} /> : null}
+            {notices.length > 0 ? <CartNotices notices={notices} /> : null}
 
-            {enElPedido.length > 0 ? (
+            {inOrder.length > 0 ? (
               <ul className="flex flex-col gap-3">
-                {enElPedido.map((item) => (
-                  <Renglon key={item.variantId} item={item} />
+                {inOrder.map((item) => (
+                  <CartItemRow key={item.variantId} item={item} />
                 ))}
               </ul>
             ) : null}
 
-            {apartados.length > 0 ? <YaNoDisponible items={apartados} /> : null}
+            {setAside.length > 0 ? (
+              <NoLongerAvailable items={setAside} />
+            ) : null}
           </div>
 
-          <Resumen
-            total={carrito.total}
-            unidades={carrito.unidades}
-            renglones={carrito.items.length}
-            continuar={continuar}
+          <Summary
+            total={cart.total}
+            units={cart.units}
+            rowCount={cart.items.length}
+            checkoutState={checkoutState}
           />
         </div>
       )}
 
       {/* Con el carrito vacío no hay nada que completar. */}
-      {carrito.items.length > 0 ? (
-        <Suspense fallback={<EsqueletoDeRecomendados bloques={1} />}>
-          <CompletaTuSetup
-            variantes={carrito.items.map((i) => i.variantId)}
-            userId={sesion.profile.id}
+      {cart.items.length > 0 ? (
+        <Suspense fallback={<RecommendedSkeleton blocks={1} />}>
+          <CompleteYourSetup
+            variants={cart.items.map((i) => i.variantId)}
+            userId={session.profile.id}
           />
         </Suspense>
       ) : null}
@@ -114,37 +112,39 @@ export default async function PaginaDelCarrito() {
  * `<ViewTransition>` anima la salida al quitarlo (`globals.css`, `.renglon`):
  * lo dispara la acción, que refresca la página dentro de una transición.
  */
-function Renglon({ item }: { item: ItemDelCarrito }) {
-  const vigente = item.estado === "vigente";
-  const seVende = item.estado !== "no-disponible";
+function CartItemRow({ item }: { item: CartItem }) {
+  const isCurrent = item.status === "vigente";
+  const isSellable = item.status !== "no-disponible";
 
-  const ruta = item.colorSlug
+  const path = item.colorSlug
     ? `/productos/${item.slug}?color=${item.colorSlug}`
     : `/productos/${item.slug}`;
 
   const alt =
-    `${item.nombre} ${item.marca}` +
-    (item.colorNombre ? `, ${item.colorNombre.toLowerCase()}` : "");
+    `${item.name} ${item.brand}` +
+    (item.colorName ? `, ${item.colorName.toLowerCase()}` : "");
 
   // Nunca por debajo de lo que ya está en el carrito: el stock puede caer
   // entre la revisión y el clic, y el número quedaría imposible de mover.
-  const maximo = Math.max(
-    item.cantidad,
-    Math.min(Math.max(0, item.disponible), TOPE_POR_ITEM),
+  const max = Math.max(
+    item.quantity,
+    Math.min(Math.max(0, item.available), MAX_PER_ITEM),
   );
 
   return (
     <ViewTransition default="none" update="renglon" exit="renglon-sale">
       <li className="flex gap-4 rounded-card bg-surface p-3 shadow-md sm:p-4">
         <div className="relative size-20 shrink-0 overflow-hidden rounded-image bg-surface-sunken">
-          {item.imagenKey ? (
+          {item.imageKey ? (
             <Image
-              src={urlDeImagen(item.imagenKey, "thumb")}
+              src={imageUrlFor(item.imageKey, "thumb")}
               alt={alt}
               fill
               sizes="80px"
               className={
-                seVende ? "object-cover" : "object-cover opacity-50 grayscale"
+                isSellable
+                  ? "object-cover"
+                  : "object-cover opacity-50 grayscale"
               }
             />
           ) : null}
@@ -152,56 +152,56 @@ function Renglon({ item }: { item: ItemDelCarrito }) {
 
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="text-caption font-medium tracking-wide text-ink-secondary uppercase">
-            {item.marca}
+            {item.brand}
           </p>
           <h3 className="text-body-sm font-medium text-ink">
-            {seVende ? (
+            {isSellable ? (
               <Link
-                href={ruta}
+                href={path}
                 className="rounded-pill underline-offset-4 hover:underline"
               >
-                {item.nombre}
+                {item.name}
               </Link>
             ) : (
-              item.nombre
+              item.name
             )}
           </h3>
-          {item.colorNombre ? (
+          {item.colorName ? (
             <p className="text-caption text-ink-secondary">
-              Color: {item.colorNombre}
+              Color: {item.colorName}
             </p>
           ) : null}
 
-          {seVende ? (
+          {isSellable ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <div className="flex items-end gap-1.5">
-                <Precio
-                  precio={item.precio}
-                  descuento={item.descuento}
-                  precioFinal={item.precioFinal}
+                <Price
+                  price={item.price}
+                  discount={item.discount}
+                  finalPrice={item.finalPrice}
                 />
                 <span className="text-caption text-ink-secondary">c/u</span>
               </div>
-              {vigente ? null : <Badge tone="danger">Sin stock</Badge>}
+              {isCurrent ? null : <Badge tone="danger">Sin stock</Badge>}
             </div>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <ControlesDelItem
+            <ItemControls
               variantId={item.variantId}
-              nombre={item.nombre}
-              cantidad={item.cantidad}
-              maximo={maximo}
-              soloQuitar={!vigente}
+              name={item.name}
+              quantity={item.quantity}
+              max={max}
+              removeOnly={!isCurrent}
             />
-            {vigente ? (
+            {isCurrent ? (
               <p className="text-body font-medium text-ink tabular-nums">
                 <span className="sr-only">Subtotal: </span>
                 {formatMoney(item.subtotal)}
               </p>
             ) : (
               <p className="text-body-sm text-ink-secondary">
-                {seVende ? "No suma al total" : "Ya no está a la venta"}
+                {isSellable ? "No suma al total" : "Ya no está a la venta"}
               </p>
             )}
           </div>
@@ -212,7 +212,7 @@ function Renglon({ item }: { item: ItemDelCarrito }) {
 }
 
 /** No se borra solo: este renglón es el aviso persistente (RF-08). */
-function YaNoDisponible({ items }: { items: ItemDelCarrito[] }) {
+function NoLongerAvailable({ items }: { items: CartItem[] }) {
   return (
     <section
       aria-labelledby="no-disponible-titulo"
@@ -233,25 +233,25 @@ function YaNoDisponible({ items }: { items: ItemDelCarrito[] }) {
       </div>
       <ul className="flex flex-col gap-3">
         {items.map((item) => (
-          <Renglon key={item.variantId} item={item} />
+          <CartItemRow key={item.variantId} item={item} />
         ))}
       </ul>
     </section>
   );
 }
 
-type Continuar = "si" | "pausa" | "quitar";
+type CheckoutState = "si" | "pausa" | "quitar";
 
-function Resumen({
+function Summary({
   total,
-  unidades,
-  renglones,
-  continuar,
+  units,
+  rowCount,
+  checkoutState,
 }: {
   total: Money;
-  unidades: number;
-  renglones: number;
-  continuar: Continuar;
+  units: number;
+  rowCount: number;
+  checkoutState: CheckoutState;
 }) {
   return (
     <section
@@ -266,7 +266,7 @@ function Resumen({
         <p className="text-body text-ink">
           Total{" "}
           <span className="text-body-sm text-ink-secondary">
-            ({unidades} {unidades === 1 ? "unidad" : "unidades"})
+            ({units} {units === 1 ? "unidad" : "unidades"})
           </span>
         </p>
         <p className="text-heading font-medium text-ink tabular-nums">
@@ -280,7 +280,7 @@ function Resumen({
       </p>
 
       <div className="flex flex-col gap-2">
-        {continuar === "si" ? (
+        {checkoutState === "si" ? (
           <Button asChild size="lg" variant="brand" className="w-full">
             <Link href="/checkout">Continuar con el pedido</Link>
           </Button>
@@ -291,13 +291,13 @@ function Resumen({
               variant="brand"
               disabled
               aria-describedby={
-                continuar === "pausa" ? ID_AVISO_DE_PAUSA : "continuar-motivo"
+                checkoutState === "pausa" ? PAUSE_NOTICE_ID : "continuar-motivo"
               }
               className="w-full"
             >
               Continuar con el pedido
             </Button>
-            {continuar === "quitar" ? (
+            {checkoutState === "quitar" ? (
               <p
                 id="continuar-motivo"
                 className="text-body-sm text-ink-secondary"
@@ -309,17 +309,17 @@ function Resumen({
           </>
         )}
 
-        <VaciarCarrito renglones={renglones} />
+        <EmptyCartButton rowCount={rowCount} />
       </div>
     </section>
   );
 }
 
 /**
- * Copia, clase por clase, de `Vacio` en `vista-del-catalogo.tsx`: si cambia
+ * Copia, clase por clase, de `EmptyState` en `catalog-view.tsx`: si cambia
  * uno, cambia el otro.
  */
-function CarritoVacio() {
+function EmptyCart() {
   return (
     <div className="flex flex-col items-center gap-3 rounded-card bg-surface px-6 py-20 text-center shadow-md">
       <h2 className="text-heading text-ink">Todavía no agregaste nada</h2>

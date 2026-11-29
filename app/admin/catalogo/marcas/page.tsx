@@ -1,41 +1,41 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { PanelDeCatalogo } from "@/components/admin/catalogo/panel";
+import { CatalogPanel } from "@/components/admin/catalog/panel";
 import {
-  cuantasPaginas,
-  leerPaginaDeCatalogo,
-  urlDePagina,
-  type ParametrosDeBusqueda,
-} from "@/modules/catalog/filtros-panel";
-import { listarMarcas } from "@/modules/catalog/queries";
-import { exigirAdmin } from "@/lib/session";
+  pageCountFor,
+  readCatalogPage,
+  pageUrl,
+  type SearchParamsRecord,
+} from "@/modules/catalog/pagination";
+import { listBrands } from "@/modules/catalog/queries";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Marcas" };
 
 const BASE = "/admin/catalogo/marcas";
 
-export default async function MarcasDelCatalogo({
+export default async function CatalogBrandsPage({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParamsRecord>;
 }) {
-  await exigirAdmin();
+  await requireAdmin();
 
-  const pagina = leerPaginaDeCatalogo(await searchParams);
-  const { items, total } = await listarMarcas(pagina);
+  const page = readCatalogPage(await searchParams);
+  const { items, total } = await listBrands(page);
 
   // Una página que ya no existe lleva a la última que sí.
-  const paginas = cuantasPaginas(total);
-  if (pagina > paginas) redirect(urlDePagina(BASE, paginas));
+  const pageCount = pageCountFor(total);
+  if (page > pageCount) redirect(pageUrl(BASE, pageCount));
 
   return (
-    <PanelDeCatalogo
-      tipo="marca"
+    <CatalogPanel
+      kind="marca"
       items={items}
       total={total}
-      pagina={pagina}
-      paginas={paginas}
+      page={page}
+      pageCount={pageCount}
       base={BASE}
     />
   );

@@ -1,18 +1,18 @@
-import { EsqueletoDeEncabezado } from "@/components/admin/encabezado";
+import { HeaderSkeleton } from "@/components/admin/header";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Reproduce la grilla de dos columnas de `page.tsx`, o el contenido saltaría.
  * El «Volver» se dibuja a propósito: es la salida mientras se espera.
  */
-export default function CargandoLaOrden() {
+export default function OrderLoading() {
   return (
     <div className="flex flex-col gap-4">
-      <EsqueletoDeEncabezado
-        titulo="w-36"
-        volver="w-28"
-        insignias={1}
-        acciones={["w-28", "w-24"]}
+      <HeaderSkeleton
+        title="w-36"
+        back="w-28"
+        badges={1}
+        actions={["w-28", "w-24"]}
       />
 
       <Skeleton className="h-4 w-64 max-w-full" />

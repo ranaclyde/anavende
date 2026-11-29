@@ -1,14 +1,14 @@
 import type { NextRequest } from "next/server";
 
 import { getSession } from "@/lib/session";
-import { armarPlanilla, nombreDelArchivo } from "@/modules/reports/excel";
-import { leerPeriodo } from "@/modules/reports/periodo";
+import { buildSpreadsheet, fileName } from "@/modules/reports/excel";
+import { readPeriod } from "@/modules/reports/period";
 import {
-  masVendidos,
-  totalesDelPeriodo,
-  ventasAgrupadas,
-  ventasEnElTiempo,
-  webContraManual,
+  bestSellers,
+  periodTotals,
+  groupedSales,
+  salesOverTime,
+  webVersusManual,
 } from "@/modules/reports/queries";
 
 /**
@@ -24,39 +24,46 @@ export async function GET(request: NextRequest) {
     return new Response("No encontrado.", { status: 404 });
   }
 
-  const periodo = leerPeriodo(
+  const period = readPeriod(
     Object.fromEntries(request.nextUrl.searchParams.entries()),
   );
 
-  const [totales, anteriores, serie, productos, categorias, marcas, origenes] =
-    await Promise.all([
-      totalesDelPeriodo(periodo),
-      totalesDelPeriodo(periodo.anterior),
-      ventasEnElTiempo(periodo, periodo.agrupado),
-      // Todos, no los diez de la pantalla: ver `armarPlanilla`.
-      masVendidos(periodo, periodo.ranking, null),
-      ventasAgrupadas(periodo, "categoria"),
-      ventasAgrupadas(periodo, "marca"),
-      webContraManual(periodo),
-    ]);
+  const [
+    totals,
+    previousTotals,
+    series,
+    products,
+    categories,
+    brands,
+    origins,
+  ] = await Promise.all([
+    periodTotals(period),
+    periodTotals(period.previous),
+    salesOverTime(period, period.grouping),
+    // Todos, no los diez de la pantalla: ver `buildSpreadsheet`.
+    bestSellers(period, period.ranking, null),
+    groupedSales(period, "categoria"),
+    groupedSales(period, "marca"),
+    webVersusManual(period),
+  ]);
 
-  const archivo = await armarPlanilla({
-    periodo,
-    totales,
-    anteriores,
-    serie,
-    productos,
-    categorias,
-    marcas,
-    origenes,
-    generada: new Date(),
+  const file = await buildSpreadsheet({
+    period,
+    totals,
+    previousTotals,
+    series,
+    products,
+    categories,
+    brands,
+    origins,
+    generatedAt: new Date(),
   });
 
-  return new Response(new Uint8Array(archivo), {
+  return new Response(new Uint8Array(file), {
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${nombreDelArchivo(periodo)}"`,
+      "Content-Disposition": `attachment; filename="${fileName(period)}"`,
       // Que no quede copia de las ventas en ningún intermedio.
       "Cache-Control": "private, no-store",
     },

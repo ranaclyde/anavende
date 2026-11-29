@@ -1,27 +1,27 @@
 # AnaVende — Especificación Técnica (MVP)
 
-| Campo | Valor |
-|---|---|
-| Producto | AnaVende — e-commerce de reventa de productos informáticos |
-| Versión | 1.0 (MVP) |
-| Fecha | 2026-08-31 |
-| Documento base | `FUNCTIONAL-SPEC.md` |
-| Documentos hermanos | `DESIGN-REFERENCE.md`, `DEVELOPMENT-PLAN.md` |
-| Versiones verificadas el | 2026-08-31 (revalidar al momento de instalar) |
+| Campo                    | Valor                                                      |
+| ------------------------ | ---------------------------------------------------------- |
+| Producto                 | AnaVende — e-commerce de reventa de productos informáticos |
+| Versión                  | 1.0 (MVP)                                                  |
+| Fecha                    | 2026-08-31                                                 |
+| Documento base           | `FUNCTIONAL-SPEC.md`                                       |
+| Documentos hermanos      | `DESIGN-REFERENCE.md`, `DEVELOPMENT-PLAN.md`               |
+| Versiones verificadas el | 2026-08-31 (revalidar al momento de instalar)              |
 
 ---
 
 ## 1. Principios de arquitectura
 
-| # | Principio | Consecuencia práctica |
-|---|---|---|
-| **P1** | **Una sola aplicación, un solo despliegue.** | Todo vive en un proyecto Next.js. No hay backend separado, ni microservicios, ni colas. |
-| **P2** | **El servidor es la única fuente de verdad.** | Precios, stock y permisos se calculan y validan siempre en el servidor. El cliente nunca envía un precio ni un total. |
-| **P3** | **El stock se toca solo con operaciones atómicas.** | Toda mutación de stock es un `UPDATE` condicional dentro de una transacción. Nunca leer-modificar-escribir en JavaScript. |
-| **P4** | **Nada de dinero en punto flotante.** | `numeric(12,2)` en la base, `string` en el transporte, aritmética con decimales exactos. `parseFloat` está prohibido sobre montos. |
-| **P5** | **Toda operación sensible deja rastro.** | Cambios de stock, de estado de orden y de usuarios se escriben en tablas de auditoría en la misma transacción que el cambio. |
-| **P6** | **Piezas conocidas antes que piezas ingeniosas.** | Se prefiere una consulta SQL explícita sobre una abstracción; se evita agregar servicios que haya que mantener. |
-| **P7** | **Fallar fuerte y claro.** | Un error de negocio es un tipo, no un `throw` genérico; llega al usuario como mensaje accionable y a Sentry con contexto. |
+| #      | Principio                                           | Consecuencia práctica                                                                                                              |
+| ------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **P1** | **Una sola aplicación, un solo despliegue.**        | Todo vive en un proyecto Next.js. No hay backend separado, ni microservicios, ni colas.                                            |
+| **P2** | **El servidor es la única fuente de verdad.**       | Precios, stock y permisos se calculan y validan siempre en el servidor. El cliente nunca envía un precio ni un total.              |
+| **P3** | **El stock se toca solo con operaciones atómicas.** | Toda mutación de stock es un `UPDATE` condicional dentro de una transacción. Nunca leer-modificar-escribir en JavaScript.          |
+| **P4** | **Nada de dinero en punto flotante.**               | `numeric(12,2)` en la base, `string` en el transporte, aritmética con decimales exactos. `parseFloat` está prohibido sobre montos. |
+| **P5** | **Toda operación sensible deja rastro.**            | Cambios de stock, de estado de orden y de usuarios se escriben en tablas de auditoría en la misma transacción que el cambio.       |
+| **P6** | **Piezas conocidas antes que piezas ingeniosas.**   | Se prefiere una consulta SQL explícita sobre una abstracción; se evita agregar servicios que haya que mantener.                    |
+| **P7** | **Fallar fuerte y claro.**                          | Un error de negocio es un tipo, no un `throw` genérico; llega al usuario como mensaje accionable y a Sentry con contexto.          |
 
 ---
 
@@ -29,31 +29,31 @@
 
 ### 2.1 Núcleo
 
-| Pieza | Versión de referencia | Rol |
-|---|---|---|
-| **Next.js** | 16.3.x (App Router) | Framework único: renderizado, ruteo, Server Actions |
-| **React** | 19.2 (canary que acompaña a Next 16) | UI |
-| **Node.js** | 22 LTS (mínimo exigido por Next 16: 20.9) | Runtime |
-| **TypeScript** | 5.x (mínimo exigido: 5.1) | Tipado, en modo `strict` |
-| **PostgreSQL** | 15+ | Base de datos |
-| **Drizzle ORM** | 0.45.x + `drizzle-kit` | Acceso a datos y migraciones |
-| **Supabase Auth** (GoTrue) | El del stack auto-hospedado | Identidad: contraseñas, OAuth, verificación de email |
-| **`@supabase/supabase-js` + `@supabase/ssr`** | Últimas | Cliente de Auth y Storage desde Next.js |
-| **Tailwind CSS** | 4.x | Estilos |
-| **shadcn/ui** | — | Componentes base sobre Radix UI |
-| **Zod** | 4.x | Validación de entrada, compartida cliente/servidor |
-| **sharp** | 0.35.x | Conversión y redimensionado de imágenes |
-| **Lexical** | 0.50.x (`lexical`, `@lexical/react`, `@lexical/list`, `@lexical/rich-text`, `@lexical/markdown`, `@lexical/utils`) | El editor visual de la descripción de producto (RF-15) y de las páginas legales (§5.9). Corre solo en el panel |
-| **mdast** | `mdast-util-from-markdown` 2.x, `mdast-util-to-markdown` 2.x, `mdast-util-gfm` 3.x, `micromark-extension-gfm` 3.x | El sanitizador del servidor (§16): parsea el Markdown, filtra contra la lista blanca y lo vuelve a serializar |
-| **Resend** + **React Email** | `resend` 6.x | Emails transaccionales |
-| **ExcelJS** | 4.x, con `uuid` forzado a 11.x (`overrides` en `package.json`) | Exportación de reportes a `.xlsx`. La 4.4.0 trae `uuid` < 11.1.1, con un aviso de seguridad en v3/v5/v6; ExcelJS usa solo v4, pero el override deja la auditoría limpia sin bajar de versión |
-| **Recharts** | 3.x, a través del componente `chart` de shadcn/ui (`components/ui/chart.tsx`) | Los gráficos de los reportes (RF-28) y del inicio del panel (RF-14). Corre solo en el panel |
-| **Sentry** | `@sentry/nextjs` | Captura de errores |
-| **Vitest** + **Playwright** | — | Tests unitarios y E2E |
+| Pieza                                         | Versión de referencia                                                                                              | Rol                                                                                                                                                                                          |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Next.js**                                   | 16.3.x (App Router)                                                                                                | Framework único: renderizado, ruteo, Server Actions                                                                                                                                          |
+| **React**                                     | 19.2 (canary que acompaña a Next 16)                                                                               | UI                                                                                                                                                                                           |
+| **Node.js**                                   | 22 LTS (mínimo exigido por Next 16: 20.9)                                                                          | Runtime                                                                                                                                                                                      |
+| **TypeScript**                                | 5.x (mínimo exigido: 5.1)                                                                                          | Tipado, en modo `strict`                                                                                                                                                                     |
+| **PostgreSQL**                                | 15+                                                                                                                | Base de datos                                                                                                                                                                                |
+| **Drizzle ORM**                               | 0.45.x + `drizzle-kit`                                                                                             | Acceso a datos y migraciones                                                                                                                                                                 |
+| **Supabase Auth** (GoTrue)                    | El del stack auto-hospedado                                                                                        | Identidad: contraseñas, OAuth, verificación de email                                                                                                                                         |
+| **`@supabase/supabase-js` + `@supabase/ssr`** | Últimas                                                                                                            | Cliente de Auth y Storage desde Next.js                                                                                                                                                      |
+| **Tailwind CSS**                              | 4.x                                                                                                                | Estilos                                                                                                                                                                                      |
+| **shadcn/ui**                                 | —                                                                                                                  | Componentes base sobre Radix UI                                                                                                                                                              |
+| **Zod**                                       | 4.x                                                                                                                | Validación de entrada, compartida cliente/servidor                                                                                                                                           |
+| **sharp**                                     | 0.35.x                                                                                                             | Conversión y redimensionado de imágenes                                                                                                                                                      |
+| **Lexical**                                   | 0.50.x (`lexical`, `@lexical/react`, `@lexical/list`, `@lexical/rich-text`, `@lexical/markdown`, `@lexical/utils`) | El editor visual de la descripción de producto (RF-15) y de las páginas legales (§5.9). Corre solo en el panel                                                                               |
+| **mdast**                                     | `mdast-util-from-markdown` 2.x, `mdast-util-to-markdown` 2.x, `mdast-util-gfm` 3.x, `micromark-extension-gfm` 3.x  | El sanitizador del servidor (§16): parsea el Markdown, filtra contra la lista blanca y lo vuelve a serializar                                                                                |
+| **Resend** + **React Email**                  | `resend` 6.x                                                                                                       | Emails transaccionales                                                                                                                                                                       |
+| **ExcelJS**                                   | 4.x, con `uuid` forzado a 11.x (`overrides` en `package.json`)                                                     | Exportación de reportes a `.xlsx`. La 4.4.0 trae `uuid` < 11.1.1, con un aviso de seguridad en v3/v5/v6; ExcelJS usa solo v4, pero el override deja la auditoría limpia sin bajar de versión |
+| **Recharts**                                  | 3.x, a través del componente `chart` de shadcn/ui (`components/ui/chart.tsx`)                                      | Los gráficos de los reportes (RF-28) y del inicio del panel (RF-14). Corre solo en el panel                                                                                                  |
+| **Sentry**                                    | `@sentry/nextjs`                                                                                                   | Captura de errores                                                                                                                                                                           |
+| **Vitest** + **Playwright**                   | —                                                                                                                  | Tests unitarios y E2E                                                                                                                                                                        |
 
 > **Esta tabla es el parámetro de las consultas de documentación.** Al escribir código contra cualquiera de estas piezas se consulta la skill `context7` fijada a la versión de esta columna, no a la última publicada (`DEVELOPMENT-PLAN.md` §1.2, regla 6). Las versiones exactas instaladas se registran en F0.9; si difieren de las de referencia, **manda lo registrado en F0.9** y esta tabla se actualiza.
 
-> **Por qué Lexical y no un editor de HTML.** RF-15 pide que la vendedora escriba con formato sin ver nunca la sintaxis, y §16 ya había elegido Markdown sanitizado. Lexical serializa a Markdown con una lista de *transformers* que se pasa explícitamente: **esa lista es la lista blanca**, no una copia de ella. Un formato que no está en la lista no tiene ida ni vuelta posible, así que la regla no se sostiene sobre que alguien se acuerde de filtrarlo. Se prefirió a Tiptap/ProseMirror por peso (§20) y porque ahí el Markdown es de terceros o hay que escribirlo. Lo que cuesta más es la barra de herramientas: marcar el formato activo bajo el cursor se resuelve con un *listener* de selección, unas cuarenta líneas.
+> **Por qué Lexical y no un editor de HTML.** RF-15 pide que la vendedora escriba con formato sin ver nunca la sintaxis, y §16 ya había elegido Markdown sanitizado. Lexical serializa a Markdown con una lista de _transformers_ que se pasa explícitamente: **esa lista es la lista blanca**, no una copia de ella. Un formato que no está en la lista no tiene ida ni vuelta posible, así que la regla no se sostiene sobre que alguien se acuerde de filtrarlo. Se prefirió a Tiptap/ProseMirror por peso (§20) y porque ahí el Markdown es de terceros o hay que escribirlo. Lo que cuesta más es la barra de herramientas: marcar el formato activo bajo el cursor se resuelve con un _listener_ de selección, unas cuarenta líneas.
 
 > **Por qué el sanitizador parsea GFM si GFM no está permitido.** Para descartar una tabla primero hay que verla. Sin la extensión, `| Tecla | Vida útil |` no es una tabla para el parseador sino un párrafo, y sale del sanitizador con los pipes a la vista — que es exactamente el «resto roto» que RF-15 no quiere. Se parsea GFM para reconocer tabla, tachado, nota al pie, lista de tareas y URL suelta, y se los descarta o desenvuelve con todo lo demás. Al **serializar** no se agrega el lado GFM: del filtro no sale ninguno de esos nodos, y un serializador que supiera escribirlos solo agregaría la posibilidad de que algún día salga uno.
 
@@ -63,40 +63,40 @@
 
 **Dos Cloud Servers en DonWeb, unidos por red privada (LAN virtual).**
 
-| Servidor | Contiene | Expuesto a internet |
-|---|---|---|
-| **APP** | Coolify + Next.js | Sí — HTTPS del sitio |
+| Servidor | Contiene                                 | Expuesto a internet                               |
+| -------- | ---------------------------------------- | ------------------------------------------------- |
+| **APP**  | Coolify + Next.js                        | Sí — HTTPS del sitio                              |
 | **DATA** | Supabase auto-hospedado (stack completo) | **Postgres: no.** Storage y Studio: sí, por HTTPS |
 
-| Pieza | Uso |
-|---|---|
-| **Coolify** (servidor APP) | Orquestación de contenedores, TLS con Let's Encrypt, despliegue desde Git |
-| **PostgreSQL** (servidor DATA) | Base de datos. Accedida **solo por la red privada** |
-| **Supabase Storage** (servidor DATA) | Almacenamiento y entrega de las imágenes de producto |
-| **Supabase Studio** (servidor DATA) | Inspección de datos para desarrollo y soporte |
+| Pieza                                | Uso                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| **Coolify** (servidor APP)           | Orquestación de contenedores, TLS con Let's Encrypt, despliegue desde Git |
+| **PostgreSQL** (servidor DATA)       | Base de datos. Accedida **solo por la red privada**                       |
+| **Supabase Storage** (servidor DATA) | Almacenamiento y entrega de las imágenes de producto                      |
+| **Supabase Studio** (servidor DATA)  | Inspección de datos para desarrollo y soporte                             |
 
 **Lo que se usa de Supabase y lo que no:**
 
-| Se usa | No se usa |
-|---|---|
-| PostgreSQL | PostgREST — el acceso a datos es **Drizzle** |
+| Se usa                                | No se usa                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| PostgreSQL                            | PostgREST — el acceso a datos es **Drizzle**                                                                      |
 | **Auth (GoTrue)** — identidad y OAuth | **RLS como autorización** — vive en la aplicación (§13.5). Está activado sin políticas, solo como cerrojo (§13.8) |
-| Storage | Realtime, Edge Runtime, Supavisor |
-| Studio (inspección), por túnel SSH | |
+| Storage                               | Realtime, Edge Runtime, Supavisor                                                                                 |
+| Studio (inspección), por túnel SSH    |                                                                                                                   |
 
 > **Auth y datos van por caminos distintos, a propósito.** La identidad se consulta con el SDK de Supabase; el resto de los datos, con Drizzle sobre la conexión directa. No se mezclan: el SDK nunca lee tablas de dominio y Drizzle nunca escribe en `auth`.
 
 ### 2.3 Decisiones de stack y sus motivos
 
-| Decisión | Motivo |
-|---|---|
-| **Supabase Auth en lugar de un sistema propio** | Ya corre en el servidor DATA: no suma una pieza a mantener. Verifica el JWT **localmente** contra el JWKS, sin llamar al servidor de autenticación en cada guardia de página. Y **vincula automáticamente** las identidades con el mismo email verificado, con protección contra apropiación previa de cuenta (RF-06). El costo asumido está en §13.6. |
-| **Conexión directa a Postgres, sin PostgREST ni RLS como autorización** | La autorización vive en el servidor de Next. RLS por persona se evaluó y se descartó: como el JWT no llega a Postgres por la vía de Drizzle, quedaría inerte salvo un rediseño del acceso a datos (§13.8). Sí está activado sin políticas, como cerrojo frente a PostgREST. |
-| **Server Actions en lugar de una API REST** | No hay otro consumidor previsto. Evita mantener una capa de endpoints, tipos de request/response y un cliente HTTP para lo mismo que ya resuelve una función tipada. |
-| **`numeric(12,2)` en lugar de centavos enteros** | Decisión del negocio: la base se lee y se audita a mano. Se compensa con la disciplina de P4 (§7.1). |
-| **sharp síncrono, sin cola** | Cinco imágenes por variante, cargadas por una sola persona. Una cola sumaría un worker, un broker y estados intermedios en la UI para resolver un problema que no existe a esta escala. |
-| **Sin `cacheComponents` en el MVP** | Es opt-in y todavía evoluciona. El catálogo es chico y las consultas se resuelven en milisegundos; la caché se suma después, con medición, y no antes (§12). |
-| **Almacenamiento tras una interfaz** | El backend es Supabase Storage, pero un adaptador de tres métodos (§9.4) evita que el SDK se filtre por todo el código y deja abierta la sustitución. |
+| Decisión                                                                | Motivo                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Supabase Auth en lugar de un sistema propio**                         | Ya corre en el servidor DATA: no suma una pieza a mantener. Verifica el JWT **localmente** contra el JWKS, sin llamar al servidor de autenticación en cada guardia de página. Y **vincula automáticamente** las identidades con el mismo email verificado, con protección contra apropiación previa de cuenta (RF-06). El costo asumido está en §13.6. |
+| **Conexión directa a Postgres, sin PostgREST ni RLS como autorización** | La autorización vive en el servidor de Next. RLS por persona se evaluó y se descartó: como el JWT no llega a Postgres por la vía de Drizzle, quedaría inerte salvo un rediseño del acceso a datos (§13.8). Sí está activado sin políticas, como cerrojo frente a PostgREST.                                                                            |
+| **Server Actions en lugar de una API REST**                             | No hay otro consumidor previsto. Evita mantener una capa de endpoints, tipos de request/response y un cliente HTTP para lo mismo que ya resuelve una función tipada.                                                                                                                                                                                   |
+| **`numeric(12,2)` en lugar de centavos enteros**                        | Decisión del negocio: la base se lee y se audita a mano. Se compensa con la disciplina de P4 (§7.1).                                                                                                                                                                                                                                                   |
+| **sharp síncrono, sin cola**                                            | Cinco imágenes por variante, cargadas por una sola persona. Una cola sumaría un worker, un broker y estados intermedios en la UI para resolver un problema que no existe a esta escala.                                                                                                                                                                |
+| **Sin `cacheComponents` en el MVP**                                     | Es opt-in y todavía evoluciona. El catálogo es chico y las consultas se resuelven en milisegundos; la caché se suma después, con medición, y no antes (§12).                                                                                                                                                                                           |
+| **Almacenamiento tras una interfaz**                                    | El backend es Supabase Storage, pero un adaptador de tres métodos (§9.4) evita que el SDK se filtre por todo el código y deja abierta la sustitución.                                                                                                                                                                                                  |
 
 ### 2.4 Infraestructura: decisión y análisis que la respalda
 
@@ -104,35 +104,35 @@
 
 #### Consumo real de cada pieza
 
-| Componente | RAM en reposo | Fuente |
-|---|---|---|
-| Coolify (su propio stack) | 0,3 – 1,2 GB | Mediciones de la comunidad; sin cifra oficial |
-| **Supabase auto-hospedado, stack completo** | **1,5 – 2,5 GB** | Medición por servicio; Kong y Logflare son los más caros |
-| PostgreSQL a secas, ajustado | **< 150 MB** | Configuración por omisión: `shared_buffers` 128 MB |
-| Next.js en producción | ~300 MB | — |
-| sharp, por imagen concurrente | +150 – 200 MB transitorio | Derivado del modelo de píxeles de libvips |
-| MinIO (nodo único) | ~280 MB | Medición de la comunidad |
+| Componente                                  | RAM en reposo             | Fuente                                                   |
+| ------------------------------------------- | ------------------------- | -------------------------------------------------------- |
+| Coolify (su propio stack)                   | 0,3 – 1,2 GB              | Mediciones de la comunidad; sin cifra oficial            |
+| **Supabase auto-hospedado, stack completo** | **1,5 – 2,5 GB**          | Medición por servicio; Kong y Logflare son los más caros |
+| PostgreSQL a secas, ajustado                | **< 150 MB**              | Configuración por omisión: `shared_buffers` 128 MB       |
+| Next.js en producción                       | ~300 MB                   | —                                                        |
+| sharp, por imagen concurrente               | +150 – 200 MB transitorio | Derivado del modelo de píxeles de libvips                |
+| MinIO (nodo único)                          | ~280 MB                   | Medición de la comunidad                                 |
 
 **Requisito oficial de Coolify: 2 CPU, 2 GB de RAM y 30 GB de disco.** El disco suele ser el límite que se alcanza primero, porque Coolify conserva las imágenes Docker de despliegues anteriores y la caché de build. Existe una **limpieza automática incorporada, pero no viene activada**: hay que configurarla.
 
 #### Opciones evaluadas
 
-| Opción | RAM necesaria | Latencia a la base | Observaciones |
-|---|---|---|---|
-| **A. Un servidor, Postgres propio + volumen local** | ~1,5 GB | ~0,1 ms | La más simple y la más barata. Dos servicios que operar en lugar de trece |
-| **B. Un servidor, Supabase auto-hospedado** | ~4 GB | ~0,1 ms | Se pagan doce servicios para usar dos |
-| **C. Dos servidores (app + Supabase)** | 1,5 GB + 2,5 GB | 1 – 30 ms | Suma costo, latencia en cada consulta y exposición de Postgres a la red |
-| **D. Supabase Cloud, plan gratuito** | ~1 GB (solo la app) | 25 – 40 ms | **Descartada para producción**, ver abajo |
+| Opción                                              | RAM necesaria       | Latencia a la base | Observaciones                                                             |
+| --------------------------------------------------- | ------------------- | ------------------ | ------------------------------------------------------------------------- |
+| **A. Un servidor, Postgres propio + volumen local** | ~1,5 GB             | ~0,1 ms            | La más simple y la más barata. Dos servicios que operar en lugar de trece |
+| **B. Un servidor, Supabase auto-hospedado**         | ~4 GB               | ~0,1 ms            | Se pagan doce servicios para usar dos                                     |
+| **C. Dos servidores (app + Supabase)**              | 1,5 GB + 2,5 GB     | 1 – 30 ms          | Suma costo, latencia en cada consulta y exposición de Postgres a la red   |
+| **D. Supabase Cloud, plan gratuito**                | ~1 GB (solo la app) | 25 – 40 ms         | **Descartada para producción**, ver abajo                                 |
 
 #### Por qué se descarta el plan gratuito de Supabase Cloud para producción
 
-| Límite | Consecuencia |
-|---|---|
-| **5 GB de egress + 5 GB cacheado** | Una página de catálogo con 24 productos pesa ~1,2 MB en imágenes ⇒ el corte llega a las **~4.000-8.000 vistas mensuales** |
-| **Al cruzar el límite se devuelve HTTP 402 en todos los servicios** | El sitio deja de funcionar por completo hasta el siguiente ciclo de facturación o hasta pagar. No se degrada: se apaga |
-| **Sin backups de ningún tipo** | Inaceptable para un sistema con órdenes reales |
-| **Pausa automática tras 7 días de inactividad** | — |
-| **Latencia de 25-40 ms por consulta** (región São Paulo) | Cinco consultas secuenciales consumen la mitad del presupuesto de 300 ms del §20 |
+| Límite                                                              | Consecuencia                                                                                                              |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **5 GB de egress + 5 GB cacheado**                                  | Una página de catálogo con 24 productos pesa ~1,2 MB en imágenes ⇒ el corte llega a las **~4.000-8.000 vistas mensuales** |
+| **Al cruzar el límite se devuelve HTTP 402 en todos los servicios** | El sitio deja de funcionar por completo hasta el siguiente ciclo de facturación o hasta pagar. No se degrada: se apaga    |
+| **Sin backups de ningún tipo**                                      | Inaceptable para un sistema con órdenes reales                                                                            |
+| **Pausa automática tras 7 días de inactividad**                     | —                                                                                                                         |
+| **Latencia de 25-40 ms por consulta** (región São Paulo)            | Cinco consultas secuenciales consumen la mitad del presupuesto de 300 ms del §20                                          |
 
 **Sí es una excelente base de datos de desarrollo**, y así se la recomienda usar: producción en infraestructura propia, desarrollo contra el plan gratuito.
 
@@ -140,30 +140,30 @@
 
 Se adopta la **opción C** con una precisión importante: **ambos servidores están en DonWeb y se comunican por su red privada**.
 
-| Objeción original | Cómo queda resuelta |
-|---|---|
-| Latencia de 5-30 ms por consulta | **Resuelta.** La estimación asumía proveedores o regiones distintas. Dentro del mismo datacenter y por LAN virtual, la latencia es de **1-2 ms**: cinco consultas secuenciales cuestan ~10 ms sobre un presupuesto de 300 ms (§20) |
-| Postgres expuesto a internet | **Resuelta.** Postgres escucha únicamente en la interfaz privada. La documentación de DonWeb describe exactamente este uso |
-| Supabase completo consume 1,5-2,5 GB | **Resuelta.** Con un servidor dedicado, la memoria deja de competir con la aplicación |
-| Doce servicios para usar tres | **Aceptada como costo.** A cambio se obtienen Studio para inspeccionar datos y Storage ya resuelto |
+| Objeción original                    | Cómo queda resuelta                                                                                                                                                                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Latencia de 5-30 ms por consulta     | **Resuelta.** La estimación asumía proveedores o regiones distintas. Dentro del mismo datacenter y por LAN virtual, la latencia es de **1-2 ms**: cinco consultas secuenciales cuestan ~10 ms sobre un presupuesto de 300 ms (§20) |
+| Postgres expuesto a internet         | **Resuelta.** Postgres escucha únicamente en la interfaz privada. La documentación de DonWeb describe exactamente este uso                                                                                                         |
+| Supabase completo consume 1,5-2,5 GB | **Resuelta.** Con un servidor dedicado, la memoria deja de competir con la aplicación                                                                                                                                              |
+| Doce servicios para usar tres        | **Aceptada como costo.** A cambio se obtienen Studio para inspeccionar datos y Storage ya resuelto                                                                                                                                 |
 
 #### Requisitos de aprovisionamiento
 
-| Servidor | Mínimo | Motivo |
-|---|---|---|
-| **APP** | 2 vCPU · 2 GB RAM · **30 GB disco** | Mínimo documentado de Coolify. Con 2 GB no se puede compilar en el servidor; producción tiene **4 GB** y compila en él (§18.2) |
-| **DATA** | 2 vCPU · 4 GB RAM · 40 GB disco | Supabase completo ocupa 1,5-2,5 GB; el resto queda para Postgres, Storage y crecimiento |
+| Servidor | Mínimo                              | Motivo                                                                                                                         |
+| -------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **APP**  | 2 vCPU · 2 GB RAM · **30 GB disco** | Mínimo documentado de Coolify. Con 2 GB no se puede compilar en el servidor; producción tiene **4 GB** y compila en él (§18.2) |
+| **DATA** | 2 vCPU · 4 GB RAM · 40 GB disco     | Supabase completo ocupa 1,5-2,5 GB; el resto queda para Postgres, Storage y crecimiento                                        |
 
 > **Sobre el firewall de DonWeb:** su firewall virtual **solo aplica a la interfaz pública**. Para restringir el tráfico por la interfaz privada hay que configurar un firewall local (`ufw` / `iptables`) en cada servidor. No hacerlo deja la base accesible a cualquier otra máquina que comparta esa LAN.
 
 #### Reparto de exposición pública
 
-| Servicio | Interfaz | Motivo |
-|---|---|---|
-| Next.js | Pública, HTTPS | Es el sitio |
-| **Postgres** | **Solo privada** | Nunca debe aceptar conexiones desde internet |
-| Supabase Storage | Pública, HTTPS, subdominio propio | Las imágenes las descarga el navegador directamente: pasarlas por el servidor APP duplicaría el tráfico y le sumaría carga |
-| Supabase Studio | **Ninguna desde internet.** Se entra por túnel SSH al servidor DATA, con la autenticación del dashboard | Herramienta de administración: nunca abierta. La restricción por IP se cambió por el túnel el 2026-10-27: no hay IP fija desde donde administrar, y una lista de IPs dejaría afuera a quien administra cada vez que cambie la suya |
+| Servicio         | Interfaz                                                                                                | Motivo                                                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js          | Pública, HTTPS                                                                                          | Es el sitio                                                                                                                                                                                                                        |
+| **Postgres**     | **Solo privada**                                                                                        | Nunca debe aceptar conexiones desde internet                                                                                                                                                                                       |
+| Supabase Storage | Pública, HTTPS, subdominio propio                                                                       | Las imágenes las descarga el navegador directamente: pasarlas por el servidor APP duplicaría el tráfico y le sumaría carga                                                                                                         |
+| Supabase Studio  | **Ninguna desde internet.** Se entra por túnel SSH al servidor DATA, con la autenticación del dashboard | Herramienta de administración: nunca abierta. La restricción por IP se cambió por el túnel el 2026-10-27: no hay IP fija desde donde administrar, y una lista de IPs dejaría afuera a quien administra cada vez que cambie la suya |
 
 ---
 
@@ -373,11 +373,11 @@ CREATE INDEX user_status_history_user_idx
 
 > **Es la misma pieza que `order_status_history` (§5.6), y por los mismos motivos**: P5 pide que los cambios de usuarios se auditen en la misma transacción que el cambio, `actor_user_id` va en `SET NULL` —perder quién lo hizo empobrece la auditoría pero no deja la fila inconsistente—, y `clock_timestamp()` reemplaza a `now()` para que dos filas escritas en una misma transacción no queden con el timestamp idéntico. **El `ON DELETE CASCADE` no contradice a §5.6**: los usuarios no se eliminan, y si alguna vez se borra una identidad sin órdenes, su historial de bloqueos no tiene a quién pertenecer.
 
-**El perfil lo crea nuestro código, nunca un *trigger*.** La documentación de Supabase propone poblar el perfil con un *trigger* sobre `auth.users` y advierte que, si el *trigger* falla, **bloquea los registros**. Se evita: el flujo de alta lo controla la aplicación (§13.4), donde un fallo se puede reportar y compensar.
+**El perfil lo crea nuestro código, nunca un _trigger_.** La documentación de Supabase propone poblar el perfil con un _trigger_ sobre `auth.users` y advierte que, si el _trigger_ falla, **bloquea los registros**. Se evita: el flujo de alta lo controla la aplicación (§13.4), donde un fallo se puede reportar y compensar.
 
 > **Nombre y apellido van separados, y `full_name` es una columna generada** (migración `0011`, 2026-09-10). El campo único obligaba a adivinar cuál era cuál, y esa adivinanza ya estaba escrita: el alta partía el nombre por el primer espacio para saludar en los emails, así que quien se registraba como «Sanhueza, Matías» recibía «Hola, Sanhueza,». Se pregunta separado porque separado es como se usa —los emails saludan por el nombre de pila, y RF-26 va a listar y ordenar por apellido—. `full_name` se conserva **generada** para que todo lo que muestra un nombre siga leyendo una sola columna y sea imposible que se desincronice; el `customer_name` de la orden (§5.6) **no** se parte: es un snapshot, una etiqueta congelada, y se compone al crear la orden.
 
-**La foto de perfil es una columna y no una tabla** (migración `0024`, 2026-10-26, F5.9): una por cuenta, como el logo de una marca. Sin foto, la cara es un **blobatar** —la biblioteca `blobatar`— generado a partir de `id`: determinístico, así que es siempre el mismo, y no se guarda en ningún lado (`modules/users/avatar.ts`). Se genera del `id` y no del nombre ni del email porque esos dos se editan. **Donde se anima** —el encabezado y «Mis datos»— es SVG en la página y no `<img>`, porque el `:hover` no entra a una imagen: lo arma el servidor con `blobatar/react` (`components/shop/cara-animada.tsx`), así que la biblioteca no llega al navegador; sí llega `blobatar/motion.css` (8 KB), que se carga en el layout de la tienda. La baja ejecutada pone `avatar_key` en `NULL` en la misma sentencia que la marca, y borra el archivo después de confirmar (RF-34).
+**La foto de perfil es una columna y no una tabla** (migración `0024`, 2026-10-26, F5.9): una por cuenta, como el logo de una marca. Sin foto, la cara es un **blobatar** —la biblioteca `blobatar`— generado a partir de `id`: determinístico, así que es siempre el mismo, y no se guarda en ningún lado (`modules/users/avatar.ts`). Se genera del `id` y no del nombre ni del email porque esos dos se editan. **Donde se anima** —el encabezado y «Mis datos»— es SVG en la página y no `<img>`, porque el `:hover` no entra a una imagen: lo arma el servidor con `blobatar/react` (`components/shop/animated-face.tsx`), así que la biblioteca no llega al navegador; sí llega `blobatar/motion.css` (8 KB), que se carga en el layout de la tienda. La baja ejecutada pone `avatar_key` en `NULL` en la misma sentencia que la marca, y borra el archivo después de confirmar (RF-34).
 
 **Las tablas de dominio referencian `user_profiles(id)`**, no `auth.users`. Así el esquema de la aplicación es autocontenido y las claves foráneas no dependen de un esquema que administra otro servicio.
 
@@ -458,7 +458,7 @@ CREATE UNIQUE INDEX products_sku_key ON products (brand_id, lower(sku));
 
 > **La descripción se guarda en Markdown, y se busca por una proyección aparte.** RF-15 pide formato —negrita, cursiva, listas, un subtítulo—, y §16 ya había elegido Markdown sanitizado para las páginas legales: reusar esa tubería deja **un** formato, **un** sanitizador y **un** renderizador en todo el proyecto, en vez de abrir una segunda para el mismo problema. La vendedora nunca ve la sintaxis: el editor es visual (RF-15) y serializa a Markdown.
 >
-> El costo es que `description` deja de ser buscable tal cual: `%cable hdmi%` no encuentra `Cable **HDMI** 2.1`, porque los asteriscos parten la subcadena. Por eso existe `description_text`, **columna generada** igual que `final_price` — la proyección se calcula en la base, nunca en JavaScript, y es imposible que la consulta y el contenido discrepen. Se quitan solo `* _ # \``: el guion **no**, porque «USB-C» tiene que seguir siendo «USB-C». Un viñeta `- ` sobrevive como texto y no molesta a una búsqueda por subcadena. `description_text` **no se muestra nunca**: si una descripción con `XT_500` pierde el guion bajo, afecta a qué encuentra la búsqueda, jamás a lo que el comprador lee.
+> El costo es que `description` deja de ser buscable tal cual: `%cable hdmi%` no encuentra `Cable **HDMI** 2.1`, porque los asteriscos parten la subcadena. Por eso existe `description_text`, **columna generada** igual que `final_price` — la proyección se calcula en la base, nunca en JavaScript, y es imposible que la consulta y el contenido discrepen. Se quitan solo `* _ # \``: el guion **no**, porque «USB-C» tiene que seguir siendo «USB-C». Un viñeta `- `sobrevive como texto y no molesta a una búsqueda por subcadena.`description_text`**no se muestra nunca**: si una descripción con`XT_500` pierde el guion bajo, afecta a qué encuentra la búsqueda, jamás a lo que el comprador lee.
 
 > **`is_featured` es una bandera, no un orden.** RF-18 pide poder adelantar categorías, no numerarlas una por una. Un `sort_order` obligaría a mantener una secuencia y a renumerar al insertar en el medio, para un puñado de filas que ya se ordenan solas por nombre; la bandera es un clic y el desempate alfabético es estable. Es la misma decisión que `products.is_featured`, y por eso las dos superficies se comportan igual. **Sin índice, a propósito:** son decenas de filas y cualquier plan las recorre enteras — un índice ahí es costo de escritura sin beneficio de lectura.
 
@@ -522,7 +522,6 @@ CREATE INDEX variant_images_variant_idx ON variant_images (variant_id, sort_orde
 **La imagen principal es la de `sort_order = 0`, y no hay columna que lo diga.** RF-17 pide poder elegir una principal, y la forma obvia —una bandera `is_primary`— crea dos fuentes para la misma pregunta y dos estados imposibles que igual habría que programar: ninguna principal, o dos. Con el orden alcanza: elegir la principal es mover una imagen al frente, que además es lo que se ve en la pantalla.
 
 Lo que eso obliga a cuidar es que `sort_order` sea siempre `0, 1, 2…` **sin huecos ni repetidos** dentro de una variante, porque el mismo número decide dos cosas: el orden de la galería y en qué posición entra la próxima imagen que se suba. Borrar una del medio **renumera** las que quedan, en la misma operación.
-
 
 **Sobre `stock_total` y valores negativos.** No hay `CHECK (stock_total >= 0)`. RF-24 exige que la vendedora pueda registrar una venta ya ocurrida aunque el sistema crea que no hay stock: bloquearla obligaría a mentirle al sistema. Un `stock_total` negativo es una **señal de discrepancia** entre el sistema y la realidad, se muestra destacada en el panel y se corrige con un ajuste.
 
@@ -600,7 +599,7 @@ CREATE TABLE favorites (
 
 > **La compra pendiente (RF-08) va en una cookie** (`carrito_pendiente`, una hora, `httpOnly`, `SameSite=Lax`), que escribe el servidor cuando el visitante aprieta «Iniciá sesión para comprar». No va en la dirección de vuelta (`?agregar=…`): eso convertiría un enlace en una escritura, y cualquiera podría mandar uno que le agregue cosas al carrito a quien lo abra con la sesión puesta. Tampoco va en `sessionStorage`: el enlace del email de verificación abre otra pestaña, y es justo el visitante nuevo el que se perdería. `Lax` y no `Strict` porque el regreso desde el email es una navegación desde otro sitio. Se borra **antes** de intentar agregar: si falla por stock, no se reintenta en cada visita a la ficha. En otro dispositivo la cookie no llega, y está bien: ahí el botón ya dice «Agregá al carrito».
 
-**`last_seen_price` es la única excepción, y no contradice la regla** (F5.6, 2026-09-12). Es el precio final que el comprador **vio** la última vez, y existe solo para poder decirle «el precio de *X* pasó de $A a $B» (RN-09, RF-08): sin recordar $A no hay forma de avisar que cambió. **Nunca entra en un subtotal, un total ni una orden** —eso sigue saliendo de `products.final_price`—, así que no hay precio congelado que se pueda cobrar mal. Se escribe cada vez que el comprador ve el precio: al agregar y al revisar el carrito. La migración `0013` carga el precio vigente en los renglones que ya existían, para que nadie vea un aviso de un cambio que no presenció.
+**`last_seen_price` es la única excepción, y no contradice la regla** (F5.6, 2026-09-12). Es el precio final que el comprador **vio** la última vez, y existe solo para poder decirle «el precio de _X_ pasó de $A a $B» (RN-09, RF-08): sin recordar $A no hay forma de avisar que cambió. **Nunca entra en un subtotal, un total ni una orden** —eso sigue saliendo de `products.final_price`—, así que no hay precio congelado que se pueda cobrar mal. Se escribe cada vez que el comprador ve el precio: al agregar y al revisar el carrito. La migración `0013` carga el precio vigente en los renglones que ya existían, para que nadie vea un aviso de un cambio que no presenció.
 
 ### 5.6 Órdenes
 
@@ -736,7 +735,7 @@ CREATE TABLE stock_movements (
 CREATE INDEX stock_movements_variant_idx ON stock_movements (variant_id, created_at DESC);
 ```
 
-Esta tabla es la que responde *«¿por qué esta variante tiene este stock?»* cuando el número no cuadre — que es la pregunta que inevitablemente aparece en producción. **Se escribe en la misma transacción que el cambio de stock, sin excepción** (P5).
+Esta tabla es la que responde _«¿por qué esta variante tiene este stock?»_ cuando el número no cuadre — que es la pregunta que inevitablemente aparece en producción. **Se escribe en la misma transacción que el cambio de stock, sin excepción** (P5).
 
 > **`clock_timestamp()` y no `now()`.** Corregido en F4.1 (migración `0007`), y la diferencia decide si el libro tiene orden o no lo tiene. `now()` devuelve el momento en que **arrancó la transacción** y no se mueve hasta que termina, así que varios movimientos escritos dentro de una misma transacción —reservar y vender, los dos ítems de una devolución— quedan con el timestamp **idéntico**, y el índice `(variant_id, created_at DESC)` los devuelve en un orden cualquiera. Un libro mayor sin orden no reconstruye nada. `clock_timestamp()` avanza sentencia a sentencia, y además es lo que un asiento de auditoría tiene que guardar: cuándo ocurrió el movimiento, no cuándo alguien abrió la transacción que lo contiene.
 
@@ -821,7 +820,7 @@ CREATE INDEX payment_promotions_method_idx ON payment_promotions (payment_method
 >
 > **Nada apunta a `payment_methods`, y por eso RN-11 no le cabe.** Son informativos (RN-01): el MVP no cobra online y la orden no guarda con qué se pagó, así que no hay ninguna clave foránea hacia esta tabla. Borrar un medio de pago siempre se puede; lo único que hay que acordarse de llevar son sus archivos. El día que una orden guarde el medio de pago, esto se da vuelta y hay que traerle el mismo par de reglas del catálogo.
 >
-> **Las promociones de cuotas cuelgan del medio de pago y se van con él** (RF-40). Nada las referencia: no cambian el precio, no cobran y la orden no las guarda. **Las fechas son `date` y se comparan contra el día de Argentina** —`(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`—, no contra un instante: «hasta el 30» incluye el 30 entero acá, aunque en UTC ya sea 1. La tienda las pide una vez por pedido y en paralelo con la ficha (`promocionesVigentes`), sin filtrar el monto mínimo, que depende del producto; eso, la cuota y cuál se destaca lo decide `modules/settings/promociones.ts`. **La cuota se redondea al centavo hacia arriba** (`cuota` en `lib/money.ts`), la única cuenta del sistema que no corta hacia abajo: tres cuotas tienen que sumar al menos el precio.
+> **Las promociones de cuotas cuelgan del medio de pago y se van con él** (RF-40). Nada las referencia: no cambian el precio, no cobran y la orden no las guarda. **Las fechas son `date` y se comparan contra el día de Argentina** —`(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`—, no contra un instante: «hasta el 30» incluye el 30 entero acá, aunque en UTC ya sea 1. La tienda las pide una vez por pedido y en paralelo con la ficha (`readActivePromotions`), sin filtrar el monto mínimo, que depende del producto; eso, la cuota y cuál se destaca lo decide `modules/settings/promotions.ts`. **La cuota se redondea al centavo hacia arriba** (`cuota` en `lib/money.ts`), la única cuenta del sistema que no corta hacia abajo: tres cuotas tienen que sumar al menos el precio.
 >
 > **`sort_order` se renumera a 0, 1, 2… en cada alta, baja y movimiento.** Es a la vez el orden en que se muestran y de dónde sale la posición del próximo (`max + 1`): una numeración con huecos no falla el día que se hace, falla el siguiente. El listado, el movimiento y la renumeración ordenan los tres por `sort_order, immutable_unaccent(lower(name))` — si discreparan, la flecha movería el de al lado.
 
@@ -869,13 +868,13 @@ CREATE INDEX products_created_idx         ON products (created_at DESC) WHERE is
 
 ### 6.1 Reparto de responsabilidades
 
-| Mecanismo | Se usa para | Ejemplos |
-|---|---|---|
-| **Server Components** | Toda lectura de datos | Catálogo, ficha, carrito, panel |
-| **Server Actions** | Toda mutación | Agregar al carrito, confirmar orden, ABM del panel |
-| **Route Handlers** | Lo que necesita HTTP de verdad | `/api/auth/[...all]`, subida de imágenes (multipart), export `.xlsx` |
-| **Client Components** | Solo interacción local | Selector de color, filtros, galería, formularios |
-| **`proxy.ts`** | Redirección temprana por sesión ausente | Guardia de `/admin` y `/mi-cuenta` |
+| Mecanismo             | Se usa para                             | Ejemplos                                                             |
+| --------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| **Server Components** | Toda lectura de datos                   | Catálogo, ficha, carrito, panel                                      |
+| **Server Actions**    | Toda mutación                           | Agregar al carrito, confirmar orden, ABM del panel                   |
+| **Route Handlers**    | Lo que necesita HTTP de verdad          | `/api/auth/[...all]`, subida de imágenes (multipart), export `.xlsx` |
+| **Client Components** | Solo interacción local                  | Selector de color, filtros, galería, formularios                     |
+| **`proxy.ts`**        | Redirección temprana por sesión ausente | Guardia de `/admin` y `/mi-cuenta`                                   |
 
 > **`proxy.ts` no es el control de acceso.** En Next 16 el archivo `middleware.ts` pasó a llamarse `proxy.ts`; se usa solo para redirigir rápido a quien no tiene cookie de sesión. **La autorización real se verifica en cada Server Component y en cada Server Action**, contra la base. Una guardia que vive únicamente en el proxy es una guardia que se puede saltear.
 
@@ -907,17 +906,19 @@ El envoltorio garantiza, en este orden:
 
 ```ts
 type DomainErrorCode =
-  | 'INSUFFICIENT_STOCK'      // RF-08, RF-12
-  | 'PRICE_CHANGED'           // RN-09
-  | 'PRODUCT_UNAVAILABLE'     // RN-05
-  | 'EMAIL_NOT_VERIFIED'      // RF-11
-  | 'INVALID_ORDER_STATE'     // RF-13
-  | 'RETURN_EXCEEDS_SOLD'     // RF-25
-  | 'VARIANT_HAS_RESERVATIONS'// RF-16
-  | 'ENTITY_IN_USE'           // RN-11
-  | 'USER_BANNED'             // RF-27
-  | 'FORBIDDEN' | 'NOT_FOUND' | 'VALIDATION'
-  | 'INTERNAL';               // lo inesperado, ya reportado a Sentry
+  | "INSUFFICIENT_STOCK" // RF-08, RF-12
+  | "PRICE_CHANGED" // RN-09
+  | "PRODUCT_UNAVAILABLE" // RN-05
+  | "EMAIL_NOT_VERIFIED" // RF-11
+  | "INVALID_ORDER_STATE" // RF-13
+  | "RETURN_EXCEEDS_SOLD" // RF-25
+  | "VARIANT_HAS_RESERVATIONS" // RF-16
+  | "ENTITY_IN_USE" // RN-11
+  | "USER_BANNED" // RF-27
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "VALIDATION"
+  | "INTERNAL"; // lo inesperado, ya reportado a Sentry
 ```
 
 Cada código tiene un mensaje en español listo para mostrar. La UI decide cómo presentarlo; nunca lo redacta.
@@ -932,13 +933,13 @@ Cada código tiene un mensaje en español listo para mostrar. La UI decide cómo
 
 `numeric(12,2)` llega a JavaScript como **`string`** (así lo devuelve Drizzle por defecto, para no perder precisión). La regla es:
 
-| Situación | Cómo se resuelve |
-|---|---|
-| Sumar, restar o multiplicar montos | En **SQL** (columnas generadas, agregaciones) o con **`decimal.js`**. Nunca con operadores de JavaScript sobre números |
-| Precio final de un producto | Columna generada `final_price` (§5.4). No se recalcula en la aplicación |
-| Total de una orden | `SUM(order_items.subtotal)` en SQL, escrito en `orders.total` dentro de la transacción |
-| Mostrar al usuario | `Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' })` → `$ 12.500,50` |
-| Recibir del cliente | Solo en el panel (precio de un producto, precio de una orden manual). Se valida como string con formato decimal, jamás como `number` |
+| Situación                          | Cómo se resuelve                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Sumar, restar o multiplicar montos | En **SQL** (columnas generadas, agregaciones) o con **`decimal.js`**. Nunca con operadores de JavaScript sobre números               |
+| Precio final de un producto        | Columna generada `final_price` (§5.4). No se recalcula en la aplicación                                                              |
+| Total de una orden                 | `SUM(order_items.subtotal)` en SQL, escrito en `orders.total` dentro de la transacción                                               |
+| Mostrar al usuario                 | `Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' })` → `$ 12.500,50`                                                 |
+| Recibir del cliente                | Solo en el panel (precio de un producto, precio de una orden manual). Se valida como string con formato decimal, jamás como `number` |
 
 **`parseFloat` y `Number()` sobre montos están prohibidos** fuera de la capa de formateo. Es una regla de lint, no una recomendación.
 
@@ -970,18 +971,18 @@ Cada variante lleva **dos contadores**, nunca uno derivado del otro por conteo d
 stock_disponible = stock_total − reserved_stock
 ```
 
-| Operación | Efecto | Origen |
-|---|---|---|
-| Confirmar orden web | `reserved_stock += q` | RF-12 |
-| Finalizar orden | `stock_total −= q` y `reserved_stock −= q` | RF-23 |
-| Cancelar orden | `reserved_stock −= q` | RF-23 |
-| Quitar/reducir ítem de orden activa | `reserved_stock −= q` | RF-22 |
-| Devolución con reposición | `stock_total += q` | RF-25 |
-| Devolución sin reposición | sin efecto (se registra igual) | RF-25 |
-| **Anulación de una devolución con reposición** | `stock_total −= q` | RF-25 |
-| Orden manual creada como activa | `reserved_stock += q` | RF-24 |
-| Orden manual creada como finalizada | `stock_total −= q` (puede quedar negativo) | RF-24 |
-| Ajuste de la vendedora | `stock_total = nuevo valor` | RF-16 |
+| Operación                                      | Efecto                                     | Origen |
+| ---------------------------------------------- | ------------------------------------------ | ------ |
+| Confirmar orden web                            | `reserved_stock += q`                      | RF-12  |
+| Finalizar orden                                | `stock_total −= q` y `reserved_stock −= q` | RF-23  |
+| Cancelar orden                                 | `reserved_stock −= q`                      | RF-23  |
+| Quitar/reducir ítem de orden activa            | `reserved_stock −= q`                      | RF-22  |
+| Devolución con reposición                      | `stock_total += q`                         | RF-25  |
+| Devolución sin reposición                      | sin efecto (se registra igual)             | RF-25  |
+| **Anulación de una devolución con reposición** | `stock_total −= q`                         | RF-25  |
+| Orden manual creada como activa                | `reserved_stock += q`                      | RF-24  |
+| Orden manual creada como finalizada            | `stock_total −= q` (puede quedar negativo) | RF-24  |
+| Ajuste de la vendedora                         | `stock_total = nuevo valor`                | RF-16  |
 
 > **La anulación se agregó en F4.5.** Esta tabla listaba las operaciones directas y RF-25 pide aparte que «una devolución registrada no se edita: se anula, revirtiendo el efecto en stock» — sin la inversa, esa frase no se puede cumplir. Escribe el **mismo tipo de asiento** que la reposición, `devolucion`, con el signo dado vuelta: así el invariante del libro mayor sigue cerrando y la anulación se lee en el historial como lo que es. Un tipo nuevo la sacaría de la suma y el libro dejaría de cuadrar.
 
@@ -1003,16 +1004,16 @@ Si `rowCount = 0`, no había stock suficiente: se lanza `INSUFFICIENT_STOCK` y l
 
 ### 8.3 Reglas de la transacción
 
-1. **Todo o nada.** Confirmar una orden reserva *todos* sus ítems o ninguno.
-2. **Orden determinístico.** Los ítems se procesan **ordenados por `variant_id`**. Sin esto, dos órdenes con los mismos productos en distinto orden pueden trabarse mutuamente (*deadlock*).
+1. **Todo o nada.** Confirmar una orden reserva _todos_ sus ítems o ninguno.
+2. **Orden determinístico.** Los ítems se procesan **ordenados por `variant_id`**. Sin esto, dos órdenes con los mismos productos en distinto orden pueden trabarse mutuamente (_deadlock_).
 3. **Auditoría dentro de la transacción.** Cada cambio escribe su fila en `stock_movements` (§5.8) antes del `COMMIT`. Si el movimiento no se puede escribir, el cambio de stock tampoco ocurre.
 4. **Nada externo adentro.** No se envían emails ni se llama a Sentry dentro de la transacción: se hace después del `COMMIT`.
 5. **Revalidación al final.** `revalidateTag` se invoca después del `COMMIT`, nunca antes.
 6. **El estado de la orden se cambia antes que el stock.** Finalizar y cancelar son un `UPDATE orders … WHERE status = 'activa'`, y va primero: dos «Finalizar» simultáneos dan un ganador y un `INVALID_ORDER_STATE`, y el perdedor corta antes de tocar el stock. Con un `SELECT` para mirar el estado y un `UPDATE` después, los dos pasarían el chequeo y el stock se descontaría dos veces. Editar una orden activa (RF-22) no cambia el estado, así que bloquea la orden con `SELECT … FOR UPDATE` antes de mirarlo: sin eso, otra transacción puede finalizarla en el medio y se liberaría una reserva que la venta ya consumió.
 
-> **Un solo lugar escribe los contadores: `modules/stock/operaciones.ts`.** Ni siquiera el ABM de variantes, que ajusta stock desde el panel, toca `stock_total` por su cuenta: llama a `ajustar()`. Un segundo lugar que escriba los contadores es un segundo lugar que puede olvidarse del asiento de la regla 3.
+> **Un solo lugar escribe los contadores: `modules/stock/operations.ts`.** Ni siquiera el ABM de variantes, que ajusta stock desde el panel, toca `stock_total` por su cuenta: llama a `ajustar()`. Un segundo lugar que escriba los contadores es un segundo lugar que puede olvidarse del asiento de la regla 3.
 
-> **El estado del asiento sale del `RETURNING`, no de una segunda consulta.** `stock_after` y `reserved_after` tienen que ser los valores que dejó *esa* sentencia. Releerlos después es leer un número que otra transacción ya pudo haber movido, y el libro quedaría contando una historia que no pasó.
+> **El estado del asiento sale del `RETURNING`, no de una segunda consulta.** `stock_after` y `reserved_after` tienen que ser los valores que dejó _esa_ sentencia. Releerlos después es leer un número que otra transacción ya pudo haber movido, y el libro quedaría contando una historia que no pasó.
 
 > **El ajuste es la excepción a §8.2, y usa `SELECT … FOR UPDATE`.** Su asiento lleva la **diferencia** entre el valor nuevo y el anterior, y un `UPDATE` a secas no devuelve el anterior. Leerlo sin bloquear deja una ventana en la que otra transacción lo mueve, y el libro queda descuadrado por exactamente lo que pasó en el medio. Se puede pagar ese bloqueo porque lo dispara la vendedora desde el panel, de a una variante por vez, y no el camino caliente de la reserva. Un ajuste que no cambia el número no se asienta —llenaría el libro de filas en cero cada vez que alguien guarda el formulario sin tocar el stock—, pero `updated_at` se actualiza igual.
 
@@ -1034,7 +1035,7 @@ BEGIN
   8. INSERT order_status_history (NULL → 'activa')
   9. DELETE cart_items
 COMMIT
-  10. Enviar email E4 a la administradora (si falla: se registra, la orden queda) 
+  10. Enviar email E4 a la administradora (si falla: se registra, la orden queda)
   11. revalidateTag de los productos afectados
 ```
 
@@ -1058,11 +1059,11 @@ Un doble clic o un reintento del navegador no puede generar dos órdenes. La acc
 
 Dos piezas distintas que conviene no confundir:
 
-| Pieza | Qué hace | Dónde corre |
-|---|---|---|
-| **sharp** | **Transforma**: convierte el archivo subido a WEBP y genera tres tamaños | Dentro del contenedor de Next.js, en memoria, durante la subida |
-| **Supabase Storage** | **Almacena**: guarda los archivos WEBP resultantes y los sirve por HTTPS | Servidor DATA. Se accede tras una interfaz (§9.4) |
-| **Postgres** | Guarda solo la **fila** `variant_images` con la ruta del archivo | Base de datos |
+| Pieza                | Qué hace                                                                 | Dónde corre                                                     |
+| -------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| **sharp**            | **Transforma**: convierte el archivo subido a WEBP y genera tres tamaños | Dentro del contenedor de Next.js, en memoria, durante la subida |
+| **Supabase Storage** | **Almacena**: guarda los archivos WEBP resultantes y los sirve por HTTPS | Servidor DATA. Se accede tras una interfaz (§9.4)               |
+| **Postgres**         | Guarda solo la **fila** `variant_images` con la ruta del archivo         | Base de datos                                                   |
 
 ```
 Vendedora sube          Next.js (servidor APP)           Storage (servidor DATA)
@@ -1098,11 +1099,11 @@ valida tipo y tamaño  ──────▶ verifica rol admin
 
 ### 9.2 Tamaños generados y convención de nombres
 
-| Sufijo | Ancho | Calidad | Uso |
-|---|---|---|---|
-| `-thumb` | 200 px | 75 | Miniaturas de galería y panel |
-| `-card` | 600 px | 78 | Tarjetas de catálogo y recomendados |
-| `-detail` | 1400 px | 82 | Galería de la ficha |
+| Sufijo    | Ancho   | Calidad | Uso                                 |
+| --------- | ------- | ------- | ----------------------------------- |
+| `-thumb`  | 200 px  | 75      | Miniaturas de galería y panel       |
+| `-card`   | 600 px  | 78      | Tarjetas de catálogo y recomendados |
+| `-detail` | 1400 px | 82      | Galería de la ficha                 |
 
 > **La vista previa al compartir (`-og`, 1200 × 630, calidad 82) es la excepción al WEBP: sale en JPEG** (`{imageId}-og.jpg`), porque WhatsApp no dibuja vistas previas en WEBP: con los metadatos completos mostraba el título y el precio, pero no la foto. Va sobre un lienzo fijo con `fit: contain` y fondo burdeos (`--brand`), y no lleva marca de agua (§9.6). No cuenta como «el tamaño mayor» que se guarda en `variant_images`: su lienzo mide 1200 × 630 aunque la foto sea chica.
 
@@ -1137,7 +1138,7 @@ Se muestra a 32px en el encabezado y a 96px en «Mi cuenta», y 256 cubre las do
 
 Dos tamaños y no tres: un logo se muestra chico —hoy solo en el listado del panel (RF-18, RF-19)— y `-detail`, pensado para la galería de una ficha a 1400px, no tiene dónde usarse. Se reutilizan los anchos de `-thumb` y `-card` en vez de inventar dos números nuevos: 200px cubre el listado en cualquier densidad de pantalla, y 600px queda para las franjas de la tienda —la de marcas y la de medios de pago (RF-01)—. `brands.logo_key` y `payment_methods.logo_key` guardan la base, igual que `variant_images.storage_key`.
 
-**Una sola implementación para los dos.** El logo de marca (RF-18) y el de medio de pago (RF-19) no se distinguen en nada que importe: uno por fila, en una columna; reemplazarlo borra el anterior; borrar la fila se lleva los archivos. Lo delicado es el ORDEN de esas operaciones —subir, apuntar la fila al nuevo, recién ahí borrar el viejo—, y una segunda copia de esa secuencia es donde aparece el archivo huérfano. `modules/media/subir.ts` tiene la secuencia una vez y una tabla que dice, por destino, cómo se lee y cómo se escribe su columna.
+**Una sola implementación para los dos.** El logo de marca (RF-18) y el de medio de pago (RF-19) no se distinguen en nada que importe: uno por fila, en una columna; reemplazarlo borra el anterior; borrar la fila se lleva los archivos. Lo delicado es el ORDEN de esas operaciones —subir, apuntar la fila al nuevo, recién ahí borrar el viejo—, y una segunda copia de esa secuencia es donde aparece el archivo huérfano. `modules/media/upload.ts` tiene la secuencia una vez y una tabla que dice, por destino, cómo se lee y cómo se escribe su columna.
 
 `variant_images.storage_key` guarda la base (`…/{imageId}`) y el sufijo se agrega al construir la URL. Se redimensiona con `fit: 'inside'` y sin ampliar (`withoutEnlargement`), preservando la relación de aspecto. Se descartan los metadatos EXIF, salvo la orientación, que se aplica antes de recortar.
 
@@ -1158,18 +1159,18 @@ El backend es **Supabase Storage** en el servidor DATA, pero se accede tras una 
 ```ts
 interface ObjectStorage {
   put(key: string, body: Buffer, contentType: string): Promise<void>;
-  get(key: string): Promise<Buffer>;   // RF-39: leer la marca de agua al procesar
+  get(key: string): Promise<Buffer>; // RF-39: leer la marca de agua al procesar
   delete(key: string): Promise<void>;
   publicUrl(key: string): string;
 }
 ```
 
-| Aspecto | Definición |
-|---|---|
-| Acceso desde el servidor | Con la **clave de servicio**, por la red privada o por HTTPS. Nunca desde el navegador |
-| Entrega al navegador | **Directa** desde el subdominio público de Storage. No pasa por el servidor APP: hacerlo duplicaría el tráfico y le sumaría carga. **Una excepción, desde el 2026-10-19: la vista previa al compartir** (`-og.jpg`) sale de `anavende.com.ar/vista-previa/…` (`app/vista-previa/[...clave]/route.ts`), porque desde el host de Storage WhatsApp no la dibujaba. Solo acepta claves `productos/…-og.jpg`, y Cloudflare la guarda |
-| Bucket | Público en lectura; la escritura solo con clave de servicio |
-| Claves | El resto del código maneja **claves**, no URLs ni SDKs. Solo el adaptador conoce el backend |
+| Aspecto                  | Definición                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Acceso desde el servidor | Con la **clave de servicio**, por la red privada o por HTTPS. Nunca desde el navegador                                                                                                                                                                                                                                                                                                                                          |
+| Entrega al navegador     | **Directa** desde el subdominio público de Storage. No pasa por el servidor APP: hacerlo duplicaría el tráfico y le sumaría carga. **Una excepción, desde el 2026-10-19: la vista previa al compartir** (`-og.jpg`) sale de `anavende.com.ar/vista-previa/…` (`app/vista-previa/[...clave]/route.ts`), porque desde el host de Storage WhatsApp no la dibujaba. Solo acepta claves `productos/…-og.jpg`, y Cloudflare la guarda |
+| Bucket                   | Público en lectura; la escritura solo con clave de servicio                                                                                                                                                                                                                                                                                                                                                                     |
+| Claves                   | El resto del código maneja **claves**, no URLs ni SDKs. Solo el adaptador conoce el backend                                                                                                                                                                                                                                                                                                                                     |
 
 > **Las columnas se llaman `…_key`, y el nombre no es cosmética.** `brands.logo_key`, `payment_methods.logo_key` y `variant_images.storage_key` guardan la clave del archivo, nunca su URL. Guardar la URL completa ata la fila al servidor del día que se escribió: un logo cargado contra el stack local queda apuntando a `127.0.0.1` para siempre, y el día del despliegue las imágenes no se ven sin que nadie haya tocado nada. La URL se arma al mostrar, con el backend que corresponda. Las dos primeras se llamaban `logo_url` —venían de antes de esta sección— y se renombraron mientras estaban vacías, que es cuando cuesta una línea.
 
@@ -1186,42 +1187,41 @@ imágenes(variante) =
 
 Para que ese «un solo salto» sea cierto y la resolución quede en un `LEFT JOIN`, al elegir la fuente se verifican tres condiciones. Las tres viven **en la aplicación** y no en la base: la segunda y la tercera no son expresables como restricción declarativa, y partir la regla dejaría media garantía en cada lado.
 
-| Condición | Por qué |
-|---|---|
-| La fuente es una variante **del mismo producto** | Reutilizar las fotos de otro producto es siempre un error de carga, y la clave de Storage (§9.2) las agrupa por producto |
-| La fuente **no está reutilizando** a su vez, y nadie reutiliza las de quien va a reutilizar | Sin esto se arman cadenas, y con cadenas se arman ciclos: A→B, B→C, C→A deja la consulta que pinta la galería sin final |
-| Quien va a reutilizar **no tiene imágenes propias** | Con fuente, las propias no se muestran (el cuadro de arriba): quedarían ocupando lugar en Storage sin verse en ninguna pantalla. Se piden borradas primero, que además hace explícita la decisión |
+| Condición                                                                                   | Por qué                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| La fuente es una variante **del mismo producto**                                            | Reutilizar las fotos de otro producto es siempre un error de carga, y la clave de Storage (§9.2) las agrupa por producto                                                                          |
+| La fuente **no está reutilizando** a su vez, y nadie reutiliza las de quien va a reutilizar | Sin esto se arman cadenas, y con cadenas se arman ciclos: A→B, B→C, C→A deja la consulta que pinta la galería sin final                                                                           |
+| Quien va a reutilizar **no tiene imágenes propias**                                         | Con fuente, las propias no se muestran (el cuadro de arriba): quedarían ocupando lugar en Storage sin verse en ninguna pantalla. Se piden borradas primero, que además hace explícita la decisión |
 
 Borrar la variante fuente pone `images_source_id` en NULL en las que la reutilizaban (`ON DELETE SET NULL`), que quedan con las suyas —ninguna, si no tenían—. El panel avisa cuántas son **antes** de borrar.
 
 ---
 
-
 ### 9.6 Marca de agua (RF-39)
 
-La marca se pone **al procesar**, dentro de `procesarImagen` (§9.1), y en ningún otro lado: sobre la versión ya redimensionada, antes de codificarla. Es la misma función la que arma la vista previa del panel, así que lo que Ana ve es exactamente lo que se va a guardar.
+La marca se pone **al procesar**, dentro de `processImage` (§9.1), y en ningún otro lado: sobre la versión ya redimensionada, antes de codificarla. Es la misma función la que arma la vista previa del panel, así que lo que Ana ve es exactamente lo que se va a guardar.
 
 ```
 original ──▶ autoOrient + resize (por tamaño) ──▶ ¿tamaño con marca? ──sí──▶ composite(capas) ──▶ WEBP
                                                          └──no──────────────────────────────────▶ WEBP
 ```
 
-| Decisión | Valor | Por qué |
-|---|---|---|
-| Tamaños con marca | `-card` y `-detail` | `-thumb` mide 200px: una plantilla que cubre todo es una mancha. `-og` queda limpia, como pidió el usuario |
-| Cuándo se lee la configuración | Al subir cada foto, de la base | Activar o cambiar la marca surte efecto en la próxima subida, sin caché que invalidar |
-| Sin capas o desactivada | Se procesa como siempre | La subida no depende de la marca para funcionar |
-| Fotos ya subidas | No se tocan | El original no se guarda (§9.1): no hay de dónde rehacerlas. `variant_images.has_watermark` dice cuáles la llevan |
-| Tamaño de cada capa | Porcentaje del **ancho** de la versión | La misma capa se ve igual en `-card` y en `-detail`, y en fotos verticales y apaisadas |
+| Decisión                       | Valor                                  | Por qué                                                                                                           |
+| ------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Tamaños con marca              | `-card` y `-detail`                    | `-thumb` mide 200px: una plantilla que cubre todo es una mancha. `-og` queda limpia, como pidió el usuario        |
+| Cuándo se lee la configuración | Al subir cada foto, de la base         | Activar o cambiar la marca surte efecto en la próxima subida, sin caché que invalidar                             |
+| Sin capas o desactivada        | Se procesa como siempre                | La subida no depende de la marca para funcionar                                                                   |
+| Fotos ya subidas               | No se tocan                            | El original no se guarda (§9.1): no hay de dónde rehacerlas. `variant_images.has_watermark` dice cuáles la llevan |
+| Tamaño de cada capa            | Porcentaje del **ancho** de la versión | La misma capa se ve igual en `-card` y en `-detail`, y en fotos verticales y apaisadas                            |
 
 **Las cuatro formas de ubicar una capa**, sobre una versión de `W × H`:
 
-| `mode` | Qué hace |
-|---|---|
+| `mode`     | Qué hace                                                                                                                                                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `posicion` | La capa se achica a `size_pct`% de `W` (sin pasar de `H`) y se pega en `anchor` —una de nueve: `arriba-izquierda`, `arriba`, `arriba-derecha`, `izquierda`, `centro`, `derecha`, `abajo-izquierda`, `abajo`, `abajo-derecha`— separada `margin_pct`% de `W` del borde |
-| `cubrir` | `resize(W, H, fit: cover)`: tapa todo y recorta lo que sobra |
-| `estirar` | `resize(W, H, fit: fill)`: se deforma hasta ocupar la versión exacta |
-| `mosaico` | La capa se achica a `size_pct`% de `W` y se repite (`composite` con `tile: true`) |
+| `cubrir`   | `resize(W, H, fit: cover)`: tapa todo y recorta lo que sobra                                                                                                                                                                                                          |
+| `estirar`  | `resize(W, H, fit: fill)`: se deforma hasta ocupar la versión exacta                                                                                                                                                                                                  |
+| `mosaico`  | La capa se achica a `size_pct`% de `W` y se repite (`composite` con `tile: true`)                                                                                                                                                                                     |
 
 La opacidad se aplica multiplicando el canal alfa de la capa (`opacity_pct / 100`) antes de pegarla.
 
@@ -1248,19 +1248,20 @@ variant_images propias (sin las reutilizadas, §9.5), en el orden del panel
 - **La `-detail`, tal como está**: es la más grande que hay —el original no se guarda (§9.0)— y ya tiene la marca de agua si se subió con ella (§9.6).
 - **JPG** porque WhatsApp no toma bien WEBP. Se convierte al pedir y no se guarda: es una descarga ocasional, y una quinta versión por foto ocuparía Storage para siempre.
 - **El zip lo arma `lib/zip.ts`, sin dependencia**: los JPG ya están comprimidos, así que va sin compresión (STORE), que es encabezados, un índice y el CRC-32 de `zlib.crc32`. Nombres en UTF-8 con su bandera; sin ZIP64, que empieza en 4 GB.
-- La carpeta es `slugificar(nombre del color)` (`Negro/Rojo` → `negro-rojo`), y si dos colores dieran la misma, el segundo lleva `-2`. La variante única deja las fotos sueltas.
+- La carpeta es `slugify(nombre del color)` (`Negro/Rojo` → `negro-rojo`), y si dos colores dieran la misma, el segundo lleva `-2`. La variante única deja las fotos sueltas.
 - El botón la pide con `fetch` y no con un enlace: muestra que está armando, y un error se dice en la sección en vez de bajarse como archivo.
 
 ---
+
 ## 10. Búsqueda y catálogo
 
 ### 10.1 Búsqueda tolerante (RF-02)
 
 Combina dos mecanismos:
 
-| Mecanismo | Resuelve |
-|---|---|
-| `ILIKE '%término%'` sobre el texto sin acentos | Coincidencia de subcadena: «mecanico» encuentra «Teclado Mecánico» |
+| Mecanismo                                                                                  | Resuelve                                                                                                           |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `ILIKE '%término%'` sobre el texto sin acentos                                             | Coincidencia de subcadena: «mecanico» encuentra «Teclado Mecánico»                                                 |
 | Parecido por trigramas (`strict_word_similarity` de `pg_trgm`) sobre marca y nombre juntos | Errores de tipeo y plurales: «lojitech» encuentra «Logitech», «adactador» los adaptadores, «teclados» los teclados |
 
 ```sql
@@ -1299,7 +1300,7 @@ Se elige trigramas por sobre `tsvector` porque el problema aquí son **nombres c
 ### 10.2 Filtros, orden y paginación
 
 - El estado del catálogo (búsqueda, filtros, orden, página) vive **en la URL** (`searchParams`), no en estado de cliente: así es compartible y funciona con el botón atrás (RF-02).
-- **Categoría, marca y color van por slug**, repetidos cuando son varios: `/productos?categoria=teclados&categoria=mouses&marca=logitech`. Es la dirección pública del ítem (RF-18: no cambia al renombrar) y se lee y se comparte; un UUID no. Se validan con la forma de `slugificar` antes de la consulta y se cruzan por slug, que es único en las tres tablas. Un enlace viejo con UUID no se reconoce y muestra el catálogo sin ese filtro (decidido el 2026-10-14, sin catálogo real todavía).
+- **Categoría, marca y color van por slug**, repetidos cuando son varios: `/productos?categoria=teclados&categoria=mouses&marca=logitech`. Es la dirección pública del ítem (RF-18: no cambia al renombrar) y se lee y se comparte; un UUID no. Se validan con la forma de `slugify` antes de la consulta y se cruzan por slug, que es único en las tres tablas. Un enlace viejo con UUID no se reconoce y muestra el catálogo sin ese filtro (decidido el 2026-10-14, sin catálogo real todavía).
 - **En Next 16, `searchParams` y `params` son asíncronos**: hay que hacerles `await`. El acceso sincrónico fue removido.
 - Los filtros se traducen a una sola consulta con `WHERE` compuesto; los conteos de facetas se resuelven en una segunda consulta agregada.
 - Las **categorías que se ofrecen** —chips del encabezado (`DESIGN-REFERENCE.md` §5.1), accesos rápidos de la home (RF-01) y filtro del listado (RF-02)— se leen con un solo orden: `WHERE is_active ORDER BY is_featured DESC, immutable_unaccent(lower(name))`. Una sola consulta compartida, para que las tres superficies no puedan discrepar sobre qué va primero.
@@ -1309,11 +1310,11 @@ Se elige trigramas por sobre `tsvector` porque el problema aquí son **nombres c
 
 Comparte con §10.2 la decisión de fondo —el estado vive en la URL— y se separa de §10.1 en tres puntos, cada uno con su motivo:
 
-| Punto | Qué hace el panel | Por qué |
-|---|---|---|
-| **Búsqueda** | Solo la mitad por **subcadena** de §10.1 —nombre, SKU, marca y `description_text`, sin acentos—; **sin** la similitud por trigramas | Son dos preguntas distintas. El comprador tantea y agradece que le acerquen algo; la vendedora busca lo que sabe que existe, y los parecidos (F3.3) le esconden el producto que fue a buscar entre otros que no pidió. Los comodines `%` y `_` del término se **escapan**: si no, «50%» traería todo |
-| **Filtro de stock** | En `HAVING`, no en `WHERE` | Mira la **suma** de las variantes. En `WHERE` se evalúa variante por variante, y un producto con un color en cero y otro con diez aparecería como «sin stock» |
-| **Discrepancia de stock** | Se cuenta por variante (`count(*) FILTER (WHERE stock_total < 0)`), no por la suma | Un color en −3 y otro en +10 suman 7: en el total, el negativo de RF-24 desaparece |
+| Punto                     | Qué hace el panel                                                                                                                   | Por qué                                                                                                                                                                                                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Búsqueda**              | Solo la mitad por **subcadena** de §10.1 —nombre, SKU, marca y `description_text`, sin acentos—; **sin** la similitud por trigramas | Son dos preguntas distintas. El comprador tantea y agradece que le acerquen algo; la vendedora busca lo que sabe que existe, y los parecidos (F3.3) le esconden el producto que fue a buscar entre otros que no pidió. Los comodines `%` y `_` del término se **escapan**: si no, «50%» traería todo |
+| **Filtro de stock**       | En `HAVING`, no en `WHERE`                                                                                                          | Mira la **suma** de las variantes. En `WHERE` se evalúa variante por variante, y un producto con un color en cero y otro con diez aparecería como «sin stock»                                                                                                                                        |
+| **Discrepancia de stock** | Se cuenta por variante (`count(*) FILTER (WHERE stock_total < 0)`), no por la suma                                                  | Un color en −3 y otro en +10 suman 7: en el total, el negativo de RF-24 desaparece                                                                                                                                                                                                                   |
 
 El orden siempre termina con `immutable_unaccent(lower(name)), id`: sin un criterio único, dos productos del mismo precio pueden cambiar de lugar entre dos cargas de la misma pantalla.
 
@@ -1325,11 +1326,11 @@ El **umbral de stock bajo** se lee de `site_settings` (§5.9), que es una fila �
 
 Hereda §10.2 —el estado en la URL— y §10.3 —búsqueda por subcadena sin acentos, con los comodines escapados— y agrega tres cosas propias:
 
-| Punto | Qué hace | Por qué |
-|---|---|---|
-| **Número vs. texto** | El número de orden se compara **exacto**; el nombre y el email, por subcadena | El número es un identificador: quien lo escribe está yendo a una orden, no explorando. Con `ILIKE`, «104» traería la #1043, la #1104 y la #2104 |
-| **Rango de fechas** | Los dos cortes van `AT TIME ZONE` a la zona del negocio, y `hasta` se compara contra **el día siguiente** | `created_at` es un instante y el filtro habla de días. El servidor corre en UTC: sin zona, una orden de las 22:00 de un lunes en Argentina se muestra como del lunes y se cuenta en el martes. Y con `<= hasta::date` se perdería todo lo del último día pasadas las 00:00 |
-| **Paginación** | `LIMIT/OFFSET`, 40 por página, con el conteo total en la misma ida a la base | A diferencia de los productos —que carga la vendedora y tienen techo—, las órdenes se acumulan solas. Cuarenta y no veinticuatro porque acá el renglón es una fila de 44px y no una tarjeta con foto |
+| Punto                | Qué hace                                                                                                  | Por qué                                                                                                                                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Número vs. texto** | El número de orden se compara **exacto**; el nombre y el email, por subcadena                             | El número es un identificador: quien lo escribe está yendo a una orden, no explorando. Con `ILIKE`, «104» traería la #1043, la #1104 y la #2104                                                                                                                            |
+| **Rango de fechas**  | Los dos cortes van `AT TIME ZONE` a la zona del negocio, y `hasta` se compara contra **el día siguiente** | `created_at` es un instante y el filtro habla de días. El servidor corre en UTC: sin zona, una orden de las 22:00 de un lunes en Argentina se muestra como del lunes y se cuenta en el martes. Y con `<= hasta::date` se perdería todo lo del último día pasadas las 00:00 |
+| **Paginación**       | `LIMIT/OFFSET`, 40 por página, con el conteo total en la misma ida a la base                              | A diferencia de los productos —que carga la vendedora y tienen techo—, las órdenes se acumulan solas. Cuarenta y no veinticuatro porque acá el renglón es una fila de 44px y no una tarjeta con foto                                                                       |
 
 **Las lecturas del panel viven en otro archivo que las del comprador**, y no es organización: las del comprador filtran siempre por `user_id`, que sin RLS es la única barrera (§13.8), y las del panel no filtran por nadie porque la guardia es el layout de `/admin`. Un archivo con las dos mitades invita a llamar a la que no corresponde.
 
@@ -1339,10 +1340,9 @@ Hereda §10.2 —el estado en la URL— y §10.3 —búsqueda por subcadena sin 
 
 ---
 
-
 ### 10.5 El hero de la home (F10.7d, 2026-11-20)
 
-**Una consulta más en el mismo `Promise.all` de `leerHome()`**
+**Una consulta más en el mismo `Promise.all` de `readHome()`**
 (`modules/catalog/products/home.ts`), sin sumar un viaje: las categorías
 activas con al menos un producto activo, cada una con su `image_key` y la
 cuenta de sus productos activos.
@@ -1359,14 +1359,14 @@ SELECT c.id, c.slug, c.name AS nombre, c.image_key AS "imageKey",
 Son decenas de filas —31 en producción el 2026-11-20—, así que **el sorteo
 se hace en el código y no en SQL**: ordenarlas por id y mezclarlas con un
 generador con semilla (LCG o similar, determinista) cuya semilla es **la
-fecha de Argentina** (`YYYYMMDD`, la misma cuenta de `lib/escenas.ts`), y
-quedarse con las primeras seis (`CATEGORIAS_DEL_HERO = 6`; el componente
+fecha de Argentina** (`YYYYMMDD`, la misma cuenta de `lib/scenes.ts`), y
+quedarse con las primeras seis (`HERO_CATEGORIES = 6`; el componente
 admite hasta diez). Ordenar antes de mezclar hace que el resultado no
 dependa del orden en que Postgres devuelva las filas. Mismo día, mismas
 seis, también entre el servidor y el cliente.
 
 **Lo que viaja al cliente** es lo mínimo: nombre, dirección de la categoría
-(`urlDeCategoria`), `imagenUrl` ya resuelta en `-card` (§9.2) o `null`, y la
+(`categoryUrl`), `imageUrl` ya resuelta en `-card` (§9.2) o `null`, y la
 cantidad. El texto del bloque («1 producto», «32 productos») lo arma el
 componente.
 
@@ -1420,7 +1420,7 @@ Los similares siguen la misma forma: misma categoría con `final_price BETWEEN $
 
 El orden es **determinístico** (nada de `RANDOM()`): así los resultados son cacheables y estables entre recargas, y los tests pueden afirmar sobre ellos.
 
-> **Cómo quedó implementada** (`modules/catalog/products/recomendados.ts`). Cada bloque es **una sola consulta**: la cascada es un orden por nivel, no una serie de consultas.
+> **Cómo quedó implementada** (`modules/catalog/products/recommended.ts`). Cada bloque es **una sola consulta**: la cascada es un orden por nivel, no una serie de consultas.
 >
 > - **El stock manda sobre el nivel.** RF-32 dice que los agotados solo se usan si no alcanza el cupo, así que el orden empieza por «tiene stock» y recién después mira el nivel. El SQL de arriba ordenaba el stock adentro de cada nivel, y así un agotado del nivel 1 le ganaba el lugar a un destacado con stock del 2; manda la especificación funcional.
 > - **Los complementos se reparten por vueltas** entre las relacionadas: el mejor de cada una en su orden, después el segundo de cada una. Ordenadas «todas las de la primera, después las de la segunda», con Mouses primera y seis mouses el bloque era cuatro mouses. El cupo crece con las relacionadas que aportan algo: cuatro como mínimo y una por relacionada hasta ocho.
@@ -1438,12 +1438,12 @@ Los IDs de los últimos 10 productos vistos se guardan en una **cookie** del nav
 
 ## 12. Renderizado y caché
 
-| Superficie | Estrategia |
-|---|---|
-| Home, catálogo, ficha, legales | Server Components con consulta directa. Sin caché explícita en el MVP |
-| Carrito, checkout, `/mi-cuenta`, `/admin` | Siempre dinámico y personalizado. Nunca cacheado |
-| Imágenes | Caché de `next/image` (por omisión, 4 horas de `minimumCacheTTL` en Next 16) |
-| `/servicio-tecnico` | Server Component; el contenido está en el código, y lo único que lee de la base es el número de WhatsApp (RF-20) y el interruptor de mantenimiento. El formulario es la única isla de cliente |
+| Superficie                                | Estrategia                                                                                                                                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home, catálogo, ficha, legales            | Server Components con consulta directa. Sin caché explícita en el MVP                                                                                                                         |
+| Carrito, checkout, `/mi-cuenta`, `/admin` | Siempre dinámico y personalizado. Nunca cacheado                                                                                                                                              |
+| Imágenes                                  | Caché de `next/image` (por omisión, 4 horas de `minimumCacheTTL` en Next 16)                                                                                                                  |
+| `/servicio-tecnico`                       | Server Component; el contenido está en el código, y lo único que lee de la base es el número de WhatsApp (RF-20) y el interruptor de mantenimiento. El formulario es la única isla de cliente |
 
 **Por qué el MVP arranca sin caché de datos.** El catálogo es de cientos de productos y las consultas están indexadas: se resuelven en milisegundos contra una base que corre en el mismo servidor. Sumar caché ahora significa sumar invalidación, y la invalidación mal hecha produce el peor error posible en un e-commerce: mostrar un precio o un stock que ya no es cierto.
 
@@ -1458,7 +1458,7 @@ Los IDs de los últimos 10 productos vistos se guardan en una **cookie** del nav
 - **El contenido vive en el código**, en un módulo propio (`modules/servicio-tecnico/`): los servicios, los pasos, la garantía y las fotos. Cambiarlo es un PR. Si Ana termina cambiándolo seguido, se evalúa pasarlo al panel; no antes.
 - **La consulta no tiene servidor.** El formulario arma el mensaje en el navegador y abre `wa.me` con la función de `lib/whatsapp.ts`; no hay Server Action, ni tabla, ni límite por IP, porque no se guarda ni se manda nada desde la tienda. La validación (equipo y servicio obligatorios, tope del detalle) es de la interfaz, con un esquema zod del módulo.
 - **El servicio elegido entra por la dirección** (`?servicio=<id>`, y `&producto=` desde la ficha), así los botones de cada servicio y el enlace de la ficha son enlaces comunes y la consulta queda compartible. Un `servicio` que no existe se ignora.
-- **Mantenimiento.** `/servicio-tecnico` se suma a `SIEMPRE_PASAN` de `modules/settings/mantenimiento.ts`, con su motivo al lado. La página pregunta `estaEnMantenimiento()` —la misma memoria que el proxy— para dibujar el encabezado y el pie reducidos de DR §7.7.
+- **Mantenimiento.** `/servicio-tecnico` se suma a `ALWAYS_ALLOWED` de `modules/settings/maintenance.ts`, con su motivo al lado. La página pregunta `isInMaintenance()` —la misma memoria que el proxy— para dibujar el encabezado y el pie reducidos de DR §7.7.
 - **La columna `categories.offers_installation`** es una bandera, como `is_featured`: la ficha la lee junto con la categoría, sin consulta extra. Entra en una migración nueva, con `false` para las categorías existentes.
 - **SEO**: entra en `sitemap.ts`, con `title`, `description`, imagen para compartir y JSON-LD de tipo `Service` con `areaServed` (Viedma, Carmen de Patagones) y la tienda como `provider`. Sin dirección, que no se publica.
 
@@ -1468,24 +1468,24 @@ Los IDs de los últimos 10 productos vistos se guardan en una **cookie** del nav
 
 ### 13.1 Reparto: qué resuelve Supabase Auth y qué resolvemos nosotros
 
-| Supabase Auth (GoTrue) | Nuestra aplicación |
-|---|---|
-| Contraseñas con hash | **Rol** (`admin` / `customer`) |
-| Verificación de email | **Teléfono obligatorio** |
-| Recuperación de contraseña | **Bloqueo con motivo** y su exposición al ingresar (RF-27) |
-| OAuth con Google | Reglas de negocio: email verificado para confirmar órdenes |
-| Vinculación automática de identidades | Alta de usuarios por la administradora (RF-26) |
-| `banned_until`, que impide el ingreso | El motivo, que Supabase Auth **no** almacena |
+| Supabase Auth (GoTrue)                | Nuestra aplicación                                         |
+| ------------------------------------- | ---------------------------------------------------------- |
+| Contraseñas con hash                  | **Rol** (`admin` / `customer`)                             |
+| Verificación de email                 | **Teléfono obligatorio**                                   |
+| Recuperación de contraseña            | **Bloqueo con motivo** y su exposición al ingresar (RF-27) |
+| OAuth con Google                      | Reglas de negocio: email verificado para confirmar órdenes |
+| Vinculación automática de identidades | Alta de usuarios por la administradora (RF-26)             |
+| `banned_until`, que impide el ingreso | El motivo, que Supabase Auth **no** almacena               |
 
 ### 13.2 Clientes
 
 Se usan dos clientes de `@supabase/ssr`, porque el manejo de cookies difiere:
 
-| Cliente | Dónde | Para qué |
-|---|---|---|
-| Navegador | Client Components | Iniciar sesión, cerrar sesión, redirección a OAuth |
-| Servidor | Server Components, Actions, Route Handlers | Leer la identidad de la petición |
-| **Servicio** | Solo servidor, con la clave de servicio | Admin API: crear, bloquear y resetear usuarios (RF-26) |
+| Cliente      | Dónde                                      | Para qué                                               |
+| ------------ | ------------------------------------------ | ------------------------------------------------------ |
+| Navegador    | Client Components                          | Iniciar sesión, cerrar sesión, redirección a OAuth     |
+| Servidor     | Server Components, Actions, Route Handlers | Leer la identidad de la petición                       |
+| **Servicio** | Solo servidor, con la clave de servicio    | Admin API: crear, bloquear y resetear usuarios (RF-26) |
 
 > La **clave de servicio nunca sale del servidor** y jamás lleva prefijo `NEXT_PUBLIC_`. Es la única credencial que puede administrar usuarios.
 
@@ -1501,12 +1501,12 @@ Se usan dos clientes de `@supabase/ssr`, porque el manejo de cookies difiere:
 
 **Cuándo se hace cada paso:**
 
-| Situación | Verificación |
-|---|---|
-| Guardia de página (`/admin`, `/mi-cuenta`) | Paso 1, y paso 2 solo si hace falta el rol |
-| **Toda Server Action** | **Pasos 1 y 2, siempre** |
-| Lectura de datos propios | Paso 1, y se filtra por ese id |
-| **`proxy.ts`, en las rutas privadas** | **Paso 1, y `is_banned` de la base** (F7.7) |
+| Situación                                  | Verificación                                |
+| ------------------------------------------ | ------------------------------------------- |
+| Guardia de página (`/admin`, `/mi-cuenta`) | Paso 1, y paso 2 solo si hace falta el rol  |
+| **Toda Server Action**                     | **Pasos 1 y 2, siempre**                    |
+| Lectura de datos propios                   | Paso 1, y se filtra por ese id              |
+| **`proxy.ts`, en las rutas privadas**      | **Paso 1, y `is_banned` de la base** (F7.7) |
 
 > **La última fila la agregó F7.7 (2026-09-16), y tiene un costo que conviene decir.** Un bloqueo no puede invalidar un JWT ya emitido: se verifica localmente contra el JWKS y sigue valiendo hasta que vence, así que sin consultar la base una cuenta recién bloqueada seguiría **viendo** sus pantallas durante lo que le quede de token —operar ya no podía, que eso lo corta el envoltorio—. Es una ida a la base por pedido a `/admin`, `/mi-cuenta`, `/carrito`, `/checkout` y `/orden` con sesión: una búsqueda por clave primaria sobre la LAN de 0,4 ms (F0.8), contra un presupuesto de 300 ms (§20). **El catálogo no la paga**, que es donde estaría el tráfico. Si la consulta falla, se sigue de largo: dejar a toda la tienda afuera de su cuenta por un corte de red es peor que la hora de gracia que esto cierra.
 
@@ -1514,7 +1514,7 @@ Se usan dos clientes de `@supabase/ssr`, porque el manejo de cookies difiere:
 
 Consecuencia honesta: **la verificación local ahorra la ida a la red en las guardias de página, no en las mutaciones.** Las mutaciones pagan una consulta a `user_profiles` por la LAN, y es el precio correcto por tener el estado fresco.
 
-> **`email_verified` no sale del token para confirmar una orden.** En esta versión de GoTrue viaja solo dentro de `user_metadata`, que el propio usuario puede escribir con `updateUser({ data })`. Para mostrar un aviso alcanza la sesión; para dejar confirmar, se lee `email_confirmed_at` de `auth.users` (`modules/users/verificacion.ts`).
+> **`email_verified` no sale del token para confirmar una orden.** En esta versión de GoTrue viaja solo dentro de `user_metadata`, que el propio usuario puede escribir con `updateUser({ data })`. Para mostrar un aviso alcanza la sesión; para dejar confirmar, se lee `email_confirmed_at` de `auth.users` (`modules/users/verification.ts`).
 
 ### 13.4 Alta de usuarios
 
@@ -1557,6 +1557,7 @@ Esa pantalla ya era necesaria: ningún proveedor social entrega teléfono (RF-06
 **Supabase Auth no tiene campo de motivo.** Guarda `banned_until` y nada más; además, un usuario bloqueado que intenta entrar recibe un error genérico, indistinguible de una contraseña equivocada. El requisito se cumple combinando las dos capas:
 
 **Al bloquear:**
+
 ```
 1. UPDATE user_profiles SET is_banned, ban_reason, banned_at, banned_by
    INSERT user_status_history ('bloqueo', motivo, autor)   → en la MISMA transacción
@@ -1589,29 +1590,29 @@ Anotado el 2026-09-06, cuando entró RF-34. Lo construyeron F5.8 —el comprador
 
 Lo que implica, en concreto:
 
-| Pieza | Qué hace falta |
-|---|---|
-| `user_profiles` | Una marca propia, separada de `is_banned`, con su motivo, su fecha y quién ejecutó. Más el estado intermedio: **pedida y todavía no ejecutada**, que es lo que la administradora ve como pendiente |
-| `user_status_history` | La baja y su reversión, con autor y fecha (§5.3). Revertir limpia las columnas, así que sin la tabla no quedaría rastro de que la baja existió |
-| `lib/errors.ts` | Su propio mensaje. `USER_BANNED` no sirve: dice otra cosa |
-| §13.5, ingreso | Ante `user_banned`, mirar el perfil y elegir el mensaje según el estado |
-| RF-26, listado | Tres estados en el filtro, no dos |
+| Pieza                 | Qué hace falta                                                                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user_profiles`       | Una marca propia, separada de `is_banned`, con su motivo, su fecha y quién ejecutó. Más el estado intermedio: **pedida y todavía no ejecutada**, que es lo que la administradora ve como pendiente |
+| `user_status_history` | La baja y su reversión, con autor y fecha (§5.3). Revertir limpia las columnas, así que sin la tabla no quedaría rastro de que la baja existió                                                     |
+| `lib/errors.ts`       | Su propio mensaje. `USER_BANNED` no sirve: dice otra cosa                                                                                                                                          |
+| §13.5, ingreso        | Ante `user_banned`, mirar el perfil y elegir el mensaje según el estado                                                                                                                            |
+| RF-26, listado        | Tres estados en el filtro, no dos                                                                                                                                                                  |
 
-**Lo que construyó F5.8 (2026-09-14).** El estado intermedio es `closure_requested_at` con `closure_reason`, y el `CHECK` `closure_has_reason` exige el motivo, igual que `ban_has_reason` (migración `0015`). Quién ejecutó y cuándo llegan con F7.9. **Con la baja pedida, la cuenta es de solo lectura**: el envoltorio de §6.2 rechaza toda acción `customer` con `ACCOUNT_CLOSURE_PENDING`, salvo las que se declaran con `.aunConBajaPendiente()` —retirar el pedido y elegir cómo se ve «Favoritos»—. Va en el envoltorio y no en cada acción para que una acción nueva quede cubierta sola. **Sin email a la administradora**: la baja pedida se ve en el inicio del panel.
+**Lo que construyó F5.8 (2026-09-14).** El estado intermedio es `closure_requested_at` con `closure_reason`, y el `CHECK` `closure_has_reason` exige el motivo, igual que `ban_has_reason` (migración `0015`). Quién ejecutó y cuándo llegan con F7.9. **Con la baja pedida, la cuenta es de solo lectura**: el envoltorio de §6.2 rechaza toda acción `customer` con `ACCOUNT_CLOSURE_PENDING`, salvo las que se declaran con `.evenWithPendingClosure()` —retirar el pedido y elegir cómo se ve «Favoritos»—. Va en el envoltorio y no en cada acción para que una acción nueva quede cubierta sola. **Sin email a la administradora**: la baja pedida se ve en el inicio del panel.
 
-**Lo que construyó F7.9 (2026-09-17).** La baja ejecutada es `closed_at` con `closed_by` (migración `0017`), separada del pedido y separada de `is_banned`: son tres situaciones —pidió, se fue, la echaron— y con menos columnas no hay forma de decirle a cada una lo suyo. El `CHECK` `closed_was_requested` **impide dar de baja a quien no la pidió**: la administradora ejecuta lo pedido, y para sacar a alguien por decisión propia está el bloqueo. El ingreso separa los dos `user_banned` mirando el perfil y contesta `ACCOUNT_CLOSED`, que tiene su propio mensaje en `lib/errors.ts`; el envoltorio de §6.2 lo rechaza **antes** del paso 2b, así que ni siquiera se puede retirar el pedido —volver se le pide a la administradora—; y `modules/users/acceso.ts` es la lectura del proxy, que ahora cierra la sesión por cualquiera de los dos motivos. **`ban_duration` es una sola llave para las dos marcas**, así que quien levanta una mira la otra antes: lo hace `sincronizarAuth`, que deduce qué escribir del perfil en vez de recibirlo. Bloqueo y baja no se cruzan: una cuenta dada de baja no se bloquea, y una bloqueada no pide la baja porque no entra.
+**Lo que construyó F7.9 (2026-09-17).** La baja ejecutada es `closed_at` con `closed_by` (migración `0017`), separada del pedido y separada de `is_banned`: son tres situaciones —pidió, se fue, la echaron— y con menos columnas no hay forma de decirle a cada una lo suyo. El `CHECK` `closed_was_requested` **impide dar de baja a quien no la pidió**: la administradora ejecuta lo pedido, y para sacar a alguien por decisión propia está el bloqueo. El ingreso separa los dos `user_banned` mirando el perfil y contesta `ACCOUNT_CLOSED`, que tiene su propio mensaje en `lib/errors.ts`; el envoltorio de §6.2 lo rechaza **antes** del paso 2b, así que ni siquiera se puede retirar el pedido —volver se le pide a la administradora—; y `modules/users/access.ts` es la lectura del proxy, que ahora cierra la sesión por cualquiera de los dos motivos. **`ban_duration` es una sola llave para las dos marcas**, así que quien levanta una mira la otra antes: lo hace `syncAuth`, que deduce qué escribir del perfil en vez de recibirlo. Bloqueo y baja no se cruzan: una cuenta dada de baja no se bloquea, y una bloqueada no pide la baja porque no entra.
 
 **Nada de esto borra datos.** Los usuarios no se eliminan (§5.6): la baja es una marca, y revertirla —que además limpia el pedido y su motivo, para que la cuenta quede como cualquier otra— devuelve a la persona con su historial, sus direcciones y sus favoritos intactos. Lo que pasó queda en `user_status_history`, con los eventos `baja` y `reversion_de_baja`.
 
 ### 13.6 Costos asumidos de esta elección
 
-| Costo | Detalle | Mitigación |
-|---|---|---|
-| **Emails de autenticación fuera de React Email** | E1, E2 y E3 usan las plantillas de Supabase (HTML con variables Go) enviadas por SMTP. E4 sigue por la API de Resend con React Email | La identidad visual es una sola igual: E1, E2 y E3 se escriben con React Email (`lib/email/`), `npm run email` las convierte en el HTML con variables Go que lee GoTrue, y la aplicación las sirve desde `public/` (F1.8). **El *Send Email Hook* no se verifica (F0.13, descartada el 2026-10-21)**: lo único que unificaría es el camino de envío, y con las plantillas ya hechas así no hay nada que ganar en el MVP que justifique tocar GoTrue en el servidor DATA. Queda como mejora para después del lanzamiento |
-| **Identidad en dos lugares** | `auth.users` (GoTrue) y `user_profiles` (nuestro) | El alta la controla nuestro código, con compensación (§13.4). Sin *trigger* |
-| **Acoplamiento a Supabase** | La autenticación deja de ser portable | Aceptado: la decisión de infraestructura ya apuesta a Supabase |
-| **SMTP obligatorio** | El emisor de correo por omisión de Supabase no sirve para producción: 2 mensajes por hora y solo a direcciones autorizadas | Resend configurado como proveedor SMTP, algo que Supabase documenta explícitamente. **Verificar en F0** |
-| **No se puede entrar sin verificar el email** | GoTrue rechaza con `email_not_confirmed` toda identidad sin `email_confirmed_at`, mirando la columna y no la configuración. RF-05 pedía lo contrario | RF-05 se cambió para adoptar el comportamiento de la plataforma. La pantalla de ingreso detecta el código y ofrece reenviar la verificación. Comprobado en F1.7 con las dos configuraciones posibles |
+| Costo                                            | Detalle                                                                                                                                              | Mitigación                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Emails de autenticación fuera de React Email** | E1, E2 y E3 usan las plantillas de Supabase (HTML con variables Go) enviadas por SMTP. E4 sigue por la API de Resend con React Email                 | La identidad visual es una sola igual: E1, E2 y E3 se escriben con React Email (`lib/email/`), `npm run email` las convierte en el HTML con variables Go que lee GoTrue, y la aplicación las sirve desde `public/` (F1.8). **El _Send Email Hook_ no se verifica (F0.13, descartada el 2026-10-21)**: lo único que unificaría es el camino de envío, y con las plantillas ya hechas así no hay nada que ganar en el MVP que justifique tocar GoTrue en el servidor DATA. Queda como mejora para después del lanzamiento |
+| **Identidad en dos lugares**                     | `auth.users` (GoTrue) y `user_profiles` (nuestro)                                                                                                    | El alta la controla nuestro código, con compensación (§13.4). Sin _trigger_                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Acoplamiento a Supabase**                      | La autenticación deja de ser portable                                                                                                                | Aceptado: la decisión de infraestructura ya apuesta a Supabase                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **SMTP obligatorio**                             | El emisor de correo por omisión de Supabase no sirve para producción: 2 mensajes por hora y solo a direcciones autorizadas                           | Resend configurado como proveedor SMTP, algo que Supabase documenta explícitamente. **Verificar en F0**                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **No se puede entrar sin verificar el email**    | GoTrue rechaza con `email_not_confirmed` toda identidad sin `email_confirmed_at`, mirando la columna y no la configuración. RF-05 pedía lo contrario | RF-05 se cambió para adoptar el comportamiento de la plataforma. La pantalla de ingreso detecta el código y ofrece reenviar la verificación. Comprobado en F1.7 con las dos configuraciones posibles                                                                                                                                                                                                                                                                                                                    |
 
 ### 13.7 Autorización por capas
 
@@ -1626,7 +1627,7 @@ La última capa es la que evita el error clásico: un comprador que cambia el ID
 
 ### 13.8 Por qué no se usa RLS
 
-Se evaluó activar *Row Level Security* de Postgres como segunda línea de defensa y **se decidió no hacerlo**. La autorización vive enteramente en la aplicación.
+Se evaluó activar _Row Level Security_ de Postgres como segunda línea de defensa y **se decidió no hacerlo**. La autorización vive enteramente en la aplicación.
 
 **Por qué RLS no aporta en esta arquitectura.** Aunque la identidad ahora la emite Supabase, el JWT **no llega a Postgres**: no usamos PostgREST, sino Drizzle sobre una conexión directa.
 
@@ -1656,21 +1657,21 @@ Hacerlo funcionar exigiría un rol dedicado sin privilegios de dueño y `SET LOC
 2. **`REVOKE`** de todos los permisos de `anon` y `authenticated` sobre tablas, vistas y secuencias de `public`, y sobre las que se creen después (`ALTER DEFAULT PRIVILEGES`).
 3. **RLS sin políticas** en todas las tablas (`.enableRLS()` en el esquema de Drizzle): nadie ve filas salvo el dueño. A la tienda no la toca, porque se conecta como `postgres`, que es el dueño de las tablas y además tiene `BYPASSRLS` —la condición 2 de arriba, ahora a favor—. A las vistas RLS no las alcanza, y por eso el `REVOKE` no es opcional.
 
-Toda tabla nueva lleva `.enableRLS()`. `tests/unit/seguridad/roles-de-la-api.test.ts` falla si alguna nace sin RLS o con permisos para esos roles.
+Toda tabla nueva lleva `.enableRLS()`. `tests/unit/security/api-roles.test.ts` falla si alguna nace sin RLS o con permisos para esos roles.
 
 ---
 
 ## 14. Emails (RF-30)
 
-| Código | Email | Emitido por | Camino | Disparo |
-|---|---|---|---|---|
-| E1 | Verificación de email | **Supabase Auth** | Plantilla de Supabase → SMTP de Resend | Registro o reenvío |
-| E2 | Recuperación de contraseña | **Supabase Auth** | Plantilla de Supabase → SMTP de Resend | Solicitud, o reset desde el panel |
-| E3 | Definición de contraseña de cuenta nueva | **Supabase Auth** (`inviteUserByEmail`) | Plantilla de Supabase → SMTP de Resend | Alta manual de usuario (RF-26) |
-| E4 | Nueva orden recibida | **Nuestra aplicación** | React Email → API de Resend | Después del `COMMIT` (§8.4) |
-| ~~E5~~ | ~~Pedido de baja de cuenta~~ | — | — | **Descartado el 2026-09-14**: la baja pedida se ve en el panel (RF-14, RF-34) |
+| Código | Email                                    | Emitido por                             | Camino                                 | Disparo                                                                       |
+| ------ | ---------------------------------------- | --------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------- |
+| E1     | Verificación de email                    | **Supabase Auth**                       | Plantilla de Supabase → SMTP de Resend | Registro o reenvío                                                            |
+| E2     | Recuperación de contraseña               | **Supabase Auth**                       | Plantilla de Supabase → SMTP de Resend | Solicitud, o reset desde el panel                                             |
+| E3     | Definición de contraseña de cuenta nueva | **Supabase Auth** (`inviteUserByEmail`) | Plantilla de Supabase → SMTP de Resend | Alta manual de usuario (RF-26)                                                |
+| E4     | Nueva orden recibida                     | **Nuestra aplicación**                  | React Email → API de Resend            | Después del `COMMIT` (§8.4)                                                   |
+| ~~E5~~ | ~~Pedido de baja de cuenta~~             | —                                       | —                                      | **Descartado el 2026-09-14**: la baja pedida se ve en el panel (RF-14, RF-34) |
 
-> **Dos caminos hacia el mismo proveedor.** Es el costo asumido de usar Supabase Auth (§13.6): E1, E2 y E3 los emite GoTrue con sus propias plantillas; solo E4 se envía desde la aplicación. Las cuatro plantillas sí salen de React Email (F1.8), así que lo que se ve es uno solo. **El *Send Email Hook*, que juntaría también el envío, no se verifica**: F0.13 quedó descartada el 2026-10-21 (tabla de arriba).
+> **Dos caminos hacia el mismo proveedor.** Es el costo asumido de usar Supabase Auth (§13.6): E1, E2 y E3 los emite GoTrue con sus propias plantillas; solo E4 se envía desde la aplicación. Las cuatro plantillas sí salen de React Email (F1.8), así que lo que se ve es uno solo. **El _Send Email Hook_, que juntaría también el envío, no se verifica**: F0.13 quedó descartada el 2026-10-21 (tabla de arriba).
 
 - **SMTP propio es obligatorio.** El emisor por omisión de Supabase envía 2 mensajes por hora y solo a direcciones autorizadas: no sirve para producción. Resend se configura como proveedor SMTP en Supabase, algo que su documentación contempla de forma explícita.
 - Las plantillas de E1, E2 y E3 se escriben con React Email y se convierten al HTML que lee GoTrue (`npm run email`); **E4 usa React Email** directo. Las cuatro comparten layout y previsualización local.
@@ -1687,32 +1688,32 @@ Toda tabla nueva lleva `.enableRLS()`. `tests/unit/seguridad/roles-de-la-api.tes
 - Consultas agregadas sobre `orders` con `status = 'finalizada'`, restando `return_items` del período.
 - **El período se recorta por `finalized_at`**, que es cuándo ocurrió la venta, y las devoluciones por `returns.created_at`, que es cuándo se registraron (RF-28). El tablero del inicio (RF-14, F7.8) usa la misma definición para «vendido este mes»: dos definiciones para la misma pregunta darían dos números y nadie sabría cuál creer.
 - Las sumas de dinero se calculan **en SQL** (`SUM` sobre `numeric`), nunca acumulando en JavaScript (P4). Se suma `orders.total`, que todos los caminos de escritura dejan igual a `SUM(order_items.subtotal)`, y lo devuelto sale de los precios de esos mismos renglones: las dos mitades de la resta miden lo mismo.
-- La exportación es un **Route Handler** que devuelve un `.xlsx` generado con ExcelJS, respetando exactamente los filtros aplicados en pantalla, con las columnas formateadas como moneda y fecha. **Los filtros se leen con la misma función que la página** (`leerPeriodo`) y el botón arma la URL con la misma que escribe la de la pantalla (`urlDeExportacion`), así el archivo no puede traer otro período. **El rol se verifica en el handler**: el layout del panel no envuelve a un `route.ts`, y un usuario con sesión que no es administrador recibe 404. Los montos y las fechas se escriben como números y fechas con `numFmt`, no como texto: así la planilla se suma y se filtra (F9.2).
+- La exportación es un **Route Handler** que devuelve un `.xlsx` generado con ExcelJS, respetando exactamente los filtros aplicados en pantalla, con las columnas formateadas como moneda y fecha. **Los filtros se leen con la misma función que la página** (`readPeriod`) y el botón arma la URL con la misma que escribe la de la pantalla (`exportUrl`), así el archivo no puede traer otro período. **El rol se verifica en el handler**: el layout del panel no envuelve a un `route.ts`, y un usuario con sesión que no es administrador recibe 404. Los montos y las fechas se escriben como números y fechas con `numFmt`, no como texto: así la planilla se suma y se filtra (F9.2).
 - La comparativa web/manual sale de `orders.origin`, que se fija en la creación y no se edita.
 - **Dos fuentes, cada una para lo suyo** (F9.1): lo que es de la orden —totales, ventas en el tiempo, web contra manual— suma `orders.total`, igual que el tablero del inicio; lo que es del producto —más vendidos, categoría, marca— suma los renglones con signo (lo vendido suma, lo devuelto resta). La categoría no está en el snapshot del renglón, así que se agrupa por el producto de hoy, y nombre y marca también van al día para que un producto renombrado no aparezca partido en dos.
-- **Los gráficos reciben montos ya sumados**, como texto; se convierten a número solo para dibujar (`paraDibujar` en `lib/money.ts`, la única capa donde la regla de §7.1 lo permite). El número que se lee —el globo y la tabla— sale siempre de `formatMoney`.
+- **Los gráficos reciben montos ya sumados**, como texto; se convierten a número solo para dibujar (`toChartNumber` en `lib/money.ts`, la única capa donde la regla de §7.1 lo permite). El número que se lee —el globo y la tabla— sale siempre de `formatMoney`.
 
 ---
 
 ## 16. Seguridad
 
-| Área | Medida |
-|---|---|
-| **Autorización** | Verificada en cada Server Action y en cada consulta, no solo en el proxy (§13.3). **En el panel, cada página la repite antes de leer nada (`exigirAdmin`), y no solo el layout**: Next renderiza layout y página en paralelo, y el `notFound()` del layout no impide que los datos de la página viajen en la respuesta (F10.5, 2026-10-17) |
-| **Entrada** | Zod en el servidor sobre absolutamente toda entrada, incluida la que ya validó el cliente |
-| **SQL** | Drizzle parametriza. Los fragmentos `sql` de búsqueda usan parámetros, nunca interpolación de strings |
-| **Subida de archivos** | Tipo verificado por *magic bytes*, no por `Content-Type`; tamaño limitado; nombre generado por el servidor; sin ejecución del contenido |
-| **XSS** | React escapa por omisión. El Markdown de las páginas legales **y el de las descripciones de producto (RF-15)** pasa por el mismo sanitizador, con una lista blanca de nodos: párrafo, salto, negrita, cursiva, lista con viñetas, lista numerada, ítem y un nivel de subtítulo. Todo lo demás —HTML crudo, `script`, imágenes, enlaces, tablas, atributos de estilo— se descarta **al guardar y otra vez al renderizar**: al guardar para que la base nunca contenga lo que no debe, al renderizar para que un cambio futuro de la lista blanca no publique lo que ya está guardado. La lista blanca es **una sola** y vive en `modules/content/markdown.ts`: el mismo sanitizador para la descripción de producto y para las páginas legales. **Lo descartado no siempre se borra:** un enlace, una cita o un tachado pierden el formato y conservan las palabras (RF-15 pide descartar «sin romper el resto del texto»); se borra entero solo lo que no es texto legible — imágenes, HTML y tablas. El árbol filtrado se renderiza a elementos de React **sin pasar por HTML**: no hay `dangerouslySetInnerHTML` con contenido de usuarios en ningún punto del proyecto, así que no queda una segunda superficie que sanitizar. **Hay dos, y ninguno lleva texto de usuarios sin escapar** (revisados en F10.5): el script del tema del panel, que es una constante, y los datos estructurados de §11 (`application/ld+json`), que escapan `<` para que un nombre de producto con `</script>` no cierre la etiqueta |
-| **Contraseñas** | Hash a cargo de Supabase Auth. La aplicación nunca las almacena ni las registra |
-| **Datos personales** | Filtrados del contexto que se envía a Sentry (email, teléfono, dirección) |
-| **Secretos** | Solo en variables de entorno de Coolify. **La clave de servicio de Supabase nunca lleva prefijo `NEXT_PUBLIC_`**: es la única credencial que puede administrar usuarios |
-| **Rate limiting** | En autenticación (Supabase Auth) y en la subida de imágenes: **30 por minuto y por administradora**, y **10 cada 10 minutos por cuenta** para la foto de perfil (F5.9), que la puede subir cualquier comprador, en memoria (`lib/limite.ts`, F10.5), porque la aplicación corre en un solo contenedor. **GoTrue limita por persona con `GOTRUE_RATE_LIMIT_HEADER=X-Cliente-Ip`** —sin esa variable no limita nada por cliente—: la cabecera la pone el nginx del servidor DATA con la IP de la conexión, porque Kong pisa `X-Real-IP` y `X-Forwarded-For` se puede falsificar. Lo que la tienda pide desde su servidor llega desde la IP del APP, así que manda la IP del comprador (`CF-Connecting-IP`) con una clave que solo conocen ella y nginx (`lib/supabase/cliente-ip.ts`). Y a la tienda solo se llega por Cloudflare (`ipallowlist` en Traefik), para que esa IP no se pueda inventar. **La aplicación suma su propio tope** en el ingreso, el alta y los reenvíos (`frenarSiInsiste`). Detalle y comprobaciones: F10.5 en `PROGRESO.md` |
-| **Altas falsas** | Turnstile de Cloudflare en el alta, el reenvío del enlace y la recuperación, validado por Supabase Auth (`GOTRUE_SECURITY_CAPTCHA_*`), **y también en el ingreso con contraseña**: con el captcha prendido GoTrue lo exige ahí, y no se puede prender solo para las otras tres (F10.5b, 2026-10-17). No lo pide para renovar la sesión, canjear el enlace del email ni a la clave de servicio, así que el panel y los procesos internos no lo necesitan. Un tope de emails de cuenta de **60 cada 24 horas** (`GOTRUE_RATE_LIMIT_EMAIL_SENT=60/24h`), para no vaciar el cupo gratuito de Resend —100 por día— y dejar lugar a los avisos de pedidos. Las cuentas sin verificar se borran a las 48 horas (`scripts/limpiar-cuentas.mjs`, tarea programada de Coolify), salvo las que invitó la administradora y las que tengan órdenes (decidido el 2026-09-30, F10.5b) |
-| **Cabeceras** | CSP, `X-Frame-Options`, `Referrer-Policy` y `Strict-Transport-Security` definidas en `next.config.ts` |
-| **Enumeración** | Los mensajes de login y de recuperación no revelan si un email existe (RF-06) |
-| **Red entre servidores** | Postgres escucha solo en la interfaz privada; `pg_hba.conf` restringido a la IP del servidor APP; firewall local en ambos servidores, porque el firewall virtual de DonWeb no cubre la interfaz privada |
-| **Superficie de Supabase** | nginx deja pasar desde internet **solo `/auth/v1/` y `/storage/v1/`**: lo demás responde 404. **Studio, PostgREST, Realtime y Edge Runtime no se exponen**; Studio se usa por túnel SSH (§2.4). Y en la base, `anon` y `authenticated` no tienen permisos sobre `public` y todas las tablas tienen RLS sin políticas (§13.8), por si alguna vez se abriera `/rest/v1/` |
-| **Aislamiento entre compradores** | Sin RLS, el filtrado por id de sesión es la única barrera (§13.8). Cubierto por test E2E obligatorio (§17.2) |
+| Área                              | Medida                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Autorización**                  | Verificada en cada Server Action y en cada consulta, no solo en el proxy (§13.3). **En el panel, cada página la repite antes de leer nada (`requireAdmin`), y no solo el layout**: Next renderiza layout y página en paralelo, y el `notFound()` del layout no impide que los datos de la página viajen en la respuesta (F10.5, 2026-10-17)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Entrada**                       | Zod en el servidor sobre absolutamente toda entrada, incluida la que ya validó el cliente                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **SQL**                           | Drizzle parametriza. Los fragmentos `sql` de búsqueda usan parámetros, nunca interpolación de strings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Subida de archivos**            | Tipo verificado por _magic bytes_, no por `Content-Type`; tamaño limitado; nombre generado por el servidor; sin ejecución del contenido                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **XSS**                           | React escapa por omisión. El Markdown de las páginas legales **y el de las descripciones de producto (RF-15)** pasa por el mismo sanitizador, con una lista blanca de nodos: párrafo, salto, negrita, cursiva, lista con viñetas, lista numerada, ítem y un nivel de subtítulo. Todo lo demás —HTML crudo, `script`, imágenes, enlaces, tablas, atributos de estilo— se descarta **al guardar y otra vez al renderizar**: al guardar para que la base nunca contenga lo que no debe, al renderizar para que un cambio futuro de la lista blanca no publique lo que ya está guardado. La lista blanca es **una sola** y vive en `modules/content/markdown.ts`: el mismo sanitizador para la descripción de producto y para las páginas legales. **Lo descartado no siempre se borra:** un enlace, una cita o un tachado pierden el formato y conservan las palabras (RF-15 pide descartar «sin romper el resto del texto»); se borra entero solo lo que no es texto legible — imágenes, HTML y tablas. El árbol filtrado se renderiza a elementos de React **sin pasar por HTML**: no hay `dangerouslySetInnerHTML` con contenido de usuarios en ningún punto del proyecto, así que no queda una segunda superficie que sanitizar. **Hay dos, y ninguno lleva texto de usuarios sin escapar** (revisados en F10.5): el script del tema del panel, que es una constante, y los datos estructurados de §11 (`application/ld+json`), que escapan `<` para que un nombre de producto con `</script>` no cierre la etiqueta |
+| **Contraseñas**                   | Hash a cargo de Supabase Auth. La aplicación nunca las almacena ni las registra                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **Datos personales**              | Filtrados del contexto que se envía a Sentry (email, teléfono, dirección)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **Secretos**                      | Solo en variables de entorno de Coolify. **La clave de servicio de Supabase nunca lleva prefijo `NEXT_PUBLIC_`**: es la única credencial que puede administrar usuarios                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Rate limiting**                 | En autenticación (Supabase Auth) y en la subida de imágenes: **30 por minuto y por administradora**, y **10 cada 10 minutos por cuenta** para la foto de perfil (F5.9), que la puede subir cualquier comprador, en memoria (`lib/rate-limit.ts`, F10.5), porque la aplicación corre en un solo contenedor. **GoTrue limita por persona con `GOTRUE_RATE_LIMIT_HEADER=X-Cliente-Ip`** —sin esa variable no limita nada por cliente—: la cabecera la pone el nginx del servidor DATA con la IP de la conexión, porque Kong pisa `X-Real-IP` y `X-Forwarded-For` se puede falsificar. Lo que la tienda pide desde su servidor llega desde la IP del APP, así que manda la IP del comprador (`CF-Connecting-IP`) con una clave que solo conocen ella y nginx (`lib/supabase/client-ip.ts`). Y a la tienda solo se llega por Cloudflare (`ipallowlist` en Traefik), para que esa IP no se pueda inventar. **La aplicación suma su propio tope** en el ingreso, el alta y los reenvíos (`rateLimitOrThrow`). Detalle y comprobaciones: F10.5 en `PROGRESO.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Altas falsas**                  | Turnstile de Cloudflare en el alta, el reenvío del enlace y la recuperación, validado por Supabase Auth (`GOTRUE_SECURITY_CAPTCHA_*`), **y también en el ingreso con contraseña**: con el captcha prendido GoTrue lo exige ahí, y no se puede prender solo para las otras tres (F10.5b, 2026-10-17). No lo pide para renovar la sesión, canjear el enlace del email ni a la clave de servicio, así que el panel y los procesos internos no lo necesitan. Un tope de emails de cuenta de **60 cada 24 horas** (`GOTRUE_RATE_LIMIT_EMAIL_SENT=60/24h`), para no vaciar el cupo gratuito de Resend —100 por día— y dejar lugar a los avisos de pedidos. Las cuentas sin verificar se borran a las 48 horas (`scripts/clean-accounts.mjs`, tarea programada de Coolify), salvo las que invitó la administradora y las que tengan órdenes (decidido el 2026-09-30, F10.5b)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Cabeceras**                     | CSP, `X-Frame-Options`, `Referrer-Policy` y `Strict-Transport-Security` definidas en `next.config.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **Enumeración**                   | Los mensajes de login y de recuperación no revelan si un email existe (RF-06)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Red entre servidores**          | Postgres escucha solo en la interfaz privada; `pg_hba.conf` restringido a la IP del servidor APP; firewall local en ambos servidores, porque el firewall virtual de DonWeb no cubre la interfaz privada                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **Superficie de Supabase**        | nginx deja pasar desde internet **solo `/auth/v1/` y `/storage/v1/`**: lo demás responde 404. **Studio, PostgREST, Realtime y Edge Runtime no se exponen**; Studio se usa por túnel SSH (§2.4). Y en la base, `anon` y `authenticated` no tienen permisos sobre `public` y todas las tablas tienen RLS sin políticas (§13.8), por si alguna vez se abriera `/rest/v1/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **Aislamiento entre compradores** | Sin RLS, el filtrado por id de sesión es la única barrera (§13.8). Cubierto por test E2E obligatorio (§17.2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ---
 
@@ -1720,16 +1721,16 @@ Toda tabla nueva lleva `.enableRLS()`. `tests/unit/seguridad/roles-de-la-api.tes
 
 ### 17.1 Unitarios (Vitest) — donde duele si falla
 
-| Módulo | Qué se prueba |
-|---|---|
-| `stock` | Reserva, liberación, venta, devolución con y sin reposición; **stock insuficiente**; concurrencia de dos reservas sobre la última unidad; que la suma del libro mayor coincida con los contadores |
-| `orders` | Transiciones válidas e inválidas; recálculo del total al quitar ítems; quitar el último ítem equivale a cancelar; idempotencia |
-| `pricing` | `final_price` con y sin descuento; descuento igual o mayor al precio rechazado; formateo `es-AR` |
-| `cart` | Revalidación: precio cambiado, stock reducido, variante agotada, producto desactivado (**se elimina con aviso**) |
-| `returns` | Cantidad mayor a la vendida rechazada; anulación revierte el efecto en stock |
-| `recommendations` | La cascada llena el cupo; sin candidatos no devuelve bloque; nunca incluye inactivos ni el producto actual |
+| Módulo            | Qué se prueba                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stock`           | Reserva, liberación, venta, devolución con y sin reposición; **stock insuficiente**; concurrencia de dos reservas sobre la última unidad; que la suma del libro mayor coincida con los contadores |
+| `orders`          | Transiciones válidas e inválidas; recálculo del total al quitar ítems; quitar el último ítem equivale a cancelar; idempotencia                                                                    |
+| `pricing`         | `final_price` con y sin descuento; descuento igual o mayor al precio rechazado; formateo `es-AR`                                                                                                  |
+| `cart`            | Revalidación: precio cambiado, stock reducido, variante agotada, producto desactivado (**se elimina con aviso**)                                                                                  |
+| `returns`         | Cantidad mayor a la vendida rechazada; anulación revierte el efecto en stock                                                                                                                      |
+| `recommendations` | La cascada llena el cupo; sin candidatos no devuelve bloque; nunca incluye inactivos ni el producto actual                                                                                        |
 
-Las pruebas de stock y órdenes corren contra una **Postgres real en Docker**, no contra un doble de prueba: lo que se está verificando son transacciones, `CHECK` constraints y condiciones de carrera, que un *mock* no puede reproducir.
+Las pruebas de stock y órdenes corren contra una **Postgres real en Docker**, no contra un doble de prueba: lo que se está verificando son transacciones, `CHECK` constraints y condiciones de carrera, que un _mock_ no puede reproducir.
 
 ### 17.2 E2E (Playwright) — los caminos que no pueden romperse
 
@@ -1751,10 +1752,10 @@ Las pruebas de stock y órdenes corren contra una **Postgres real en Docker**, n
 
   sharp no es JavaScript puro: envuelve a **libvips**, escrita en C, y al instalarse descarga un **binario compilado** para el sistema donde corre. Existen dos variantes de Linux según su biblioteca de C:
 
-  | Base | Biblioteca C | Binario que descarga sharp |
-  |---|---|---|
-  | `node:22-alpine` | musl | `linuxmusl-x64` |
-  | `node:22-bookworm-slim` (Debian) | glibc | `linux-x64` |
+  | Base                             | Biblioteca C | Binario que descarga sharp |
+  | -------------------------------- | ------------ | -------------------------- |
+  | `node:22-alpine`                 | musl         | `linuxmusl-x64`            |
+  | `node:22-bookworm-slim` (Debian) | glibc        | `linux-x64`                |
 
   El Dockerfile habitual de Next con `output: 'standalone'` instala dependencias en una etapa y **copia** `node_modules` a la etapa final. Si las etapas no coinciden, se copia el binario equivocado y la aplicación **arranca sin errores** y recién falla en producción, la primera vez que alguien sube una imagen:
 
@@ -1764,20 +1765,21 @@ Las pruebas de stock y órdenes corren contra una **Postgres real en Docker**, n
   ```
 
   Debian slim pesa unos 300 MB más y a cambio la clase entera de problema deja de existir. Si el tamaño llegara a importar, la solución es instalar sharp **dentro** de la etapa final, no cambiar la base a ciegas.
+
 - Usuario sin privilegios, `NODE_ENV=production`, healthcheck HTTP.
 
 ### 18.2 Entorno y flujo
 
-| Aspecto | Definición |
-|---|---|
-| Entornos | **Solo producción** más el desarrollo local |
-| Despliegue | Automático desde `main`: el push dispara el **webhook de GitHub** y Coolify construye y levanta la imagen. **Sin CI**: no hay workflow de GitHub Actions ni registro de imágenes |
-| **Dónde se compila** | **En el servidor APP**, con el Dockerfile, cuando Coolify recibe el webhook. Se decidió el 2026-09-09, apartándose de lo que pedía esta tabla —compilar en CI y que Coolify solo descargara la imagen—. Ese pedido tenía dos motivos: `next build` con Turbopack es exigente en memoria y hay fallas de *out of memory* reportadas por debajo de 4 GB, y la caché de build consume disco, que es el recurso más escaso (§2.4). **El servidor APP se aprovisionó con 4 GB**, y con eso el primero deja de mandar; el segundo lo contiene la limpieza programada de Docker (§2.4, R11). A cambio, **la configuración vive en un solo lugar**: compilando en CI, las variables de construcción estarían en GitHub y los secretos en Coolify, dos lugares que se desincronizan el día que cambia un dominio. **Lo que lo sostiene, y no se quita:** 4 GB de swap en el servidor APP —el 2026-09-13 una sola construcción sin swap lo dejó trancado— y Coolify con **una construcción simultánea** por servidor —el 2026-09-11 dos seguidas lo tumbaron—. **Si vuelve a quedarse sin memoria**, primero un tope de heap para `next build` en el Dockerfile, y después pasar a CI: es agregar un workflow que construya y publique la imagen, y el Dockerfile no cambia |
-| Migraciones | `scripts/migrar.mjs` en el arranque del contenedor, antes de levantar el servidor: si falla, el contenedor no arranca. Usa el migrador de `drizzle-orm` y no `drizzle-kit migrate`, que es dependencia de desarrollo y arrastra esbuild a la imagen; lee la misma carpeta y lleva la cuenta en la misma tabla (`drizzle.__drizzle_migrations`). Instancia única: no hay riesgo de migraciones concurrentes |
-| TLS | Let's Encrypt, gestionado por Coolify |
-| Base de datos | Supabase en el servidor DATA, alcanzada por la **IP privada**. `DATABASE_URL` apunta a la LAN, nunca a una IP pública |
-| Red | LAN virtual de DonWeb entre APP y DATA. **Firewall local obligatorio en ambos**: el firewall virtual de DonWeb no cubre la interfaz privada |
-| Postgres | `listen_addresses` limitado a la interfaz privada; `pg_hba.conf` restringido a la IP del servidor APP |
+| Aspecto              | Definición                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entornos             | **Solo producción** más el desarrollo local                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Despliegue           | Automático desde `main`: el push dispara el **webhook de GitHub** y Coolify construye y levanta la imagen. **Sin CI**: no hay workflow de GitHub Actions ni registro de imágenes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Dónde se compila** | **En el servidor APP**, con el Dockerfile, cuando Coolify recibe el webhook. Se decidió el 2026-09-09, apartándose de lo que pedía esta tabla —compilar en CI y que Coolify solo descargara la imagen—. Ese pedido tenía dos motivos: `next build` con Turbopack es exigente en memoria y hay fallas de _out of memory_ reportadas por debajo de 4 GB, y la caché de build consume disco, que es el recurso más escaso (§2.4). **El servidor APP se aprovisionó con 4 GB**, y con eso el primero deja de mandar; el segundo lo contiene la limpieza programada de Docker (§2.4, R11). A cambio, **la configuración vive en un solo lugar**: compilando en CI, las variables de construcción estarían en GitHub y los secretos en Coolify, dos lugares que se desincronizan el día que cambia un dominio. **Lo que lo sostiene, y no se quita:** 4 GB de swap en el servidor APP —el 2026-09-13 una sola construcción sin swap lo dejó trancado— y Coolify con **una construcción simultánea** por servidor —el 2026-09-11 dos seguidas lo tumbaron—. **Si vuelve a quedarse sin memoria**, primero un tope de heap para `next build` en el Dockerfile, y después pasar a CI: es agregar un workflow que construya y publique la imagen, y el Dockerfile no cambia |
+| Migraciones          | `scripts/migrate.mjs` en el arranque del contenedor, antes de levantar el servidor: si falla, el contenedor no arranca. Usa el migrador de `drizzle-orm` y no `drizzle-kit migrate`, que es dependencia de desarrollo y arrastra esbuild a la imagen; lee la misma carpeta y lleva la cuenta en la misma tabla (`drizzle.__drizzle_migrations`). Instancia única: no hay riesgo de migraciones concurrentes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| TLS                  | Let's Encrypt, gestionado por Coolify                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Base de datos        | Supabase en el servidor DATA, alcanzada por la **IP privada**. `DATABASE_URL` apunta a la LAN, nunca a una IP pública                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Red                  | LAN virtual de DonWeb entre APP y DATA. **Firewall local obligatorio en ambos**: el firewall virtual de DonWeb no cubre la interfaz privada                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Postgres             | `listen_addresses` limitado a la interfaz privada; `pg_hba.conf` restringido a la IP del servidor APP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 > **Consecuencia de tener un solo entorno:** una migración destructiva no tiene dónde ensayarse. Por eso: toda migración debe ser compatible hacia atrás (agregar antes de borrar), y **no se despliega una migración sin un backup verificado inmediatamente anterior** (§19).
 
@@ -1787,14 +1789,14 @@ Mientras F0.3 no esté hecha no hay Supabase al que apuntar, así que el desarro
 
 **El entorno de verdad es producción.** El local es andamiaje: sirve para escribir y probar código sin depender de la red, y para verificar el esquema antes de tocar la base real. No es una fuente de verdad sobre nada.
 
-| Vale igual en los dos | Solo vale en producción |
-|---|---|
-| El esquema y sus restricciones (`npm run db:verificar`) | La latencia real de la LAN (§20, V10) |
-| El comportamiento de `pg_trgm` y `unaccent` (F0.6) | Que Postgres no responda desde internet (F0.4, V9) |
-| La lógica de stock y de órdenes (§8) | Que los emails salgan de verdad: en local los captura Mailpit, en producción hacen falta las credenciales SMTP de Resend (F0.11) |
-| La Admin API de Auth (§13.5) | ~~El *Send Email Hook* auto-hospedado (F0.13, V3c)~~ — descartado el 2026-10-21 (§13.6) |
-| El envoltorio de Server Actions (§6.2) | Los backups y su restauración (§19, F0.10) |
-| Google, con credenciales reales de OAuth | El consumo de memoria de sharp bajo carga (F10.6, R3) |
+| Vale igual en los dos                                   | Solo vale en producción                                                                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| El esquema y sus restricciones (`npm run db:verify`)    | La latencia real de la LAN (§20, V10)                                                                                            |
+| El comportamiento de `pg_trgm` y `unaccent` (F0.6)      | Que Postgres no responda desde internet (F0.4, V9)                                                                               |
+| La lógica de stock y de órdenes (§8)                    | Que los emails salgan de verdad: en local los captura Mailpit, en producción hacen falta las credenciales SMTP de Resend (F0.11) |
+| La Admin API de Auth (§13.5)                            | ~~El _Send Email Hook_ auto-hospedado (F0.13, V3c)~~ — descartado el 2026-10-21 (§13.6)                                          |
+| El envoltorio de Server Actions (§6.2)                  | Los backups y su restauración (§19, F0.10)                                                                                       |
+| Google, con credenciales reales de OAuth                | El consumo de memoria de sharp bajo carga (F10.6, R3)                                                                            |
 
 **Reglas que se derivan de esto:**
 
@@ -1805,17 +1807,17 @@ Mientras F0.3 no esté hecha no hay Supabase al que apuntar, así que el desarro
 
 ### 18.3 Variables de entorno
 
-| Variable | Uso |
-|---|---|
-| `DATABASE_URL` | Postgres del servidor DATA, **por IP privada** |
-| `SUPABASE_SERVICE_ROLE_KEY` | Admin API de Auth y escritura en Storage. **Solo servidor** |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Cliente de navegador para iniciar y cerrar sesión |
-| Credenciales de Google | Se configuran **en Supabase**, no en la aplicación |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Storage. **Solo servidor**, nunca con prefijo `NEXT_PUBLIC_` |
-| `NEXT_PUBLIC_STORAGE_URL` | Subdominio público de Storage, usado para construir las URL de imagen |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Email E4. Las credenciales **SMTP** de Resend se cargan en Supabase, no acá |
-| `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Errores |
-| `NEXT_PUBLIC_SITE_URL` | Enlaces absolutos en emails y metadatos |
+| Variable                                                               | Uso                                                                         |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | Postgres del servidor DATA, **por IP privada**                              |
+| `SUPABASE_SERVICE_ROLE_KEY`                                            | Admin API de Auth y escritura en Storage. **Solo servidor**                 |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`            | Cliente de navegador para iniciar y cerrar sesión                           |
+| Credenciales de Google                                                 | Se configuran **en Supabase**, no en la aplicación                          |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` | Storage. **Solo servidor**, nunca con prefijo `NEXT_PUBLIC_`                |
+| `NEXT_PUBLIC_STORAGE_URL`                                              | Subdominio público de Storage, usado para construir las URL de imagen       |
+| `RESEND_API_KEY`, `EMAIL_FROM`                                         | Email E4. Las credenciales **SMTP** de Resend se cargan en Supabase, no acá |
+| `SENTRY_DSN`, `SENTRY_AUTH_TOKEN`                                      | Errores                                                                     |
+| `NEXT_PUBLIC_SITE_URL`                                                 | Enlaces absolutos en emails y metadatos                                     |
 
 El número de WhatsApp y el email de avisos **no son variables de entorno**: viven en `site_settings` y los edita la administradora sin desplegar (RF-20).
 
@@ -1823,24 +1825,24 @@ El número de WhatsApp y el email de avisos **no son variables de entorno**: viv
 
 ## 19. Observabilidad y respaldo
 
-| Aspecto | Definición |
-|---|---|
-| **Errores** | Sentry en servidor y cliente, con *source maps* y datos personales filtrados |
-| **Logs** | Salida estructurada en JSON de las operaciones sensibles, visible desde Coolify |
-| **Auditoría de negocio** | Vive en la base, no en los logs: `stock_movements` y `order_status_history` (§5.8, §5.6) |
-| **Backups** | Volcado diario de Postgres y respaldo del bucket de Storage, **guardados fuera del servidor DATA**, con retención y **una restauración de prueba documentada**. Un backup que nunca se restauró no es un backup, y uno que vive en la máquina que puede fallar tampoco |
-| **Salud** | `/api/salud` dice que el proceso de Next está vivo y qué build sirve, y **no consulta la base, a propósito**: es el healthcheck de Docker, y si dependiera de la base, un corte de la red entre los dos servidores marcaría el contenedor como enfermo y lo reiniciaría en cadena, sumándole a la caída de la base la de la tienda. El estado del servidor DATA se mira desde afuera, en `supabase.anavende.com.ar`. Un endpoint de diagnóstico que consulte la base, sin gobernar reinicios, se suma recién si hay un monitor externo que lo consulte (decisión del 2026-11-17) |
+| Aspecto                  | Definición                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Errores**              | Sentry en servidor y cliente, con _source maps_ y datos personales filtrados                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Logs**                 | Salida estructurada en JSON de las operaciones sensibles, visible desde Coolify                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **Auditoría de negocio** | Vive en la base, no en los logs: `stock_movements` y `order_status_history` (§5.8, §5.6)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Backups**              | Volcado diario de Postgres y respaldo del bucket de Storage, **guardados fuera del servidor DATA**, con retención y **una restauración de prueba documentada**. Un backup que nunca se restauró no es un backup, y uno que vive en la máquina que puede fallar tampoco                                                                                                                                                                                                                                                                                                           |
+| **Salud**                | `/api/salud` dice que el proceso de Next está vivo y qué build sirve, y **no consulta la base, a propósito**: es el healthcheck de Docker, y si dependiera de la base, un corte de la red entre los dos servidores marcaría el contenedor como enfermo y lo reiniciaría en cadena, sumándole a la caída de la base la de la tienda. El estado del servidor DATA se mira desde afuera, en `supabase.anavende.com.ar`. Un endpoint de diagnóstico que consulte la base, sin gobernar reinicios, se suma recién si hay un monitor externo que lo consulte (decisión del 2026-11-17) |
 
 ---
 
 ## 20. Rendimiento
 
-| Objetivo | Valor |
-|---|---|
-| LCP en catálogo y ficha (móvil, 4G) | < 2,5 s |
-| Respuesta del servidor en catálogo con filtros | < 300 ms |
-| Peso de una imagen de tarjeta (600 px WEBP) | < 60 KB |
-| JavaScript inicial en el sitio público | Lo mínimo posible: la mayoría son Server Components |
+| Objetivo                                       | Valor                                               |
+| ---------------------------------------------- | --------------------------------------------------- |
+| LCP en catálogo y ficha (móvil, 4G)            | < 2,5 s                                             |
+| Respuesta del servidor en catálogo con filtros | < 300 ms                                            |
+| Peso de una imagen de tarjeta (600 px WEBP)    | < 60 KB                                             |
+| JavaScript inicial en el sitio público         | Lo mínimo posible: la mayoría son Server Components |
 
 **La base está en otro servidor.** Cada consulta paga la latencia de la LAN (1-2 ms esperados, a verificar en V10). La consecuencia de diseño: **evitar cascadas de consultas secuenciales**. Las lecturas independientes de una misma pantalla se lanzan en paralelo, y lo que se puede resolver en una consulta con `JOIN` no se parte en tres.
 
@@ -1850,53 +1852,53 @@ El número de WhatsApp y el email de avisos **no son variables de entorno**: viv
 
 ## 21. Riesgos técnicos
 
-| # | Riesgo | Impacto | Mitigación |
-|---|---|---|---|
-| **R1** | Error en la aritmética de stock: se vende algo que no hay | Alto | `UPDATE` condicional atómico (§8.2), `CHECK` en la base, libro mayor, tests con Postgres real |
-| **R2** | `numeric` como string mal manejado: totales con centavos erróneos | Alto | Aritmética en SQL o con `decimal.js`; prohibición de `parseFloat` como regla de lint (§7.1) |
-| **R3** | sharp falla en el build de Docker por musl vs glibc | Medio | Imagen base Debian slim, no Alpine (§18.1) |
-| **R4** | Un solo entorno: una migración mala impacta directo en producción | Alto | Migraciones compatibles hacia atrás, backup verificado previo, restauración probada (§18.2, §19) |
-| **R5** | Se opera un stack de doce servicios de Supabase para usar tres | Medio | Servidor dedicado, para que su consumo no compita con la aplicación. Solo Auth y Storage se exponen; Studio, por túnel SSH (§2.4) |
-| **R6** | Fallas de firma S3 reportadas en Supabase Storage auto-hospedado | Medio | Se valida subida, borrado y descarga extremo a extremo apenas se levanta el servidor DATA, antes de construir encima. El adaptador (§9.4) acota el reemplazo si hiciera falta |
-| **R7** | Identidad sin perfil: un usuario que puede entrar y con el que la aplicación no sabe qué hacer | Alto | Compensación explícita en el alta y creación diferida tras OAuth (§13.4). Sin perfil no se opera |
-| **R8** | El catálogo crece y `LIMIT/OFFSET` se degrada | Bajo | Volumen esperado bajo (S-05); migración a cursor documentada como paso siguiente |
-| **R9** | Cambios de Next 16 aún en evolución (Cache Components) | Bajo | No se adoptan en el MVP; el camino queda preparado pero cerrado (§12) |
-| **R10** | `next build` agota la memoria del servidor | Medio | Depende de la infraestructura (§2.4). Se compila en el servidor (§18.2), con 4 GB de RAM, swap y una sola construcción a la vez. Si no alcanza, tope de heap de Node y, después, compilar en CI |
-| **R11** | El disco del servidor APP se llena con imágenes Docker y caché de build | Medio | Coolify trae limpieza automática, **pero desactivada**: hay que configurarla explícitamente al aprovisionar (§2.4). Se compila en el servidor (§18.2), así que la limpieza programada no es opcional |
-| **R12** | La LAN privada queda accesible a otros clientes del proveedor, o Postgres escucha en la interfaz pública | **Alto** | Firewall local en ambos servidores, `listen_addresses` y `pg_hba.conf` restringidos. Se verifica desde afuera que el puerto de Postgres no responde (V9) |
-| **R13** | Sin RLS, una consulta que olvide filtrar por `user_id` filtra datos entre compradores | **Alto** | Decisión consciente (§13.4). Se compensa con test E2E de aislamiento obligatorio (§17.2) y atención específica en revisión de código |
-| **R14** | Caída del servidor DATA deja el sitio inoperable | Medio | Punto único de falla aceptado en el MVP. Ahora también cae la **autenticación**, no solo la base. El healthcheck no consulta la base, para que su caída no reinicie la app en cadena; el DATA se mira desde afuera (§19) |
-| **R15** | SMTP mal configurado: los emails de autenticación no llegan | **Alto** | El emisor por omisión de Supabase no sirve para producción. Sin SMTP, **nadie puede verificar su email ni recuperar su contraseña**. Se verifica en F0, no al final |
+| #       | Riesgo                                                                                                   | Impacto  | Mitigación                                                                                                                                                                                                               |
+| ------- | -------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **R1**  | Error en la aritmética de stock: se vende algo que no hay                                                | Alto     | `UPDATE` condicional atómico (§8.2), `CHECK` en la base, libro mayor, tests con Postgres real                                                                                                                            |
+| **R2**  | `numeric` como string mal manejado: totales con centavos erróneos                                        | Alto     | Aritmética en SQL o con `decimal.js`; prohibición de `parseFloat` como regla de lint (§7.1)                                                                                                                              |
+| **R3**  | sharp falla en el build de Docker por musl vs glibc                                                      | Medio    | Imagen base Debian slim, no Alpine (§18.1)                                                                                                                                                                               |
+| **R4**  | Un solo entorno: una migración mala impacta directo en producción                                        | Alto     | Migraciones compatibles hacia atrás, backup verificado previo, restauración probada (§18.2, §19)                                                                                                                         |
+| **R5**  | Se opera un stack de doce servicios de Supabase para usar tres                                           | Medio    | Servidor dedicado, para que su consumo no compita con la aplicación. Solo Auth y Storage se exponen; Studio, por túnel SSH (§2.4)                                                                                        |
+| **R6**  | Fallas de firma S3 reportadas en Supabase Storage auto-hospedado                                         | Medio    | Se valida subida, borrado y descarga extremo a extremo apenas se levanta el servidor DATA, antes de construir encima. El adaptador (§9.4) acota el reemplazo si hiciera falta                                            |
+| **R7**  | Identidad sin perfil: un usuario que puede entrar y con el que la aplicación no sabe qué hacer           | Alto     | Compensación explícita en el alta y creación diferida tras OAuth (§13.4). Sin perfil no se opera                                                                                                                         |
+| **R8**  | El catálogo crece y `LIMIT/OFFSET` se degrada                                                            | Bajo     | Volumen esperado bajo (S-05); migración a cursor documentada como paso siguiente                                                                                                                                         |
+| **R9**  | Cambios de Next 16 aún en evolución (Cache Components)                                                   | Bajo     | No se adoptan en el MVP; el camino queda preparado pero cerrado (§12)                                                                                                                                                    |
+| **R10** | `next build` agota la memoria del servidor                                                               | Medio    | Depende de la infraestructura (§2.4). Se compila en el servidor (§18.2), con 4 GB de RAM, swap y una sola construcción a la vez. Si no alcanza, tope de heap de Node y, después, compilar en CI                          |
+| **R11** | El disco del servidor APP se llena con imágenes Docker y caché de build                                  | Medio    | Coolify trae limpieza automática, **pero desactivada**: hay que configurarla explícitamente al aprovisionar (§2.4). Se compila en el servidor (§18.2), así que la limpieza programada no es opcional                     |
+| **R12** | La LAN privada queda accesible a otros clientes del proveedor, o Postgres escucha en la interfaz pública | **Alto** | Firewall local en ambos servidores, `listen_addresses` y `pg_hba.conf` restringidos. Se verifica desde afuera que el puerto de Postgres no responde (V9)                                                                 |
+| **R13** | Sin RLS, una consulta que olvide filtrar por `user_id` filtra datos entre compradores                    | **Alto** | Decisión consciente (§13.4). Se compensa con test E2E de aislamiento obligatorio (§17.2) y atención específica en revisión de código                                                                                     |
+| **R14** | Caída del servidor DATA deja el sitio inoperable                                                         | Medio    | Punto único de falla aceptado en el MVP. Ahora también cae la **autenticación**, no solo la base. El healthcheck no consulta la base, para que su caída no reinicie la app en cadena; el DATA se mira desde afuera (§19) |
+| **R15** | SMTP mal configurado: los emails de autenticación no llegan                                              | **Alto** | El emisor por omisión de Supabase no sirve para producción. Sin SMTP, **nadie puede verificar su email ni recuperar su contraseña**. Se verifica en F0, no al final                                                      |
 
 ---
 
 ## 22. Trazabilidad: requisito funcional → solución técnica
 
-| Requisito | Dónde se resuelve |
-|---|---|
-| RF-02 búsqueda tolerante y filtros | §10.1, §10.2, §5.10 |
-| RF-03 selector de color sin recargar | §5.4 variantes, cliente con estado en URL |
-| RF-04 compra por WhatsApp | `lib/whatsapp.ts`, `site_settings` (§5.9) |
-| RF-05 / RF-06 registro, login social, teléfono | §13.4 |
-| RF-08 carrito solo con sesión, revalidación, ítems eliminados | §5.5, §8.4 paso 3, §17.1 |
-| RF-11 / RF-12 checkout, confirmación, idempotencia | §8.4, §8.5 |
-| RF-13 estados de orden | `order_status` (§5.2), `order_status_history` (§5.6) |
-| RF-16 stock e imágenes por variante, reutilización | §5.4, §9.4 |
-| RF-17 optimización de imágenes | §9.1, §9.2 |
-| RF-22 / RF-23 editar, finalizar y cancelar órdenes | §8.1, §8.3 |
-| RF-24 órdenes manuales, stock negativo permitido | §5.4 nota, §8.1 |
-| RF-25 devoluciones con y sin reposición | §5.7, §8.1 |
-| RF-26 / RF-27 usuarios y bloqueo con razón | §13.5, §5.3 |
-| RF-28 reportes y exportación | §15 |
-| RF-31 categorías relacionadas recíprocas | §5.4, §11.1 |
-| RF-32 cascada de recomendados | §11.2 |
-| RF-33 vistos recientemente | §11.3 |
-| RN-04b descuento como monto | §5.4 `final_price`, §7.2 |
-| RN-07 reserva de stock sin expiración | §8.1 — no hay job programado, por diseño |
-| RN-12 snapshot en órdenes | §5.6 |
-| RNF-05 consistencia de stock | §8.2, §8.3 |
-| RNF-06 trazabilidad | §5.8, §5.6 |
-| RNF-07 seguridad y aislamiento entre usuarios | §13.7, §13.8, §16 |
+| Requisito                                                     | Dónde se resuelve                                    |
+| ------------------------------------------------------------- | ---------------------------------------------------- |
+| RF-02 búsqueda tolerante y filtros                            | §10.1, §10.2, §5.10                                  |
+| RF-03 selector de color sin recargar                          | §5.4 variantes, cliente con estado en URL            |
+| RF-04 compra por WhatsApp                                     | `lib/whatsapp.ts`, `site_settings` (§5.9)            |
+| RF-05 / RF-06 registro, login social, teléfono                | §13.4                                                |
+| RF-08 carrito solo con sesión, revalidación, ítems eliminados | §5.5, §8.4 paso 3, §17.1                             |
+| RF-11 / RF-12 checkout, confirmación, idempotencia            | §8.4, §8.5                                           |
+| RF-13 estados de orden                                        | `order_status` (§5.2), `order_status_history` (§5.6) |
+| RF-16 stock e imágenes por variante, reutilización            | §5.4, §9.4                                           |
+| RF-17 optimización de imágenes                                | §9.1, §9.2                                           |
+| RF-22 / RF-23 editar, finalizar y cancelar órdenes            | §8.1, §8.3                                           |
+| RF-24 órdenes manuales, stock negativo permitido              | §5.4 nota, §8.1                                      |
+| RF-25 devoluciones con y sin reposición                       | §5.7, §8.1                                           |
+| RF-26 / RF-27 usuarios y bloqueo con razón                    | §13.5, §5.3                                          |
+| RF-28 reportes y exportación                                  | §15                                                  |
+| RF-31 categorías relacionadas recíprocas                      | §5.4, §11.1                                          |
+| RF-32 cascada de recomendados                                 | §11.2                                                |
+| RF-33 vistos recientemente                                    | §11.3                                                |
+| RN-04b descuento como monto                                   | §5.4 `final_price`, §7.2                             |
+| RN-07 reserva de stock sin expiración                         | §8.1 — no hay job programado, por diseño             |
+| RN-12 snapshot en órdenes                                     | §5.6                                                 |
+| RNF-05 consistencia de stock                                  | §8.2, §8.3                                           |
+| RNF-06 trazabilidad                                           | §5.8, §5.6                                           |
+| RNF-07 seguridad y aislamiento entre usuarios                 | §13.7, §13.8, §16                                    |
 
 ---
 
@@ -1904,17 +1906,17 @@ El número de WhatsApp y el email de avisos **no son variables de entorno**: viv
 
 Estos son datos que dependen de la versión exacta que se instale y deben confirmarse en la primera semana, antes de construir sobre ellos:
 
-| # | A verificar | Por qué |
-|---|---|---|
-| V1 | Versiones exactas de Next, Drizzle, sharp y los SDK de Supabase al instalar | Las de §2.1 son una foto del 2026-08-31 |
-| V2 | **SMTP de Resend configurado en Supabase**, con un email de verificación efectivamente recibido | R15. Sin esto no hay registro posible |
-| V3 | Admin API de Auth auto-hospedada: crear, invitar, bloquear y desbloquear usuarios | RF-26 y RF-27 dependen de ella |
-| V3b | Si un usuario bloqueado recibe `user_banned` en el **primer** intento de ingreso o un error genérico | Cambia cómo se detecta el bloqueo en §13.5 |
-| ~~V3c~~ | ~~Si el *Send Email Hook* funciona auto-hospedado~~ | **Descartada el 2026-10-21** (F0.13): las cuatro plantillas ya salen de React Email; el hook solo juntaría el envío (§13.6) |
-| V4 | Subida, descarga y borrado contra Supabase Storage auto-hospedado, extremo a extremo | R6: hay fallas de firma S3 reportadas en self-hosted |
-| V5 | Que `pg_trgm` y `unaccent` se puedan crear en la Postgres de Supabase | Toda la búsqueda depende de ello (§10.1) |
-| V6 | Comportamiento de `numeric` en la versión de Drizzle instalada (`string` por omisión) | §7.1 se apoya en eso |
-| V7 | Build de Docker con sharp funcionando end to end | R3 |
-| **V8** | Que el servidor APP cumpla el mínimo de Coolify: 2 CPU, 2 GB de RAM y **30 GB de disco** | Bloquea el primer despliegue real |
-| **V9** | Que el puerto de Postgres **no responda desde internet**, comprobado desde una máquina externa | R12. Es la verificación más importante del aprovisionamiento |
-| **V10** | Latencia real de la LAN entre APP y DATA, medida con una consulta ida y vuelta | Todo el presupuesto de rendimiento (§20) asume 1-2 ms |
+| #       | A verificar                                                                                          | Por qué                                                                                                                     |
+| ------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| V1      | Versiones exactas de Next, Drizzle, sharp y los SDK de Supabase al instalar                          | Las de §2.1 son una foto del 2026-08-31                                                                                     |
+| V2      | **SMTP de Resend configurado en Supabase**, con un email de verificación efectivamente recibido      | R15. Sin esto no hay registro posible                                                                                       |
+| V3      | Admin API de Auth auto-hospedada: crear, invitar, bloquear y desbloquear usuarios                    | RF-26 y RF-27 dependen de ella                                                                                              |
+| V3b     | Si un usuario bloqueado recibe `user_banned` en el **primer** intento de ingreso o un error genérico | Cambia cómo se detecta el bloqueo en §13.5                                                                                  |
+| ~~V3c~~ | ~~Si el _Send Email Hook_ funciona auto-hospedado~~                                                  | **Descartada el 2026-10-21** (F0.13): las cuatro plantillas ya salen de React Email; el hook solo juntaría el envío (§13.6) |
+| V4      | Subida, descarga y borrado contra Supabase Storage auto-hospedado, extremo a extremo                 | R6: hay fallas de firma S3 reportadas en self-hosted                                                                        |
+| V5      | Que `pg_trgm` y `unaccent` se puedan crear en la Postgres de Supabase                                | Toda la búsqueda depende de ello (§10.1)                                                                                    |
+| V6      | Comportamiento de `numeric` en la versión de Drizzle instalada (`string` por omisión)                | §7.1 se apoya en eso                                                                                                        |
+| V7      | Build de Docker con sharp funcionando end to end                                                     | R3                                                                                                                          |
+| **V8**  | Que el servidor APP cumpla el mínimo de Coolify: 2 CPU, 2 GB de RAM y **30 GB de disco**             | Bloquea el primer despliegue real                                                                                           |
+| **V9**  | Que el puerto de Postgres **no responda desde internet**, comprobado desde una máquina externa       | R12. Es la verificación más importante del aprovisionamiento                                                                |
+| **V10** | Latencia real de la LAN entre APP y DATA, medida con una consulta ida y vuelta                       | Todo el presupuesto de rendimiento (§20) asume 1-2 ms                                                                       |

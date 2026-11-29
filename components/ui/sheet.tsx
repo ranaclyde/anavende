@@ -4,8 +4,8 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
-import { DialogOverlay, useFocoQueVuelve } from "@/components/ui/dialog";
-import { useDataScale } from "@/components/ui/escala";
+import { DialogOverlay, useFocusReturn } from "@/components/ui/dialog";
+import { useDataScale } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,7 +21,7 @@ function SheetContent({
   className,
   children,
   closeLabel = "Cerrar",
-  lado = "derecha",
+  side = "derecha",
   overlayClassName,
   onOpenAutoFocus,
   onCloseAutoFocus,
@@ -29,25 +29,25 @@ function SheetContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   closeLabel?: string;
   /** La izquierda es solo para navegar; un formulario sale por la derecha. */
-  lado?: "derecha" | "izquierda";
+  side?: "derecha" | "izquierda";
   /** Para el fondo atenuado: los filtros lo nombran en las View Transitions. */
   overlayClassName?: string;
 }) {
-  const foco = useFocoQueVuelve({ onOpenAutoFocus, onCloseAutoFocus });
+  const focusHandlers = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
   // El portal saca la caja de `[data-scale]` (`escala.tsx`).
-  const escala = useDataScale();
+  const scale = useDataScale();
 
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="sheet-content"
-        data-scale={escala}
-        {...foco}
+        data-scale={scale}
+        {...focusHandlers}
         className={cn(
           // `dvh`: el alto que se ve, también con la barra del navegador del teléfono.
           "fixed inset-y-0 z-50 flex h-dvh w-full flex-col bg-surface text-ink shadow-lg",
-          lado === "derecha"
+          side === "derecha"
             ? "right-0 sm:max-w-[32rem] sm:border-l sm:border-border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right"
             : // No ocupa la pantalla entera: el borde a la vista dice que se cierra tocando afuera.
               "left-0 max-w-[20rem] border-r border-border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",

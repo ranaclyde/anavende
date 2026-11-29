@@ -1,21 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { TarjetaDeSeccion } from "@/components/admin/tarjeta";
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { TarjetaDeDevolucion } from "@/components/admin/devoluciones/tarjeta";
+import { SectionCard } from "@/components/admin/card";
+import { AdminHeader } from "@/components/admin/header";
+import { ReturnCard } from "@/components/admin/returns/card";
 import {
-  EstadoDeLaOrden,
-  OrigenDeLaOrden,
-} from "@/components/admin/ordenes/estado";
-import { AgregarALaOrden } from "@/components/admin/ordenes/agregar-item";
-import { DevolverDeLaOrden } from "@/components/admin/ordenes/devolver";
-import { EditarElRenglon } from "@/components/admin/ordenes/editar-item";
-import { HistorialDeLaOrden } from "@/components/admin/ordenes/historial";
-import { ResolverLaOrden } from "@/components/admin/ordenes/resolver";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
+  OrderStatusBadge,
+  OrderOriginBadge,
+} from "@/components/admin/orders/status";
+import { AddToOrder } from "@/components/admin/orders/add-item";
+import { ReturnFromOrder } from "@/components/admin/orders/return";
+import { EditRow } from "@/components/admin/orders/edit-item";
+import { OrderHistory } from "@/components/admin/orders/history";
+import { ResolveOrder } from "@/components/admin/orders/resolve";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import { Button } from "@/components/ui/button";
-import { IconoWhatsApp } from "@/components/ui/icono-whatsapp";
+import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import {
   Table,
   TableBody,
@@ -24,20 +24,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fechaConHora, fechaCorta } from "@/lib/fechas";
+import { dateWithTime, shortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { enlaceDeWhatsApp, mensajeParaElComprador } from "@/lib/whatsapp";
-import { formaDeEntrega } from "@/modules/orders/entrega";
+import { whatsappLink, messageToBuyer } from "@/lib/whatsapp";
+import { deliveryMethod } from "@/modules/orders/delivery";
 import {
-  leerOrdenDelPanel,
-  type OrdenDelPanel,
-} from "@/modules/orders/queries-panel";
+  readAdminOrder,
+  type AdminOrder,
+} from "@/modules/orders/queries-admin";
 import {
-  devolucionesDeLaOrden,
-  devueltasPorRenglon,
-  type Devolucion,
+  orderReturns,
+  returnedByItem,
+  type OrderReturn,
 } from "@/modules/returns/queries";
-import { exigirAdmin } from "@/lib/session";
+import { requireAdmin } from "@/lib/session";
 
 type Props = { params: Promise<{ numero: string }> };
 
@@ -45,36 +45,32 @@ type Props = { params: Promise<{ numero: string }> };
  * Solo con la orden activa, que es cuando hay acciones. No repite el párrafo
  * de arriba de la tabla sobre el stock.
  */
-const PASOS_DE_LA_ORDEN: PasoDeAyuda[] = [
+const ORDER_STEPS: HintStep[] = [
   {
-    elemento: "ajustar-renglon",
-    titulo: "Ajustá cada producto",
-    texto:
-      "Con + y − cambiás la cantidad, y con el tacho lo sacás de la orden. Antes de confirmar vas a ver cuánto stock se mueve.",
+    element: "ajustar-renglon",
+    title: "Ajustá cada producto",
+    text: "Con + y − cambiás la cantidad, y con el tacho lo sacás de la orden. Antes de confirmar vas a ver cuánto stock se mueve.",
   },
   {
-    elemento: "agregar-a-la-orden",
-    titulo: "¿Te pidió algo más?",
-    texto:
-      "Buscalo y sumalo. Un producto nuevo entra al precio de hoy; si ya estaba en la orden, se suma a su renglón con el precio que tenía.",
+    element: "agregar-a-la-orden",
+    title: "¿Te pidió algo más?",
+    text: "Buscalo y sumalo. Un producto nuevo entra al precio de hoy; si ya estaba en la orden, se suma a su renglón con el precio que tenía.",
   },
   {
-    elemento: "escribir-al-comprador",
-    titulo: "Avisale los cambios",
-    texto:
-      "Al comprador no le llega ningún aviso cuando tocás la orden. Escribile desde acá: el mensaje ya sale con el número de la orden.",
+    element: "escribir-al-comprador",
+    title: "Avisale los cambios",
+    text: "Al comprador no le llega ningún aviso cuando tocás la orden. Escribile desde acá: el mensaje ya sale con el número de la orden.",
   },
   {
-    elemento: "resolver-orden",
-    titulo: "Cuando se resuelve",
-    texto:
-      "Solo las finalizadas cuentan como ventas en Reportes. Si cancelás, el motivo que escribas lo puede leer el comprador.",
+    element: "resolver-orden",
+    title: "Cuando se resuelve",
+    text: "Solo las finalizadas cuentan como ventas en Reportes. Si cancelás, el motivo que escribas lo puede leer el comprador.",
   },
 ];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { numero } = await params;
-  return { title: `Orden #${numero}` };
+  const { numero: orderNumber } = await params;
+  return { title: `Orden #${orderNumber}` };
 }
 
 /**
@@ -82,122 +78,121 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * edita, finaliza o cancela; la finalizada solo admite devoluciones (RF-25);
  * la cancelada no muestra controles.
  */
-export default async function DetalleDeLaOrden({ params }: Props) {
-  await exigirAdmin();
+export default async function AdminOrderPage({ params }: Props) {
+  await requireAdmin();
 
-  const { numero: crudo } = await params;
+  const { numero: raw } = await params;
 
   // Sólo dígitos: `parseInt` aceptaría «1043abc» como 1043.
-  if (!/^\d{1,9}$/.test(crudo)) notFound();
+  if (!/^\d{1,9}$/.test(raw)) notFound();
 
-  const numero = Number.parseInt(crudo, 10);
+  const orderNumber = Number.parseInt(raw, 10);
 
   // Las devoluciones se piden siempre y en paralelo, por número: esperar a la
   // orden para filtrarlas sería una cascada.
-  const [orden, devoluciones] = await Promise.all([
-    leerOrdenDelPanel(numero),
-    devolucionesDeLaOrden(numero),
+  const [order, returns] = await Promise.all([
+    readAdminOrder(orderNumber),
+    orderReturns(orderNumber),
   ]);
-  if (!orden) notFound();
+  if (!order) notFound();
 
   // Solo cuentan las devoluciones vigentes: anular libera el cupo (RF-25).
-  const devueltas = devueltasPorRenglon(devoluciones);
-  const paraDevolver = orden.items
+  const returnedQuantities = returnedByItem(returns);
+  const returnable = order.items
     .map((item) => ({
       id: item.id,
-      nombre: item.nombre,
+      name: item.name,
       color: item.color,
-      cantidad: item.cantidad,
-      yaDevueltas: devueltas.get(item.id) ?? 0,
+      quantity: item.quantity,
+      alreadyReturned: returnedQuantities.get(item.id) ?? 0,
       stock: item.stock,
     }))
-    .filter((item) => item.cantidad > item.yaDevueltas);
+    .filter((item) => item.quantity > item.alreadyReturned);
 
-  const direccion = orden.shippingAddress;
-  const envio = formaDeEntrega(orden) === "envio" && direccion;
+  const address = order.shippingAddress;
+  const isShipping = deliveryMethod(order) === "envio" && address;
 
   return (
     <div className="flex flex-col gap-4">
       {/* Volver va al listado sin filtros: el atrás del navegador los conserva. */}
-      <EncabezadoDePanel
-        titulo={`Orden #${orden.numero}`}
-        volver={{ href: "/admin/ordenes", etiqueta: "Órdenes" }}
-        insignias={
+      <AdminHeader
+        title={`Orden #${order.orderNumber}`}
+        back={{ href: "/admin/ordenes", label: "Órdenes" }}
+        badges={
           <>
-            <EstadoDeLaOrden estado={orden.estado} />
-            <OrigenDeLaOrden origen={orden.origen} />
+            <OrderStatusBadge status={order.status} />
+            <OrderOriginBadge origin={order.origin} />
           </>
         }
-        acciones={
+        actions={
           <div className="flex flex-wrap items-center gap-2">
             {/* Siempre está: el teléfono es obligatorio en toda alta (RF-05).
                 Secundario porque el de marca es «Finalizar» (§6.3). */}
             <Button asChild variant="secondary" size="sm">
               <a
-                href={enlaceDeWhatsApp(
-                  orden.customerPhone,
-                  mensajeParaElComprador(orden.numero),
+                href={whatsappLink(
+                  order.customerPhone,
+                  messageToBuyer(order.orderNumber),
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
                 data-ayuda="escribir-al-comprador"
               >
-                <IconoWhatsApp className="size-4" />
+                <WhatsAppIcon className="size-4" />
                 Escribirle por WhatsApp
               </a>
             </Button>
 
             {/* RF-25: solo si queda algo por devolver. */}
-            {orden.estado === "finalizada" && paraDevolver.length > 0 ? (
-              <DevolverDeLaOrden numero={orden.numero} items={paraDevolver} />
+            {order.status === "finalizada" && returnable.length > 0 ? (
+              <ReturnFromOrder
+                orderNumber={order.orderNumber}
+                items={returnable}
+              />
             ) : null}
 
-            {/* RF-23: solo desde `activa`, como dice `TRANSICIONES`. */}
-            {orden.estado === "activa" ? (
-              <ResolverLaOrden
-                numero={orden.numero}
+            {/* RF-23: solo desde `activa`, como dice `TRANSITIONS`. */}
+            {order.status === "activa" ? (
+              <ResolveOrder
+                orderNumber={order.orderNumber}
                 // Solo lo que usan los diálogos: lo que viaja al cliente se
                 // serializa entero.
-                items={orden.items.map((item) => ({
+                items={order.items.map((item) => ({
                   id: item.id,
-                  nombre: item.nombre,
+                  name: item.name,
                   color: item.color,
-                  cantidad: item.cantidad,
-                  disponible: item.disponible,
+                  quantity: item.quantity,
+                  available: item.available,
                   stock: item.stock,
                 }))}
-                loLeeElComprador={orden.cuenta !== null}
+                customerReadsIt={order.account !== null}
               />
             ) : null}
 
             {/* Al final: la acción que menos pesa. */}
-            {orden.estado === "activa" ? (
-              <AyudaGuiada
-                id="panel-orden"
-                pasos={PASOS_DE_LA_ORDEN}
-                tamano="sm"
-              />
+            {order.status === "activa" ? (
+              <GuidedHints id="panel-orden" hintSteps={ORDER_STEPS} size="sm" />
             ) : null}
           </div>
         }
       />
 
       <p className="text-body-sm text-ink-secondary">
-        Creada el {fechaConHora(orden.creadaEn)}
-        {orden.finalizadaEn
+        Creada el {dateWithTime(order.createdAt)}
+        {order.finalizedAt
           ? // Una manual cargada tarde (RF-24) tiene la venta antes de la
             // carga y a las 12:00 inventadas: se dice solo el día.
-            new Date(orden.finalizadaEn) < new Date(orden.creadaEn)
-            ? ` · venta del ${fechaCorta(orden.finalizadaEn)}`
-            : ` · finalizada el ${fechaConHora(orden.finalizadaEn)}`
-          : orden.canceladaEn
-            ? ` · cancelada el ${fechaConHora(orden.canceladaEn)}`
+            new Date(order.finalizedAt) < new Date(order.createdAt)
+            ? ` · venta del ${shortDate(order.finalizedAt)}`
+            : ` · finalizada el ${dateWithTime(order.finalizedAt)}`
+          : order.cancelledAt
+            ? ` · cancelada el ${dateWithTime(order.cancelledAt)}`
             : ""}
       </p>
 
       {/* Fondo hundido y no punteado: en el panel el punteado dice «soltá
           archivos acá». */}
-      {orden.estado === "activa" ? (
+      {order.status === "activa" ? (
         <p className="rounded-panel-card bg-surface-sunken px-4 py-3 text-body-sm text-ink-secondary">
           Podés ajustar el pedido desde los renglones de abajo: quitar, bajar o
           sumar cantidades y agregar productos. Lo que saques vuelve al stock
@@ -212,73 +207,76 @@ export default async function DetalleDeLaOrden({ params }: Props) {
           historial debajo del pedido. */}
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:grid-rows-[auto_1fr] xl:items-start">
         <div className="flex flex-col gap-4 xl:col-start-1 xl:row-start-1">
-          <Renglones orden={orden} />
-          <Devoluciones devoluciones={devoluciones} />
+          <OrderItems order={order} />
+          <ReturnsSection returns={returns} />
         </div>
 
         <div className="flex flex-col gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <Ficha id="comprador" titulo="Comprador">
-            <Dato titulo="A nombre de" valor={orden.customerName} />
-            <Dato titulo="Teléfono" valor={orden.customerPhone} />
-            <Dato
-              titulo="Email"
-              valor={orden.customerEmail}
-              vacio="Sin email"
+          <DetailCard id="comprador" title="Comprador">
+            <DetailItem title="A nombre de" value={order.customerName} />
+            <DetailItem title="Teléfono" value={order.customerPhone} />
+            <DetailItem
+              title="Email"
+              value={order.customerEmail}
+              emptyMessage="Sin email"
             />
             {/* La cuenta puede no ser la persona del pedido (compra para un
                 tercero): verlas juntas evita escribirle al que no era. */}
-            <Dato
-              titulo="Cuenta"
-              valor={
-                orden.cuenta
-                  ? `${orden.cuenta.nombre} · ${orden.cuenta.email}`
+            <DetailItem
+              title="Cuenta"
+              value={
+                order.account
+                  ? `${order.account.name} · ${order.account.email}`
                   : null
               }
-              vacio="Sin cuenta en la tienda"
+              emptyMessage="Sin cuenta en la tienda"
             />
-          </Ficha>
+          </DetailCard>
 
-          <Ficha
+          <DetailCard
             id="entrega"
-            titulo={envio ? "Envío" : "Entrega"}
-            texto={!envio}
+            title={isShipping ? "Envío" : "Entrega"}
+            plainText={!isShipping}
           >
-            {envio ? (
+            {isShipping ? (
               <>
-                <Dato titulo="Recibe" valor={direccion.recipientName} />
-                <Dato
-                  titulo="Dirección"
-                  valor={`${direccion.street} ${direccion.number}${
-                    direccion.apartment ? `, ${direccion.apartment}` : ""
+                <DetailItem title="Recibe" value={address.recipientName} />
+                <DetailItem
+                  title="Dirección"
+                  value={`${address.street} ${address.number}${
+                    address.apartment ? `, ${address.apartment}` : ""
                   }`}
                 />
-                <Dato
-                  titulo="Localidad"
-                  valor={`${direccion.city}, ${direccion.province}${
-                    direccion.postalCode ? ` (${direccion.postalCode})` : ""
+                <DetailItem
+                  title="Localidad"
+                  value={`${address.city}, ${address.province}${
+                    address.postalCode ? ` (${address.postalCode})` : ""
                   }`}
                 />
-                <Dato titulo="Teléfono" valor={direccion.phone} />
-                <Dato titulo="Indicaciones" valor={direccion.notes ?? null} />
+                <DetailItem title="Teléfono" value={address.phone} />
+                <DetailItem
+                  title="Indicaciones"
+                  value={address.notes ?? null}
+                />
               </>
             ) : (
               <p className="text-body-sm text-ink">
                 Retira en el punto de entrega.
               </p>
             )}
-          </Ficha>
+          </DetailCard>
 
-          {orden.notas ? (
-            <Ficha id="notas" titulo="Notas" texto>
+          {order.notes ? (
+            <DetailCard id="notas" title="Notas" plainText>
               <p className="text-body-sm whitespace-pre-line text-ink">
-                {orden.notas}
+                {order.notes}
               </p>
-            </Ficha>
+            </DetailCard>
           ) : null}
         </div>
 
         <div className="xl:col-start-1 xl:row-start-2">
-          <HistorialDeLaOrden entradas={orden.historial} />
+          <OrderHistory entries={order.history} />
         </div>
       </div>
     </div>
@@ -289,13 +287,13 @@ export default async function DetalleDeLaOrden({ params }: Props) {
  * Todo sale del snapshot (RN-12), que dice lo que se vendió aunque el producto
  * haya cambiado; por eso no enlaza a su ficha.
  */
-function Renglones({ orden }: { orden: OrdenDelPanel }) {
-  // Solo decide qué se dibuja: la regla (RF-22) la hace cumplir `editar.ts`.
-  const editable = orden.estado === "activa";
-  const esElUnico = orden.items.length === 1;
+function OrderItems({ order }: { order: AdminOrder }) {
+  // Solo decide qué se dibuja: la regla (RF-22) la hace cumplir `edit.ts`.
+  const isEditable = order.status === "activa";
+  const isOnly = order.items.length === 1;
 
   // Quitar el último renglón cancela la orden (RF-22): se explica acá.
-  if (orden.items.length === 0) {
+  if (order.items.length === 0) {
     return (
       <section className="rounded-panel-card border border-border bg-surface px-4 py-6 text-center">
         <p className="text-body-sm text-ink-secondary">
@@ -331,7 +329,7 @@ function Renglones({ orden }: { orden: OrdenDelPanel }) {
             <TableHead data-align="right" className="w-32">
               Subtotal
             </TableHead>
-            {editable ? (
+            {isEditable ? (
               <TableHead className="w-24 text-right">
                 <span className="sr-only">Acciones</span>
               </TableHead>
@@ -339,30 +337,30 @@ function Renglones({ orden }: { orden: OrdenDelPanel }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {orden.items.map((item) => (
+          {order.items.map((item) => (
             <TableRow key={item.id}>
               <TableCell>
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-medium text-ink">{item.nombre}</span>
+                  <span className="font-medium text-ink">{item.name}</span>
                   <span className="text-caption text-ink-secondary">
-                    {item.marca}
+                    {item.brand}
                     {item.color ? ` · ${item.color}` : ""}
                   </span>
                 </div>
               </TableCell>
-              <TableCell data-align="right">{item.cantidad}</TableCell>
+              <TableCell data-align="right">{item.quantity}</TableCell>
               <TableCell data-align="right" className="text-ink-secondary">
-                {formatMoney(item.precioUnitario)}
+                {formatMoney(item.unitPrice)}
               </TableCell>
               <TableCell data-align="right" className="font-medium">
                 {formatMoney(item.subtotal)}
               </TableCell>
-              {editable ? (
+              {isEditable ? (
                 <TableCell className="text-right">
-                  <EditarElRenglon
-                    numero={orden.numero}
+                  <EditRow
+                    orderNumber={order.orderNumber}
                     item={item}
-                    esElUnico={esElUnico}
+                    isOnly={isOnly}
                   />
                 </TableCell>
               ) : null}
@@ -373,31 +371,31 @@ function Renglones({ orden }: { orden: OrdenDelPanel }) {
 
       {/* Móvil */}
       <ul className="flex flex-col md:hidden">
-        {orden.items.map((item) => (
+        {order.items.map((item) => (
           <li
             key={item.id}
             className="flex flex-col gap-1 border-b border-border p-3 last:border-b-0"
           >
             <span className="text-body-sm font-medium text-ink">
-              {item.nombre}
+              {item.name}
             </span>
             <span className="text-caption text-ink-secondary">
-              {item.marca}
+              {item.brand}
               {item.color ? ` · ${item.color}` : ""}
             </span>
             <div className="flex items-baseline justify-between gap-3 tabular-nums">
               <span className="text-caption text-ink-secondary">
-                {item.cantidad} × {formatMoney(item.precioUnitario)}
+                {item.quantity} × {formatMoney(item.unitPrice)}
               </span>
               <span className="text-body-sm font-medium text-ink">
                 {formatMoney(item.subtotal)}
               </span>
             </div>
-            {editable ? (
-              <EditarElRenglon
-                numero={orden.numero}
+            {isEditable ? (
+              <EditRow
+                orderNumber={order.orderNumber}
                 item={item}
-                esElUnico={esElUnico}
+                isOnly={isOnly}
               />
             ) : null}
           </li>
@@ -405,27 +403,27 @@ function Renglones({ orden }: { orden: OrdenDelPanel }) {
       </ul>
 
       {/* RF-22: agregar va con los renglones, no en la cabecera. */}
-      {editable ? <AgregarALaOrden numero={orden.numero} /> : null}
+      {isEditable ? <AddToOrder orderNumber={order.orderNumber} /> : null}
 
       <div className="flex items-baseline justify-between gap-4 border-t border-border bg-surface-sunken px-3 py-3">
         <p className="text-body-sm text-ink">
           Total{" "}
           <span className="text-caption text-ink-secondary">
-            ({orden.unidades} {orden.unidades === 1 ? "unidad" : "unidades"} en{" "}
-            {orden.items.length}{" "}
-            {orden.items.length === 1 ? "renglón" : "renglones"})
+            ({order.units} {order.units === 1 ? "unidad" : "unidades"} en{" "}
+            {order.items.length}{" "}
+            {order.items.length === 1 ? "renglón" : "renglones"})
           </span>
         </p>
         <p className="text-body-lg font-medium text-ink tabular-nums">
-          {formatMoney(orden.total)}
+          {formatMoney(order.total)}
         </p>
       </div>
     </section>
   );
 }
 
-function Devoluciones({ devoluciones }: { devoluciones: Devolucion[] }) {
-  if (devoluciones.length === 0) return null;
+function ReturnsSection({ returns }: { returns: OrderReturn[] }) {
+  if (returns.length === 0) return null;
 
   return (
     <section aria-labelledby="devoluciones" className="flex flex-col gap-2">
@@ -433,9 +431,9 @@ function Devoluciones({ devoluciones }: { devoluciones: Devolucion[] }) {
         Devoluciones
       </h2>
       <ul className="flex flex-col gap-2">
-        {devoluciones.map((devolucion) => (
-          <li key={devolucion.id}>
-            <TarjetaDeDevolucion devolucion={devolucion} />
+        {returns.map((returnRow) => (
+          <li key={returnRow.id}>
+            <ReturnCard returnRow={returnRow} />
           </li>
         ))}
       </ul>
@@ -443,46 +441,50 @@ function Devoluciones({ devoluciones }: { devoluciones: Devolucion[] }) {
   );
 }
 
-function Ficha({
+function DetailCard({
   id,
-  titulo,
-  texto = false,
+  title,
+  plainText = false,
   children,
 }: {
   id: string;
-  titulo: string;
+  title: string;
   /** Un párrafo y no rótulos con su dato: va sin `<dl>`, que solo admite esos. */
-  texto?: boolean;
+  plainText?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <TarjetaDeSeccion id={id} titulo={titulo}>
-      {texto ? children : <dl className="flex flex-col gap-2.5">{children}</dl>}
-    </TarjetaDeSeccion>
+    <SectionCard id={id} title={title}>
+      {plainText ? (
+        children
+      ) : (
+        <dl className="flex flex-col gap-2.5">{children}</dl>
+      )}
+    </SectionCard>
   );
 }
 
-/** Con `vacio`, lo que falta se dice; sin él, el renglón se omite. */
-function Dato({
-  titulo,
-  valor,
-  vacio,
+/** Con `emptyMessage`, lo que falta se dice; sin él, el renglón se omite. */
+function DetailItem({
+  title,
+  value,
+  emptyMessage,
 }: {
-  titulo: string;
-  valor: string | null;
-  vacio?: string;
+  title: string;
+  value: string | null;
+  emptyMessage?: string;
 }) {
-  if (!valor && !vacio) return null;
+  if (!value && !emptyMessage) return null;
 
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-caption text-ink-secondary">{titulo}</dt>
+      <dt className="text-caption text-ink-secondary">{title}</dt>
       <dd
         className={
-          valor ? "text-body-sm text-ink" : "text-body-sm text-ink-secondary"
+          value ? "text-body-sm text-ink" : "text-body-sm text-ink-secondary"
         }
       >
-        {valor ?? vacio}
+        {value ?? emptyMessage}
       </dd>
     </div>
   );

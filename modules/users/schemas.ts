@@ -1,34 +1,34 @@
 import { z } from "zod";
 
-import { destinoInterno } from "@/lib/destino";
-import { telefonoArgentino } from "@/lib/telefono";
+import { internalRedirectTarget } from "@/lib/redirect-target";
+import { argentinePhone } from "@/lib/phone";
 
-export const telefono = telefonoArgentino({
-  requerido: "Necesitamos tu teléfono para coordinar la entrega.",
-  invalido:
+export const phone = argentinePhone({
+  required: "Necesitamos tu teléfono para coordinar la entrega.",
+  invalid:
     "Ese teléfono no parece válido. Escribilo con característica, por ejemplo 11 5555 5555.",
 });
 
 /** El apellido no se valida como una sola palabra: hay dos apellidos. */
-export const nombre = z
+const name = z
   .string()
   .trim()
   .min(2, "Escribí tu nombre.")
   .max(60, "Ese nombre es demasiado largo.");
 
-export const apellido = z
+const lastName = z
   .string()
   .trim()
   .min(2, "Escribí tu apellido.")
   .max(60, "Ese apellido es demasiado largo.");
 
-export const email = z
+const email = z
   .string()
   .trim()
   .toLowerCase()
   .pipe(z.email("Ese email no parece válido."));
 
-export const contrasena = z
+const password = z
   .string()
   .min(8, "La contraseña tiene que tener al menos 8 caracteres.")
   .max(72, "La contraseña no puede pasar de 72 caracteres.");
@@ -38,7 +38,7 @@ export const contrasena = z
  * haría del email un redirector abierto, pero rechazarlo frenaría un alta
  * legítima por un parámetro que la persona no ve.
  */
-export const rutaDeRegreso = z.string().transform(destinoInterno).optional();
+const returnPath = z.string().transform(internalRedirectTarget).optional();
 
 /**
  * Turnstile: lo valida GoTrue, acá solo se acota. Opcional porque sin
@@ -46,61 +46,60 @@ export const rutaDeRegreso = z.string().transform(destinoInterno).optional();
  */
 const captcha = z.string().trim().max(4096).optional();
 
-export const registroSchema = z.object({
-  firstName: nombre,
-  lastName: apellido,
+export const signUpSchema = z.object({
+  firstName: name,
+  lastName: lastName,
   email,
-  phone: telefono,
-  password: contrasena,
-  volver: rutaDeRegreso,
+  phone: phone,
+  password: password,
+  returnTo: returnPath,
   captcha,
 });
-export type EntradaRegistro = z.input<typeof registroSchema>;
 
-export const ingresoSchema = z.object({
+export const signInSchema = z.object({
   email,
   password: z.string().min(1, "Escribí tu contraseña."),
   captcha,
 });
 
-export const reenvioSchema = z.object({
+export const resendSchema = z.object({
   email,
-  volver: rutaDeRegreso,
+  returnTo: returnPath,
   captcha,
 });
 
-export const recuperacionSchema = z.object({ email, captcha });
+export const passwordResetSchema = z.object({ email, captcha });
 
-export const completarPerfilSchema = z.object({
-  firstName: nombre,
-  lastName: apellido,
-  phone: telefono,
+export const completeProfileSchema = z.object({
+  firstName: name,
+  lastName: lastName,
+  phone: phone,
 });
 
 /** El email no se edita: el objeto descarta lo que no declara. */
-export const misDatosSchema = completarPerfilSchema;
+export const myProfileSchema = completeProfileSchema;
 
 /**
  * La actual es opcional acá porque quien entró solo por Google no tiene una;
  * que haga falta lo decide la acción, con la sesión.
  */
-export const definicionDeContrasenaSchema = z
+export const setPasswordSchema = z
   .object({
-    nueva: contrasena,
-    repetida: z.string(),
+    newPassword: password,
+    repeated: z.string(),
   })
-  .refine((v) => v.nueva === v.repetida, {
-    path: ["repetida"],
+  .refine((v) => v.newPassword === v.repeated, {
+    path: ["repeated"],
     error: "Las dos contraseñas tienen que ser iguales.",
   });
 
-export const cambioDeContrasenaSchema = z
+export const changePasswordSchema = z
   .object({
-    actual: z.string().max(72).optional(),
-    nueva: contrasena,
-    repetida: z.string(),
+    current: z.string().max(72).optional(),
+    newPassword: password,
+    repeated: z.string(),
   })
-  .refine((v) => v.nueva === v.repetida, {
-    path: ["repetida"],
+  .refine((v) => v.newPassword === v.repeated, {
+    path: ["repeated"],
     error: "Las dos contraseñas tienen que ser iguales.",
   });

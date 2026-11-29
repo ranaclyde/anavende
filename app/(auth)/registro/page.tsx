@@ -3,20 +3,20 @@ import { redirect } from "next/navigation";
 
 import { SignUpForm } from "@/components/shop/sign-up-form";
 import { getIdentity } from "@/lib/session";
-import { proveedoresDisponibles } from "@/modules/users/proveedores";
+import { availableProviders } from "@/modules/users/providers";
 
 export const metadata: Metadata = { title: "Crear cuenta" };
 
-export default async function Registro({
+export default async function SignUpPage({
   searchParams,
 }: {
   searchParams: Promise<{ volver?: string }>;
 }) {
   if (await getIdentity()) redirect("/mi-cuenta");
 
-  const [{ volver }, proveedores] = await Promise.all([
+  const [{ volver: returnTo }, providers] = await Promise.all([
     searchParams,
-    proveedoresDisponibles(),
+    availableProviders(),
   ]);
-  return <SignUpForm volver={volver} proveedores={proveedores} />;
+  return <SignUpForm returnTo={returnTo} providers={providers} />;
 }

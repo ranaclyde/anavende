@@ -8,20 +8,20 @@ import { cn } from "@/lib/utils";
  */
 function Table({
   className,
-  conTope = true,
-  deslizable,
+  capped = true,
+  scrollableLabel,
   ...props
 }: React.ComponentProps<"table"> & {
   /**
    * `false` en una tabla corta que no es el listado de la pantalla: con el
    * tope tendría su propia barra de scroll dentro de una página que scrollea.
    */
-  conTope?: boolean;
+  capped?: boolean;
   /**
    * Nombre de una tabla que puede quedar más ancha que la pantalla y no tiene
    * nada que tome el foco: sin esto no se desliza con el teclado (WCAG 2.1.1).
    */
-  deslizable?: string;
+  scrollableLabel?: string;
 }) {
   return (
     // Este div tiene que scrollear, con tope de alto: `sticky` se fija al
@@ -30,10 +30,10 @@ function Table({
     <div
       className={cn(
         "relative w-full overflow-auto",
-        conTope && "max-h-[calc(100svh-20rem)]",
+        capped && "max-h-[calc(100svh-20rem)]",
       )}
-      {...(deslizable
-        ? { role: "region", "aria-label": deslizable, tabIndex: 0 }
+      {...(scrollableLabel
+        ? { role: "region", "aria-label": scrollableLabel, tabIndex: 0 }
         : {})}
     >
       <table

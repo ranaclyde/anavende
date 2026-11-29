@@ -6,14 +6,12 @@ import type { NextConfig } from "next";
  * subdominio de Storage cambia entre local y producción, y una lista fija
  * dejaría las imágenes rotas en silencio el día del despliegue.
  */
-function origenesDeImagen(): NonNullable<
-  NextConfig["images"]
->["remotePatterns"] {
-  const crudo = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!crudo) return [];
+function imageOrigins(): NonNullable<NextConfig["images"]>["remotePatterns"] {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!raw) return [];
 
   try {
-    const url = new URL(crudo);
+    const url = new URL(raw);
     return [
       {
         protocol: url.protocol.replace(":", "") as "http" | "https",
@@ -29,9 +27,9 @@ function origenesDeImagen(): NonNullable<
   }
 }
 
-const enProduccion = process.env.NODE_ENV === "production";
+const isProduction = process.env.NODE_ENV === "production";
 
-function origenDeSupabase(): string {
+function supabaseOrigin(): string {
   try {
     return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").origin;
   } catch {
@@ -52,11 +50,11 @@ function origenDeSupabase(): string {
  */
 const TURNSTILE = "https://challenges.cloudflare.com";
 
-function politicaDeContenido(): string {
-  const supabase = origenDeSupabase();
+function contentSecurityPolicy(): string {
+  const supabase = supabaseOrigin();
   return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${TURNSTILE}${enProduccion ? "" : " 'unsafe-eval'"}`,
+    `script-src 'self' 'unsafe-inline' ${TURNSTILE}${isProduction ? "" : " 'unsafe-eval'"}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${supabase}`,
     "font-src 'self'",
@@ -66,7 +64,7 @@ function politicaDeContenido(): string {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    ...(enProduccion ? ["upgrade-insecure-requests"] : []),
+    ...(isProduction ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
 
@@ -75,8 +73,8 @@ function politicaDeContenido(): string {
  * `includeSubDomains` (el dominio tiene subdominios de Resend que no son
  * sitios).
  */
-const cabecerasDeSeguridad = [
-  { key: "Content-Security-Policy", value: politicaDeContenido() },
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy() },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -84,7 +82,7 @@ const cabecerasDeSeguridad = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=(), payment=()",
   },
-  ...(enProduccion
+  ...(isProduction
     ? [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]
     : []),
 ];
@@ -96,7 +94,7 @@ const nextConfig: NextConfig = {
    * Metadatos siempre dentro del `<head>`. Por omisión Next solo los espera
    * para los User-Agent que reconoce como bot, y WhatsApp Escritorio se
    * anuncia como navegador: recibía un `<head>` vacío y mostraba el enlace sin
-   * vista previa. No cuesta otra consulta: `leerFicha` está en `cache()`.
+   * vista previa. No cuesta otra consulta: `readProductDetail` está en `cache()`.
    */
   htmlLimitedBots: /.*/,
 
@@ -116,11 +114,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   async headers() {
-    return [{ source: "/:path*", headers: cabecerasDeSeguridad }];
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
 
   images: {
-    remotePatterns: origenesDeImagen(),
+    remotePatterns: imageOrigins(),
 
     /**
      * SOLO EN DESARROLLO. Next 16 no deja que el optimizador pida a una IP
@@ -139,7 +137,7 @@ const nextConfig: NextConfig = {
 
   // El optimizador carga el mismo sharp que la subida de fotos y fija sus
   // valores para todo el proceso: sin esto pisaría los de
-  // `modules/media/procesar.ts`.
+  // `modules/media/process.ts`.
   experimental: {
     imgOptConcurrency: 1,
     imgOptOperationCache: false,

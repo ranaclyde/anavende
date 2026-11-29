@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Cuatro columnas, las de marcas, categorías y colores; medios de pago tiene
  * tres y comparte este esqueleto a propósito.
  */
-export default function CargandoCatalogo() {
+export default function CatalogLoading() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">

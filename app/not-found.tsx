@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 /** También lo ve un comprador que intenta entrar a /admin (§13.7). */
-export default function NoEncontrado() {
+export default function NotFound() {
   return (
     <main className="mx-auto flex min-h-svh max-w-shop flex-col items-center justify-center gap-6 px-4 text-center">
       <div className="flex flex-col gap-2">

@@ -14,11 +14,11 @@ se cargan; los valores viven en Coolify y en el servidor de datos.
 1. Rama, PR y merge a `main` con _merge commit_. Nunca un push directo.
 2. El push a `main` llega a Coolify por webhook, y Coolify construye la
    imagen con el `Dockerfile` **en el servidor APP**. No hay CI.
-3. Al arrancar, el contenedor corre `scripts/migrar.mjs` y después levanta
+3. Al arrancar, el contenedor corre `scripts/migrate.mjs` y después levanta
    Next (`docker-entrypoint.sh`). Si una migración falla, el contenedor nuevo
    no arranca.
 4. Docker da el contenedor por sano cuando `/api/salud` contesta 200
-   (`scripts/salud.mjs`).
+   (`scripts/health.mjs`).
 
 **No todo push despliega.** Las _Watch Paths_ de Coolify, que se configuran
 en el panel de la aplicación y no en el repositorio, dejan afuera lo que no
@@ -45,13 +45,13 @@ construcciones seguidas o una sin swap ya lo dejaron trabado.
 1. Cambiar el esquema en `db/schema/`.
 2. `npm run db:generate` escribe la migración en `db/migrations/`. Se lee el
    SQL antes de commitearlo.
-3. En local, `npm run db:migrate` la aplica y `npm run db:verificar` revisa
+3. En local, `npm run db:migrate` la aplica y `npm run db:verify` revisa
    que la base quedó como el esquema dice.
 4. En producción se aplica sola al desplegar.
 
 **Toda tabla nueva lleva `.enableRLS()`** en su `pgTable`. Sin políticas, es
 un cerrojo: la tienda no lo nota y la API de Supabase no ve nada (TS §13.8).
-`tests/unit/seguridad/roles-de-la-api.test.ts` falla si alguna lo olvida.
+`tests/unit/security/api-roles.test.ts` falla si alguna lo olvida.
 
 Hay un solo entorno, así que una migración no tiene dónde ensayarse antes de
 producción. Por eso **toda migración es compatible hacia atrás**: primero se
@@ -88,7 +88,7 @@ volver a desplegar; cambiarla en Coolify sin reconstruir no hace nada.
   stack (`GOOGLE_CLIENT_ID`, `GOOGLE_SECRET`) y las cuatro
   `GOTRUE_EXTERNAL_GOOGLE_*` en `docker-compose.override.yml`. La tienda no
   guarda ninguna lista: le pregunta a GoTrue qué proveedores tiene prendidos
-  (`modules/users/proveedores.ts`, recordado cinco minutos), así que prender o
+  (`modules/users/providers.ts`, recordado cinco minutos), así que prender o
   apagar uno allá alcanza. El proyecto de Google Cloud es de la cuenta
   `admin@anavende.com.ar`, y tiene que tener prendida la **API de People**
   (Google Cloud → APIs y servicios → Biblioteca): con ella se sabe si la foto
@@ -103,9 +103,9 @@ volver a desplegar; cambiarla en Coolify sin reconstruir no hace nada.
 
 | Qué                                                 | Cuándo                    | Dónde                                                                                                |
 | --------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Migraciones                                         | Al arrancar el contenedor | `scripts/migrar.mjs`                                                                                 |
-| Healthcheck                                         | Cada 30 segundos          | `scripts/salud.mjs` → `/api/salud`                                                                   |
-| Borrar las cuentas sin confirmar de más de 48 horas | Cada hora (`0 * * * *`)   | Tarea programada de Coolify, `node scripts/limpiar-cuentas.mjs`, adentro del contenedor de la tienda |
+| Migraciones                                         | Al arrancar el contenedor | `scripts/migrate.mjs`                                                                                |
+| Healthcheck                                         | Cada 30 segundos          | `scripts/health.mjs` → `/api/salud`                                                                  |
+| Borrar las cuentas sin confirmar de más de 48 horas | Cada hora (`0 * * * *`)   | Tarea programada de Coolify, `node scripts/clean-accounts.mjs`, adentro del contenedor de la tienda  |
 
 La limpieza sale con código 1 si no puede conectarse o falla la consulta, así
 que en Coolify «Success» quiere decir que corrió de verdad.
@@ -157,7 +157,7 @@ y se entra a <http://localhost:8000> con el usuario y la contraseña del
 dashboard. Ctrl+C cierra el túnel.
 
 **Cambiar una plantilla de email de la cuenta** (confirmación, recuperación,
-invitación, reenvío): se edita en `lib/email/plantillas/`, se corre
+invitación, reenvío): se edita en `lib/email/templates/`, se corre
 `npm run email` y se commitea el HTML que queda en `public/emails/`. GoTrue
 descarga las plantillas de la tienda por URL, así que llegan con el
 despliegue. En local se ven en Mailpit (<http://localhost:54324>).
@@ -177,7 +177,7 @@ público ve una página con un 503 y quien administra ve la tienda normal.
 adorno en el próximo pedido.
 
 **Sumar una fecha especial**: es código, no panel. Lleva su período en
-`lib/escenas.ts`, su adorno en `components/shop/adorno-de-temporada.tsx` y
+`lib/scenes.ts`, su adorno en `components/shop/seasonal-ornament.tsx` y
 su interruptor en `site_settings`.
 
 **Sumar una administradora**: desde el panel, «Usuarios» → nuevo, que manda
@@ -205,7 +205,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://anavende.com.ar/api/salud
 
 | Qué se ve                           | Dónde mirar                                                                                                                         |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/salud` no contesta 200        | Los logs del contenedor en Coolify. Si se cortan en la migración, falló `migrar.mjs` y el error está ahí                            |
+| `/api/salud` no contesta 200        | Los logs del contenedor en Coolify. Si se cortan en la migración, falló `migrate.mjs` y el error está ahí                           |
 | El despliegue no termina            | Los logs de construcción en Coolify. Un corte sin error suele ser falta de memoria: revisar que no haya dos construcciones a la vez |
 | Una pantalla da error               | Sentry. Los errores de negocio, como «sin stock», no van ahí: llegan al usuario como un mensaje                                     |
 | No llegan los emails de la cuenta   | Los logs de GoTrue en el servidor de datos, y el panel de Resend                                                                    |

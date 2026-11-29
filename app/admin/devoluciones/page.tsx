@@ -1,50 +1,41 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { EncabezadoDePanel } from "@/components/admin/encabezado";
-import { BarraDeFiltros } from "@/components/admin/devoluciones/filtros";
+import { AdminHeader } from "@/components/admin/header";
+import { FilterBar } from "@/components/admin/returns/filters";
+import { ReturnList, NoReturns } from "@/components/admin/returns/list";
+import { AdminPagination } from "@/components/admin/pagination";
+import { AdminTabs } from "@/components/admin/tabs";
+import { GuidedHints, type HintStep } from "@/components/ui/guided-hints";
 import {
-  ListadoDeDevoluciones,
-  SinDevoluciones,
-} from "@/components/admin/devoluciones/listado";
-import { PaginacionDelPanel } from "@/components/admin/paginacion";
-import { SolapasDelPanel } from "@/components/admin/solapas";
-import { AyudaGuiada, type PasoDeAyuda } from "@/components/ui/ayuda-guiada";
-import {
-  ESTADOS,
-  POR_PAGINA,
-  leerFiltros,
-  urlDeFiltros,
-  type ParametrosDeBusqueda,
-} from "@/modules/returns/filtros";
-import {
-  contarDevolucionesPorEstado,
-  listarDevoluciones,
-} from "@/modules/returns/queries";
-import { exigirAdmin } from "@/lib/session";
+  STATUSES,
+  PAGE_SIZE,
+  readFilters,
+  filtersUrl,
+  type SearchParamsRecord,
+} from "@/modules/returns/filters";
+import { countReturnsByStatus, listReturns } from "@/modules/returns/queries";
+import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Devoluciones" };
 
 /** «Anular» es opcional: puede no haber ninguna vigente en la página. */
-const PASOS_DE_DEVOLUCIONES: PasoDeAyuda[] = [
+const RETURNS_STEPS: HintStep[] = [
   {
-    elemento: "orden-de-la-devolucion",
-    titulo: "Cada una con su orden",
-    texto:
-      "Se cargan desde la orden finalizada, con «Registrar devolución». Tocá el número para ir a ella.",
+    element: "orden-de-la-devolucion",
+    title: "Cada una con su orden",
+    text: "Se cargan desde la orden finalizada, con «Registrar devolución». Tocá el número para ir a ella.",
   },
   {
-    elemento: "stock-de-la-devolucion",
-    titulo: "¿Volvió o no?",
-    texto:
-      "Las dos se descuentan de las ventas en Reportes. La diferencia es solo el stock.",
+    element: "stock-de-la-devolucion",
+    title: "¿Volvió o no?",
+    text: "Las dos se descuentan de las ventas en Reportes. La diferencia es solo el stock.",
   },
   {
-    elemento: "anular-devolucion",
-    titulo: "¿Te equivocaste?",
-    texto:
-      "Una devolución no se edita: anulala y cargala de nuevo desde la orden.",
-    opcional: true,
+    element: "anular-devolucion",
+    title: "¿Te equivocaste?",
+    text: "Una devolución no se edita: anulala y cargala de nuevo desde la orden.",
+    optional: true,
   },
 ];
 
@@ -52,77 +43,71 @@ const PASOS_DE_DEVOLUCIONES: PasoDeAyuda[] = [
  * Solo consulta (RF-25): una devolución se registra desde el detalle de su
  * orden.
  */
-export default async function DevolucionesDelPanel({
+export default async function AdminReturnsPage({
   searchParams,
 }: {
-  searchParams: Promise<ParametrosDeBusqueda>;
+  searchParams: Promise<SearchParamsRecord>;
 }) {
-  await exigirAdmin();
+  await requireAdmin();
 
-  const filtros = leerFiltros(await searchParams);
+  const filters = readFilters(await searchParams);
 
-  const [{ devoluciones, total }, conteo] = await Promise.all([
-    listarDevoluciones(filtros),
-    contarDevolucionesPorEstado(),
+  const [{ returns, total }, count] = await Promise.all([
+    listReturns(filters),
+    countReturnsByStatus(),
   ]);
-  const hayAlguna = conteo.registradas + conteo.anuladas > 0;
-  const cuantasDe = {
-    todas: conteo.registradas + conteo.anuladas,
-    registradas: conteo.registradas,
-    anuladas: conteo.anuladas,
+  const hasAny = count.recorded + count.voided > 0;
+  const countFor = {
+    todas: count.recorded + count.voided,
+    registradas: count.recorded,
+    anuladas: count.voided,
   };
 
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // Una página que ya no existe lleva a la última que sí.
-  if (filtros.pagina > paginas) {
-    redirect(urlDeFiltros({ ...filtros, pagina: paginas }));
+  if (filters.page > pageCount) {
+    redirect(filtersUrl({ ...filters, page: pageCount }));
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoDePanel
-        titulo="Devoluciones"
-        bajada="Las devoluciones de productos por órdenes."
-        acciones={
-          hayAlguna ? (
-            <AyudaGuiada
+      <AdminHeader
+        title="Devoluciones"
+        subtitle="Las devoluciones de productos por órdenes."
+        actions={
+          hasAny ? (
+            <GuidedHints
               id="panel-devoluciones"
-              pasos={PASOS_DE_DEVOLUCIONES}
-              tamano="sm"
+              hintSteps={RETURNS_STEPS}
+              size="sm"
             />
           ) : null
         }
       />
 
       {/* Sin ninguna, no se muestran los filtros (§8). */}
-      {!hayAlguna ? (
-        <SinDevoluciones />
+      {!hasAny ? (
+        <NoReturns />
       ) : (
         <>
-          {/* «Todas» es la de fábrica (`filtros.ts`). */}
-          <SolapasDelPanel
-            etiqueta="Filtrar por estado"
-            variante="segmentado"
-            nombraElConteo={(n) =>
-              n === 1 ? "1 devolución" : `${n} devoluciones`
-            }
-            solapas={ESTADOS.map(({ valor, etiqueta }) => ({
-              href: urlDeFiltros({ ...filtros, estado: valor, pagina: 1 }),
-              etiqueta,
-              activa: filtros.estado === valor,
-              cuantos: cuantasDe[valor],
+          {/* «Todas» es la de fábrica (`filters.ts`). */}
+          <AdminTabs
+            label="Filtrar por estado"
+            variant="segmentado"
+            countLabel={(n) => (n === 1 ? "1 devolución" : `${n} devoluciones`)}
+            tabs={STATUSES.map(({ value, label }) => ({
+              href: filtersUrl({ ...filters, status: value, page: 1 }),
+              label,
+              isActive: filters.status === value,
+              count: countFor[value],
             }))}
           />
-          <BarraDeFiltros
-            filtros={filtros}
-            total={total}
-            porPagina={POR_PAGINA}
-          />
-          <ListadoDeDevoluciones devoluciones={devoluciones} />
-          <PaginacionDelPanel
-            pagina={filtros.pagina}
-            paginas={paginas}
-            href={(n) => urlDeFiltros({ ...filtros, pagina: n })}
+          <FilterBar filters={filters} total={total} perPage={PAGE_SIZE} />
+          <ReturnList returns={returns} />
+          <AdminPagination
+            page={filters.page}
+            pageCount={pageCount}
+            href={(n) => filtersUrl({ ...filters, page: n })}
           />
         </>
       )}

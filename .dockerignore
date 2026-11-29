@@ -4,7 +4,7 @@
 
 node_modules
 .next
-.next-verificacion
+.next-verify
 .git
 
 # Los secretos NUNCA entran. Las variables las inyecta Coolify en tiempo de

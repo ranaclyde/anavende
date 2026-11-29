@@ -6,33 +6,33 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 
 import {
-  FormularioDeDireccion,
-  type ValoresDeDireccion,
-} from "@/components/shop/direcciones/formulario";
+  AddressForm,
+  type AddressValues,
+} from "@/components/shop/addresses/form";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
-import { leerErrores, SIN_ERRORES, type ErroresDeFormulario } from "@/lib/form";
+import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { cn } from "@/lib/utils";
-import { confirmarPedido } from "@/modules/orders/actions";
-import type { FormaDeEntrega } from "@/modules/orders/entrega";
-import { enviarVerificacion } from "@/modules/users/actions";
+import { confirmOrder } from "@/modules/orders/actions";
+import type { DeliveryMethod } from "@/modules/orders/delivery";
+import { resendVerification } from "@/modules/users/actions";
 
-type Campo = "nombre" | "telefono" | "entrega" | "addressId";
+type Field = "name" | "phone" | "delivery" | "addressId";
 
-export type DireccionDelCheckout = {
+type CheckoutAddress = {
   id: string;
-  nombre: string;
+  name: string;
   /** «Mitre 123, 3° B · Viedma · Recibe Ana Pérez», armado en el servidor. */
-  detalle: string;
+  detail: string;
 };
 
 /**
  * «Lo que viste ya no es lo que hay» (TECHNICAL-SPEC §8.4 paso 3): se refresca
  * la página, y confirmar otra vez ya manda los precios nuevos.
  */
-const CAMBIO_EL_CARRITO = new Set([
+const CART_CHANGED_CODES = new Set([
   "PRICE_CHANGED",
   "PRODUCT_UNAVAILABLE",
   "INSUFFICIENT_STOCK",
@@ -45,81 +45,78 @@ const CAMBIO_EL_CARRITO = new Set([
  * no puede contener a otro. Confirmar lee el estado.
  */
 export function Checkout({
-  clave,
+  idempotencyKey,
   email,
-  emailVerificado,
-  nombreInicial,
-  telefonoInicial,
-  direcciones,
-  maximoAlcanzado,
-  nuevaDireccion,
-  esperado,
-  mediosDePago,
-  resumen,
+  emailVerified,
+  initialName,
+  initialPhone,
+  addresses,
+  maxReached,
+  newAddress,
+  expected,
+  paymentMethods,
+  summary,
 }: {
-  clave: string;
+  idempotencyKey: string;
   email: string;
-  emailVerificado: boolean;
-  nombreInicial: string;
-  telefonoInicial: string;
-  direcciones: DireccionDelCheckout[];
-  maximoAlcanzado: boolean;
-  nuevaDireccion: ValoresDeDireccion;
-  esperado: { variantId: string; unitPrice: string; quantity: number }[];
-  mediosDePago: { id: string; nombre: string }[];
-  resumen: ReactNode;
+  emailVerified: boolean;
+  initialName: string;
+  initialPhone: string;
+  addresses: CheckoutAddress[];
+  maxReached: boolean;
+  newAddress: AddressValues;
+  expected: { variantId: string; unitPrice: string; quantity: number }[];
+  paymentMethods: { id: string; name: string }[];
+  summary: ReactNode;
 }) {
   const router = useRouter();
-  const [confirmando, iniciar] = useTransition();
-  const [nombre, setNombre] = useState(nombreInicial);
-  const [telefono, setTelefono] = useState(telefonoInicial);
-  const [entrega, setEntrega] = useState<FormaDeEntrega>("envio");
-  const [direccionId, setDireccionId] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(direcciones.length === 0);
-  const [errores, setErrores] =
-    useState<ErroresDeFormulario<Campo>>(SIN_ERRORES);
+  const [confirming, startTransition] = useTransition();
+  const [name, setName] = useState(initialName);
+  const [phone, setPhone] = useState(initialPhone);
+  const [delivery, setDelivery] = useState<DeliveryMethod>("envio");
+  const [addressId, setAddressId] = useState<string | null>(null);
+  const [addingAddress, setAddingAddress] = useState(addresses.length === 0);
+  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
 
   // Derivada y no sincronizada con un efecto: si la elegida ya no está (se
   // borró desde otra pestaña) o todavía no llegó, vale la predeterminada.
-  const elegida =
-    direcciones.find((d) => d.id === direccionId)?.id ??
-    direcciones[0]?.id ??
-    null;
+  const selectedId =
+    addresses.find((d) => d.id === addressId)?.id ?? addresses[0]?.id ?? null;
 
-  const motivo = !emailVerificado
+  const reason = !emailVerified
     ? "Confirmá tu email para poder hacer el pedido."
-    : nombre.trim() === ""
+    : name.trim() === ""
       ? "Falta tu nombre."
-      : telefono.trim() === ""
+      : phone.trim() === ""
         ? "Falta tu teléfono: lo necesitamos para coordinar la entrega."
-        : entrega === "envio" && !elegida
+        : delivery === "envio" && !selectedId
           ? "Elegí a dónde te lo enviamos, o cargá una dirección."
           : null;
 
-  function confirmar() {
-    setErrores(SIN_ERRORES);
-    iniciar(async () => {
-      const r = await confirmarPedido({
-        idempotencyKey: clave,
-        nombre,
-        telefono,
-        entrega,
-        addressId: entrega === "envio" ? (elegida ?? undefined) : undefined,
-        esperado,
+  function confirm() {
+    setErrors(NO_ERRORS);
+    startTransition(async () => {
+      const r = await confirmOrder({
+        idempotencyKey,
+        name,
+        phone,
+        delivery,
+        addressId: delivery === "envio" ? (selectedId ?? undefined) : undefined,
+        expected,
       });
 
       if (r.ok) {
         // `replace`: volver atrás no tiene que traer un checkout ya usado. El
         // refresco pone al día la píldora del carrito, que la navegación no toca.
-        router.replace(`/orden/${r.data.numero}`);
+        router.replace(`/orden/${r.data.orderNumber}`);
         router.refresh();
         return;
       }
 
-      setErrores(leerErrores<Campo>(r));
+      setErrors(readErrors<Field>(r));
       // NOT_FOUND es la dirección elegida, borrada desde otra pestaña: el
       // refresco la saca de la lista y deja elegida la predeterminada.
-      if (CAMBIO_EL_CARRITO.has(r.code) || r.code === "NOT_FOUND") {
+      if (CART_CHANGED_CODES.has(r.code) || r.code === "NOT_FOUND") {
         router.refresh();
       }
     });
@@ -128,8 +125,8 @@ export function Checkout({
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
       <div className="flex flex-col gap-6">
-        <Seccion id="datos-titulo" titulo="Tus datos">
-          {emailVerificado ? null : <SinVerificar email={email} />}
+        <Section id="datos-titulo" title="Tus datos">
+          {emailVerified ? null : <UnverifiedEmail email={email} />}
 
           <p className="text-body-sm text-ink-secondary">
             Email: <span className="text-ink">{email}</span>
@@ -140,12 +137,12 @@ export function Checkout({
               <Label htmlFor="checkout-nombre">Nombre</Label>
               <Input
                 id="checkout-nombre"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 autoComplete="name"
-                aria-invalid={!!errores.campos.nombre || undefined}
+                aria-invalid={!!errors.fields.name || undefined}
               />
-              <FieldError>{errores.campos.nombre}</FieldError>
+              <FieldError>{errors.fields.name}</FieldError>
             </div>
             <div className="flex flex-1 flex-col gap-2">
               <Label htmlFor="checkout-telefono">Teléfono</Label>
@@ -154,12 +151,12 @@ export function Checkout({
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
-                aria-invalid={!!errores.campos.telefono || undefined}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                aria-invalid={!!errors.fields.phone || undefined}
               />
-              {errores.campos.telefono ? (
-                <FieldError>{errores.campos.telefono}</FieldError>
+              {errors.fields.phone ? (
+                <FieldError>{errors.fields.phone}</FieldError>
               ) : (
                 <FieldHint>Por acá coordinamos la entrega y el pago.</FieldHint>
               )}
@@ -177,9 +174,9 @@ export function Checkout({
             </Link>
             .
           </p>
-        </Seccion>
+        </Section>
 
-        <Seccion id="entrega-titulo" titulo="Entrega">
+        <Section id="entrega-titulo" title="Entrega">
           {/*
             La guía señala las opciones y no la sección: con el envío, la
             sección mide más que la pantalla del teléfono.
@@ -187,24 +184,24 @@ export function Checkout({
           <fieldset className="flex flex-col gap-3" data-ayuda="entrega">
             <legend className="sr-only">¿Cómo querés recibirlo?</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Opcion
-                nombre="entrega"
-                elegida={entrega === "envio"}
-                onElegir={() => setEntrega("envio")}
-                titulo="Que me lo envíen"
-                detalle="A domicilio, en Viedma, Carmen de Patagones y alrededores."
+              <RadioCard
+                name="entrega"
+                selectedId={delivery === "envio"}
+                onSelect={() => setDelivery("envio")}
+                title="Que me lo envíen"
+                detail="A domicilio, en Viedma, Carmen de Patagones y alrededores."
               />
-              <Opcion
-                nombre="entrega"
-                elegida={entrega === "retiro"}
-                onElegir={() => setEntrega("retiro")}
-                titulo="Lo retiro"
-                detalle="Te pasamos por WhatsApp dónde y cuándo retirarlo."
+              <RadioCard
+                name="entrega"
+                selectedId={delivery === "retiro"}
+                onSelect={() => setDelivery("retiro")}
+                title="Lo retiro"
+                detail="Te pasamos por WhatsApp dónde y cuándo retirarlo."
               />
             </div>
           </fieldset>
 
-          {entrega === "envio" ? (
+          {delivery === "envio" ? (
             <div className="flex flex-col gap-3 border-t border-border pt-4">
               <p
                 id="direccion-titulo"
@@ -213,46 +210,46 @@ export function Checkout({
                 ¿A dónde te lo enviamos?
               </p>
 
-              {direcciones.length > 0 ? (
+              {addresses.length > 0 ? (
                 <fieldset
                   aria-labelledby="direccion-titulo"
                   className="flex flex-col gap-3"
                 >
-                  {direcciones.map((d) => (
-                    <Opcion
+                  {addresses.map((d) => (
+                    <RadioCard
                       key={d.id}
-                      nombre="direccion"
-                      elegida={d.id === elegida}
-                      onElegir={() => setDireccionId(d.id)}
-                      titulo={d.nombre}
-                      detalle={d.detalle}
+                      name="direccion"
+                      selectedId={d.id === selectedId}
+                      onSelect={() => setAddressId(d.id)}
+                      title={d.name}
+                      detail={d.detail}
                     />
                   ))}
                 </fieldset>
               ) : null}
 
-              <FieldError>{errores.campos.addressId}</FieldError>
+              <FieldError>{errors.fields.addressId}</FieldError>
 
-              {cargando ? (
+              {addingAddress ? (
                 <div className="flex flex-col gap-4 rounded-image bg-surface-sunken p-4 sm:p-5">
                   <p className="text-body font-medium text-ink">
                     Nueva dirección
                   </p>
-                  <FormularioDeDireccion
-                    inicial={nuevaDireccion}
-                    alGuardar={(id) => {
-                      setDireccionId(id);
-                      setCargando(false);
+                  <AddressForm
+                    initialValues={newAddress}
+                    onSave={(id) => {
+                      setAddressId(id);
+                      setAddingAddress(false);
                       router.refresh();
                     }}
-                    alCancelar={
-                      direcciones.length > 0
-                        ? () => setCargando(false)
+                    onCancel={
+                      addresses.length > 0
+                        ? () => setAddingAddress(false)
                         : undefined
                     }
                   />
                 </div>
-              ) : maximoAlcanzado ? (
+              ) : maxReached ? (
                 <FieldHint>
                   Ya tenés 3 direcciones guardadas, que es el máximo. Las
                   cambiás desde{" "}
@@ -270,7 +267,7 @@ export function Checkout({
                   variant="tertiary"
                   size="md"
                   className="self-start"
-                  onClick={() => setCargando(true)}
+                  onClick={() => setAddingAddress(true)}
                 >
                   <Plus aria-hidden />
                   Agregar una dirección
@@ -283,17 +280,17 @@ export function Checkout({
             Entregamos en Viedma, Carmen de Patagones y alrededores. El costo
             del envío se coordina y abona junto con el pago por WhatsApp.
           </p>
-        </Seccion>
+        </Section>
 
-        {mediosDePago.length > 0 ? (
-          <Seccion id="pagos-titulo" titulo="Medios de pago" ayuda="pagos">
+        {paymentMethods.length > 0 ? (
+          <Section id="pagos-titulo" title="Medios de pago" guide="pagos">
             <ul className="flex flex-wrap gap-2">
-              {mediosDePago.map((m) => (
+              {paymentMethods.map((m) => (
                 <li
                   key={m.id}
                   className="rounded-pill bg-surface-sunken px-3 py-1 text-body-sm text-ink"
                 >
-                  {m.nombre}
+                  {m.name}
                 </li>
               ))}
             </ul>
@@ -301,7 +298,7 @@ export function Checkout({
               Son los que aceptamos. No se cobra nada acá: el pago lo
               coordinamos por WhatsApp cuando confirmás.
             </p>
-          </Seccion>
+          </Section>
         ) : null}
       </div>
 
@@ -313,7 +310,7 @@ export function Checkout({
           Resumen
         </h2>
 
-        {resumen}
+        {summary}
 
         <div className="flex flex-col gap-2">
           <Button
@@ -321,23 +318,23 @@ export function Checkout({
             variant="brand"
             className="w-full"
             data-ayuda="confirmar-pedido"
-            disabled={motivo !== null}
-            aria-describedby={motivo ? "confirmar-motivo" : undefined}
-            loading={confirmando}
+            disabled={reason !== null}
+            aria-describedby={reason ? "confirmar-motivo" : undefined}
+            loading={confirming}
             loadingLabel="Confirmando el pedido"
-            onClick={confirmar}
+            onClick={confirm}
           >
             Confirmar pedido
           </Button>
-          {motivo ? (
+          {reason ? (
             <p
               id="confirmar-motivo"
               className="text-body-sm text-ink-secondary"
             >
-              {motivo}
+              {reason}
             </p>
           ) : null}
-          <FieldError>{errores.general}</FieldError>
+          <FieldError>{errors.general}</FieldError>
         </div>
 
         <p className="text-caption text-ink-secondary">
@@ -349,26 +346,26 @@ export function Checkout({
   );
 }
 
-function Seccion({
+function Section({
   id,
-  titulo,
-  ayuda,
+  title,
+  guide,
   children,
 }: {
   id: string;
-  titulo: string;
+  title: string;
   /** El paso de la ayuda guiada que la señala. */
-  ayuda?: string;
+  guide?: string;
   children: ReactNode;
 }) {
   return (
     <section
       aria-labelledby={id}
       className="flex flex-col gap-4 rounded-card bg-surface p-5 shadow-md sm:p-6"
-      data-ayuda={ayuda}
+      data-ayuda={guide}
     >
       <h2 id={id} className="text-body-lg font-medium text-ink">
-        {titulo}
+        {title}
       </h2>
       {children}
     </section>
@@ -379,18 +376,18 @@ function Seccion({
  * Un radio de verdad y a la vista: las flechas y el anuncio de «1 de 2» salen
  * del navegador. La tarjeta entera es la etiqueta.
  */
-function Opcion({
-  nombre,
-  elegida,
-  onElegir,
-  titulo,
-  detalle,
+function RadioCard({
+  name,
+  selectedId,
+  onSelect,
+  title,
+  detail,
 }: {
-  nombre: string;
-  elegida: boolean;
-  onElegir: () => void;
-  titulo: string;
-  detalle: string;
+  name: string;
+  selectedId: boolean;
+  onSelect: () => void;
+  title: string;
+  detail: string;
 }) {
   return (
     <label
@@ -403,29 +400,29 @@ function Opcion({
     >
       <input
         type="radio"
-        name={nombre}
-        checked={elegida}
-        onChange={onElegir}
+        name={name}
+        checked={selectedId}
+        onChange={onSelect}
         className="mt-0.5 size-5 shrink-0 accent-brand"
       />
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-body font-medium text-ink">{titulo}</span>
-        <span className="text-body-sm text-ink-secondary">{detalle}</span>
+        <span className="text-body font-medium text-ink">{title}</span>
+        <span className="text-body-sm text-ink-secondary">{detail}</span>
       </span>
     </label>
   );
 }
 
-function SinVerificar({ email }: { email: string }) {
-  const [reenviando, iniciar] = useTransition();
-  const [reenviado, setReenviado] = useState(false);
+function UnverifiedEmail({ email }: { email: string }) {
+  const [resending, startTransition] = useTransition();
+  const [resent, setResent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const reenviar = () => {
+  const resend = () => {
     setError(null);
-    iniciar(async () => {
-      const r = await enviarVerificacion({ email, volver: "/checkout" });
-      if (r.ok) setReenviado(true);
+    startTransition(async () => {
+      const r = await resendVerification({ email, returnTo: "/checkout" });
+      if (r.ok) setResent(true);
       else setError(r.message);
     });
   };
@@ -439,16 +436,16 @@ function SinVerificar({ email }: { email: string }) {
         Antes de confirmar necesitás verificar tu email. Abrí el enlace que te
         mandamos a <span className="font-medium">{email}</span>.
       </p>
-      {reenviado ? (
+      {resent ? (
         <p className="text-body-sm text-success">Listo, te mandamos otro.</p>
       ) : (
         <Button
           type="button"
           variant="secondary"
           size="md"
-          loading={reenviando}
+          loading={resending}
           loadingLabel="Reenviando"
-          onClick={reenviar}
+          onClick={resend}
         >
           No me llegó, reenviar
         </Button>
