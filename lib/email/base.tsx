@@ -29,7 +29,7 @@ export const COLOR = {
   border: "#e6e9ea",
 } as const;
 
-export type FrameProps = {
+type FrameProps = {
   /**
    * Raíz absoluta: Gmail bloquea las imágenes en `data:`, el logo va por HTTP.
    */
@@ -149,13 +149,7 @@ export function Button({
   );
 }
 
-export function Link({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
+function Link({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} style={{ color: COLOR.brand, textDecoration: "underline" }}>
       {children}
@@ -167,7 +161,7 @@ export function Link({
  * Constante y no de `site_settings`: GoTrue arma E1, E2 y E3 sin consultar la
  * base. Si cambia, regenerar.
  */
-export const HELP_EMAIL = "ana_vende@outlook.com";
+const HELP_EMAIL = "ana_vende@outlook.com";
 
 export function Help() {
   return (
@@ -209,7 +203,7 @@ export function SmallPrint({ children }: { children: ReactNode }) {
 }
 
 /** No es redundante: hay clientes que no pintan el botón. */
-export function FallbackLink({ href }: { href: string }) {
+function FallbackLink({ href }: { href: string }) {
   return (
     <>
       <Text

@@ -20,7 +20,7 @@ export type UploadProgress = {
   percent: number;
 };
 
-export type UploadResult =
+type UploadResult =
   { ok: true; data: unknown } | { ok: false; message: string };
 
 /**

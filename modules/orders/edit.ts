@@ -96,7 +96,7 @@ function describeItem(item: LiveItem): string {
     : item.productName;
 }
 
-export type RemoveResult = {
+type RemoveResult = {
   orderCancelled: boolean;
 };
 
@@ -305,7 +305,7 @@ export async function increaseQuantity(
   });
 }
 
-export type AddResult = {
+type AddResult = {
   /** `true` si la variante ya estaba y se sumó sobre su renglón. */
   mergedIntoLine: boolean;
   quantity: number;

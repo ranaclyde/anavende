@@ -15,7 +15,7 @@ import {
  * suma de lo ya devuelto y entre ambas superarían lo vendido.
  */
 
-export type ReturnItemInput = {
+type ReturnItemInput = {
   orderItemId: string;
   quantity: number;
   /** `false` = defectuoso: se registra y no vuelve al stock. */
@@ -23,7 +23,7 @@ export type ReturnItemInput = {
   reason?: string | null;
 };
 
-export type ReturnData = {
+type ReturnData = {
   orderId: string;
   /** Obligatorio: `returns.reason` es NOT NULL (§5.7). */
   reason: string;

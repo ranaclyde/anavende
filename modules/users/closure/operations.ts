@@ -10,7 +10,7 @@ import { domainError } from "@/lib/errors";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export type ActiveOrder = { orderNumber: number };
+type ActiveOrder = { orderNumber: number };
 
 async function activeOrdersOf(
   executor: Tx | typeof db,

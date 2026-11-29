@@ -182,7 +182,7 @@ export type SocialLinks = {
   instagram: string | null;
 };
 
-export type ShopSettings = {
+type ShopSettings = {
   socialLinks: SocialLinks;
   scenes: AllowedScenes;
 };
@@ -248,7 +248,7 @@ export const readActivePromotions = cache(
   },
 );
 
-export type ShopPaymentMethod = {
+type ShopPaymentMethod = {
   id: string;
   name: string;
   logoUrl: string | null;

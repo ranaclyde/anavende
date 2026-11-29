@@ -16,7 +16,7 @@ import { cartLine } from "@/modules/cart/schemas";
  * sitio, y con `strict` la cookie no viajaría justo ahí.
  */
 
-export const PENDING_CART_COOKIE = "carrito_pendiente";
+const PENDING_CART_COOKIE = "carrito_pendiente";
 
 const MAX_AGE_SECONDS = 60 * 60;
 

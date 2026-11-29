@@ -15,8 +15,6 @@ export const PIECES = {
   v: "M857 981h-82L646 651h82l88 239 88-239h82z",
 } as const;
 
-export type Piece = keyof typeof PIECES;
-
 /**
  * «AnaVende» en trazo, con alto de mayúscula 1000 y base en 0. En cuatro
  * partes ya en su lugar, para que la animación separe la A y la V.
@@ -48,7 +46,7 @@ export const LETTERS_IN_MARK = {
 } as const;
 
 /** Isotipo y palabra: proporciones respecto del alto del isotipo. */
-export const HORIZONTAL = {
+const HORIZONTAL = {
   capHeight: 0.45,
   gap: 0.3,
 } as const;

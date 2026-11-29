@@ -76,7 +76,7 @@ export function ResolveOrder({
   );
 }
 
-export type RowToResolve = {
+type RowToResolve = {
   id: string;
   name: string;
   color: string | null;

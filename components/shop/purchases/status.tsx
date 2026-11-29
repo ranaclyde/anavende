@@ -15,8 +15,3 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   const { text, tone } = STATUSES[status];
   return <Badge tone={tone}>{text}</Badge>;
 }
-
-/** La misma palabra, para un texto corrido o un `aria-label`. */
-export function statusName(status: OrderStatus): string {
-  return STATUSES[status].text;
-}

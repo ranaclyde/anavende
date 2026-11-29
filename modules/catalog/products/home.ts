@@ -21,22 +21,22 @@ import {
 export const HOME_CATEGORIES = 7;
 
 /** Una fila de la grilla de escritorio. Si no llena, no se rellena. */
-export const PER_SECTION = 4;
+const PER_SECTION = 4;
 
 const PER_CATEGORY = PER_SECTION;
 
-export const MORE_CATEGORIES = 8;
+const MORE_CATEGORIES = 8;
 
-export type HomeCategory = {
+type HomeCategory = {
   id: string;
   slug: string;
   name: string;
   products: CardProduct[];
 };
 
-export const HERO_CATEGORIES = 6;
+const HERO_CATEGORIES = 6;
 
-export type HeroCategory = {
+type HeroCategory = {
   id: string;
   slug: string;
   name: string;
@@ -50,14 +50,14 @@ export type HomePaymentMethod = {
   logoUrl: string;
 };
 
-export type CategoryCard = {
+type CategoryCard = {
   id: string;
   slug: string;
   name: string;
   imageUrl: string | null;
 };
 
-export type HomeData = {
+type HomeData = {
   /** Son los chips y las secciones. */
   featured: HomeCategory[];
   featuredProducts: CardProduct[];

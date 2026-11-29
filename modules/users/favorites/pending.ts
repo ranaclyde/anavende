@@ -9,7 +9,7 @@ import { z } from "zod";
  * retomar una acción borre la otra.
  */
 
-export const PENDING_FAVORITE_COOKIE = "favorito_pendiente";
+const PENDING_FAVORITE_COOKIE = "favorito_pendiente";
 
 const MAX_AGE_SECONDS = 60 * 60;
 

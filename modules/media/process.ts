@@ -22,7 +22,7 @@ const OG_BACKGROUND = { r: 0x83, g: 0x28, b: 0x33, alpha: 1 };
 sharp.concurrency(1);
 sharp.cache(false);
 
-export type Version = {
+type Version = {
   suffix: string;
   body: Buffer;
   width: number;
@@ -30,7 +30,7 @@ export type Version = {
   bytes: number;
 };
 
-export type ProcessedImage = {
+type ProcessedImage = {
   versions: Version[];
   /** Los de la versión de galería más ancha. */
   width: number;

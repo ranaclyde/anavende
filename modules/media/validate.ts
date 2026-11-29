@@ -30,7 +30,7 @@ const SIGNATURES: {
   },
 ];
 
-export function sniffType(bytes: Buffer): AcceptedType | null {
+function sniffType(bytes: Buffer): AcceptedType | null {
   for (const { mimeType, segments } of SIGNATURES) {
     const matches = segments.every(({ offset, bytes: expected }) =>
       expected.every((b, i) => bytes[offset + i] === b),

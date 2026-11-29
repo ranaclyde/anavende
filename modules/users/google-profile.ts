@@ -26,7 +26,7 @@ const LAST_NAME_KEY = "apellido_de_google";
 
 const TIMEOUT_MS = 5_000;
 
-export type GoogleProfile = {
+type GoogleProfile = {
   photo: string | null;
   name: string | null;
   lastName: string | null;

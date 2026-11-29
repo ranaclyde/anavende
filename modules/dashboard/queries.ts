@@ -18,7 +18,7 @@ const MONTH_START = sql`
   (date_trunc('month', now() AT TIME ZONE ${TIME_ZONE}))::timestamp
     AT TIME ZONE ${TIME_ZONE}`;
 
-export type TodoCounts = {
+type TodoCounts = {
   activeOrders: number;
   /** En el umbral de RF-20 o por debajo, el cero incluido. */
   toRestock: number;
@@ -71,7 +71,7 @@ async function countStockToRestock(
   return row;
 }
 
-export type MonthSummary = {
+type MonthSummary = {
   /** Neto de devoluciones (RF-28). */
   sold: Money;
   orders: number;

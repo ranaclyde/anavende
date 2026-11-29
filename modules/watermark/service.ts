@@ -19,11 +19,11 @@ import { validateFile } from "@/modules/media/validate";
 // La composición vive en `modules/media/watermark.ts`; esto guarda, lee y
 // entrega las capas (TECHNICAL-SPEC §9.6).
 
-export const WATERMARK_SUFFIX = "marca";
+const WATERMARK_SUFFIX = "marca";
 
 const MAX_WIDTH = 2000;
 
-export function watermarkKey(imageId: string): string {
+function watermarkKey(imageId: string): string {
   return `marcas-de-agua/${imageId}`;
 }
 
@@ -83,7 +83,7 @@ export async function switchWatermark(enabled: boolean): Promise<boolean> {
   return enabled;
 }
 
-export type WatermarkImage = {
+type WatermarkImage = {
   id: string;
   storageKey: string;
   name: string;

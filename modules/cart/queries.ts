@@ -32,7 +32,7 @@ export type CartItem = {
   imageKey: string | null;
 };
 
-export type Cart = {
+type Cart = {
   items: CartItem[];
   /** Solo suma lo vigente: lo que no se va a poder pedir no entra. */
   total: Money;

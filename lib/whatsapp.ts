@@ -51,7 +51,7 @@ export function whatsappLink(phone: string, message: string): string {
 }
 
 /** Del snapshot (RN-12). Sin `url`: el producto pudo cambiar desde entonces. */
-export type OrderItemForMessage = {
+type OrderItemForMessage = {
   name: string;
   brand: string;
   color: string | null;

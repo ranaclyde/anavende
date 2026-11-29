@@ -3,7 +3,7 @@ import { z } from "zod";
 import { isMoney } from "@/lib/money";
 import { argentinePhone } from "@/lib/phone";
 
-export const DELIVERY_METHODS = ["envio", "retiro"] as const;
+const DELIVERY_METHODS = ["envio", "retiro"] as const;
 
 export const checkoutSchema = z
   .object({

@@ -8,7 +8,7 @@ import { locationProblems } from "@/modules/users/addresses/schemas";
 // Sin `server-only`: el formulario usa los topes. El stock no se valida acá,
 // sino en el dominio con el `UPDATE` condicional (§8.2).
 
-export const MAX_LINES = 50;
+const MAX_LINES = 50;
 export const MAX_NOTES_LENGTH = 500;
 
 /** Acepta la coma decimal y se valida como texto, nunca como `number` (§7.1). */
@@ -39,7 +39,7 @@ const optionalText = (max: number, message: string) =>
   z.string().trim().max(max, message).optional();
 
 /** Los campos de la libreta sin `label`: es un snapshot, no una dirección guardada. */
-export const manualOrderAddress = z.object({
+const manualOrderAddress = z.object({
   recipientName: z
     .string()
     .trim()
@@ -73,8 +73,8 @@ export const manualOrderAddress = z.object({
   ),
 });
 
-export const DELIVERY_METHODS = ["envio", "retiro"] as const;
-export const INITIAL_STATUSES = ["activa", "finalizada"] as const;
+const DELIVERY_METHODS = ["envio", "retiro"] as const;
+const INITIAL_STATUSES = ["activa", "finalizada"] as const;
 
 const fields = z.object({
   items: z
@@ -157,5 +157,4 @@ export const manualOrderSchema = fields.superRefine((v, ctx) => {
   }
 });
 
-export type ManualOrderInput = z.input<typeof manualOrderSchema>;
 export type ValidManualOrder = z.output<typeof manualOrderSchema>;

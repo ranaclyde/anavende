@@ -23,7 +23,7 @@ import type {
 // texto «$ 12.500,00» no se suma ni se filtra. Las fechas van a la medianoche
 // UTC: Excel no tiene zonas, y así el día se lee igual en cualquier máquina.
 
-export type SpreadsheetData = {
+type SpreadsheetData = {
   period: ReportPeriod;
   totals: Totals;
   previousTotals: Totals;

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 const KEY = "anavende:admin-theme";
 const preference = createPreference(KEY);
 
-export type Theme = "light" | "dark";
+type Theme = "light" | "dark";
 
 /**
  * Corre antes de pintar, para que el panel no aparezca claro y salte a

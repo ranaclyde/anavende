@@ -12,13 +12,13 @@ import { fileKey } from "@/modules/media/sizes";
 // Las fotos de un producto en un zip (TECHNICAL-SPEC §9.7). Solo las propias
 // de cada color: las reutilizadas (§9.5) ya van en la carpeta del otro.
 
-export type ProductPhoto = {
+type ProductPhoto = {
   /** `null` = la variante única: sin carpeta. */
   color: string | null;
   storageKey: string;
 };
 
-export type ProductPhotos = { slug: string; photos: ProductPhoto[] };
+type ProductPhotos = { slug: string; photos: ProductPhoto[] };
 
 /** `null` = el producto no existe. */
 export async function readProductPhotos(
@@ -74,7 +74,7 @@ export function zipEntryNames(photos: readonly ProductPhoto[]): string[] {
 /** Cuántas se leen y convierten a la vez: sharp ya usa varios hilos. */
 const CONCURRENCY = 4;
 
-export async function toJpg(webp: Buffer): Promise<Buffer> {
+async function toJpg(webp: Buffer): Promise<Buffer> {
   return sharp(webp)
     .flatten({ background: "#ffffff" })
     .jpeg({ quality: 90, mozjpeg: true })

@@ -191,7 +191,7 @@ export type SoldProduct = GroupedRow & {
   colors: { color: string | null; units: number; sold: Money }[];
 };
 
-export const RANKING_LIMIT = 10;
+const RANKING_LIMIT = 10;
 
 /** Un producto que en el período solo tuvo devoluciones no entra. */
 export async function bestSellers(

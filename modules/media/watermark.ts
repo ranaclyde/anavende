@@ -5,14 +5,7 @@ import sharp, { type OverlayOptions, type Sharp } from "sharp";
 // La única implementación de la marca (TECHNICAL-SPEC §9.6): la usan la subida
 // y la vista previa, para que lo que se ve sea lo que se guarda.
 
-export {
-  ANCHORS,
-  MAX_LAYERS,
-  MODES,
-  type Anchor,
-  type Layer,
-  type Mode,
-} from "@/modules/media/watermark-layers";
+export { MAX_LAYERS, type Layer } from "@/modules/media/watermark-layers";
 import type { Anchor, Layer } from "@/modules/media/watermark-layers";
 
 export type ReadyLayer = Layer & { image: Buffer };

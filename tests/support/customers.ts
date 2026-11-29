@@ -74,7 +74,7 @@ export async function cartItemCount(cartId: string): Promise<number> {
   return row.n;
 }
 
-export type OrderLine = {
+type OrderLine = {
   variantId: string | null;
   productName: string;
   brandName: string;

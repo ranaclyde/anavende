@@ -13,7 +13,7 @@ import { db } from "@/db";
 const created: { products: string[]; brands: string[]; categories: string[] } =
   { products: [], brands: [], categories: [] };
 
-export type TestVariant = {
+type TestVariant = {
   variantId: string;
   productId: string;
 };
@@ -74,7 +74,7 @@ export async function counters(
   return row;
 }
 
-export type StockMovementRow = {
+type StockMovementRow = {
   type: string;
   quantity: number;
   stockAfter: number;

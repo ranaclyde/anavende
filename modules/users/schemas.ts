@@ -10,25 +10,25 @@ export const phone = argentinePhone({
 });
 
 /** El apellido no se valida como una sola palabra: hay dos apellidos. */
-export const name = z
+const name = z
   .string()
   .trim()
   .min(2, "Escribí tu nombre.")
   .max(60, "Ese nombre es demasiado largo.");
 
-export const lastName = z
+const lastName = z
   .string()
   .trim()
   .min(2, "Escribí tu apellido.")
   .max(60, "Ese apellido es demasiado largo.");
 
-export const email = z
+const email = z
   .string()
   .trim()
   .toLowerCase()
   .pipe(z.email("Ese email no parece válido."));
 
-export const password = z
+const password = z
   .string()
   .min(8, "La contraseña tiene que tener al menos 8 caracteres.")
   .max(72, "La contraseña no puede pasar de 72 caracteres.");
@@ -38,10 +38,7 @@ export const password = z
  * haría del email un redirector abierto, pero rechazarlo frenaría un alta
  * legítima por un parámetro que la persona no ve.
  */
-export const returnPath = z
-  .string()
-  .transform(internalRedirectTarget)
-  .optional();
+const returnPath = z.string().transform(internalRedirectTarget).optional();
 
 /**
  * Turnstile: lo valida GoTrue, acá solo se acota. Opcional porque sin
@@ -58,7 +55,6 @@ export const signUpSchema = z.object({
   returnTo: returnPath,
   captcha,
 });
-export type SignUpInput = z.input<typeof signUpSchema>;
 
 export const signInSchema = z.object({
   email,

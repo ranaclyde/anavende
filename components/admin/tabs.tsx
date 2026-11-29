@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
-export type AdminTab = {
+type AdminTab = {
   href: string;
   label: string;
   isActive: boolean;

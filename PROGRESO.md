@@ -3091,11 +3091,19 @@ esto. Queda:
 - **Exportaciones de shadcn sin usar** en `components/ui` (`DropdownMenuSub…`,
   `DialogTrigger`, `CardFooter`, `ChartLegend`, `TableCaption`,
   `badgeVariants`): vienen con la receta. Lo normal es dejarlas.
-- **Va con F10.7f, no antes**: unas 90 constantes, funciones y tipos
-  exportados que solo se usan dentro de su archivo —les sobra el `export`,
-  no son código muerto— y unos 40 tipos exportados que nadie usa, la mayoría
-  `$inferSelect` de `db/schema`. Esos archivos se van a tocar igual al pasar
-  los nombres a inglés. Para encontrarlos: `npx -y knip@5`.
+- **~~Va con F10.7f, no antes~~ — resuelto el 2026-11-28, en la última
+  tanda de F10.7f.**
+  - A 106 constantes, funciones y tipos que solo se usaban dentro de su
+    archivo se les sacó el `export`.
+  - Se borraron 19 declaraciones que nadie usaba: tipos `z.infer` de los
+    esquemas, `Piece`, `Suffix` y un `statusName` duplicado en
+    `components/shop/purchases`.
+  - Se quitaron tres reexportaciones sin uso: `DomainError` en `lib/action`,
+    las anclas y modos en `modules/media/watermark`, y `schema` en `db`.
+  - `npx -y knip@5 --include exports,types` solo marca lo que queda a
+    propósito: los exports de shadcn, `closeConnection` (la usa
+    `tests/setup`) y `markSvg`/`horizontalSvg` (los usan `scripts/derive-*`).
+    `knip` no ve esas dos carpetas.
 
 **~~La contraseña nueva se definía desde el navegador~~ — resuelto el
 2026-11-27.** Apareció en F10.7e, en un comentario de

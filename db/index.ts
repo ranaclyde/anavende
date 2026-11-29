@@ -61,5 +61,3 @@ export const db = new Proxy({} as PostgresJsDatabase<typeof schema>, {
     return Reflect.get(getConnection().db, prop, receiver);
   },
 });
-
-export { schema };

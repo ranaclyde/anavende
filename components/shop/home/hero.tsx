@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 // El diseño está en DESIGN-REFERENCE §7.1 y el movimiento en TECHNICAL-SPEC §10.5.
 
-export type HeroCategoryItem = {
+type HeroCategoryItem = {
   name: string;
   href: string;
   /** En `-card`. */

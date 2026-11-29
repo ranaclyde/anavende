@@ -33,6 +33,6 @@ export function ColorSwatch({
 }
 
 /** Corte neto: un degradé dibujaría un tercer color que el producto no tiene. */
-export function swatchBackground(hex: string, hex2?: string | null): string {
+function swatchBackground(hex: string, hex2?: string | null): string {
   return hex2 ? `linear-gradient(135deg, ${hex} 50%, ${hex2} 50%)` : hex;
 }

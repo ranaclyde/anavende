@@ -27,7 +27,7 @@ export const TURNSTILE_ENABLED = SITE_KEY !== "";
  * Letras, números, `-` y `_`, hasta 32: lo que acepta Cloudflare. GoTrue no
  * la compara: sirve para contar intentos por pantalla, no para frenarlos.
  */
-export type TurnstileAction = "ingreso" | "alta" | "recuperacion" | "reenvio";
+type TurnstileAction = "ingreso" | "alta" | "recuperacion" | "reenvio";
 
 const SCRIPT_URL =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";

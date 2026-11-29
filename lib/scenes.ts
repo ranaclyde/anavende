@@ -32,7 +32,7 @@ export function easterSunday(year: number): MonthDay {
  * Los dos extremos van incluidos. Navidad cruza el año: `from` es mayor que
  * `to`.
  */
-export function periodOf(scene: Scene, year: number): Period {
+function periodOf(scene: Scene, year: number): Period {
   if (scene === "halloween") {
     return { from: { month: 10, day: 1 }, to: { month: 11, day: 1 } };
   }
@@ -47,7 +47,7 @@ export function periodOf(scene: Scene, year: number): Period {
   };
 }
 
-export const SCENES: readonly Scene[] = ["pascua", "halloween", "navidad"];
+const SCENES: readonly Scene[] = ["pascua", "halloween", "navidad"];
 
 export type AllowedScenes = Record<Scene, boolean>;
 

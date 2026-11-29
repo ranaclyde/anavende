@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * contexto lleva la escala hasta ahí para que el contenido la repita.
  */
 
-export type Scale = "tienda" | "admin";
+type Scale = "tienda" | "admin";
 
 const ScaleContext = React.createContext<Scale>("tienda");
 

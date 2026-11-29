@@ -23,10 +23,7 @@ export type LogoAction =
 export const LOGO_UNTOUCHED: LogoAction = { kind: "mantener" };
 
 /** Lo que se ve ahora: el elegido, el guardado, o nada. */
-export function logoVisible(
-  logo: LogoAction,
-  saved: string | null,
-): string | null {
+function logoVisible(logo: LogoAction, saved: string | null): string | null {
   return logo.kind === "reemplazar"
     ? logo.preview
     : logo.kind === "quitar"

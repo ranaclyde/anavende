@@ -96,6 +96,3 @@ export const imageOrderInput = z.object({
 });
 
 export const imageIdInput = z.object({ id: z.uuid() });
-
-export type CreateVariantInput = z.infer<typeof createVariantInput>;
-export type EditVariantInput = z.infer<typeof editVariantInput>;

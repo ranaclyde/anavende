@@ -20,7 +20,7 @@ export function productCountText(quantity: number): string {
   return quantity === 1 ? "1 producto" : `${quantity} productos`;
 }
 
-export type SplitCategories = {
+type SplitCategories = {
   /** Destacadas con productos. Vacía mientras se busca: estarían dos veces. */
   featured: ShopCategory[];
   /** Todas las que coinciden, destacadas incluidas. */

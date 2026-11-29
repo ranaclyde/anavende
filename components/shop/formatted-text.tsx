@@ -12,7 +12,7 @@ import { Fragment } from "react";
  * filtra quien llama.
  */
 
-export type HeadingStyle = {
+type HeadingStyle = {
   level: "h2" | "h3";
   className: string;
 };

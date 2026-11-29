@@ -37,7 +37,7 @@ export type CheckoutData = {
   expected: readonly ExpectedItem[];
 };
 
-export type CreatedOrder = {
+type CreatedOrder = {
   orderId: string;
   orderNumber: number;
   /** `true` si fue un reintento con la misma clave. */

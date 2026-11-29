@@ -6,7 +6,7 @@ import { cache } from "react";
 import { db } from "@/db";
 import type { LegalSlug } from "@/modules/content/legal-pages";
 
-export type LegalText = {
+type LegalText = {
   slug: LegalSlug;
   title: string;
   content: string;

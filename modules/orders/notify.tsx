@@ -49,7 +49,7 @@ export async function notifyNewOrder(orderId: string): Promise<boolean> {
 }
 
 /** `null` si no hay a quién o qué mandar. */
-export async function buildNotice(orderId: string): Promise<Email | null> {
+async function buildNotice(orderId: string): Promise<Email | null> {
   const data = await noticeData(orderId);
   if (!data) return null;
   const { props, ...envelope } = data;

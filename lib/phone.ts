@@ -23,7 +23,7 @@ type PhoneReading =
  * característica exige una tabla de las 300 que hay, y quitar el que no era
  * guardaría otro número sin avisar.
  */
-export function readPhone(input: string): PhoneReading {
+function readPhone(input: string): PhoneReading {
   const clean = input.trim().replace(/[\s().-]/g, "");
   if (!/^\+?\d+$/.test(clean))
     return { ok: false, reason: "formato", count: 0 };
