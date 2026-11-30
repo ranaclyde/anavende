@@ -27,6 +27,8 @@ Tiene dos lados:
 
 - [Cómo se trabaja](CLAUDE.md): idioma, ramas, PR y lo que se revisa antes
   de commitear.
+- [Desarrollo](docs/DESARROLLO.md): cómo se trabaja una tarea, qué piezas
+  intervienen, de dónde viene cada skill y qué instalar en otra máquina.
 - [Una tarea, de punta a punta](.claude/skills/task/SKILL.md): el flujo de
   la rama al PR, y qué skill se usa en cada paso.
 - [Verificar un cambio](.claude/skills/verify/SKILL.md): qué se corre según
