@@ -13,6 +13,7 @@ Cada tipo de información tiene un solo lugar.
 | Qué se construye | `sdd/`: especificaciones y plan |
 | Cómo es el sistema hoy | `docs/` |
 | Reglas que valen siempre | `CLAUDE.md`, que además importa `AGENTS.md` |
+| Los plugins que usa el proyecto | `.claude/settings.json` |
 | Cómo se trabaja una tarea | Las skills de `.claude/skills/`: `task` y `verify` |
 | Lo que se controla solo antes de subir | Los ganchos de Husky, en `.husky/` |
 | Cómo se presenta un cambio | `.github/pull_request_template.md` |
@@ -40,7 +41,7 @@ flowchart LR
         comentarios["receiving-code-review"]
     end
 
-    subgraph pers ["Skills instaladas en la máquina"]
+    subgraph pers ["Instaladas aparte, en cada máquina"]
         direction TB
         react["vercel-react-best-practices"]
         impeccable["impeccable"]
@@ -97,9 +98,9 @@ demorando, no salteando.
 | `writing-plans` | Plugin superpowers | Arma un plan detallado antes de tocar código | Una tarea grande |
 | `verification-before-completion` | Plugin superpowers | Exige evidencia antes de decir que algo está listo | Junto con `verify` |
 | `receiving-code-review` | Plugin superpowers | Evalúa los comentarios de una revisión con criterio | Al recibir comentarios |
-| `vercel-react-best-practices` | `vercel-labs/agent-skills`, instalada en la máquina | Buenas prácticas de rendimiento de React y Next | Todo código de React o Next |
-| `impeccable` | [`pbakaus/impeccable`](https://impeccable.style/), instalada en la máquina | Dirección de diseño de una interfaz | Antes del primer componente de una pantalla |
-| `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill`, instalada en la máquina | Guías de UI y UX, paletas, tipografías y accesibilidad | Antes del primer componente de una pantalla |
+| `vercel-react-best-practices` | `vercel-labs/agent-skills`, instalada global | Buenas prácticas de rendimiento de React y Next | Todo código de React o Next |
+| `impeccable` | Plugin [`pbakaus/impeccable`](https://impeccable.style/) | Dirección de diseño de una interfaz | Antes del primer componente de una pantalla |
+| `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill`, instalada global | Guías de UI y UX, paletas, tipografías y accesibilidad | Antes del primer componente de una pantalla |
 
 **Lo que este proyecto no usa de superpowers:** los worktrees
 (`using-git-worktrees`), su cierre de rama (`finishing-a-development-branch`,
@@ -110,26 +111,32 @@ mandan `CLAUDE.md` y `task`.
 ## Para trabajar en el proyecto desde otra máquina
 
 Las skills del repositorio y `/code-review` ya están. Lo demás se instala
-aparte:
+aparte.
 
-- **Superpowers**, desde Claude Code:
+**Los plugins: superpowers e impeccable.** `.claude/settings.json` los
+declara, y declara también el marketplace de impeccable. Eso no los
+instala: al confiar en la carpeta, Claude Code registra el marketplace, y
+`/plugin` muestra en «Errors» cada plugin declarado que falta instalar
+(«isn't installed here»). Se instalan una vez por máquina:
 
-  ```
-  /plugin install superpowers@claude-plugins-official
-  ```
+```sh
+claude plugin install superpowers@claude-plugins-official --scope project
+claude plugin install impeccable@impeccable --scope project
+```
 
-- **`vercel-react-best-practices` y `ui-ux-pro-max`**, con el CLI de
-  [skills](https://github.com/vercel-labs/skills), desde sus repositorios:
-  `vercel-labs/agent-skills` y `nextlevelbuilder/ui-ux-pro-max-skill`.
-- **`impeccable`**, con su instalador, que pregunta si va para el proyecto
-  o global (global, como las demás):
+Después, `/reload-plugins` o una sesión nueva. Una máquina donde nunca se
+abrió Claude Code de forma interactiva necesita antes
+`claude plugin marketplace add anthropics/claude-plugins-official`.
 
-  ```sh
-  npx impeccable install
-  ```
+Si impeccable ya estaba instalada como skill suelta en `~/.claude/skills/`,
+se borra esa copia: si no, quedan dos versiones con el mismo nombre. Su
+motor es un binario que se descarga solo, por plataforma, a
+`~/.impeccable/bin/`.
 
-  Se actualiza con `npx impeccable update`. Su motor es un binario que se
-  descarga solo, por plataforma, a `~/.impeccable/bin/`.
+**Las otras dos skills: `vercel-react-best-practices` y `ui-ux-pro-max`.**
+No se distribuyen como plugin. Se instalan globales con el CLI de
+[skills](https://github.com/vercel-labs/skills), desde sus repositorios:
+`vercel-labs/agent-skills` y `nextlevelbuilder/ui-ux-pro-max-skill`.
 
 Sin ellas, el flujo funciona igual, pero los pasos que las nombran quedan
 sin su guía.
