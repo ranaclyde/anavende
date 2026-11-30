@@ -44,7 +44,7 @@ flowchart LR
     subgraph pers ["Instaladas aparte, en cada máquina"]
         direction TB
         react["vercel-react-best-practices"]
-        impeccable["impeccable"]
+        impeccable["impeccable:impeccable"]
         uiux["ui-ux-pro-max"]
     end
 
@@ -99,7 +99,7 @@ demorando, no salteando.
 | `verification-before-completion` | Plugin superpowers | Exige evidencia antes de decir que algo está listo | Junto con `verify` |
 | `receiving-code-review` | Plugin superpowers | Evalúa los comentarios de una revisión con criterio | Al recibir comentarios |
 | `vercel-react-best-practices` | `vercel-labs/agent-skills`, instalada global | Buenas prácticas de rendimiento de React y Next | Todo código de React o Next |
-| `impeccable` | Plugin [`pbakaus/impeccable`](https://impeccable.style/) | Dirección de diseño de una interfaz | Antes del primer componente de una pantalla |
+| `impeccable:impeccable` | Plugin [`pbakaus/impeccable`](https://impeccable.style/) | Dirección de diseño de una interfaz | Antes del primer componente de una pantalla |
 | `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill`, instalada global | Guías de UI y UX, paletas, tipografías y accesibilidad | Antes del primer componente de una pantalla |
 
 **Lo que este proyecto no usa de superpowers:** los worktrees

@@ -62,7 +62,7 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 | Si la tarea toca | Antes de escribir |
 |---|---|
 | React o Next | `vercel-react-best-practices`. La guía de Next es la de `node_modules/next/dist/docs/`, no la de memoria |
-| Un componente o una pantalla nuevos | `impeccable` y `ui-ux-pro-max` antes del primer componente. shadcn/ui antes que un componente propio. Las reglas de `DESIGN.md` |
+| Un componente o una pantalla nuevos | `impeccable:impeccable` y `ui-ux-pro-max` antes del primer componente. shadcn/ui antes que un componente propio. Las reglas de `DESIGN.md` |
 | El esquema | `docs/OPERACION.md`, «Migraciones»: compatible hacia atrás y `.enableRLS()` en toda tabla nueva |
 | Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. El diff del lockfile muestra solo `version`, `resolved` e `integrity` |
 | Una herramienta o convención nueva | `TECHNICAL-SPEC.md` §2.1: si ya se eligió una, se usa esa |
