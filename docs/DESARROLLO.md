@@ -98,7 +98,7 @@ demorando, no salteando.
 | `verification-before-completion` | Plugin superpowers | Exige evidencia antes de decir que algo está listo | Junto con `verify` |
 | `receiving-code-review` | Plugin superpowers | Evalúa los comentarios de una revisión con criterio | Al recibir comentarios |
 | `vercel-react-best-practices` | `vercel-labs/agent-skills`, instalada en la máquina | Buenas prácticas de rendimiento de React y Next | Todo código de React o Next |
-| `impeccable` | Instalada en la máquina | Dirección de diseño de una interfaz | Antes del primer componente de una pantalla |
+| `impeccable` | [`pbakaus/impeccable`](https://impeccable.style/), instalada en la máquina | Dirección de diseño de una interfaz | Antes del primer componente de una pantalla |
 | `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill`, instalada en la máquina | Guías de UI y UX, paletas, tipografías y accesibilidad | Antes del primer componente de una pantalla |
 
 **Lo que este proyecto no usa de superpowers:** los worktrees
@@ -121,8 +121,15 @@ aparte:
 - **`vercel-react-best-practices` y `ui-ux-pro-max`**, con el CLI de
   [skills](https://github.com/vercel-labs/skills), desde sus repositorios:
   `vercel-labs/agent-skills` y `nextlevelbuilder/ui-ux-pro-max-skill`.
-- **`impeccable`** se instaló a mano en `~/.claude/skills/`. Su origen no
-  quedó registrado.
+- **`impeccable`**, con su instalador, que pregunta si va para el proyecto
+  o global (global, como las demás):
+
+  ```sh
+  npx impeccable install
+  ```
+
+  Se actualiza con `npx impeccable update`. Su motor es un binario que se
+  descarga solo, por plataforma, a `~/.impeccable/bin/`.
 
 Sin ellas, el flujo funciona igual, pero los pasos que las nombran quedan
 sin su guía.
