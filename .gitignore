@@ -32,8 +32,9 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# ia
-/.claude
+# ia: de `.claude/` solo se versionan las skills del proyecto
+/.claude/*
+!/.claude/skills/
 /.impeccable
 
 # La previsualización de los emails se regenera con `npm run email`. Lo que
