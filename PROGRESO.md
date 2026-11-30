@@ -3011,6 +3011,15 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
    es: cargar el catálogo (F2.8, punto 1), abrir la tienda, y recién ahí, en
    Search Console, **Sitemaps → `sitemap.xml` → Enviar**, y en **Inspección de
    URLs** pedir la indexación de la home y de algunas fichas.
+9. **Borrar lo que quedó de la instalación de DonWeb, desde el 2026-12-07.**
+   El 2026-11-30 se actualizaron Docker (29.10.1), Traefik (3.8.0, con la
+   etiqueta fija) y Coolify (4.7.10), y Coolify pasó a la ruta oficial
+   (`VERSIONS.md` y `docs/OPERACION.md`, «Actualizar el servidor APP»).
+   Quedaron como red de seguridad la carpeta vieja, `/root/app/data/coolify`,
+   y un volcado de la base de Coolify de antes del upgrade,
+   `/root/coolify-db-2026-11-30.sql`. Si en una semana el panel, los deploys
+   y la tarea `limpiar-cuentas` siguieron andando, se borran las dos:
+   `rm -r /root/app/data/coolify /root/coolify-db-2026-11-30.sql`.
 
 ---
 

@@ -9,6 +9,7 @@ Ampliado el 2026-09-05 con la infraestructura de producción, cuando el
 desarrollo pasó a apuntar al servidor DATA.
 Ampliado el 2026-09-10 con el servidor APP —Coolify y su proxy—, cuando la
 tienda se desplegó por primera vez.
+Actualizado el 2026-11-30: Docker, Traefik y Coolify del servidor APP.
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
@@ -34,17 +35,16 @@ tienda se desplegó por primera vez.
 | Playwright | — | **1.63.0** (`@playwright/test`, 2026-09-08). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo sigue pendiente en F10.2 |
 | PostgreSQL (servidor DATA) | 15+ | **15.8** (`supabase/postgres:15.8.1.085`) — `supabase/config.toml` igualado a esta |
 | Supabase auto-hospedado (servidor DATA) | — | *docker compose* oficial. Las trece imágenes, abajo |
-| Coolify (servidor APP) | — | **4.3.18** — la que instaló el atajo de DonWeb. Registrada el 2026-09-10 |
-| Traefik (proxy del servidor APP) | — | **3.6.25** (*ramequin*, compilado 2026-07-31, go1.26.5). El proxy que trae Coolify, y el único que quedó en pie: el nginx del atajo de DonWeb se apagó y deshabilitó (2026-09-09). **La etiqueta de la imagen es `traefik:v3.6`, que es una serie y no una versión**: el parche sale de `docker exec coolify-proxy traefik version`, no de la etiqueta, y puede cambiar solo — ver la nota de abajo. Hay v3.7 y se deja pasar a propósito: actualizar es una decisión aparte |
+| Docker Engine (servidor APP) | — | **29.10.1**, con Docker Compose **5.8.1**. Actualizados el 2026-11-30 desde Coolify (*Servers → localhost*, parches del sistema) |
+| Coolify (servidor APP) | — | **4.7.10**, desde el 2026-11-30. Antes, 4.3.18, la que instaló el atajo de DonWeb. **La instalación pasó a la ruta oficial**, `/data/coolify/source`: la de DonWeb estaba en `/root/app/data/coolify` y por eso el botón de actualizar no andaba. El detalle, en `docs/OPERACION.md` |
+| Traefik (proxy del servidor APP) | — | **3.8.0**, desde el 2026-11-30, **con la etiqueta fija `traefik:v3.8.0`**. Antes, 3.6.25 con `traefik:v3.6`, que es una serie y cambiaba de parche sola. Se actualizó porque la 3.6 no recibe parches de seguridad desde el 2026-08-16, y la falla de compresión Brotli (GHSA-3rh5-223h-cpwr, alta) solo se corrige en 3.7.20 y 3.8.0. El proxy que trae Coolify, y el único que quedó en pie: el nginx del atajo de DonWeb se apagó y deshabilitó (2026-09-09) |
 
-> **Una etiqueta de serie no fija nada.** Coolify referencia a Traefik como
-> `traefik:v3.6`, así que la próxima vez que esa imagen se descargue puede
-> traer otro parche con el mismo nombre, sin que nadie lo haya pedido y sin
-> que se note. Es exactamente el riesgo que este archivo existe para evitar.
-> No se cambió por ahora —tocar cómo Coolify referencia su propio proxy es
-> meter mano en su instalación—, pero **el número de arriba hay que volver a
-> mirarlo después de cualquier actualización de Coolify**, y no darlo por
-> válido porque está escrito.
+> **La etiqueta de Traefik se fija a mano, con la versión exacta.** Hasta el
+> 2026-11-30 era `traefik:v3.6`, una serie: cada descarga podía traer otro
+> parche con el mismo nombre, sin que nadie lo pidiera. Desde ese día es
+> `traefik:v3.8.0`, escrita en *Servers → localhost → Proxy → Configuration*.
+> Para subirla se cambia esa línea, se guarda y se reinicia el proxy.
+> Coolify no la cambia solo: avisa por email cuando hay otra versión.
 
 ### Imágenes del stack del servidor DATA
 

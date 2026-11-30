@@ -101,11 +101,11 @@ volver a desplegar; cambiarla en Coolify sin reconstruir no hace nada.
 
 ## Lo que corre solo
 
-| Qué                                                 | Cuándo                    | Dónde                                                                                                |
-| --------------------------------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Migraciones                                         | Al arrancar el contenedor | `scripts/migrate.mjs`                                                                                |
-| Healthcheck                                         | Cada 30 segundos          | `scripts/health.mjs` → `/api/salud`                                                                  |
-| Borrar las cuentas sin confirmar de más de 48 horas | Cada hora (`0 * * * *`)   | Tarea programada de Coolify, `node scripts/clean-accounts.mjs`, adentro del contenedor de la tienda  |
+| Qué                                                 | Cuándo                    | Dónde                                                                                               |
+| --------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| Migraciones                                         | Al arrancar el contenedor | `scripts/migrate.mjs`                                                                               |
+| Healthcheck                                         | Cada 30 segundos          | `scripts/health.mjs` → `/api/salud`                                                                 |
+| Borrar las cuentas sin confirmar de más de 48 horas | Cada hora (`0 * * * *`)   | Tarea programada de Coolify, `node scripts/clean-accounts.mjs`, adentro del contenedor de la tienda |
 
 La limpieza sale con código 1 si no puede conectarse o falla la consulta, así
 que en Coolify «Success» quiere decir que corrió de verdad.
@@ -145,6 +145,38 @@ ssh -i ~/.ssh/id_ed25519_anavende -p 5057 root@149.34.225.107  # APP
 
 Coolify entra al APP por el 22 desde adentro, con su propia llave (_Servers
 → localhost → Private Key_), así que no depende de esto.
+
+**Actualizar el servidor APP** (avisos por email de Coolify). De a una cosa
+por vez, y verificando la tienda desde afuera entre una y otra:
+
+- **Parches del sistema** (Docker y compañía): _Servers → localhost_, parches
+  → **Update All**. Reinicia todos los contenedores; la tienda se corta uno o
+  dos minutos.
+- **Traefik**: la etiqueta va fija, con la versión exacta (`traefik:v3.8.0`),
+  en _Servers → localhost → Proxy → Configuration_. Antes de cambiarla, leer
+  las notas de migración de Traefik y copiar la configuración entera. Se
+  cambia la línea `image:`, **Save** y **Restart Proxy**: si la imagen nueva
+  no baja, el proxy viejo sigue andando. Para volver atrás, la etiqueta
+  anterior y otro reinicio.
+- **Coolify**: el botón **Upgrade** del panel, con un backup antes
+  (_Settings → Backup → Back Up Now_). La tienda y el proxy no se cortan;
+  el panel, unos minutos. Si el botón se cuelga, el mismo upgrade a mano, por
+  SSH: `curl -fsSL https://cdn.coollabs.io/coolify/upgrade.sh | bash -s
+<versión>`. Nunca `install.sh`, que cambia los permisos de `/data/coolify`.
+
+**Dónde vive Coolify**: en `/data/coolify/source`, la ruta oficial, desde el
+2026-11-30. El atajo de DonWeb lo había instalado en
+`/root/app/data/coolify/source`, que el upgrade no encuentra; se pasó con
+el `.env` y las llaves SSH copiados. Dos cosas de esa carpeta:
+
+- **El `APP_KEY` del `.env`** descifra las variables guardadas en la base de
+  Coolify. Va también en tu gestor de contraseñas: sin él, un backup de la
+  base no sirve.
+- **`docker-compose.custom.yml`** deja el 8000, el 6001 y el 6002 (el panel
+  y su tiempo real) solo en `127.0.0.1`, como estaban con DonWeb. El
+  archivo oficial los publica hacia afuera, y Traefik llega al panel por la
+  red de Docker, así que no los necesita. El upgrade lo lee solo; no se
+  borra.
 
 **Entrar a Studio**: no está publicado en internet. Se abre un túnel SSH al
 servidor DATA, que escucha SSH en el 5400, y se deja la terminal abierta:
