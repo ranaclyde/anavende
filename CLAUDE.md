@@ -23,15 +23,20 @@ lineamientos.
   las compuertas del plan, accesibilidad) o donde un error sale caro. No un
   test por cada cambio.
 - **Dónde está cada cosa:** especificaciones en `sdd/mvp/`; estado tarea por
-  tarea en `PROGRESO.md`, que se actualiza en el mismo commit que cierra la
-  tarea. Las especificaciones mandan: desviarse es una decisión que se anota.
+  tarea del plan en `PROGRESO.md`, que se actualiza en el mismo commit que
+  cierra la tarea; un arreglo suelto, sin ID de tarea, no se anota ahí. Las
+  especificaciones mandan: desviarse es una decisión que se anota.
 - **Documentación del sistema:** `docs/` cuenta cómo es hoy (arquitectura,
   recorridos y operación). Si una tarea cambia un recorrido, una pieza o la
   forma de operar, actualiza el documento en el mismo commit; un documento
   nuevo se suma al menú del `README.md`.
-- **Flujo:** un push a `main` despliega (Coolify). Nunca push directo: rama,
-  PR y merge con *merge commit* (sin squash ni rebase). El merge lo hace el
-  usuario.
+- **Flujo:** toda tarea que termina en un PR sigue la skill `task`, y se
+  verifica con `verify`. Un push a `main` despliega (Coolify). Nunca push
+  directo: rama, PR y merge con *merge commit* (sin squash ni rebase). El
+  merge lo hace el usuario.
+- **superpowers:** sus skills se usan donde `task` las nombra. Este proyecto
+  trabaja sin worktrees, con tests según las especificaciones y no TDD en
+  todo, con los diseños en `sdd/` y el cierre siempre con un PR.
 - **Ramas:** Conventional Branch — `feat/`, `fix/`, `hotfix/`, `chore/` +
   descripción en español sin tildes + ID de tarea si hay (`feat/f3-7-home`).
 - **Antes de commitear algo que lea la base:** `DATABASE_URL= npx next build`.

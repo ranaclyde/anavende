@@ -27,6 +27,10 @@ Tiene dos lados:
 
 - [Cómo se trabaja](CLAUDE.md): idioma, ramas, PR y lo que se revisa antes
   de commitear.
+- [Una tarea, de punta a punta](.claude/skills/task/SKILL.md): el flujo de
+  la rama al PR, y qué skill se usa en cada paso.
+- [Verificar un cambio](.claude/skills/verify/SKILL.md): qué se corre según
+  lo que tocó el cambio, y cómo se comprueba un despliegue.
 - [Diseño](DESIGN.md): tokens, componentes y la lista de accesibilidad de
   cada pantalla.
 - [Marca](docs/MARCA.md): el logo, sus versiones, cuándo va cada una y cómo
