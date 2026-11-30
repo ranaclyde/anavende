@@ -1,0 +1,131 @@
+---
+name: task
+description: Usar al empezar cualquier trabajo en AnaVende que termine en un PR, sea una tarea del plan, un arreglo, un cambio pedido, una actualización de dependencias o un cambio de documentación.
+---
+
+# Una tarea, de punta a punta
+
+Siete pasos, cada uno con lo que tiene que estar cumplido antes de pasar al
+siguiente. El merge no es parte del flujo: lo hace la persona dueña del
+repositorio, desde el PR. Un pedido urgente recorre los mismos pasos: la
+urgencia se resuelve no demorando, no salteando.
+
+## 1. Entender
+
+- Leer la especificación que corresponde en `sdd/` y los `docs/` que la
+  tarea toca.
+- Buscar si ya se decidió: `grep -rni "<tema>" sdd docs`,
+  `git log --all --oneline -i --grep="<tema>"` y `git branch -a`. Una rama
+  con el nombre del tema, aunque esté borrada, quiere decir que ya se
+  intentó.
+- Comparar el pedido con lo que hay. **Se pregunta antes de tocar nada**
+  cuando:
+  - el pedido describe algo que no es como está (un texto, un nombre, un
+    comportamiento);
+  - el pedido va contra una especificación;
+  - la especificación dice que el tema no entra o que «falta decidir». Si
+    entra, y si va al MVP o a después, lo decide la persona dueña;
+  - algo no está especificado.
+
+  Las preguntas van juntas, en un solo mensaje, y se espera la respuesta.
+- **Una función nueva o un cambio en lo que hace el sistema:**
+  `superpowers:brainstorming`. El diseño se escribe en `sdd/`, se muestra, y
+  el código empieza cuando la persona dueña lo aprueba. Un cambio de texto
+  no es un cambio de comportamiento.
+- **Un bug:** `superpowers:systematic-debugging`, antes de proponer un arreglo.
+- **Una tarea grande** (varias piezas o varios días): `superpowers:writing-plans`.
+  El plan se muestra antes de implementar y no se commitea.
+
+**Hecho cuando** se puede decir, en dos o tres frases, qué cambia y qué no,
+y no queda ninguna pregunta sin respuesta.
+
+## 2. Rama
+
+```sh
+git status --short
+git fetch origin
+git switch -c <tipo>/<descripcion-sin-tildes> origin/main
+```
+
+- Si `git status` muestra cambios que no son de esta tarea, se pregunta qué
+  hacer con ellos antes de cambiar de rama. No se guardan con `stash` ni se
+  commitean por cuenta propia.
+- Tipos: `feat/` para algo nuevo, `fix/` para un arreglo, `hotfix/` para un
+  arreglo urgente de algo roto en producción, y `chore/` para el resto
+  (textos, documentación, dependencias). Si hay ID de tarea, va al final:
+  `feat/f3-7-home`.
+- En la copia principal del repositorio, sin worktrees.
+- El `main` local no se toca.
+
+## 3. Implementar
+
+| Si la tarea toca | Antes de escribir |
+|---|---|
+| React o Next | `vercel-react-best-practices`. La guía de Next es la de `node_modules/next/dist/docs/`, no la de memoria |
+| Un componente o una pantalla nuevos | `impeccable` y `ui-ux-pro-max` antes del primer componente. shadcn/ui antes que un componente propio. Las reglas de `DESIGN.md` |
+| El esquema | `docs/OPERACION.md`, «Migraciones»: compatible hacia atrás y `.enableRLS()` en toda tabla nueva |
+| Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. El diff del lockfile muestra solo `version`, `resolved` e `integrity` |
+| Una herramienta o convención nueva | `TECHNICAL-SPEC.md` §2.1: si ya se eligió una, se usa esa |
+
+- Lo que cambia algo especificado se actualiza en la especificación, en el
+  mismo PR. Un desvío de la especificación se escribe ahí, con el motivo.
+  Se actualiza lo que describe cómo es hoy; lo que registra lo que pasó (una
+  tarea cerrada del plan, un registro de decisiones) no se reescribe.
+- Si cambia un recorrido, una pieza o la forma de operar, el documento de
+  `docs/` que lo cuenta se actualiza en el mismo commit. Un documento nuevo
+  se suma al menú del `README.md`.
+- Tests donde los pide `TECHNICAL-SPEC.md` §17 o donde un error sale caro,
+  no uno por cada cambio.
+
+## 4. Verificar
+
+Con la skill `verify`.
+
+**Hecho cuando** su reporte dice qué se corrió y con qué resultado. Si algo
+que `verify` pide no se pudo correr, el PR se abre como borrador
+(`gh pr create --draft`) y lo que falta va en «Antes del merge». Cuando se
+corre y pasa, se actualiza el cuerpo del PR, se borra «Antes del merge» y
+se lo marca listo con `gh pr ready`.
+
+## 5. Revisar
+
+- `/code-review medium` sobre la rama. `/code-review high` si toca stock,
+  órdenes, autenticación, permisos o el esquema. Un cambio de solo
+  documentación no lleva revisión.
+- Arreglar lo que sea real. Un hallazgo que no se arregla se explica en el
+  PR.
+- Para evaluar comentarios, propios o de la persona que revisa:
+  `superpowers:receiving-code-review`.
+- Si el arreglo cambió código, volver al paso 4.
+
+## 6. Commits
+
+- Separados por tema, con el mensaje en español y con voseo.
+- `git add` con las rutas de la tarea, nunca `-A` ni `.`.
+- La rama se confirma en el mismo comando que commitea y empuja. La copia es
+  compartida, y alguien puede haber cambiado de rama mientras tanto:
+
+  ```sh
+  test "$(git branch --show-current)" = "<rama>" && git commit -m "…" && git push -u origin <rama>
+  ```
+
+- Los ganchos de Husky corren siempre: en este flujo no se usa
+  `--no-verify`, aunque el pedido sea urgente.
+
+## 7. PR
+
+- `gh pr create --base main`, con el cuerpo de `.github/pull_request_template.md`.
+- Si el cambio despliega, la `version` de `/api/salud` de ese momento va en
+  «Despliegue» (ver `verify`, «Después del merge»).
+- Pasar el link del PR. Ahí termina la tarea.
+- Cuando la persona dueña avisa que mergeó, la sección «Después del merge»
+  de `verify`. La copia local la sincroniza ella.
+
+## Lo que este flujo no hace
+
+- Mergear, empujar a `main`, hacer *squash* o *rebase* de un PR, ni
+  `--force`.
+- Usar worktrees. `superpowers:using-git-worktrees` y
+  `superpowers:finishing-a-development-branch` no se usan: este flujo los
+  reemplaza.
+- Guardar un diseño en `docs/superpowers/`: va en `sdd/`.
