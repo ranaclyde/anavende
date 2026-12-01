@@ -1,86 +1,79 @@
-# Lo que antes de cada push se corría a mano: los tipos y el build de la
-# imagen, sin base.
-# Un push a `main` despliega, y lo que rompe un despliegue es un build que
-# falla en Coolify: esto lo frena antes. La skill `verify` lo corre también a
-# mano, antes de commitear (`sh .husky/pre-push`).
-#
-# Los tests no están, decisión tuya del 2026-11-18: eran unos 50 s de cada
-# push y pedían el stack local levantado. Se corren antes de abrir cada PR, y
-# `npm run test:coverage` cuando se quiera ver el número.
+# Antes de cada push: los tipos y el build de la imagen, como en Coolify.
+# Por qué es así, en `docs/OPERACION.md`, «El gancho de pre-push».
+# Corrido a mano (`sh .husky/pre-push`, skill `verify`), revisa la carpeta.
+# Corrido por git al empujar, revisa cada commit que se empuja.
 
-# Lo que cambió: lo commiteado en la rama y también lo que está sin
-# commitear, porque corrido a mano, antes del commit, el código nuevo todavía
-# no está en HEAD.
-base=$(git merge-base HEAD origin/main 2>/dev/null)
-changes=""
-if [ -n "$base" ]; then
-  changes=$(
+set -e
+
+# Lo que no entra en la imagen: las Watch Paths de Coolify.
+outside='(\.md$|^(docs|sdd|tests|supabase|\.claude)/|^scripts/[^/]*\.mts$|^\.env(\.test)?\.example$)'
+
+# $1: el commit que se empuja; vacío, la carpeta con lo sin commitear.
+changed_files() {
+  base=$(git merge-base "${1:-HEAD}" origin/main 2>/dev/null || true)
+  [ -n "$base" ] || return 0
+  if [ -n "$1" ]; then
+    git diff --name-only "$base" "$1"
+  else
     {
       git diff --name-only "$base" HEAD
       git diff --name-only HEAD
       git ls-files --others --exclude-standard
     } | sort -u
-  )
-fi
+  fi
+}
 
-# Solo documentación: no hay nada que compilar.
-if [ -n "$changes" ] && ! printf '%s\n' "$changes" | grep -qvE '\.md$'; then
-  echo "pre-push: solo cambió documentación, no corro nada."
+# $1: la carpeta a revisar; $2: lo que cambió.
+check() {
+  if [ -n "$2" ] && ! printf '%s\n' "$2" | grep -qvE '\.md$'; then
+    echo "pre-push: solo cambió documentación, no corro nada."
+    return 0
+  fi
+
+  echo "pre-push: tipos"
+  # `RouteContext` y los demás tipos globales de Next viven en `.next/types`,
+  # que una carpeta recién extraída no tiene.
+  (cd "$1" && { [ -d .next/types ] || npx next typegen >/dev/null; } && npm run --silent typecheck)
+
+  if [ -n "$2" ] && ! printf '%s\n' "$2" | grep -qvE "$outside"; then
+    echo "pre-push: nada de lo que cambió entra en la imagen, no la compilo."
+    return 0
+  fi
+
+  if ! docker info >/dev/null 2>&1; then
+    echo "pre-push: Docker no está andando. Abrilo y volvé a empujar." >&2
+    return 1
+  fi
+
+  echo "pre-push: build de la imagen"
+  docker build --progress plain --output type=cacheonly \
+    --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000 \
+    --build-arg NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+    --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local \
+    --build-arg NEXT_PUBLIC_SENTRY_DSN=https://prueba@o0.ingest.sentry.io/0 \
+    --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA \
+    "$1"
+}
+
+if [ "$#" -eq 0 ]; then
+  check . "$(changed_files)"
   exit 0
 fi
 
-set -e
+root=$(pwd)
+zero=0000000000000000000000000000000000000000
+refs=$(cat)
 
-echo "pre-push: tipos"
-npm run --silent typecheck
+printf '%s\n' "$refs" | while read -r local_ref local_sha _ _; do
+  [ -n "$local_sha" ] && [ "$local_sha" != "$zero" ] || continue
 
-# Lo que queda afuera de la imagen, las mismas rutas que las Watch Paths de
-# Coolify (`docs/OPERACION.md`, «No todo push despliega»). Si todo lo que
-# cambió es de acá, la imagen no cambia y no se compila: los tipos alcanzan,
-# y un push de tests no pide Docker.
-outside='(\.md$|^(docs|sdd|tests|supabase|\.claude)/|^scripts/[^/]*\.mts$|^\.env(\.test)?\.example$)'
-if [ -n "$changes" ] && ! printf '%s\n' "$changes" | grep -qvE "$outside"; then
-  echo "pre-push: nada de lo que cambió entra en la imagen, no la compilo."
-  exit 0
-fi
-
-# El build, igual que en Coolify: con el mismo Dockerfile y sobre lo que deja
-# pasar `.dockerignore`, no sobre la carpeta entera. Un `next build` local ve
-# archivos que la imagen no tiene, y así pasó #194 y falló el despliegue. La
-# imagen no tiene base ni `.env`, así que es también el build sin base, y sin
-# token de Sentry no sube mapas. Las variables públicas son de prueba: acá no
-# importa adónde apuntan, solo que el build las tenga, como en Coolify.
-#
-# Lo que no es igual: en una Mac con Apple Silicon compila para arm64 y el
-# servidor para amd64. Forzar amd64 emula el procesador y cada push tardaría
-# minutos; una dependencia nativa que falle solo en amd64 no se ve acá.
-if ! docker info >/dev/null 2>&1; then
-  echo "pre-push: Docker no está andando. Abrilo y volvé a empujar." >&2
-  exit 1
-fi
-
-# Al empujar, git le pasa al gancho el remoto y su URL, y se compila lo
-# commiteado, que es lo que va a recibir Coolify: un archivo nuevo sin
-# `git add` no existe para él. Corrido a mano, sin argumentos (`verify`,
-# antes del commit), se compila la carpeta tal como está. Lo commiteado se
-# extrae a una carpeta: un tar por la entrada estándar no aplica
-# `.dockerignore`, y la prueba dejaría de parecerse a Coolify.
-context=.
-if [ "$#" -gt 0 ]; then
   context=$(mktemp -d)
-  trap 'rm -rf "$context"' EXIT
-  git archive --format=tar HEAD | tar -x -C "$context"
-  echo "pre-push: build de la imagen con lo commiteado, como en Coolify"
-else
-  echo "pre-push: build de la imagen con la carpeta actual, como en Coolify"
-fi
+  trap 'rm -rf "$context"' EXIT INT TERM
+  git archive --format=tar "$local_sha" | tar -x -C "$context"
+  ln -s "$root/node_modules" "$context/node_modules"
+  [ ! -f next-env.d.ts ] || cp next-env.d.ts "$context/"
 
-# Sin imagen de salida, solo caché: con una etiqueta fija, cada push dejaría
-# la anterior huérfana, de uno o dos gigas.
-docker build --target builder --progress plain --output type=cacheonly \
-  --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000 \
-  --build-arg NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
-  --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local \
-  --build-arg NEXT_PUBLIC_SENTRY_DSN=https://prueba@o0.ingest.sentry.io/0 \
-  --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA \
-  "$context"
+  echo "pre-push: $local_ref"
+  check "$context" "$(changed_files "$local_sha")" </dev/null
+  rm -rf "$context"
+done
