@@ -146,12 +146,6 @@ export default withSentryConfig(nextConfig, {
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,
 
-  /*
-   * Directo a `sentry.io` los eventos los frenan los bloqueadores. `proxy.ts`
-   * excluye esta ruta: en modo mantenimiento recibiría un 503.
-   */
-  tunnelRoute: "/monitoring",
-
   widenClientFileUpload: true,
 
   // Coolify no define `CI`: con `!process.env.CI` el plugin callaba también

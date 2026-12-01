@@ -26,10 +26,10 @@ Actualizado el 2026-11-30: Docker, Traefik y Coolify del servidor APP.
 | sharp | 0.35.x | 0.35.4 |
 | Lexical (editor de la descripción, RF-15) | 0.50.x | 0.50.0 (`@lexical/react`, `list`, `rich-text`, `markdown`, `utils`) |
 | mdast (sanitizador del servidor, §16) | — | `from-markdown` 2.0.3, `to-markdown` 2.1.2, `gfm` 3.1.0, `micromark-extension-gfm` 3.0.0 |
-| React Email | — | **`react-email` 6.9.3**, y es el paquete entero. `@react-email/components` está **deprecado en todas sus versiones**: la 6 unificó componentes, `render` y CLI en uno solo. Se instaló el deprecado primero y se revirtió — los mantenedores son los de `resend/react-email`, así que no es un secuestro del paquete |
+| React Email | — | **`react-email` 6.11.18**, y es el paquete entero. `@react-email/components` está **deprecado en todas sus versiones**: la 6 unificó componentes, `render` y CLI en uno solo. Se instaló el deprecado primero y se revirtió — los mantenedores son los de `resend/react-email`, así que no es un secuestro del paquete |
 | Resend (envío de E4) | resend 6.x | pendiente, cuando E4 se conecte |
 | ExcelJS | 4.x | pendiente F9.2 |
-| Sentry | @sentry/nextjs | 10.73.0 |
+| Sentry | @sentry/nextjs | **11.21.0** (2026-12-01, desde 10.77.1). La 11 junta por defecto lo que no se le niega: `sendDefaultPii` se reemplazó por `dataCollection`, en `lib/sentry-scrub.ts` |
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
 | Vitest | — | **5.0.0** (F4.0, 2026-09-06). Pidió subir `@types/node` de `^20` a `^22`, que es la versión de Node que §2.1 declara y la que corre de verdad |
 | Playwright | — | **1.63.0** (`@playwright/test`, 2026-09-08). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo sigue pendiente en F10.2 |

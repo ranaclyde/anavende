@@ -1,5 +1,26 @@
 import type { ErrorEvent } from "@sentry/nextjs";
 
+type DataCollection = NonNullable<
+  Parameters<typeof import("@sentry/nextjs").init>[0]
+>["dataCollection"];
+
+// Desde Sentry 11 lo omitido se junta. `beforeSend` no ve las trazas, así
+// que esto es lo que las cubre: nada de usuario, cookies, cuerpos, parámetros
+// de búsqueda, valores de consultas ni variables locales.
+export const dataCollection: DataCollection = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { allow: ["user-agent", "accept-language", "content-type"] },
+  httpBodies: [],
+  urlQueryParams: false,
+  databaseQueryData: false,
+  stackFrameVariables: false,
+  queues: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+};
+
 // Datos personales fuera de Sentry (TECHNICAL-SPEC §16, §19). Por nombre de
 // clave y en profundidad, no por rutas: la ruta que se olvide filtra el dato.
 const SENSITIVE_KEYS = [
