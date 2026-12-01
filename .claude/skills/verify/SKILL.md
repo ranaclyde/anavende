@@ -31,7 +31,7 @@ reinicie Docker, y lo que depende del stack va a «Sin correr».
 | El cambio toca | Se corre |
 |---|---|
 | Cualquier código | `npm run lint`, sobre todo el repo: el gancho de commit solo lintea lo que entra en el commit |
-| Lo que entra en la imagen (`app/`, `components/`, `lib/`, `modules/`, `db/`, configuración) | `sh .husky/pre-push`: los tipos y el build sin base, el mismo comando que corre el gancho al empujar |
+| Lo que entra en la imagen (`app/`, `components/`, `lib/`, `modules/`, `db/`, configuración) | `sh .husky/pre-push`: los tipos y el build de la imagen con Docker, como en Coolify y sin base. Es el mismo comando que corre el gancho al empujar, y pide Docker andando |
 | `modules/`, `lib/` o `db/` | `npm test -- <archivos relacionados>` mientras se trabaja, y `npm test` sin argumentos antes del PR. Vitest corre los archivos de a uno: así está configurado |
 | El esquema | `npm run db:migrate` y `npm run db:verify` |
 | Autenticación, permisos, órdenes o lo que filtra por comprador | `npm run e2e -- isolation.spec.ts`: sin RLS por persona, ese filtrado es la única barrera (`TECHNICAL-SPEC.md` §17.2, punto 6) |

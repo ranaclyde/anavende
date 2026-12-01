@@ -1,4 +1,5 @@
-# Lo que antes de cada push se corría a mano: los tipos y el build sin base.
+# Lo que antes de cada push se corría a mano: los tipos y el build de la
+# imagen, sin base.
 # Un push a `main` despliega, y lo que rompe un despliegue es un build que
 # falla en Coolify: esto lo frena antes. La skill `verify` lo corre también a
 # mano, antes de commitear (`sh .husky/pre-push`).
@@ -33,9 +34,20 @@ set -e
 echo "pre-push: tipos"
 npm run --silent typecheck
 
-# En su propia carpeta y no en `.next`: un build ahí con `next dev` levantado
-# ya le pisó la caché al servidor de desarrollo (`distDir` en
-# `next.config.ts`). Y sin el token de Sentry de `.env.local`: con él, cada
-# push crearía un release y subiría los mapas de un build que no se despliega.
-echo "pre-push: build sin base"
-NEXT_DIST_DIR=.next-verify SENTRY_AUTH_TOKEN= DATABASE_URL= npx next build
+# El build, igual que en Coolify: con el mismo Dockerfile y sobre lo que deja
+# pasar `.dockerignore`, no sobre la carpeta entera. Un `next build` local ve
+# archivos que la imagen no tiene, y así pasó #194 y falló el despliegue. La
+# imagen no tiene base ni `.env`, así que es también el build sin base, y sin
+# token de Sentry no sube mapas. Las variables públicas son las locales: acá
+# no importa adónde apuntan, solo que el build tenga con qué armar las URLs.
+if ! docker info >/dev/null 2>&1; then
+  echo "pre-push: Docker no está andando. Abrilo y volvé a empujar." >&2
+  exit 1
+fi
+
+echo "pre-push: build de la imagen, como en Coolify"
+docker build --target builder --progress plain \
+  --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000 \
+  --build-arg NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+  --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local \
+  -t anavende-verify .

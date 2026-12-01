@@ -28,7 +28,8 @@ reconstruye nada. El botón _Deploy_ de Coolify no pasa por ese filtro.
 
 **Antes del merge**, el build sin base: la compilación de producción no
 tiene base, y `next dev` no muestra ese error. Lo corre el gancho de
-pre-push de Husky, junto con los tipos, y se corre a mano con
+pre-push de Husky, junto con los tipos, con `docker build`: compila lo que
+entra en la imagen (`.dockerignore`), igual que Coolify. Se corre a mano con
 `sh .husky/pre-push` (skill `verify`).
 
 **Lo que sostiene la compilación en el servidor**, y no se quita: el swap del
