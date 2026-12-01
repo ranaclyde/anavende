@@ -14,10 +14,18 @@ urgencia se resuelve no demorando, no salteando.
 
 - Leer la especificación que corresponde en `sdd/` y los `docs/` que la
   tarea toca.
-- Buscar si ya se decidió: `grep -rni "<tema>" sdd docs`,
-  `git log --all --oneline -i --grep="<tema>"` y `git branch -a`. Una rama
-  con el nombre del tema, aunque esté borrada, quiere decir que ya se
-  intentó.
+- Buscar si ya se decidió o se intentó:
+
+  ```sh
+  grep -rni "<tema>" sdd docs
+  git log --all --oneline -i --grep="<tema>"
+  gh pr list --state all --search "<tema>" --limit 100
+  ```
+
+  Las ramas mergeadas se borran, así que los PRs viejos son el registro
+  completo. Un PR o una rama del tema es una pista de trabajo anterior, no
+  una prueba de que esté hecho: se lee qué pasó (mergeado, cerrado sin
+  mergear, abierto).
 - Comparar el pedido con lo que hay. **Se pregunta antes de tocar nada**
   cuando:
   - el pedido describe algo que no es como está (un texto, un nombre, un
@@ -29,12 +37,17 @@ urgencia se resuelve no demorando, no salteando.
 
   Las preguntas van juntas, en un solo mensaje, y se espera la respuesta.
 - **Una función nueva o un cambio en lo que hace el sistema:**
-  `superpowers:brainstorming`. El diseño se escribe en `sdd/`, se muestra, y
-  el código empieza cuando la persona dueña lo aprueba. Un cambio de texto
-  no es un cambio de comportamiento.
+  `superpowers:brainstorming`. El diseño se muestra en la conversación y el
+  código empieza cuando la persona dueña lo aprueba. Aprobado, se escribe en
+  `sdd/` ya en la rama del paso 2, y se commitea con la tarea. Un cambio de
+  texto no es un cambio de comportamiento.
 - **Un bug:** `superpowers:systematic-debugging`, antes de proponer un arreglo.
 - **Una tarea grande** (varias piezas o varios días): `superpowers:writing-plans`.
   El plan se muestra antes de implementar y no se commitea.
+- **Si coinciden**, el orden es siempre entender, aprobar y después planear:
+  una función nueva y grande pasa por brainstorming, la aprobación del
+  diseño y recién ahí writing-plans; un bug grande, por systematic-debugging
+  y después writing-plans. Nunca un plan antes de entender.
 
 **Hecho cuando** se puede decir, en dos o tres frases, qué cambia y qué no,
 y no queda ninguna pregunta sin respuesta.
@@ -62,7 +75,7 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 | Si la tarea toca | Antes de escribir |
 |---|---|
 | React o Next | Lo que pide `CLAUDE.md`, «Cómo escribir React/Next.js», y la guía de Next de `node_modules/next/dist/docs/` (`AGENTS.md`) |
-| Un componente o una pantalla nuevos | `impeccable:impeccable` y `ui-ux-pro-max` antes del primer componente. shadcn/ui antes que un componente propio. Las reglas de `DESIGN.md` |
+| Un componente o una pantalla nuevos | `impeccable:impeccable` y `ui-ux-pro-max` antes del primer componente. Primero lo que ya está en `components/`; si falta, shadcn/ui, que es la base (`DESIGN-REFERENCE.md` §12.2); un componente propio solo si ninguno sirve, diciendo por qué antes de escribirlo. Las reglas de `DESIGN.md` |
 | El esquema | `docs/OPERACION.md`, «Migraciones»: compatible hacia atrás y `.enableRLS()` en toda tabla nueva |
 | Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. El diff del lockfile muestra solo `version`, `resolved` e `integrity` |
 | Una herramienta o convención nueva | `TECHNICAL-SPEC.md` §2.1: si ya se eligió una, se usa esa |
@@ -83,10 +96,8 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 Con la skill `verify`.
 
 **Hecho cuando** su reporte dice qué se corrió y con qué resultado. Si algo
-que `verify` pide no se pudo correr, el PR se abre como borrador
-(`gh pr create --draft`) y lo que falta va en «Antes del merge». Cuando se
-corre y pasa, se actualiza el cuerpo del PR, se borra «Antes del merge» y
-se lo marca listo con `gh pr ready`.
+que `verify` pide no se pudo correr, se anota: el PR del paso 7 va a salir
+como borrador.
 
 ## 5. Revisar
 
@@ -102,7 +113,9 @@ se lo marca listo con `gh pr ready`.
 ## 6. Commits
 
 - Separados por tema, con el mensaje en español y con voseo.
-- `git add` con las rutas de la tarea, nunca `-A` ni `.`.
+- `git add` con las rutas de la tarea, nunca `-A` ni `.`. Antes de
+  commitear, `git diff --cached --name-only` muestra exactamente esos
+  archivos, ni uno más.
 - La rama se confirma en el mismo comando que commitea y empuja. La copia es
   compartida, y alguien puede haber cambiado de rama mientras tanto:
 
@@ -116,11 +129,25 @@ se lo marca listo con `gh pr ready`.
 ## 7. PR
 
 - `gh pr create --base main`, con el cuerpo de `.github/pull_request_template.md`.
+  - Si `verify` dejó algo sin correr: `gh pr create --draft`, con lo que
+    falta en «Antes del merge».
+  - Si se retoma una tarea que ya tiene un PR en borrador: se corre lo que
+    faltaba, se actualiza el cuerpo (`gh pr edit`) con la `version` de
+    `/api/salud` de ese momento, se borra «Antes del merge» y se lo marca
+    listo con `gh pr ready`.
 - Si el cambio despliega, la `version` de `/api/salud` al abrir el PR va en
   «Despliegue» (ver `verify`, «Después del merge»).
 - Pasar el link del PR. Ahí termina la tarea.
 - Cuando la persona dueña avisa que mergeó, la sección «Después del merge»
   de `verify`. La copia local la sincroniza ella.
+
+**Hecho cuando** cada cosa se comprobó, no solo se ejecutó:
+
+- el push llegó: `git status` dice que la rama está al día con `origin`;
+- el PR existe: `gh pr view` lo muestra;
+- su estado, borrador o listo, coincide con lo que dio `verify`.
+
+No se dice que algo se completó sin haber leído el resultado que lo prueba.
 
 ## Lo que este flujo no hace
 
