@@ -35,7 +35,11 @@ urgencia se resuelve no demorando, no salteando.
     entra, y si va al MVP o a después, lo decide la persona dueña;
   - algo no está especificado.
 
-  Las preguntas van juntas, en un solo mensaje, y se espera la respuesta.
+  Las preguntas van de a una, y se espera cada respuesta antes de la
+  siguiente: todas juntas hacen que algo se pierda. Primero la que decide
+  si se sigue o no (por ejemplo, si entra al MVP). Cuando hay caminos
+  claros, la pregunta los ofrece como opciones para elegir, con la
+  recomendada primero y su porqué.
 - **Una función nueva o un cambio en lo que hace el sistema:**
   `superpowers:brainstorming`. El diseño se muestra en la conversación y el
   código empieza cuando la persona dueña lo aprueba. Aprobado, se escribe en
