@@ -18,7 +18,7 @@ urgencia se resuelve no demorando, no salteando.
 
   ```sh
   git fetch origin
-  grep -rni "<tema>" sdd docs
+  grep -rni "<tema>" sdd docs VERSIONS.md
   git log --all --oneline -i --grep="<tema>"
   git branch -a
   gh pr list --state all --search "<tema>" --limit 100
@@ -52,13 +52,24 @@ urgencia se resuelve no demorando, no salteando.
 - **Una actualización de dependencias o un PR de Dependabot:**
   - Ver qué la motiva. Si es un aviso de seguridad:
     `gh api repos/{owner}/{repo}/dependabot/alerts --jq '.[] | select(.state=="open")'`.
-  - Si `overrides` ya fija el paquete del aviso, ver si alcanza con subir
-    ese piso, sin arrastrar a quien depende de él.
+  - Un aviso en una dependencia indirecta se resuelve, en este orden:
+    1. Actualizar el lockfile, si el rango de quien depende ya admite la
+       versión corregida.
+    2. Actualizar a quien depende, si una versión publicada sin cambio de
+       versión mayor admite la corregida.
+    3. Un override en `package.json`, solo si nada de lo anterior alcanza.
+       Se anota en `VERSIONS.md`, «Overrides de npm», con su motivo y la
+       condición para sacarlo.
+  - Cuando se toca un override, se revisa si los otros siguen haciendo
+    falta.
   - Si sube una versión mayor, se pregunta antes de seguir. Migrar bien,
     aunque lleve más tiempo, se prefiere a esquivarla. Antes de escribir se
-    lee la guía de migración.
+    lee la guía de migración. La versión mayor se mira en el diff de
+    `package-lock.json` (la ruta `node_modules/…` y su `version`), no en el
+    título del PR: Dependabot mezcla copias distintas del mismo paquete.
   - Varios PRs de Dependabot abiertos se juntan en uno: cada merge
-    despliega.
+    despliega. Al mergearlo, Dependabot cierra los suyos; el que quede
+    abierto se cierra a mano, con un comentario que diga dónde se resolvió.
 - **Una tarea grande** (varias piezas o varios días): `superpowers:writing-plans`.
   El plan se muestra antes de implementar y no se commitea.
 - **Si coinciden**, el orden es siempre entender, aprobar y después planear:
@@ -123,7 +134,7 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 | React o Next | Lo que pide `CLAUDE.md`, «Cómo escribir React/Next.js», y la guía de Next de `node_modules/next/dist/docs/` (`AGENTS.md`) |
 | Un componente o una pantalla nuevos | `impeccable:impeccable` y `ui-ux-pro-max` antes del primer componente. Primero lo que ya está en `components/`; si falta, shadcn/ui, que es la base (`DESIGN-REFERENCE.md` §12.2); un componente propio solo si ninguno sirve, diciendo por qué antes de escribirlo. Las reglas de `DESIGN.md` |
 | El esquema | `docs/OPERACION.md`, «Migraciones»: compatible hacia atrás y `.enableRLS()` en toda tabla nueva |
-| Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. Si el lockfile lo armó otro (Dependabot), reinstalar con npm 11 no lo cambia; si lo cambia, el diff de esa reinstalación muestra solo `version`, `resolved` e `integrity` |
+| Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. Si el lockfile lo armó otro (Dependabot), reinstalar con npm 11 no lo cambia; si lo cambia, el diff de esa reinstalación muestra solo `version`, `resolved` e `integrity`. Si cambia una versión o un override que registra `VERSIONS.md`, se actualiza ahí, comparándolo con `package-lock.json` |
 | Una herramienta o convención nueva | `TECHNICAL-SPEC.md` §2.1: si ya se eligió una, se usa esa |
 
 - Lo que cambia algo especificado se actualiza en la especificación, en el
@@ -196,7 +207,9 @@ como borrador.
 
 **Hecho cuando** cada cosa se comprobó, no solo se ejecutó:
 
-- el push llegó: `git status` dice que la rama está al día con `origin`;
+- el push llegó: `git status -sb` muestra la rama siguiendo a
+  `origin/<rama>` y al día. Si dice `origin/main`, la rama todavía sigue a
+  la base de la que salió y el push no se hizo;
 - el PR existe: `gh pr view` lo muestra;
 - su estado, borrador o listo, coincide con lo que dio `verify`.
 
