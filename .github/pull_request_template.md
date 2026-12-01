@@ -22,4 +22,4 @@
 
 ## Despliegue
 
-<!-- Si despliega o no (Watch Paths de Coolify), si trae migraciones, y la `version` de /api/salud de antes del merge. -->
+<!-- Si despliega o no (Watch Paths de Coolify), si trae migraciones, y la `version` de /api/salud al abrir el PR. -->

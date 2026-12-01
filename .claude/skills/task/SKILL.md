@@ -61,7 +61,7 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 
 | Si la tarea toca | Antes de escribir |
 |---|---|
-| React o Next | `vercel-react-best-practices`. La guía de Next es la de `node_modules/next/dist/docs/`, no la de memoria |
+| React o Next | Lo que pide `CLAUDE.md`, «Cómo escribir React/Next.js», y la guía de Next de `node_modules/next/dist/docs/` (`AGENTS.md`) |
 | Un componente o una pantalla nuevos | `impeccable:impeccable` y `ui-ux-pro-max` antes del primer componente. shadcn/ui antes que un componente propio. Las reglas de `DESIGN.md` |
 | El esquema | `docs/OPERACION.md`, «Migraciones»: compatible hacia atrás y `.enableRLS()` en toda tabla nueva |
 | Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. El diff del lockfile muestra solo `version`, `resolved` e `integrity` |
@@ -74,8 +74,9 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 - Si cambia un recorrido, una pieza o la forma de operar, el documento de
   `docs/` que lo cuenta se actualiza en el mismo commit. Un documento nuevo
   se suma al menú del `README.md`.
-- Tests donde los pide `TECHNICAL-SPEC.md` §17 o donde un error sale caro,
-  no uno por cada cambio.
+- Tests donde los piden las especificaciones (`TECHNICAL-SPEC.md` §17, las
+  compuertas del plan, la accesibilidad) o donde un error sale caro, no uno
+  por cada cambio. Cómo se corren está en `verify`.
 
 ## 4. Verificar
 
@@ -115,7 +116,7 @@ se lo marca listo con `gh pr ready`.
 ## 7. PR
 
 - `gh pr create --base main`, con el cuerpo de `.github/pull_request_template.md`.
-- Si el cambio despliega, la `version` de `/api/salud` de ese momento va en
+- Si el cambio despliega, la `version` de `/api/salud` al abrir el PR va en
   «Despliegue» (ver `verify`, «Después del merge»).
 - Pasar el link del PR. Ahí termina la tarea.
 - Cuando la persona dueña avisa que mergeó, la sección «Después del merge»

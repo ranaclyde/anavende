@@ -30,8 +30,9 @@ reinicie Docker, y lo que depende del stack va a «Sin correr».
 | Lo que entra en la imagen (`app/`, `components/`, `lib/`, `modules/`, `db/`, configuración) | `sh .husky/pre-push`: los tipos y el build sin base, el mismo comando que corre el gancho al empujar |
 | `modules/`, `lib/` o `db/` | `npm test -- <archivos relacionados>` mientras se trabaja, y `npm test` sin argumentos antes del PR. Vitest corre los archivos de a uno: así está configurado |
 | El esquema | `npm run db:migrate` y `npm run db:verify` |
-| Algo que se ve en una pantalla | `npm run e2e -- <specs de esa pantalla> accessibility.spec.ts`. Si cambia un texto, también los specs que lo buscan por nombre (`grep -rn "<texto>" tests/e2e`). Una página nueva se suma a `SCREENS`. Y la lista a mano de `DESIGN.md`, «Accesibilidad: lo que se revisa en cada tarea», sobre lo que cambió |
-| Solo documentación | Nada que correr. Se revisan los enlaces |
+| Autenticación, permisos, órdenes o lo que filtra por comprador | `npm run e2e -- isolation.spec.ts`: sin RLS por persona, ese filtrado es la única barrera (`TECHNICAL-SPEC.md` §17.2, punto 6) |
+| Algo que se ve en una pantalla | `npm run e2e -- <specs de esa pantalla> accessibility.spec.ts keyboard.spec.ts`. Si cambia un texto, también los specs que lo buscan por nombre (`grep -rn "<texto>" tests/e2e`). Una página nueva se suma a `SCREENS`. Y la lista a mano de `DESIGN.md`, «Accesibilidad: lo que se revisa en cada tarea», sobre lo que cambió |
+| Solo documentación | Nada que correr. Los enlaces y las rutas que cita se revisan a mano: que los archivos existan (`ls`) y que las secciones citadas estén |
 
 **El build sin base.** Producción compila sin `DATABASE_URL`, y `next dev`
 no muestra ese error. En la tabla final del build, una ruta que lee la base
@@ -67,9 +68,11 @@ producción») se anota como «comprobado en local, pendiente en producción».
    Paths* de Coolify (`docs/OPERACION.md`, «No todo push despliega»), no
    despliega, y se dice así.
 3. **Si despliega**, se compara la `version` de `/api/salud` con la que quedó
-   anotada en el PR, en «Despliegue». Cuando cambia, el contenedor nuevo
-   arrancó, y con él las migraciones. El build tarda unos minutos: se
-   reintenta cada uno o dos.
+   anotada en el PR, en «Despliegue». Cuando cambia, arrancó un contenedor
+   nuevo, y con él las migraciones. La `version` es el `BUILD_ID` de Next,
+   no un commit: prueba que entró un build nuevo, no que sea el de este PR.
+   Si desde que se abrió se mergeó otro PR que despliega, se dice así. El
+   build tarda unos minutos: se reintenta cada uno o dos.
 
    ```sh
    curl -s https://anavende.com.ar/api/salud
@@ -79,6 +82,3 @@ producción») se anota como «comprobado en local, pendiente en producción».
    pero no que entró el build nuevo. Se dice así.
 4. `/api/salud` alcanza: la tienda puede estar en mantenimiento a propósito
    y contestar 503 en el resto de las páginas.
-
-Lo que se verifica en los servidores lo ejecuta la persona que tiene acceso.
-Desde afuera se comprueba con `curl` y `dig`.
