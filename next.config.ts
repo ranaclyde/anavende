@@ -104,13 +104,6 @@ const nextConfig: NextConfig = {
    */
   output: "standalone",
 
-  /**
-   * Solo el gancho de pre-push lo cambia: un `next build` sobre `.next` con
-   * `next dev` levantado le pisa la caché al servidor de desarrollo. El
-   * Dockerfile no lo define y la imagen busca el build en `.next`.
-   */
-  distDir: process.env.NEXT_DIST_DIR || ".next",
-
   poweredByHeader: false,
 
   async headers() {

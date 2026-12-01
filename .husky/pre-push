@@ -7,14 +7,12 @@
 # Los tests no están, decisión tuya del 2026-11-18: eran unos 50 s de cada
 # push y pedían el stack local levantado. Se corren antes de abrir cada PR, y
 # `npm run test:coverage` cuando se quiera ver el número.
-#
-# Corre sobre la copia de trabajo, no solo sobre lo commiteado: si quedó algo
-# sin commitear, se verifica con eso adentro.
 
-# Si lo que cambió es solo documentación, no hay nada que compilar. Cuenta lo
-# commiteado en la rama y también lo que está sin commitear: corrido a mano,
-# antes del commit, el código nuevo todavía no está en HEAD.
+# Lo que cambió: lo commiteado en la rama y también lo que está sin
+# commitear, porque corrido a mano, antes del commit, el código nuevo todavía
+# no está en HEAD.
 base=$(git merge-base HEAD origin/main 2>/dev/null)
+changes=""
 if [ -n "$base" ]; then
   changes=$(
     {
@@ -23,10 +21,12 @@ if [ -n "$base" ]; then
       git ls-files --others --exclude-standard
     } | sort -u
   )
-  if [ -n "$changes" ] && ! printf '%s\n' "$changes" | grep -qvE '\.md$'; then
-    echo "pre-push: solo cambió documentación, no corro nada."
-    exit 0
-  fi
+fi
+
+# Solo documentación: no hay nada que compilar.
+if [ -n "$changes" ] && ! printf '%s\n' "$changes" | grep -qvE '\.md$'; then
+  echo "pre-push: solo cambió documentación, no corro nada."
+  exit 0
 fi
 
 set -e
@@ -34,20 +34,53 @@ set -e
 echo "pre-push: tipos"
 npm run --silent typecheck
 
+# Lo que queda afuera de la imagen, las mismas rutas que las Watch Paths de
+# Coolify (`docs/OPERACION.md`, «No todo push despliega»). Si todo lo que
+# cambió es de acá, la imagen no cambia y no se compila: los tipos alcanzan,
+# y un push de tests no pide Docker.
+outside='(\.md$|^(docs|sdd|tests|supabase|\.claude)/|^scripts/[^/]*\.mts$|^\.env(\.test)?\.example$)'
+if [ -n "$changes" ] && ! printf '%s\n' "$changes" | grep -qvE "$outside"; then
+  echo "pre-push: nada de lo que cambió entra en la imagen, no la compilo."
+  exit 0
+fi
+
 # El build, igual que en Coolify: con el mismo Dockerfile y sobre lo que deja
 # pasar `.dockerignore`, no sobre la carpeta entera. Un `next build` local ve
 # archivos que la imagen no tiene, y así pasó #194 y falló el despliegue. La
 # imagen no tiene base ni `.env`, así que es también el build sin base, y sin
-# token de Sentry no sube mapas. Las variables públicas son las locales: acá
-# no importa adónde apuntan, solo que el build tenga con qué armar las URLs.
+# token de Sentry no sube mapas. Las variables públicas son de prueba: acá no
+# importa adónde apuntan, solo que el build las tenga, como en Coolify.
+#
+# Lo que no es igual: en una Mac con Apple Silicon compila para arm64 y el
+# servidor para amd64. Forzar amd64 emula el procesador y cada push tardaría
+# minutos; una dependencia nativa que falle solo en amd64 no se ve acá.
 if ! docker info >/dev/null 2>&1; then
   echo "pre-push: Docker no está andando. Abrilo y volvé a empujar." >&2
   exit 1
 fi
 
-echo "pre-push: build de la imagen, como en Coolify"
-docker build --target builder --progress plain \
+# Al empujar, git le pasa al gancho el remoto y su URL, y se compila lo
+# commiteado, que es lo que va a recibir Coolify: un archivo nuevo sin
+# `git add` no existe para él. Corrido a mano, sin argumentos (`verify`,
+# antes del commit), se compila la carpeta tal como está. Lo commiteado se
+# extrae a una carpeta: un tar por la entrada estándar no aplica
+# `.dockerignore`, y la prueba dejaría de parecerse a Coolify.
+context=.
+if [ "$#" -gt 0 ]; then
+  context=$(mktemp -d)
+  trap 'rm -rf "$context"' EXIT
+  git archive --format=tar HEAD | tar -x -C "$context"
+  echo "pre-push: build de la imagen con lo commiteado, como en Coolify"
+else
+  echo "pre-push: build de la imagen con la carpeta actual, como en Coolify"
+fi
+
+# Sin imagen de salida, solo caché: con una etiqueta fija, cada push dejaría
+# la anterior huérfana, de uno o dos gigas.
+docker build --target builder --progress plain --output type=cacheonly \
   --build-arg NEXT_PUBLIC_SITE_URL=http://localhost:3000 \
   --build-arg NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
   --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local \
-  -t anavende-verify .
+  --build-arg NEXT_PUBLIC_SENTRY_DSN=https://prueba@o0.ingest.sentry.io/0 \
+  --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA \
+  "$context"
