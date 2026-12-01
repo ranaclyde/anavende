@@ -22,9 +22,9 @@ se cargan; los valores viven en Coolify y en el servidor de datos.
 
 **No todo push despliega.** Las _Watch Paths_ de Coolify, que se configuran
 en el panel de la aplicación y no en el repositorio, dejan afuera lo que no
-entra en la imagen: los `.md`, `sdd/`, `tests/`, `supabase/`, los scripts
-`.mts` y los `.env*.example`. Un push que solo toca documentación no
-reconstruye nada. El botón _Deploy_ de Coolify no pasa por ese filtro.
+entra en la imagen: los `.md`, `docs/`, `sdd/`, `tests/`, `supabase/`,
+`.claude/`, los `.mts` de `scripts/` y los dos `.env*.example`. Un push que
+solo toca eso no reconstruye nada. El botón _Deploy_ de Coolify no pasa por ese filtro.
 
 **Antes del merge**, el build sin base: la compilación de producción no
 tiene base, y `next dev` no muestra ese error. Lo corre el gancho de
