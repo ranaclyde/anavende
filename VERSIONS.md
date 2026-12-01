@@ -10,11 +10,12 @@ desarrollo pasó a apuntar al servidor DATA.
 Ampliado el 2026-09-10 con el servidor APP —Coolify y su proxy—, cuando la
 tienda se desplegó por primera vez.
 Actualizado el 2026-11-30: Docker, Traefik y Coolify del servidor APP.
+Actualizado el 2026-12-01: los overrides de npm, con su motivo.
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
 | Node.js | 22 LTS | v22.22.0 (`@types/node` 22.20.1) |
-| npm | — | 10.9.4 |
+| npm | — | **11**, para todo lo que reescribe `package-lock.json` (`npx -y npm@11`). La imagen de Docker trae la de `node:22` (10.9.x) y solo instala con `npm ci` |
 | Next.js | 16.3.x | 16.3.4 |
 | React | 19.2 | 19.2.8 |
 | TypeScript | 5.x | 5.9.3 |
@@ -68,6 +69,26 @@ producción que nadie pidió.
 | Analytics (Logflare) | `supabase/logflare:1.27.0` |
 | Vector | `timberio/vector:0.28.1-alpine` |
 | imgproxy | `darthsim/imgproxy:v3.8.0` |
+
+## Overrides de npm
+
+Los `overrides` de `package.json` fuerzan una versión que quien depende del
+paquete no admite. Se usan solo cuando ninguna versión publicada de quien
+depende admite la versión corregida: si actualizarlo alcanza, sin versión
+mayor, se actualiza y no se fuerza nada. Cada uno se va el día que se cumple
+su condición.
+
+| Override | Por qué | Se saca cuando |
+|---|---|---|
+| `esbuild` `^0.25.12` para `@esbuild-kit/core-utils` | `drizzle-kit` (desarrollo) trae `@esbuild-kit/esm-loader`, que pide `esbuild ~0.18.20`, vulnerable. Ni `drizzle-kit` 0.31.11, la última al 2026-12-01, dejó de traerlo | `drizzle-kit` deja de depender de `@esbuild-kit/esm-loader` |
+| `uuid` `^11.1.1` para `exceljs` | `exceljs` 4.4.0 pide `uuid ^8.3.0`, vulnerable. Va a producción: es la exportación a Excel. No publica versiones desde 2024 | Sale una versión de `exceljs` que pide `uuid` corregido, o se reemplaza `exceljs` |
+
+El 2026-12-01 se sacaron dos que ya no hacían falta, porque el rango de
+quien depende ya admite la versión corregida: `glob` para Sentry (la 11.21
+pide `^14.0.3`; corregida desde 14.0.6) y `minimatch` para `typescript-eslint`
+(la 8.74 pide `^11.0.1`; corregida desde 11.0.8). La versión corregida la
+mantiene el lockfile (14.0.7 y 11.0.10), no el rango: si una reinstalación la
+bajara, Dependabot vuelve a avisar.
 
 ---
 
