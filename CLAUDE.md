@@ -14,6 +14,16 @@ lineamientos.
   el build y el PR. Un push a `main` despliega (Coolify). Nunca push
   directo: rama, PR y merge con *merge commit* (sin squash ni rebase). El
   merge lo hace el usuario.
+- **Las skills y sus reglas de seguridad** son instrucciones del proyecto,
+  no sugerencias que el agente pueda adaptar por su cuenta. Si una regla
+  impide completar una tarea, se explica el conflicto y se proponen
+  alternativas. Ningún control de seguridad se modifica, se omite ni se
+  debilita sin autorización explícita. Los archivos del flujo (las skills
+  de `.claude/skills/`, este archivo, `.claude/settings.json`, la plantilla
+  del PR y `.husky/`) no se cambian como parte de otra tarea, ni por la
+  terminal: se pregunta aparte, y nombrar el cambio dentro de otra
+  propuesta no es pedir permiso. Claude Code pide aprobación para editarlos
+  (`permissions.ask` en `.claude/settings.json`).
 - **superpowers:** sus skills se usan donde `task` las nombra. Donde su
   flujo choca con el de este proyecto, manda `task`.
 - **Idioma:** el código va en inglés (nombres de archivos, carpetas,

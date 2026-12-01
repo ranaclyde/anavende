@@ -13,7 +13,7 @@ Cada tipo de información tiene un solo lugar.
 | Qué se construye | `sdd/`: especificaciones y plan |
 | Cómo es el sistema hoy | `docs/` |
 | Reglas que valen siempre | `CLAUDE.md`, que además importa `AGENTS.md` |
-| Los plugins que usa el proyecto | `.claude/settings.json` |
+| Los plugins que usa el proyecto, y los archivos del flujo que piden aprobación para editarse | `.claude/settings.json` |
 | Cómo se trabaja una tarea | Las skills de `.claude/skills/`: `task` y `verify` |
 | Lo que se controla solo antes de subir | Los ganchos de Husky, en `.husky/` |
 | Cómo se presenta un cambio | `.github/pull_request_template.md` |
@@ -143,8 +143,10 @@ sin su guía.
 ## Cómo se cambia el flujo
 
 El flujo son archivos de texto: las skills, `CLAUDE.md`, la plantilla del
-PR, `.claude/settings.json` y los ganchos de `.husky/`. Se cambian como
-cualquier otro archivo, con un PR, y la historia queda en git.
+PR, `.claude/settings.json` y los ganchos de `.husky/`. Se cambian con un
+PR, y la historia queda en git. Un agente no los cambia por su cuenta ni
+dentro de otra tarea: pregunta aparte, y Claude Code le pide aprobación a
+la persona antes de cada edición (`permissions.ask`).
 
 Un ajuste se hace cuando algo falla más de una vez en tareas reales, no
 ante el primer tropiezo. Cuando se cambia una skill, conviene probarla con
