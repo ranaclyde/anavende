@@ -11,8 +11,17 @@ proyecto de `superpowers:verification-before-completion`.
 
 ## Antes de empezar
 
-Los tests y los E2E corren solo contra el stack local, y se niegan a
-arrancar si apuntan a otro lado:
+Todo lo que lee o escribe la base corre solo contra el stack local. Los
+tests y los E2E se niegan a arrancar si apuntan a otro lado
+(`scripts/local-only.mts`); las migraciones no tienen esa guarda. Antes de
+`db:migrate` o `db:verify`, se confirma que `DATABASE_URL` de `.env.local`
+apunta a `127.0.0.1:54322`, sin mostrar la clave:
+
+```sh
+grep -E '^DATABASE_URL=' .env.local | sed -E 's#://[^@]*@#://***@#'
+```
+
+Si apunta a otro lado, no se migra y se pregunta. Para levantar el stack:
 
 ```sh
 npm run dev:stack
@@ -33,6 +42,11 @@ reinicie Docker, y lo que depende del stack va a «Sin correr».
 | Autenticación, permisos, órdenes o lo que filtra por comprador | `npm run e2e -- isolation.spec.ts`: sin RLS por persona, ese filtrado es la única barrera (`TECHNICAL-SPEC.md` §17.2, punto 6) |
 | Algo que se ve en una pantalla | `npm run e2e -- <specs de esa pantalla> accessibility.spec.ts keyboard.spec.ts`. Si cambia un texto, también los specs que lo buscan por nombre (`grep -rn "<texto>" tests/e2e`). Una página nueva se suma a `SCREENS`. Y la lista a mano de `DESIGN.md`, «Accesibilidad: lo que se revisa en cada tarea», sobre lo que cambió |
 | Solo documentación | Nada que correr. Los enlaces y las rutas que cita se revisan a mano: que los archivos existan (`ls`) y que las secciones citadas estén |
+
+Se corre solo lo que la tabla le pide a este cambio, en este orden: lint y
+unit, que son lo más rápido; la migración, antes que cualquier cosa que use
+la base; los tipos y el build; los E2E; y al final lo que se mira a mano.
+Si algo falla, no se sigue con lo que viene después.
 
 **El build sin base.** Producción compila sin `DATABASE_URL`, y `next dev`
 no muestra ese error. En la tabla final del build, una ruta que lee la base
@@ -55,8 +69,16 @@ correr».
 - **Sin correr:** qué, y por qué.
 ```
 
-Si algo de la tabla quedó sin correr, el PR se abre como borrador, y lo que
-falta va en «Antes del merge».
+Cada paso termina de una de tres formas, y cada una se trata distinto:
+
+- **Pasa:** se anota en el reporte.
+- **Falla:** se arregla y se vuelve a correr. Con algo en rojo no se abre
+  el PR, ni como borrador. Si el fallo ya estaba en `main` y no es de esta
+  tarea, se avisa y se pregunta qué hacer; no se arregla por cuenta propia.
+- **No se pudo correr:** se anota el motivo en «Sin correr». Si es algo que
+  la tabla le pide a este cambio, el PR se abre como borrador y lo que
+  falta va en «Antes del merge». Lo que la tabla no le pide al cambio no
+  queda pendiente.
 
 Lo que solo vale en producción (`TECHNICAL-SPEC.md` §18.2, «Solo vale en
 producción») se anota como «comprobado en local, pendiente en producción».
@@ -75,7 +97,7 @@ producción») se anota como «comprobado en local, pendiente en producción».
    build tarda unos minutos: se reintenta cada uno o dos.
 
    ```sh
-   curl -s https://anavende.com.ar/api/salud
+   curl -sS --max-time 15 https://anavende.com.ar/api/salud
    ```
 
    Si no hay una `version` anotada, un 200 dice que producción está sana,
