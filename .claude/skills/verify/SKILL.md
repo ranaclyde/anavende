@@ -14,16 +14,19 @@ proyecto de `superpowers:verification-before-completion`.
 Todo lo que lee o escribe la base corre solo contra el stack local. Los
 tests y los E2E se niegan a arrancar si apuntan a otro lado
 (`scripts/local-only.mts`); las migraciones no tienen esa guarda. Antes de
-`db:migrate` o `db:verify`, se comprueba que `DATABASE_URL` de `.env.local`
-apunte al host `127.0.0.1` y al puerto `54322`. Que sea loopback no
-alcanza: por el túnel SSH, producción también se ve como `127.0.0.1`. El
-comando compara sin imprimir la URL, que lleva la clave:
+`db:migrate` o `db:verify`, se comprueba que `DATABASE_URL` apunte al host
+`127.0.0.1` y al puerto `54322`. Que sea loopback no alcanza: por el túnel
+SSH, producción también se ve como `127.0.0.1`. Se mira el valor que van a
+usar, no el archivo: los dos cargan `.env.local` con
+`process.loadEnvFile`, que no pisa un `DATABASE_URL` ya exportado en la
+terminal. Este comando lo resuelve igual que ellos y muestra solo host y
+puerto, sin la clave:
 
 ```sh
-grep -qE '^DATABASE_URL=postgres(ql)?://[^@]*@127\.0\.0\.1:54322/' .env.local && echo "local" || echo "NO es el stack local"
+node -e 'try{process.loadEnvFile(".env.local")}catch{}; const u=new URL(process.env.DATABASE_URL); console.log(u.hostname+":"+u.port)'
 ```
 
-Si no dice `local`, no se migra y se pregunta. Para levantar el stack:
+Si no dice `127.0.0.1:54322`, no se migra y se pregunta. Para levantar el stack:
 
 ```sh
 npm run dev:stack
