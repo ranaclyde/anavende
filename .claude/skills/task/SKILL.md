@@ -17,13 +17,16 @@ urgencia se resuelve no demorando, no salteando.
 - Buscar si ya se decidió o se intentó:
 
   ```sh
+  git fetch origin
   grep -rni "<tema>" sdd docs
   git log --all --oneline -i --grep="<tema>"
+  git branch -a
   gh pr list --state all --search "<tema>" --limit 100
   ```
 
-  Las ramas mergeadas se borran, así que los PRs viejos son el registro
-  completo. Un PR o una rama del tema es una pista de trabajo anterior, no
+  Las ramas mergeadas se borran, así que los PRs son el registro de lo que
+  llegó a GitHub; `git branch -a` muestra además las ramas vivas, locales o
+  remotas. Un PR o una rama del tema es una pista de trabajo anterior, no
   una prueba de que esté hecho: se lee qué pasó (mergeado, cerrado sin
   mergear, abierto).
 - Comparar el pedido con lo que hay. **Se pregunta antes de tocar nada**
@@ -57,6 +60,20 @@ urgencia se resuelve no demorando, no salteando.
 y no queda ninguna pregunta sin respuesta.
 
 ## 2. Rama
+
+Primero, si la tarea ya tiene un PR abierto (lo mostró la búsqueda del paso
+1, o la persona lo nombra), se sigue en su rama. Nunca un segundo PR para el
+mismo trabajo:
+
+```sh
+git status --short
+git fetch origin
+gh pr view <número> --json headRefName,isDraft,state
+git switch <rama-del-pr>
+```
+
+`git switch` con el nombre de una rama que solo existe en `origin` la trae
+y queda siguiéndola. Si no hay PR, rama nueva:
 
 ```sh
 git status --short
@@ -129,16 +146,21 @@ como borrador.
 
 - Los ganchos de Husky corren siempre: en este flujo no se usa
   `--no-verify`, aunque el pedido sea urgente.
+- Los agentes que se lanzan en paralelo no hacen operaciones de git en esta
+  copia (ni `switch`, ni `add`, ni `commit`, ni `push`): leen y reportan. Las
+  operaciones de git las hace un solo agente, el que lleva la tarea.
 
 ## 7. PR
 
-- `gh pr create --base main`, con el cuerpo de `.github/pull_request_template.md`.
-  - Si `verify` dejó algo sin correr: `gh pr create --draft`, con lo que
+- Uno solo de estos, según cómo terminó `verify`, y siempre con el cuerpo de
+  `.github/pull_request_template.md`:
+  - Nada quedó sin correr: `gh pr create --base main`.
+  - Algo quedó sin correr: `gh pr create --base main --draft`, con lo que
     falta en «Antes del merge».
-  - Si se retoma una tarea que ya tiene un PR en borrador: se corre lo que
-    faltaba, se actualiza el cuerpo (`gh pr edit`) con la `version` de
-    `/api/salud` de ese momento, se borra «Antes del merge» y se lo marca
-    listo con `gh pr ready`.
+- Si se retoma una tarea que ya tiene un PR en borrador, no se crea otro:
+  se corre lo que faltaba, se actualiza el cuerpo (`gh pr edit`) con la
+  `version` de `/api/salud` de ese momento, se borra «Antes del merge» y se
+  lo marca listo con `gh pr ready`.
 - Si el cambio despliega, la `version` de `/api/salud` al abrir el PR va en
   «Despliegue» (ver `verify`, «Después del merge»).
 - Pasar el link del PR. Ahí termina la tarea.
