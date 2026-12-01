@@ -31,9 +31,13 @@ lineamientos.
   `PROGRESO.md`, que se actualiza en el mismo commit que cierra la tarea; un
   arreglo suelto, sin ID de tarea, no se anota ahí.
 - **Seguridad:** la autorización vive en el servidor, en las Server Actions
-  y las guardias. RLS está activado sin políticas, solo como cerrojo
-  (`TECHNICAL-SPEC.md` §13.8): no se escriben políticas por persona. La
-  clave `service_role` se usa solo en `lib/supabase/service.ts`.
+  y las guardias. Toda consulta a datos de un comprador filtra por el id de
+  la sesión verificada en el servidor, nunca por un parámetro que manda el
+  cliente: sin RLS por persona, ese filtro es la única barrera
+  (`TECHNICAL-SPEC.md` §13.8). RLS está activado sin políticas, como cerrojo
+  frente a la API de Supabase, y no se crean políticas RLS. La clave
+  `service_role` se lee solo en `lib/supabase/service.ts`, que importa
+  `server-only`: si termina en un componente del cliente, el build falla.
 - **Servidores:** no hay acceso, ni por SSH, ni por los paneles, ni con
   otras credenciales, y no se intenta. Lo de adentro lo ejecuta el usuario;
   se verifica desde afuera (`curl`, `dig`).
