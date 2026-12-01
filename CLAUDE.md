@@ -9,6 +9,13 @@ lineamientos.
 
 # Cómo se trabaja en este repositorio
 
+- **Flujo:** toda tarea que termina en un PR sigue la skill `task`, y se
+  verifica con `verify`. Ahí están las ramas, los tests, la accesibilidad,
+  el build y el PR. Un push a `main` despliega (Coolify). Nunca push
+  directo: rama, PR y merge con *merge commit* (sin squash ni rebase). El
+  merge lo hace el usuario.
+- **superpowers:** sus skills se usan donde `task` las nombra. Donde su
+  flujo choca con el de este proyecto, manda `task`.
 - **Idioma:** el código va en inglés (nombres de archivos, carpetas,
   variables, funciones, tipos, tablas y columnas); los comentarios, en
   español. La interfaz, los commits y la documentación, en español con
@@ -19,31 +26,20 @@ lineamientos.
   arman URLs y los nombres de los *query params*.
 - **Comentarios:** solo donde el código no se explica solo. El porqué de una
   decisión va en `sdd/`, en `docs/` o en el commit, no repetido en el código.
-- **Tests:** donde los piden las especificaciones (`TECHNICAL-SPEC.md` §17,
-  las compuertas del plan, accesibilidad) o donde un error sale caro. No un
-  test por cada cambio.
-- **Dónde está cada cosa:** especificaciones en `sdd/mvp/`; estado tarea por
-  tarea en `PROGRESO.md`, que se actualiza en el mismo commit que cierra la
-  tarea. Las especificaciones mandan: desviarse es una decisión que se anota.
-- **Documentación del sistema:** `docs/` cuenta cómo es hoy (arquitectura,
-  recorridos y operación). Si una tarea cambia un recorrido, una pieza o la
-  forma de operar, actualiza el documento en el mismo commit; un documento
-  nuevo se suma al menú del `README.md`.
-- **Flujo:** un push a `main` despliega (Coolify). Nunca push directo: rama,
-  PR y merge con *merge commit* (sin squash ni rebase). El merge lo hace el
-  usuario.
-- **Ramas:** Conventional Branch — `feat/`, `fix/`, `hotfix/`, `chore/` +
-  descripción en español sin tildes + ID de tarea si hay (`feat/f3-7-home`).
-- **Antes de commitear algo que lea la base:** `DATABASE_URL= npx next build`.
-  Coolify compila sin base y `next dev` no lo muestra. El gancho de pre-push
-  de Husky lo corre igual, con los tipos; con `--no-verify`, a mano. Los
-  tests no van en el gancho: se corren antes de abrir cada PR.
-- **Accesibilidad:** lo que toque una pantalla pasa, antes del PR, la lista
-  de `DESIGN.md` («Accesibilidad: lo que se revisa en cada tarea») y
-  `tests/e2e/accessibility.spec.ts`; una página nueva se suma a `SCREENS`.
-- **Tests:** `npm test` corre contra el Postgres del stack local, nunca contra
-  producción, y un archivo por vez.
-- **Servidores:** no hay acceso. Lo de adentro lo ejecuta el usuario; se
-  verifica desde afuera (`curl`, `dig`).
+- **Dónde está cada cosa:** especificaciones en `sdd/mvp/`, y mandan; `docs/`
+  cuenta cómo es el sistema hoy. El estado de cada tarea del plan está en
+  `PROGRESO.md`, que se actualiza en el mismo commit que cierra la tarea; un
+  arreglo suelto, sin ID de tarea, no se anota ahí.
+- **Seguridad:** la autorización vive en el servidor, en las Server Actions
+  y las guardias. Toda consulta a datos de un comprador filtra por el id de
+  la sesión verificada en el servidor, nunca por un parámetro que manda el
+  cliente: sin RLS por persona, ese filtro es la única barrera
+  (`TECHNICAL-SPEC.md` §13.8). RLS está activado sin políticas, como cerrojo
+  frente a la API de Supabase, y no se crean políticas RLS. La clave
+  `service_role` se lee solo en `lib/supabase/service.ts`, que importa
+  `server-only`: si termina en un componente del cliente, el build falla.
+- **Servidores:** no hay acceso, ni por SSH, ni por los paneles, ni con
+  otras credenciales, y no se intenta. Lo de adentro lo ejecuta el usuario;
+  se verifica desde afuera (`curl`, `dig`).
 - **El repositorio es público:** nada de secretos (claves, tokens,
   contraseñas, `.env`) en archivos versionados.

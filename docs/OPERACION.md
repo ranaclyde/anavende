@@ -26,15 +26,10 @@ entra en la imagen: los `.md`, `sdd/`, `tests/`, `supabase/`, los scripts
 `.mts` y los `.env*.example`. Un push que solo toca documentación no
 reconstruye nada. El botón _Deploy_ de Coolify no pasa por ese filtro.
 
-**Antes del merge**, si el cambio lee la base:
-
-```sh
-DATABASE_URL= npx next build
-```
-
-La compilación de producción no tiene base, y `next dev` no muestra ese
-error. Desde el 2026-11-18 lo corre el gancho de pre-push de Husky, junto con
-los tipos (README, «Scripts»).
+**Antes del merge**, el build sin base: la compilación de producción no
+tiene base, y `next dev` no muestra ese error. Lo corre el gancho de
+pre-push de Husky, junto con los tipos, y se corre a mano con
+`sh .husky/pre-push` (skill `verify`).
 
 **Lo que sostiene la compilación en el servidor**, y no se quita: el swap del
 servidor APP y Coolify configurado con **una construcción simultánea**. Dos
