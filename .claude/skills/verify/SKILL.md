@@ -36,6 +36,7 @@ reinicie Docker, y lo que depende del stack va a «Sin correr».
 | El esquema | `npm run db:migrate` y `npm run db:verify` |
 | Autenticación, permisos, órdenes o lo que filtra por comprador | `npm run e2e -- isolation.spec.ts`: sin RLS por persona, ese filtrado es la única barrera (`TECHNICAL-SPEC.md` §17.2, punto 6) |
 | Algo que se ve en una pantalla | `npm run e2e -- <specs de esa pantalla> accessibility.spec.ts keyboard.spec.ts`. Si cambia un texto, también los specs que lo buscan por nombre (`grep -rn "<texto>" tests/e2e`). Una página nueva se suma a `SCREENS`. Y la lista a mano de `DESIGN.md`, «Accesibilidad: lo que se revisa en cada tarea», sobre lo que cambió |
+| Dependencias | Lo que pida lo que la dependencia toca, y además: el build sin caché de la etapa que la usa (`--no-cache-filter builder` en el comando de `.husky/pre-push`), buscando en la salida `deprecated` y `warn`, porque la caché y lo largo de la salida los esconden y la guía de migración no siempre los nombra. Y lo que hace la dependencia, probado a mano: si es Sentry, que el túnel conteste; si es el email, que un envío salga |
 | Solo documentación | Nada que correr. Los enlaces y las rutas que cita se revisan a mano: que los archivos existan (`ls`) y que las secciones citadas estén |
 
 Se corre solo lo que la tabla le pide a este cambio, en este orden: lint; la
