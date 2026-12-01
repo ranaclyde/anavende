@@ -28,8 +28,30 @@ solo toca eso no reconstruye nada. El botón _Deploy_ de Coolify no pasa por ese
 
 **Antes del merge**, el build sin base: la compilación de producción no
 tiene base, y `next dev` no muestra ese error. Lo corre el gancho de
-pre-push de Husky, junto con los tipos, y se corre a mano con
+pre-push de Husky, junto con los tipos, con `docker build`: compila lo que
+entra en la imagen (`.dockerignore`), igual que Coolify. Se corre a mano con
 `sh .husky/pre-push` (skill `verify`).
+
+**El gancho de pre-push**, y por qué es así:
+
+- **Compila con `docker build`, la imagen entera**, y no con `next build`
+  sobre la carpeta. La carpeta tiene archivos que la imagen no
+  (`.dockerignore`): así pasó #194, que importaba un script que la imagen no
+  lleva, y el despliegue falló. La imagen no tiene base ni `.env`, así que es
+  también el build sin base; sin token de Sentry, no sube mapas.
+- **Al empujar, revisa cada commit que se empuja**, extraído a una carpeta
+  temporal: es lo que recibe Coolify, y un archivo sin `git add` no existe
+  para él. A mano, revisa la carpeta con lo sin commitear, que es lo que hay
+  antes del commit. Lo commiteado no se le pasa a Docker como tar por la
+  entrada estándar: así no aplica `.dockerignore`.
+- **Si nada de lo que cambió entra en la imagen** (las rutas de las Watch
+  Paths), corre los tipos y no pide Docker.
+- **No guarda la imagen** (`--output type=cacheonly`): con una etiqueta fija,
+  cada push dejaba la anterior huérfana, de uno o dos gigas.
+- **Las variables públicas son de prueba**: el build solo necesita tenerlas.
+- **Lo que no es igual a Coolify:** en una Mac con Apple Silicon compila para
+  arm64 y el servidor para amd64. Forzar amd64 emula el procesador y cada push
+  tardaría minutos: una dependencia nativa que falle solo en amd64 no se ve.
 
 **Lo que sostiene la compilación en el servidor**, y no se quita: el swap del
 servidor APP y Coolify configurado con **una construcción simultánea**. Dos

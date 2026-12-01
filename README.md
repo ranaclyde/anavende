@@ -130,8 +130,8 @@ es lo que se quiere; contra cualquier otra cosa, no.
 
 - **Al commitear**, ESLint y Prettier sobre los archivos que entran en el
   commit (`lint-staged.config.mjs`).
-- **Al hacer push**, el chequeo de tipos y el build sin base
-  (`.husky/pre-push`): producción compila sin base, y `next dev` no muestra
+- **Al hacer push**, el chequeo de tipos y el build de la imagen con Docker,
+  como en Coolify y sin base (`.husky/pre-push`): producción compila sin base, y `next dev` no muestra
   ese error. Un push que solo cambia Markdown no corre nada.
 
 Los tests no van en el gancho: tardan casi un minuto y necesitan el stack
