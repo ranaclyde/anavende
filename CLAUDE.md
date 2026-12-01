@@ -27,7 +27,8 @@ lineamientos.
 - **superpowers:** sus skills se usan donde `task` las nombra. Donde su
   flujo choca con el de este proyecto, manda `task`.
 - **Idioma:** el código va en inglés (nombres de archivos, carpetas,
-  variables, funciones, tipos, tablas y columnas); los comentarios, en
+  variables, funciones, tipos, tablas y columnas, y las claves y los nombres
+  que se inventan en un archivo de configuración); los comentarios, en
   español. La interfaz, los commits y la documentación, en español con
   voseo. Nada de voseo ni de español dentro de los identificadores.
   **Excepción: las rutas y sus parámetros de búsqueda van en español**
