@@ -247,6 +247,19 @@ no encuentra a nadie también dice «Success».
 producción, no un mantenimiento. Va en su propio PR y se anota en
 `VERSIONS.md`.
 
+Dependabot (`.github/dependabot.yml`) propone las de npm:
+
+- **El día 1 de cada mes**, un PR con todas las menores y los parches, y
+  otro con `next` y `eslint-config-next`, que van aparte porque sus menores
+  rompen.
+- **Cada versión mayor, en su propio PR.** Las que se van a migrar como
+  tarea (ESLint, TypeScript, `lucide-react`, `postgres`) están en `ignore`, y
+  cada una sale de esa lista en el PR que la migra. `@types/node` no sube de
+  mayor: sigue a la versión de Node de la imagen.
+- **Los avisos de seguridad, apenas aparecen**, juntos en un solo PR.
+
+La imagen de Docker no la propone: cambiar de Node es una tarea.
+
 ## Cuando algo falla
 
 Lo primero es mirar desde afuera:
