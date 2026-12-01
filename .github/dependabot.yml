@@ -1,0 +1,44 @@
+# Cómo se usa, en docs/OPERACION.md, «Actualizar una dependencia».
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: America/Argentina/Buenos_Aires
+    # Un paquete entra en el primer grupo que lo nombra: `next` va antes que `*`.
+    groups:
+      # Las menores de Next rompen: pasar de 16.4 se hace a propósito.
+      next:
+        patterns:
+          - next
+          - eslint-config-next
+      menores-y-parches:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      seguridad:
+        applies-to: security-updates
+        patterns:
+          - "*"
+    ignore:
+      # Sigue a la versión de Node de la imagen, no a la última.
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+      # Versiones mayores que se migran de a una, como tarea. Cada una sale
+      # de esta lista en el PR que la migra.
+      - dependency-name: eslint
+        update-types:
+          - version-update:semver-major
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: lucide-react
+        update-types:
+          - version-update:semver-major
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
