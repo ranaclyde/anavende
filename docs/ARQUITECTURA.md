@@ -234,8 +234,8 @@ en la página, porque ahí se mueve al pasar el mouse
   el error él mismo y guarda lo escrito al recargar, para reponerlo
   (`components/admin/draft.ts`).
 - La compilación no tiene acceso a la base. Por eso la conexión de
-  `db/index.ts` es perezosa, y por eso se prueba `DATABASE_URL= npx next build`
-  antes de commitear.
+  `db/index.ts` es perezosa, y por eso se prueba el build sin base
+  (`sh .husky/pre-push`, skill `verify`) antes de commitear.
 - **Modo mantenimiento** (`modules/settings/maintenance.ts`): con el
   interruptor del panel, la tienda contesta 503 al público y sigue normal
   para quien administra.
