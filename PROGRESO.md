@@ -3074,6 +3074,27 @@ Tres cosas que hacen que esto sea seguro, y que conviene no redescubrir:
 
 ## Pendiente detectado, sin tarea propia
 
+**Lo que quedó del flujo de trabajo** (2026-12-01). Salió de armar las
+skills `task` y `verify` (#193) y de los PRs que siguieron (#194–#197). Nada
+de esto está empezado; el orden lo decidís vos.
+
+- **Cerrar lo pendiente de este archivo y pasar a GitHub Issues.** Primero
+  se cierran, con el flujo nuevo y de a una, las tareas que quedan acá; recién
+  después se migra lo que siga abierto a Issues y se retira este archivo.
+- **CI en GitHub Actions.** Que cada PR corra lo mismo que el gancho de
+  pre-push (tipos, lint, tests y el build de la imagen). Hoy eso pasa solo en
+  la máquina de quien empuja. Es además lo que pide `/steward` para vigilar un
+  PR abierto.
+- **Las decisiones de diseño que viven solo en la memoria de Claude**, a
+  `DESIGN-REFERENCE.md`: el segundo color (cerrado con F3.8) y la estética «el
+  puesto», descartada el 2026-11-11. Así quedan en el repositorio.
+- **Skills `ui` y `ops`, quizás.** Solo si al trabajar aparece algo que se
+  repite y `task` no cubre.
+- **Scripts que sobran.** `npm start` (`next start` no funciona con
+  `output: "standalone"`; producción arranca con `node server.js`),
+  `npm run probe:resend` y su `scripts/probe-resend.mts` (el sondeo de F0.11).
+  A decidir: `db:studio` y `test:watch`, que nadie nombra desde septiembre.
+
 **Código muerto: lo que queda por decidir** (2026-11-27). Salió de un repaso
 con `knip` y un barrido a mano; lo seguro se borró en el mismo PR que anota
 esto. Queda:
