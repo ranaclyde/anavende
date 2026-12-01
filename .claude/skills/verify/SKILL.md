@@ -14,14 +14,16 @@ proyecto de `superpowers:verification-before-completion`.
 Todo lo que lee o escribe la base corre solo contra el stack local. Los
 tests y los E2E se niegan a arrancar si apuntan a otro lado
 (`scripts/local-only.mts`); las migraciones no tienen esa guarda. Antes de
-`db:migrate` o `db:verify`, se confirma que `DATABASE_URL` de `.env.local`
-apunta a `127.0.0.1:54322`, sin mostrar la clave:
+`db:migrate` o `db:verify`, se comprueba que `DATABASE_URL` de `.env.local`
+apunte al host `127.0.0.1` y al puerto `54322`. Que sea loopback no
+alcanza: por el túnel SSH, producción también se ve como `127.0.0.1`. El
+comando compara sin imprimir la URL, que lleva la clave:
 
 ```sh
-grep -E '^DATABASE_URL=' .env.local | sed -E 's#://[^@]*@#://***@#'
+grep -qE '^DATABASE_URL=postgres(ql)?://[^@]*@127\.0\.0\.1:54322/' .env.local && echo "local" || echo "NO es el stack local"
 ```
 
-Si apunta a otro lado, no se migra y se pregunta. Para levantar el stack:
+Si no dice `local`, no se migra y se pregunta. Para levantar el stack:
 
 ```sh
 npm run dev:stack
@@ -43,9 +45,10 @@ reinicie Docker, y lo que depende del stack va a «Sin correr».
 | Algo que se ve en una pantalla | `npm run e2e -- <specs de esa pantalla> accessibility.spec.ts keyboard.spec.ts`. Si cambia un texto, también los specs que lo buscan por nombre (`grep -rn "<texto>" tests/e2e`). Una página nueva se suma a `SCREENS`. Y la lista a mano de `DESIGN.md`, «Accesibilidad: lo que se revisa en cada tarea», sobre lo que cambió |
 | Solo documentación | Nada que correr. Los enlaces y las rutas que cita se revisan a mano: que los archivos existan (`ls`) y que las secciones citadas estén |
 
-Se corre solo lo que la tabla le pide a este cambio, en este orden: lint y
-unit, que son lo más rápido; la migración, antes que cualquier cosa que use
-la base; los tipos y el build; los E2E; y al final lo que se mira a mano.
+Se corre solo lo que la tabla le pide a este cambio, en este orden: lint; la
+migración, si la hay; los tests de Vitest, que usan la base local
+(`tests/setup/environment.ts`) y por eso van después; los tipos y el
+build; los E2E; y al final lo que se mira a mano.
 Si algo falla, no se sigue con lo que viene después.
 
 **El build sin base.** Producción compila sin `DATABASE_URL`, y `next dev`
@@ -97,7 +100,7 @@ producción») se anota como «comprobado en local, pendiente en producción».
    build tarda unos minutos: se reintenta cada uno o dos.
 
    ```sh
-   curl -sS --max-time 15 https://anavende.com.ar/api/salud
+   curl -sS --max-time 15 -w '\nHTTP %{http_code}\n' https://anavende.com.ar/api/salud
    ```
 
    Si no hay una `version` anotada, un 200 dice que producción está sana,
