@@ -22,6 +22,10 @@ coverage
 docs
 supabase
 scripts/*.mts
+# drizzle-kit es de desarrollo: producción migra con scripts/migrate.mjs. Su
+# config importa scripts/local-only.mts, que no entra, y el chequeo de tipos
+# de `next build` fallaría.
+drizzle.config.ts
 .claude
 .impeccable
 sdd
