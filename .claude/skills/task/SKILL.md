@@ -49,6 +49,16 @@ urgencia se resuelve no demorando, no salteando.
   `sdd/` ya en la rama del paso 2, y se commitea con la tarea. Un cambio de
   texto no es un cambio de comportamiento.
 - **Un bug:** `superpowers:systematic-debugging`, antes de proponer un arreglo.
+- **Una actualización de dependencias o un PR de Dependabot:**
+  - Ver qué la motiva. Si es un aviso de seguridad:
+    `gh api repos/{owner}/{repo}/dependabot/alerts --jq '.[] | select(.state=="open")'`.
+  - Si `overrides` ya fija el paquete del aviso, ver si alcanza con subir
+    ese piso, sin arrastrar a quien depende de él.
+  - Si sube una versión mayor, se pregunta antes de seguir. Migrar bien,
+    aunque lleve más tiempo, se prefiere a esquivarla. Antes de escribir se
+    lee la guía de migración.
+  - Varios PRs de Dependabot abiertos se juntan en uno: cada merge
+    despliega.
 - **Una tarea grande** (varias piezas o varios días): `superpowers:writing-plans`.
   El plan se muestra antes de implementar y no se commitea.
 - **Si coinciden**, el orden es siempre entender, aprobar y después planear:
@@ -73,7 +83,19 @@ git switch <rama-del-pr>
 ```
 
 `git switch` con el nombre de una rama que solo existe en `origin` la trae
-y queda siguiéndola. Si no hay PR, rama nueva:
+y queda siguiéndola.
+
+La excepción son las ramas de Dependabot: en ellas no se commitea. Si
+alguien le pide `@dependabot rebase` o `recreate`, Dependabot reescribe la
+rama y borra lo que no sea suyo. Se trabaja en una rama `chore/` que sale
+de la suya (o de `origin/main`, si se juntan varios), con un PR propio. Al
+mergearlo, Dependabot cierra solo los suyos, porque ve la versión en `main`:
+
+```sh
+git switch -c chore/<descripcion-sin-tildes> origin/<rama-de-dependabot>
+```
+
+Si no hay PR, rama nueva:
 
 ```sh
 git status --short
@@ -89,7 +111,10 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
   (textos, documentación, dependencias). Si hay ID de tarea, va al final:
   `feat/f3-7-home`.
 - En la copia principal del repositorio, sin worktrees.
-- El `main` local no se toca.
+- El `main` local no se commitea ni se empuja. Si está atrasado, se
+  actualiza sin cambiar de rama: `git fetch origin main:main`. Solo avanza
+  si es *fast-forward*; si no, falla sin tocar nada. Para leer un archivo
+  de `main` no hace falta: `git show origin/main:<archivo>`.
 
 ## 3. Implementar
 
@@ -98,7 +123,7 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 | React o Next | Lo que pide `CLAUDE.md`, «Cómo escribir React/Next.js», y la guía de Next de `node_modules/next/dist/docs/` (`AGENTS.md`) |
 | Un componente o una pantalla nuevos | `impeccable:impeccable` y `ui-ux-pro-max` antes del primer componente. Primero lo que ya está en `components/`; si falta, shadcn/ui, que es la base (`DESIGN-REFERENCE.md` §12.2); un componente propio solo si ninguno sirve, diciendo por qué antes de escribirlo. Las reglas de `DESIGN.md` |
 | El esquema | `docs/OPERACION.md`, «Migraciones»: compatible hacia atrás y `.enableRLS()` en toda tabla nueva |
-| Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. El diff del lockfile muestra solo `version`, `resolved` e `integrity` |
+| Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. Si el lockfile lo armó otro (Dependabot), reinstalar con npm 11 no lo cambia; si lo cambia, el diff de esa reinstalación muestra solo `version`, `resolved` e `integrity` |
 | Una herramienta o convención nueva | `TECHNICAL-SPEC.md` §2.1: si ya se eligió una, se usa esa |
 
 - Lo que cambia algo especificado se actualiza en la especificación, en el
@@ -161,6 +186,8 @@ como borrador.
   se corre lo que faltaba, se actualiza el cuerpo (`gh pr edit`) con la
   `version` de `/api/salud` de ese momento, se borra «Antes del merge» y se
   lo marca listo con `gh pr ready`.
+- Si se retoma un PR que ya está listo, se actualiza su cuerpo con
+  `gh pr edit`, siguiendo la plantilla, con lo que se volvió a verificar.
 - Si el cambio despliega, la `version` de `/api/salud` al abrir el PR va en
   «Despliegue» (ver `verify`, «Después del merge»).
 - Pasar el link del PR. Ahí termina la tarea.
