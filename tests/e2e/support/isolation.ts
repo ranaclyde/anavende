@@ -211,6 +211,23 @@ export async function readCartVariants(userId: string): Promise<string[]> {
   return rows.map((f) => f.variant_id);
 }
 
+/** Para volver a tener algo que comprar después de vaciar el carrito. */
+export async function putInCart(userId: string, variantId: string) {
+  await sql`
+    INSERT INTO cart_items (cart_id, variant_id, quantity, last_seen_price)
+    SELECT id, ${variantId}, 1, '1000.00' FROM carts WHERE user_id = ${userId}`;
+}
+
+/** Las órdenes de alguien, con a nombre de quién va el envío. */
+export async function readOrdersOf(
+  userId: string,
+): Promise<{ id: string; recipient: string | null }[]> {
+  const rows = await sql<{ id: string; recipient: string | null }[]>`
+    SELECT id, shipping_address->>'recipientName' AS recipient
+      FROM orders WHERE user_id = ${userId} ORDER BY created_at`;
+  return [...rows];
+}
+
 export async function readFavoriteProducts(userId: string): Promise<string[]> {
   const rows = await sql<{ product_id: string }[]>`
     SELECT product_id FROM favorites WHERE user_id = ${userId}`;

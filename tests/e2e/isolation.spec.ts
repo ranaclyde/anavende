@@ -7,6 +7,8 @@ import {
   readAddress,
   readFavoriteProducts,
   readCartVariants,
+  putInCart,
+  readOrdersOf,
   type Scenario,
 } from "./support/isolation";
 
@@ -29,6 +31,10 @@ import {
  *
  * El carrito y los favoritos se direccionan por variante y producto, no por
  * un ID propio: lo que se intenta es quitar algo que **B** tiene.
+ *
+ * Crear algo a nombre de B no se puede: las acciones toman al comprador de
+ * la sesión y sus esquemas descartan los campos de más. La única creación
+ * que recibe un ID ajeno es la compra, con la dirección de envío.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -230,4 +236,59 @@ test("quitar del carrito y de favoritos toca solo lo propio", async () => {
   expect((await readFavoriteProducts(b.userId)).sort()).toEqual(
     [shared.productId, onlyB.productId].sort(),
   );
+});
+
+test("no se compra con la dirección de otro", async () => {
+  const { a, b, shared } = e;
+  // El test anterior vació el carrito de A. «Casa» ya se eliminó, así que el
+  // checkout elige «Trabajo».
+  await putInCart(a.userId, shared.variantId);
+  const ordersOfA = await readOrdersOf(a.userId);
+  const ordersOfB = await readOrdersOf(b.userId);
+
+  // El pedido sale de la pantalla de A y, en el camino, la dirección pasa a
+  // ser una de B: lo mismo que mandar el pedido a mano con otro ID.
+  await customerPage.route("**/checkout", async (route) => {
+    const request = route.request();
+    const body = request.postData() ?? "";
+    if (
+      request.method() !== "POST" ||
+      request.headers()["next-action"] === undefined ||
+      !body.includes(a.addresses[1])
+    ) {
+      return route.continue();
+    }
+    await route.continue({
+      postData: body.replaceAll(a.addresses[1], b.addresses[1]),
+    });
+  });
+
+  const confirm = customerPage.getByRole("button", {
+    name: "Confirmar pedido",
+  });
+  try {
+    await customerPage.goto("/checkout");
+    await expect(confirm).toBeEnabled();
+    await confirm.click();
+    await expect(
+      customerPage.getByText("Esa dirección ya no está en tu libreta").first(),
+    ).toBeVisible();
+  } finally {
+    // Que la intercepción no quede viva para lo que venga después.
+    await customerPage.unrouteAll();
+  }
+
+  expect(await readOrdersOf(a.userId)).toEqual(ordersOfA);
+  expect(await readOrdersOf(b.userId)).toEqual(ordersOfB);
+  expect(await readCartVariants(a.userId)).toEqual([shared.variantId]);
+
+  // El control: sin el cambio, el mismo pedido sí entra, a nombre de A. Antes,
+  // que termine el refresco que dispara el rechazo.
+  await customerPage.waitForLoadState("networkidle");
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await customerPage.waitForURL(/\/orden\/\d+$/);
+  const after = await readOrdersOf(a.userId);
+  expect(after).toHaveLength(ordersOfA.length + 1);
+  expect(after.at(-1)?.recipient).toBe("Compradora A");
 });
