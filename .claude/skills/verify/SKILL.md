@@ -11,22 +11,12 @@ proyecto de `superpowers:verification-before-completion`.
 
 ## Antes de empezar
 
-Todo lo que lee o escribe la base corre solo contra el stack local. Los
-tests y los E2E se niegan a arrancar si apuntan a otro lado
-(`scripts/local-only.mts`); las migraciones no tienen esa guarda. Antes de
-`db:migrate` o `db:verify`, se comprueba que `DATABASE_URL` apunte al host
-`127.0.0.1` y al puerto `54322`. Que sea loopback no alcanza: por el túnel
-SSH, producción también se ve como `127.0.0.1`. Se mira el valor que van a
-usar, no el archivo: los dos cargan `.env.local` con
-`process.loadEnvFile`, que no pisa un `DATABASE_URL` ya exportado en la
-terminal. Este comando lo resuelve igual que ellos y muestra solo host y
-puerto, sin la clave:
-
-```sh
-node -e 'try{process.loadEnvFile(".env.local")}catch{}; const u=new URL(process.env.DATABASE_URL); console.log(u.hostname+":"+u.port)'
-```
-
-Si no dice `127.0.0.1:54322`, no se migra y se pregunta. Para levantar el stack:
+Todo corre contra el stack local. Los tests, los E2E y drizzle-kit
+(`db:migrate`, `db:studio`) se niegan a arrancar si apuntan a otro lado
+(`scripts/local-only.mts`). Si frenan, no se busca la vuelta: se pregunta.
+`db:verify` no tiene guarda porque solo lee y sirve también para mirar
+producción, así que se corre después de `db:migrate`, que ya comprobó
+adónde apunta. Para levantar el stack:
 
 ```sh
 npm run dev:stack

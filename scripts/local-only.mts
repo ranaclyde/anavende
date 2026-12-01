@@ -51,6 +51,8 @@ export function whereItPoints(raw: string, defaultPort = "5432"): string {
         ? `${url.hostname}:${defaultPort}`
         : url.hostname;
   } catch {
-    return raw;
+    // Nunca `raw`: una clave con `#`, `/` o `?` sin codificar rompe el
+    // parseo, y el mensaje la imprimiría entera.
+    return "una URL que no se puede leer";
   }
 }
