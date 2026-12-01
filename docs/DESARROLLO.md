@@ -27,7 +27,7 @@ flowchart LR
     claude -- "manda a seguir" --> task["skill task<br/>el flujo de una tarea"]
 
     task -- "lee y actualiza" --> specs["sdd/ y docs/"]
-    task -- "pasos 1, 4 y 5" --> sp
+    task -- "pasos 1 y 5" --> sp
     task -- "paso 3" --> pers
     task -- "paso 4" --> verify
     task -- "paso 5" --> cc
@@ -37,7 +37,6 @@ flowchart LR
         brainstorming["brainstorming"]
         debugging["systematic-debugging"]
         plans["writing-plans"]
-        evidencia["verification-before-completion"]
         comentarios["receiving-code-review"]
     end
 
@@ -73,7 +72,7 @@ flowchart TD
     verificar -- "falla" --> implementar
     verificar -- "pasa" --> revisar["5 · Revisar<br/>/code-review"]
     revisar -- "hay que arreglar" --> implementar
-    revisar -- "listo" --> commits["6 · Commits por tema<br/>los ganchos corren al subir"]
+    revisar -- "listo" --> commits["6 · Commits por tema<br/>los ganchos corren solos"]
     commits --> faltan{"¿Quedó algo<br/>sin correr?"}
     faltan -- "no" --> pr["7 · PR"]
     faltan -- "sí" --> borrador["7 · PR en borrador<br/>con «Antes del merge»"]
@@ -96,15 +95,15 @@ demorando, no salteando.
 | `brainstorming` | Plugin superpowers | Saca qué se quiere antes de construir y lo deja en un diseño | Una función nueva o un cambio de comportamiento. El diseño va en `sdd/` |
 | `systematic-debugging` | Plugin superpowers | Busca la causa de un error antes de proponer un arreglo | Un bug |
 | `writing-plans` | Plugin superpowers | Arma un plan detallado antes de tocar código | Una tarea grande |
-| `verification-before-completion` | Plugin superpowers | Exige evidencia antes de decir que algo está listo | Junto con `verify` |
+| `verification-before-completion` | Plugin superpowers | Exige evidencia antes de decir que algo está listo | No se invoca aparte: `verify` es su versión para este proyecto |
 | `receiving-code-review` | Plugin superpowers | Evalúa los comentarios de una revisión con criterio | Al recibir comentarios |
 | `vercel-react-best-practices` | `vercel-labs/agent-skills`, instalada global | Buenas prácticas de rendimiento de React y Next | Todo código de React o Next |
 | `impeccable:impeccable` | Plugin [`pbakaus/impeccable`](https://impeccable.style/) | Dirección de diseño de una interfaz | Antes del primer componente de una pantalla |
 | `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill`, instalada global | Guías de UI y UX, paletas, tipografías y accesibilidad | Antes del primer componente de una pantalla |
 
 **Lo que este proyecto no usa de superpowers:** los worktrees
-(`using-git-worktrees`), su cierre de rama (`finishing-a-development-branch`,
-que reemplaza el paso 7 de `task`), TDD en todo cambio y
+(`using-git-worktrees`), su cierre de rama (`finishing-a-development-branch`:
+acá el cierre es el paso 7 de `task`), TDD en todo cambio y
 `subagent-driven-development`. Superpowers trae su propio flujo, pero acá
 mandan `CLAUDE.md` y `task`.
 
@@ -143,8 +142,9 @@ sin su guía.
 
 ## Cómo se cambia el flujo
 
-El flujo son archivos de texto: las skills, `CLAUDE.md` y la plantilla. Se
-cambian como cualquier otro archivo, con un PR, y la historia queda en git.
+El flujo son archivos de texto: las skills, `CLAUDE.md`, la plantilla del
+PR, `.claude/settings.json` y los ganchos de `.husky/`. Se cambian como
+cualquier otro archivo, con un PR, y la historia queda en git.
 
 Un ajuste se hace cuando algo falla más de una vez en tareas reales, no
 ante el primer tropiezo. Cuando se cambia una skill, conviene probarla con
