@@ -9,7 +9,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // `monitoring` es el túnel de Sentry (`tunnelRoute` en `next.config.ts`).
+    // `monitoring` es el túnel de Sentry (`sentry.server.config.ts`).
     "/((?!_next/static|_next/image|favicon.ico|monitoring|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

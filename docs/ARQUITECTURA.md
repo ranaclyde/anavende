@@ -241,8 +241,10 @@ en la página, porque ahí se mueve al pasar el mouse
   para quien administra.
 - Sentry recibe los errores del servidor y del navegador; lo del navegador
   entra por `/monitoring`, en el mismo dominio, para que no lo frenen los
-  bloqueadores. Antes de enviar, `lib/sentry-scrub.ts` le quita los datos
-  personales.
+  bloqueadores. `lib/sentry-scrub.ts` cuida los datos personales en dos
+  lugares: `dataCollection` dice qué no se junta (usuario, cookies, cuerpos,
+  parámetros de búsqueda), y vale también para las trazas; `scrubEvent`
+  limpia cada error antes de enviarlo.
 
 ## Dónde seguir
 

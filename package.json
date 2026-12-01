@@ -41,7 +41,7 @@
     "@radix-ui/react-slider": "^1.6.1",
     "@radix-ui/react-slot": "^1.2.2",
     "@radix-ui/react-tooltip": "^1.2.16",
-    "@sentry/nextjs": "^10.77.1",
+    "@sentry/nextjs": "^11.21.0",
     "@supabase/ssr": "0.12.5",
     "@supabase/supabase-js": "2.114.0",
     "blobatar": "^2.7.0",
@@ -62,7 +62,7 @@
     "postgres": "^3.4.9",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "react-email": "6.11.6",
+    "react-email": "6.11.18",
     "recharts": "^3.10.1",
     "server-only": "^0.0.1",
     "sharp": "^0.35.4",
@@ -101,10 +101,7 @@
       "uuid": "^11.1.1"
     },
     "@sentry/bundler-plugins": {
-      "glob": "^14.0.2"
-    },
-    "react-email": {
-      "glob": "^14.0.2"
+      "glob": "^14.0.6"
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "^11.0.1"
