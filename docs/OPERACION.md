@@ -63,9 +63,9 @@ construcciones seguidas o una sin swap ya lo dejaron trabado.
 2. `npm run db:generate` escribe la migración en `db/migrations/`. Se lee el
    SQL antes de commitearlo.
 3. En local, `npm run db:migrate` la aplica y `npm run db:verify` revisa
-   que la base quedó como el esquema dice. drizzle-kit (`db:migrate`,
-   `db:studio`) se niega a correr si `DATABASE_URL` no es el stack local
-   (`drizzle.config.ts`, con la guarda de `scripts/local-only.mts`).
+   que la base quedó como el esquema dice. drizzle-kit (`db:migrate`, y
+   `studio` si se corre a mano) se niega a correr si `DATABASE_URL` no es el
+   stack local (`drizzle.config.ts`, con la guarda de `scripts/local-only.mts`).
    `db:verify` solo lee, y puede mirar producción por el túnel.
 4. En producción se aplica sola al desplegar.
 

@@ -12,7 +12,7 @@ proyecto de `superpowers:verification-before-completion`.
 ## Antes de empezar
 
 Todo corre contra el stack local. Los tests, los E2E y drizzle-kit
-(`db:migrate`, `db:studio`) se niegan a arrancar si apuntan a otro lado
+(`db:migrate`, y `studio` si se corre a mano) se niegan a arrancar si apuntan a otro lado
 (`scripts/local-only.mts`). Si frenan, no se busca la vuelta: se pregunta.
 `db:verify` no tiene guarda porque solo lee y sirve también para mirar
 producción, así que se corre después de `db:migrate`, que ya comprobó
