@@ -26,6 +26,7 @@ scripts/*.mts
 # de `next build` fallaría.
 drizzle.config.ts
 .claude
+.github
 .impeccable
 sdd
 *.bak
