@@ -3074,6 +3074,23 @@ Tres cosas que hacen que esto sea seguro, y que conviene no redescubrir:
 
 ## Pendiente detectado, sin tarea propia
 
+**ESLint 10, cuando `eslint-config-next` lo soporte** (2026-12-02, decisión
+tuya). ESLint 9 ya no tiene soporte, pero se queda hasta entonces.
+
+- **Qué lo frena:** `eslint-config-next` trae `eslint-plugin-react`,
+  `eslint-plugin-import` y `eslint-plugin-jsx-a11y`, que declaran
+  compatibilidad solo hasta ESLint 9. Ninguno tiene versión nueva que llegue
+  a la 10, ni `eslint-config-next` 16.5 ni su canary 16.6.
+- **Funciona igual, y se probó:** forzado, el lint del proyecto pasa, y un
+  archivo que rompe una regla de cada plugin da las mismas 8 con ESLint 9 y
+  con 10. No se migró para no salir de la combinación que prueba el equipo
+  de Next, ni cargar el aviso «overriding peer dependency» en cada
+  instalación.
+- **No expone nada:** ESLint es de desarrollo y no entra en la imagen.
+- **Cuándo retomarlo:** cuando `npm view eslint-config-next@latest` traiga
+  esos tres plugins con ESLint 10 en sus `peerDependencies`. Ese PR saca
+  `eslint` del `ignore` de `.github/dependabot.yml`.
+
 **Lo que quedó del flujo de trabajo** (2026-12-01). Salió de armar las
 skills `task` y `verify` (#193) y de los PRs que siguieron (#194–#197). Nada
 de esto está empezado; el orden lo decidís vos.
