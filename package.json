@@ -14,6 +14,7 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio",
     "typecheck": "tsc --noEmit",
     "db:verify": "tsx scripts/verify-schema.mts",
     "seed": "NODE_OPTIONS=--conditions=react-server tsx scripts/seed-catalog.mts",

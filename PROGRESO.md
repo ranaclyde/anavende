@@ -3109,9 +3109,8 @@ de esto está empezado; el orden lo decidís vos.
   repite y `task` no cubre.
 - **~~Scripts que sobran~~ — resuelto el 2026-12-02.** Se fueron `start`
   (`next start` no funciona con `output: "standalone"`), `probe:resend` con
-  su `scripts/probe-resend.mts`, y, por decisión tuya, `db:studio` y
-  `test:watch`. Studio se corre con `npx drizzle-kit studio`, y la guarda
-  de `drizzle.config.ts` lo sigue frenando fuera del stack local.
+  su `scripts/probe-resend.mts`, y `test:watch`. `db:studio` se queda,
+  por decisión tuya.
 
 **Código muerto: lo que queda por decidir** (2026-11-27). Salió de un repaso
 con `knip` y un barrido a mano; lo seguro se borró en el mismo PR que anota
