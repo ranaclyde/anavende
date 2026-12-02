@@ -249,9 +249,14 @@ producción, no un mantenimiento. Va en su propio PR y se anota en
 
 Dependabot (`.github/dependabot.yml`) propone las de npm:
 
-- **El día 1 de cada mes**, un PR con todas las menores y los parches, y
-  otro con `next` y `eslint-config-next`, que van aparte porque sus menores
-  rompen.
+- **El día 1 de cada mes**, hasta tres PRs:
+  - `next` y `eslint-config-next`, que van aparte porque sus menores rompen;
+  - `careful`: lo que se revisa paquete por paquete. `driver.js` y
+    `prettier`, fijos a propósito (`VERSIONS.md`); `lexical`, `@lexical/*` y
+    `lucide-react`, que están en 0.x, donde una menor puede romper; y `react`
+    y `react-dom`, que acompañan a Next. `driver.js` y Lexical piden probar
+    la guía y el editor en pantalla;
+  - `minor-and-patch`: todo lo demás, menores y parches.
 - **Cada versión mayor, en su propio PR.** Las que se van a migrar como
   tarea (ESLint, TypeScript, `lucide-react`, `postgres`) están en `ignore`, y
   cada una sale de esa lista en el PR que la migra. `@types/node` no sube de
