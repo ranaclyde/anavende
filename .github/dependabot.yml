@@ -13,6 +13,17 @@ updates:
         patterns:
           - next
           - eslint-config-next
+      # Se revisan de a uno: versiones fijas a propósito (VERSIONS.md), 0.x
+      # donde una menor rompe, y la React que acompaña a Next (TS §2.1).
+      careful:
+        patterns:
+          - driver.js
+          - prettier
+          - lexical
+          - "@lexical/*"
+          - lucide-react
+          - react
+          - react-dom
       minor-and-patch:
         patterns:
           - "*"
