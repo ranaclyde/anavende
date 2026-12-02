@@ -15,8 +15,8 @@ versiones de la aplicación comparadas con `package-lock.json`.
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
-| Node.js | 22 LTS | v22.22.0 (`@types/node` 22.20.1) |
-| npm | — | **11**, para todo lo que reescribe `package-lock.json` (`npx -y npm@11`). La imagen de Docker trae la de `node:22` (10.9.x) y solo instala con `npm ci`. En `package.json` los rangos van con `^`: la versión exacta la fija el lockfile, y `npm ci` lo respeta al pie de la letra. Una actualización entra por un PR revisado (Dependabot o una tarea), nunca por un `npm update` suelto. Tres excepciones: **`next` y `eslint-config-next` con `~`**, porque las menores de Next traen cambios incompatibles y pasar de 16.4 se hace a propósito, junto con TS §2.1; **`driver.js` exacta**, porque la guía (F6.6) toca su DOM y le redibuja el globo con CSS propio; y **`prettier` exacta**, porque cada menor cambia el formato |
+| Node.js | 24 LTS | **v24.23.0**, desde el 2026-12-02 (`node:24-bookworm-slim`; `@types/node` 24.19.4). Antes, 22. Con `sharp` 0.35.6, el pico de memoria de cinco fotos de 48 MP seguidas dio igual en las dos (unos 130 MB). La 24 tiene soporte hasta abril de 2028; la 22, hasta abril de 2027 |
+| npm | — | **11**, para todo lo que reescribe `package-lock.json` (`npx -y npm@11`). La imagen de Docker trae la de `node:24`, que ya es la 11, y solo instala con `npm ci`. En `package.json` los rangos van con `^`: la versión exacta la fija el lockfile, y `npm ci` lo respeta al pie de la letra. Una actualización entra por un PR revisado (Dependabot o una tarea), nunca por un `npm update` suelto. Tres excepciones: **`next` y `eslint-config-next` con `~`**, porque las menores de Next traen cambios incompatibles y pasar de 16.4 se hace a propósito, junto con TS §2.1; **`driver.js` exacta**, porque la guía (F6.6) toca su DOM y le redibuja el globo con CSS propio; y **`prettier` exacta**, porque cada menor cambia el formato |
 | Next.js | 16.4.x | 16.4.6 (`eslint-config-next` 16.4.6, que va a la par) |
 | React | 19.2 | 19.2.8 |
 | TypeScript | 5.x | 5.9.3 |
@@ -33,7 +33,7 @@ versiones de la aplicación comparadas con `package-lock.json`.
 | ExcelJS | 4.x | 4.4.0, con `uuid` forzado (ver «Overrides de npm») |
 | Sentry | @sentry/nextjs | **11.21.0** (2026-12-01, desde 10.77.1). La 11 junta por defecto lo que no se le niega: `sendDefaultPii` se reemplazó por `dataCollection`, en `lib/sentry-scrub.ts` |
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
-| Vitest | — | **5.1.2**, con `@vitest/coverage-v8` 5.1.2, que va a la par. Entró en F4.0 (2026-09-06) con la 5.0.0. Pidió subir `@types/node` de `^20` a `^22`, que es la versión de Node que §2.1 declara y la que corre de verdad |
+| Vitest | — | **5.1.2**, con `@vitest/coverage-v8` 5.1.2, que va a la par. Entró en F4.0 (2026-09-06) con la 5.0.0. Pidió subir `@types/node` de `^20` a `^22`, que era entonces la versión de Node de §2.1 y de producción; desde el 2026-12-02 es `^24`, con Node 24 |
 | Playwright | — | **1.63.0** (`@playwright/test`, 2026-09-08). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo sigue pendiente en F10.2 |
 | PostgreSQL (servidor DATA) | 15+ | **15.8** (`supabase/postgres:15.8.1.085`) — `supabase/config.toml` igualado a esta |
 | Supabase auto-hospedado (servidor DATA) | — | *docker compose* oficial. Las trece imágenes, abajo |

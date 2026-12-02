@@ -15,7 +15,7 @@
 # «'linux-x64' binaries cannot be used on the 'linuxmusl-x64' platform».
 # Las tres etapas usan exactamente la misma imagen por ese motivo.
 
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 
 
 # --- 1. Dependencias -------------------------------------------------------

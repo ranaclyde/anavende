@@ -33,7 +33,7 @@
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Next.js**                                   | 16.4.x (App Router)                                                                                                | Framework único: renderizado, ruteo, Server Actions                                                                                                                                          |
 | **React**                                     | 19.2 (canary que acompaña a Next 16)                                                                               | UI                                                                                                                                                                                           |
-| **Node.js**                                   | 22 LTS (mínimo exigido por Next 16: 20.9)                                                                          | Runtime                                                                                                                                                                                      |
+| **Node.js**                                   | 24 LTS (mínimo exigido por Next 16: 20.9)                                                                          | Runtime                                                                                                                                                                                      |
 | **TypeScript**                                | 5.x (mínimo exigido: 5.1)                                                                                          | Tipado, en modo `strict`                                                                                                                                                                     |
 | **PostgreSQL**                                | 15+                                                                                                                | Base de datos                                                                                                                                                                                |
 | **Drizzle ORM**                               | 0.45.x + `drizzle-kit`                                                                                             | Acceso a datos y migraciones                                                                                                                                                                 |
@@ -1748,14 +1748,14 @@ Las pruebas de stock y órdenes corren contra una **Postgres real en Docker**, n
 ### 18.1 Contenedor
 
 - Build multi-etapa con `output: 'standalone'`.
-- **Imagen base `node:22-bookworm-slim`, no Alpine.**
+- **Imagen base `node:24-bookworm-slim`, no Alpine.**
 
   sharp no es JavaScript puro: envuelve a **libvips**, escrita en C, y al instalarse descarga un **binario compilado** para el sistema donde corre. Existen dos variantes de Linux según su biblioteca de C:
 
   | Base                             | Biblioteca C | Binario que descarga sharp |
   | -------------------------------- | ------------ | -------------------------- |
-  | `node:22-alpine`                 | musl         | `linuxmusl-x64`            |
-  | `node:22-bookworm-slim` (Debian) | glibc        | `linux-x64`                |
+  | `node:24-alpine`                 | musl         | `linuxmusl-x64`            |
+  | `node:24-bookworm-slim` (Debian) | glibc        | `linux-x64`                |
 
   El Dockerfile habitual de Next con `output: 'standalone'` instala dependencias en una etapa y **copia** `node_modules` a la etapa final. Si las etapas no coinciden, se copia el binario equivocado y la aplicación **arranca sin errores** y recién falla en producción, la primera vez que alguien sube una imagen:
 

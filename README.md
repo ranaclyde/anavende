@@ -76,7 +76,7 @@ Supabase. Hay un solo entorno: producción y el desarrollo local.
 
 ## Levantarlo en local
 
-Hace falta Node 22, Docker y el [CLI de Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started),
+Hace falta Node 24, Docker y el [CLI de Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started),
 que no viene entre las dependencias del proyecto.
 
 ```sh

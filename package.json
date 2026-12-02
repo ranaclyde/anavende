@@ -1,5 +1,8 @@
 {
   "private": true,
+  "engines": {
+    "node": "^24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -75,7 +78,7 @@
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^22.20.1",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "@vitest/coverage-v8": "^5.1.2",
