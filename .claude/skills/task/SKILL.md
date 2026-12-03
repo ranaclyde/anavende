@@ -134,7 +134,7 @@ git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 | React o Next | Lo que pide `CLAUDE.md`, «Cómo escribir React/Next.js», y la guía de Next de `node_modules/next/dist/docs/` (`AGENTS.md`) |
 | Un componente o una pantalla nuevos | `impeccable:impeccable` y `ui-ux-pro-max` antes del primer componente. Primero lo que ya está en `components/`; si falta, shadcn/ui, que es la base (`DESIGN-REFERENCE.md` §12.2); un componente propio solo si ninguno sirve, diciendo por qué antes de escribirlo. Las reglas de `DESIGN.md` |
 | El esquema | `docs/OPERACION.md`, «Migraciones»: compatible hacia atrás y `.enableRLS()` en toda tabla nueva |
-| Dependencias | Todo lo que reescriba `package-lock.json` va con `npx -y npm@11`. Si el lockfile lo armó otro (Dependabot), reinstalar con npm 11 no lo cambia; si lo cambia, el diff de esa reinstalación muestra solo `version`, `resolved` e `integrity`. Si cambia una versión o un override que registra `VERSIONS.md`, se actualiza ahí, comparándolo con `package-lock.json` |
+| Dependencias | Todo lo que reescriba `package-lock.json` va con npm 11, el que trae Node 24: antes de instalar, `npm -v` tiene que decir 11. Si no, `npx -y npm@11`. Si el lockfile lo armó otro (Dependabot), reinstalar con npm 11 no lo cambia; si lo cambia, el diff de esa reinstalación muestra solo `version`, `resolved` e `integrity`. Si cambia una versión o un override que registra `VERSIONS.md`, se actualiza ahí, comparándolo con `package-lock.json` |
 | Una herramienta o convención nueva | `TECHNICAL-SPEC.md` §2.1: si ya se eligió una, se usa esa |
 
 - Lo que cambia algo especificado se actualiza en la especificación, en el

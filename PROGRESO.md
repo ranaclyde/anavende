@@ -3107,10 +3107,10 @@ de esto está empezado; el orden lo decidís vos.
   puesto», descartada el 2026-11-11. Así quedan en el repositorio.
 - **Skills `ui` y `ops`, quizás.** Solo si al trabajar aparece algo que se
   repite y `task` no cubre.
-- **Scripts que sobran.** `npm start` (`next start` no funciona con
-  `output: "standalone"`; producción arranca con `node server.js`),
-  `npm run probe:resend` y su `scripts/probe-resend.mts` (el sondeo de F0.11).
-  A decidir: `db:studio` y `test:watch`, que nadie nombra desde septiembre.
+- **~~Scripts que sobran~~ — resuelto el 2026-12-02.** Se fueron `start`
+  (`next start` no funciona con `output: "standalone"`), `probe:resend` con
+  su `scripts/probe-resend.mts`, y `test:watch`. `db:studio` se queda,
+  por decisión tuya.
 
 **Código muerto: lo que queda por decidir** (2026-11-27). Salió de un repaso
 con `knip` y un barrido a mano; lo seguro se borró en el mismo PR que anota

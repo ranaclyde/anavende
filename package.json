@@ -6,13 +6,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,mts,mjs,cjs,js,css}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,mts,mjs,cjs,js,css}\"",
     "test": "NODE_OPTIONS=--conditions=react-server vitest run",
     "test:coverage": "NODE_OPTIONS=--conditions=react-server vitest run --coverage",
-    "test:watch": "NODE_OPTIONS=--conditions=react-server vitest",
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -24,7 +22,6 @@
     "db:reset": "supabase db reset && drizzle-kit migrate && tsx scripts/verify-schema.mts",
     "dev:stack": "supabase start",
     "dev:stack:stop": "supabase stop",
-    "probe:resend": "tsx scripts/probe-resend.mts",
     "email": "tsx lib/email/generate.mts",
     "prepare": "husky"
   },
