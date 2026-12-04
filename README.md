@@ -56,11 +56,13 @@ Tiene dos lados:
 - [Referencia de diseño](sdd/mvp/DESIGN-REFERENCE.md): la identidad visual y
   cada pantalla.
 - [Plan de desarrollo](sdd/mvp/DEVELOPMENT-PLAN.md): las fases y sus tareas.
-- [Progreso](PROGRESO.md): el estado tarea por tarea y las decisiones que se
-  apartaron de las especificaciones.
+- [Progreso](PROGRESO.md): la historia del plan tarea por tarea y las
+  decisiones que se apartaron de las especificaciones. Lo pendiente está en
+  los [issues](https://github.com/ranaclyde/anavende/issues).
 
 Las especificaciones mandan: si el código o este README dicen otra cosa, se
-corrige uno de los dos y la diferencia se anota en `PROGRESO.md`.
+corrige uno de los dos; si lo que cambia es la especificación, el motivo se
+escribe en ella.
 
 ## Stack
 

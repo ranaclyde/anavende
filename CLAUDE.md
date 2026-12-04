@@ -38,9 +38,13 @@ lineamientos.
 - **Comentarios:** solo donde el código no se explica solo. El porqué de una
   decisión va en `sdd/`, en `docs/` o en el commit, no repetido en el código.
 - **Dónde está cada cosa:** especificaciones en `sdd/mvp/`, y mandan; `docs/`
-  cuenta cómo es el sistema hoy. El estado de cada tarea del plan está en
-  `PROGRESO.md`, que se actualiza en el mismo commit que cierra la tarea; un
-  arreglo suelto, sin ID de tarea, no se anota ahí.
+  cuenta cómo es el sistema hoy. Lo pendiente vive en los issues de GitHub
+  y en su tablero, el proyecto «AnaVende». Lleva issue lo que la persona
+  dueña quiere que quede en el historial: si un trabajo no tiene, se
+  pregunta si se crea, salvo en Dependabot, que no lleva. Lo que queda
+  para después va siempre a un issue. `PROGRESO.md` es la historia de las tareas del plan y no suma
+  tareas nuevas: solo se actualiza para cerrar lo que ya estaba empezado
+  (F2.8, F10.4), en el mismo commit que lo cierra.
 - **Seguridad:** la autorización vive en el servidor, en las Server Actions
   y las guardias. Toda consulta a datos de un comprador filtra por el id de
   la sesión verificada en el servidor, nunca por un parámetro que manda el
