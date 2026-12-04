@@ -30,19 +30,23 @@ urgencia se resuelve no demorando, no salteando.
   remotas. Un PR o una rama del tema es una pista de trabajo anterior, no
   una prueba de que esté hecho: se lee qué pasó (mergeado, cerrado sin
   mergear, abierto).
-- **El issue.** Todo trabajo tiene uno, aunque se haga en el momento: así
-  queda presente en el tablero, el proyecto «AnaVende». Si la búsqueda lo
-  encontró abierto, es ese; si no, se crea con la plantilla «Tarea»
-  (`.github/ISSUE_TEMPLATE/task.md`) y las etiquetas que correspondan:
+- **El issue.** Lleva issue lo que la persona dueña quiere que quede en el
+  historial y en el tablero, el proyecto «AnaVende»; un cambio mínimo
+  puede ir sin. Si la búsqueda encontró uno abierto, es ese. Si no, **se
+  pregunta si se crea**, y se espera la respuesta. Si dice que sí, con la
+  plantilla «Tarea» (`.github/ISSUE_TEMPLATE/task.md`) y las etiquetas que
+  correspondan:
 
   ```sh
   gh issue create --title "…" --body-file <archivo> --label <etiquetas>
   ```
 
   Si lo que se entiende en este paso cambia el pedido, se actualiza el
-  cuerpo (`gh issue edit`). La única excepción son las actualizaciones de
-  Dependabot, incluido el PR `chore/` que junta las suyas: llegan solas y el
-  PR ya es el registro.
+  cuerpo (`gh issue edit`). Lo que queda para después, en cambio, va
+  siempre a un issue: es lo que deja presente lo pendiente. Las
+  actualizaciones de Dependabot, incluido el PR `chore/` que junta las
+  suyas, no llevan issue y no se pregunta: llegan solas y el PR ya es el
+  registro.
 - Comparar el pedido con lo que hay. **Se pregunta antes de tocar nada**
   cuando:
   - el pedido describe algo que no es como está (un texto, un nombre, un
@@ -92,8 +96,8 @@ urgencia se resuelve no demorando, no salteando.
   y después writing-plans. Nunca un plan antes de entender.
 
 **Hecho cuando** se puede decir, en dos o tres frases, qué cambia y qué no,
-no queda ninguna pregunta sin respuesta y el issue existe (salvo
-Dependabot).
+no queda ninguna pregunta sin respuesta y se sabe si el trabajo tiene
+issue.
 
 ## 2. Rama
 
@@ -129,7 +133,7 @@ git fetch origin
 git switch -c <tipo>/<descripcion-sin-tildes> origin/main
 ```
 
-Con la rama, la tarjeta del issue pasa a **En progreso**. Es el único
+Si el trabajo tiene issue, con la rama su tarjeta pasa a **En progreso**. Es el único
 movimiento que el tablero no hace solo: a En revisión la lleva el PR que
 dice `Closes #N`, y a Hecho, el merge.
 
@@ -224,7 +228,7 @@ como borrador.
   - Nada quedó sin correr: `gh pr create --base main`.
   - Algo quedó sin correr: `gh pr create --base main --draft`, con lo que
     falta en «Antes del merge».
-- El cuerpo empieza con `Closes #N`, el issue del paso 1: el PR lo cierra
+- Si hay issue, el cuerpo empieza con `Closes #N`: el PR lo cierra
   al mergearse, y la tarjeta pasa sola a En revisión y después a Hecho.
 - Si se retoma una tarea que ya tiene un PR en borrador, no se crea otro:
   se corre lo que faltaba, se actualiza el cuerpo (`gh pr edit`) con la
@@ -244,7 +248,7 @@ como borrador.
   `origin/<rama>` y al día. Si dice `origin/main`, la rama todavía sigue a
   la base de la que salió y el push no se hizo;
 - el PR existe: `gh pr view` lo muestra;
-- el issue quedó vinculado: `gh pr view --json closingIssuesReferences`
+- si hay issue, quedó vinculado: `gh pr view --json closingIssuesReferences`
   lo nombra;
 - su estado, borrador o listo, coincide con lo que dio `verify`.
 

@@ -64,7 +64,7 @@ La skill `task` lo cuenta paso a paso. En resumen:
 flowchart TD
     pedido(["Un pedido o una tarea del plan"]) --> entender
 
-    entender["1 · Entender<br/>sdd/, docs/, lo ya decidido<br/>y el issue"] --> duda{"¿Algo no coincide,<br/>no está especificado<br/>o falta decidir?"}
+    entender["1 · Entender<br/>sdd/, docs/, lo ya decidido<br/>y si lleva issue"] --> duda{"¿Algo no coincide,<br/>no está especificado<br/>o falta decidir?"}
     duda -- "sí" --> preguntar["Se pregunta y se espera"] --> entender
     duda -- "no" --> rama["2 · Rama desde origin/main<br/>tarjeta a En progreso"]
 
@@ -75,7 +75,7 @@ flowchart TD
     revisar -- "hay que arreglar" --> implementar
     revisar -- "listo" --> commits["6 · Commits por tema<br/>los ganchos corren solos"]
     commits --> faltan{"¿Quedó algo<br/>sin correr?"}
-    faltan -- "no" --> pr["7 · PR con Closes #N"]
+    faltan -- "no" --> pr["7 · PR<br/>con Closes #N si hay issue"]
     faltan -- "sí" --> borrador["7 · PR en borrador<br/>con «Antes del merge»"]
     borrador -- "se corre lo que falta" --> pr
 
@@ -86,8 +86,9 @@ flowchart TD
 Un pedido urgente recorre los mismos pasos: la urgencia se resuelve no
 demorando, no salteando.
 
-Todo trabajo tiene su issue, aunque se haga en el momento, salvo las
-actualizaciones de Dependabot. El tablero, el proyecto «AnaVende», tiene
+Lleva issue lo que la persona dueña quiere que quede en el historial: si un
+trabajo no tiene, `task` pregunta si se crea. Lo que queda para después va
+siempre a un issue, y Dependabot no lleva. El tablero, el proyecto «AnaVende», tiene
 cinco columnas: Backlog, Próximo, En progreso, En revisión y Hecho. Lo que
 está en pausa queda en Backlog, con un comentario que dice por qué y hasta
 cuándo. Los movimientos son casi todos automáticos:
