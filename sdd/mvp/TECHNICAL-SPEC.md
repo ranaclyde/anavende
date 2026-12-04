@@ -1801,7 +1801,7 @@ Mientras F0.3 no esté hecha no hay Supabase al que apuntar, así que el desarro
 **Reglas que se derivan de esto:**
 
 1. **Ninguna verificación de F0 se da por cerrada contra el entorno local.** Las que tienen equivalente local se anotan como «comprobado en local, pendiente en producción», nunca como hechas.
-2. **La versión de Postgres del stack local se iguala a la del servidor DATA** en cuanto F0.3 esté hecha (`supabase/config.toml`, `major_version`). Una diferencia de versión mayor es exactamente el tipo de cosa que aparece tarde.
+2. **La versión de Postgres del stack local se iguala a la del servidor DATA** en cuanto F0.3 esté hecha (`supabase/config.toml`, `major_version`). Una diferencia de versión mayor es exactamente el tipo de cosa que aparece tarde. **Desvío vigente (2026-12-04):** el stack local corre Postgres 17 desde el 2026-10-18 y producción sigue en 15. Se iguala subiendo producción a 17, que es la versión por defecto del Supabase auto-hospedado desde el 2026-06-17, y no bajando local (issue #243).
 3. **`DATABASE_URL` es lo único que separa un entorno del otro.** Apuntar el desarrollo a la base de producción es posible y a veces útil para diagnosticar, pero **no** para desarrollar: `npm run db:reset` borra la base a la que apunte.
 4. **Las claves del stack local no son secretas.** Vienen fijas en el CLI de Supabase y son idénticas en todas las máquinas. Las de producción salen de F0.3 y no van a ningún archivo versionado.
 

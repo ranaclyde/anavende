@@ -36,7 +36,7 @@ Actualizado el 2026-12-03: los PRs de Dependabot de diciembre, juntos.
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
 | Vitest | — | **5.1.2**, con `@vitest/coverage-v8` 5.1.2, que va a la par. Entró en F4.0 (2026-09-06) con la 5.0.0. Pidió subir `@types/node` de `^20` a `^22`, que era entonces la versión de Node de §2.1 y de producción; desde el 2026-12-02 es `^24`, con Node 24 |
 | Playwright | — | **1.65.1** (`@playwright/test`; entró el 2026-09-08 con la 1.63.0). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo sigue pendiente en F10.2 |
-| PostgreSQL (servidor DATA) | 15+ | **15.8** (`supabase/postgres:15.8.1.085`) — `supabase/config.toml` igualado a esta |
+| PostgreSQL (servidor DATA) | 15+ | **15.8** (`supabase/postgres:15.8.1.085`). El stack local va en 17 (`supabase/config.toml`): producción sube a 17 con #243 |
 | Supabase auto-hospedado (servidor DATA) | — | *docker compose* oficial. Las trece imágenes, abajo |
 | Docker Engine (servidor APP) | — | **29.10.1**, con Docker Compose **5.8.1**. Actualizados el 2026-11-30 desde Coolify (*Servers → localhost*, parches del sistema) |
 | Coolify (servidor APP) | — | **4.7.10**, desde el 2026-11-30. Antes, 4.3.18, la que instaló el atajo de DonWeb. **La instalación pasó a la ruta oficial**, `/data/coolify/source`: la de DonWeb estaba en `/root/app/data/coolify` y por eso el botón de actualizar no andaba. El detalle, en `docs/OPERACION.md` |
