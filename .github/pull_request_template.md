@@ -1,4 +1,6 @@
-<!-- Una o dos frases: qué resuelve este PR y por qué. Si cierra una tarea, su ID. -->
+Closes #
+
+<!-- Arriba, el issue que resuelve: con eso la tarjeta pasa a En revisión y, al mergear, a Hecho. Los PRs de Dependabot no llevan. Abajo, una o dos frases: qué resuelve este PR y por qué. Si es una tarea del plan, su ID. -->
 
 ## Qué cambia
 

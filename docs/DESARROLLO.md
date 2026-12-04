@@ -64,9 +64,9 @@ La skill `task` lo cuenta paso a paso. En resumen:
 flowchart TD
     pedido(["Un pedido o una tarea del plan"]) --> entender
 
-    entender["1 · Entender<br/>sdd/, docs/ y lo ya decidido"] --> duda{"¿Algo no coincide,<br/>no está especificado<br/>o falta decidir?"}
+    entender["1 · Entender<br/>sdd/, docs/, lo ya decidido<br/>y el issue"] --> duda{"¿Algo no coincide,<br/>no está especificado<br/>o falta decidir?"}
     duda -- "sí" --> preguntar["Se pregunta y se espera"] --> entender
-    duda -- "no" --> rama["2 · Rama desde origin/main"]
+    duda -- "no" --> rama["2 · Rama desde origin/main<br/>tarjeta a En progreso"]
 
     rama --> implementar["3 · Implementar<br/>con la skill que corresponda"]
     implementar --> verificar["4 · Verificar<br/>skill verify"]
@@ -75,7 +75,7 @@ flowchart TD
     revisar -- "hay que arreglar" --> implementar
     revisar -- "listo" --> commits["6 · Commits por tema<br/>los ganchos corren solos"]
     commits --> faltan{"¿Quedó algo<br/>sin correr?"}
-    faltan -- "no" --> pr["7 · PR"]
+    faltan -- "no" --> pr["7 · PR con Closes #N"]
     faltan -- "sí" --> borrador["7 · PR en borrador<br/>con «Antes del merge»"]
     borrador -- "se corre lo que falta" --> pr
 
@@ -85,6 +85,20 @@ flowchart TD
 
 Un pedido urgente recorre los mismos pasos: la urgencia se resuelve no
 demorando, no salteando.
+
+Todo trabajo tiene su issue, aunque se haga en el momento, salvo las
+actualizaciones de Dependabot. El tablero, el proyecto «AnaVende», tiene
+cinco columnas: Backlog, Próximo, En progreso, En revisión y Hecho. Lo que
+está en pausa queda en Backlog, con un comentario que dice por qué y hasta
+cuándo. Los movimientos son casi todos automáticos:
+
+| Cuándo | La tarjeta pasa a | Quién la mueve |
+|---|---|---|
+| Se crea el issue | Backlog | El tablero |
+| Se elige qué sigue | Próximo | La persona dueña |
+| Se crea la rama (paso 2) | En progreso | `task`, con `gh project item-edit` |
+| Se abre el PR con `Closes #N` (paso 7) | En revisión | El tablero |
+| Se mergea el PR, o se cierra el issue | Hecho | El tablero |
 
 ## De dónde viene cada skill y qué hace
 
