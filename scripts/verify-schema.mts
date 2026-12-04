@@ -47,6 +47,24 @@ const ok = (b: boolean, msg: string) => {
   console.log(`${b ? "✅" : "❌"} ${msg}`);
 };
 
+/**
+ * Por nombre y no por cantidad: una aserción que cuenta envejece, y no dice
+ * cuál falta ni cuál sobra.
+ */
+const byName = (
+  what: string,
+  plural: string,
+  found: string[],
+  expected: string[],
+) => {
+  for (const name of expected) ok(found.includes(name), `${what} ${name}`);
+  const extra = found.filter((name) => !expected.includes(name));
+  ok(
+    extra.length === 0,
+    `No hay ${plural} de más${extra.length ? `: ${extra.join(", ")}` : ""}`,
+  );
+};
+
 const tables = (
   await sql<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
@@ -60,15 +78,37 @@ ok(
   `Tablas de §5: ${tables.length} presentes${missing.length ? ` — FALTAN: ${missing.join(", ")}` : ""}`,
 );
 
-const enums = await sql<{ typname: string; n: number }[]>`
-  SELECT t.typname, count(e.enumlabel)::int AS n
+const enums = await sql<{ typname: string; labels: string[] }[]>`
+  SELECT t.typname, array_agg(e.enumlabel::text ORDER BY e.enumsortorder) AS labels
   FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid
   WHERE t.typnamespace = 'public'::regnamespace
   GROUP BY 1 ORDER BY 1`;
-ok(
-  enums.length === 4,
-  `Enums de §5.2: ${enums.map((e) => `${e.typname}(${e.n})`).join(", ")}`,
+const EXPECTED_ENUMS: Record<string, string[]> = {
+  order_origin: ["web", "manual"],
+  order_status: ["activa", "finalizada", "cancelada"],
+  return_status: ["registrada", "anulada"],
+  stock_movement_type: [
+    "ajuste",
+    "reserva",
+    "liberacion",
+    "venta",
+    "devolucion",
+  ],
+};
+byName(
+  "Enum de §5.2",
+  "enums",
+  enums.map((e) => e.typname),
+  Object.keys(EXPECTED_ENUMS),
 );
+for (const { typname, labels } of enums) {
+  const expected = EXPECTED_ENUMS[typname];
+  if (!expected) continue;
+  ok(
+    labels.join(",") === expected.join(","),
+    `${typname}: ${labels.join(", ")}${labels.join(",") === expected.join(",") ? "" : ` — se esperaba ${expected.join(", ")}`}`,
+  );
+}
 
 const ext = (
   await sql<{ extname: string }[]>`
@@ -123,16 +163,12 @@ const gen = (
     WHERE is_generated = 'ALWAYS' AND table_schema = 'public' ORDER BY 1, 2`
 ).map((g) => `${g.table_name}.${g.column_name}`);
 
-// Por nombre y no por cantidad: así dice cuál falta.
-for (const column of [
+byName("Columna generada", "columnas generadas", gen, [
   "order_items.subtotal",
   "products.description_text",
   "products.final_price",
   "user_profiles.full_name",
-]) {
-  ok(gen.includes(column), `Columna generada ${column}`);
-}
-ok(gen.length === 4, `No hay columnas generadas de más: ${gen.join(", ")}`);
+]);
 
 const [authFk] = await sql<{ target: string }[]>`
   SELECT confrelid::regclass::text AS target FROM pg_constraint
@@ -142,18 +178,25 @@ ok(
   `user_profiles.id referencia ${authFk?.target ?? "nada"}`,
 );
 
-const gin = await sql<{ indexname: string }[]>`
-  SELECT indexname FROM pg_indexes
-  WHERE schemaname = 'public' AND indexdef LIKE '%gin%' ORDER BY 1`;
-ok(gin.length === 3, `Índices GIN de búsqueda: ${gin.length}`);
+// Por el método de acceso: `LIKE '%gin%'` también agarraba un índice común
+// sobre una columna como `origin`.
+const ginIndexes = (
+  await sql<{ indexname: string }[]>`
+    SELECT indexname FROM pg_indexes
+    WHERE schemaname = 'public' AND indexdef LIKE '% USING gin %' ORDER BY 1`
+).map((i) => i.indexname);
+byName("Índice GIN de búsqueda", "índices GIN", ginIndexes, [
+  "brands_name_trgm_idx",
+  "products_description_trgm_idx",
+  "products_name_trgm_idx",
+]);
 
 const partialIndexes = (
   await sql<{ indexname: string }[]>`
     SELECT indexname FROM pg_indexes
     WHERE schemaname = 'public' AND indexdef LIKE '%WHERE%' ORDER BY 1`
 ).map((i) => i.indexname);
-
-for (const index of [
+byName("Índice parcial", "índices parciales", partialIndexes, [
   "one_default_address_per_user",
   "orders_idempotency_key_idx",
   "products_active_brand_idx",
@@ -161,13 +204,7 @@ for (const index of [
   "products_created_idx",
   "products_final_price_idx",
   "variant_secondary_color_idx",
-]) {
-  ok(partialIndexes.includes(index), `Índice parcial ${index}`);
-}
-ok(
-  partialIndexes.length === 7,
-  `No hay índices parciales de más: ${partialIndexes.join(", ")}`,
-);
+]);
 
 await sql.end();
 console.log(
