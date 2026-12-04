@@ -108,11 +108,12 @@ export const products = pgTable(
     /** Markdown acotado (RF-15). */
     description: text("description").notNull().default(""),
     /**
-     * Generada: la descripción sin la sintaxis que parte una subcadena
-     * (`Cable **HDMI**`), SOLO para buscar (§10.1). NO SE MUESTRA NUNCA.
+     * Generada: la descripción en texto plano, para buscar (§10.1) y para la
+     * meta descripción. En una sola pasada, un escape deja su signo (`10\*2`
+     * queda `10*2`) y un marcador suelto se va.
      */
     descriptionText: text("description_text").generatedAlwaysAs(
-      sql`regexp_replace(description, '[*_#\`]', '', 'g')`,
+      sql`regexp_replace(description, '\\\\([!-/:-@[-\`{-~])|[*_#\`]', '\\1', 'g')`,
     ),
     brandId: uuid("brand_id")
       .notNull()

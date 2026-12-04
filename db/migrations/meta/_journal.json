@@ -218,6 +218,13 @@
       "when": 1794839218070,
       "tag": "0030_promociones_de_cuotas",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796392953686,
+      "tag": "0031_description_text_unescape",
+      "breakpoints": true
     }
   ]
 }
