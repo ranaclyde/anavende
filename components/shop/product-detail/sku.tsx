@@ -47,8 +47,7 @@ export function Sku({ sku }: { sku: string }) {
           variant="tertiary"
           size="sm"
           onClick={copy}
-          // Fijo: lo anuncia la región viva. Cambiarlo haría que el lector
-          // relea el botón como si fuera otro.
+          // Fijo: lo anuncia la región viva.
           aria-label="Copiar SKU"
           className={cn(
             "relative px-2",
@@ -65,8 +64,12 @@ export function Sku({ sku }: { sku: string }) {
           ) : (
             <Copy aria-hidden />
           )}
-          {copied ? <span aria-hidden>Copiado</span> : null}
         </Button>
+        {copied ? (
+          <span aria-hidden className="font-medium text-success">
+            Copiado
+          </span>
+        ) : null}
       </div>
 
       {status === "sin-copiar" ? (

@@ -121,6 +121,11 @@ stock está guardado hasta coordinar.
 Versión **1.9.0**, fija en `package.json`. La 1.10.2 era la última, pero
 había salido cuatro días antes.
 
+**Desde el 2026-12-03, la 1.14.0** (Dependabot). `hints.spec.ts` y los specs
+de accesibilidad y teclado pasan sin cambios. Desde la 1.12.1 la librería
+lleva el foco a «Siguiente» al abrir, así que esa corrección de la tabla ya
+coincide con lo que hace sola.
+
 **Lo que trae bien:**
 - El globo es un `role="dialog"` con título y descripción asociados.
 - El foco queda atrapado en el globo y el elemento resaltado.

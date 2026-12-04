@@ -3091,6 +3091,17 @@ tuya). ESLint 9 ya no tiene soporte, pero se queda hasta entonces.
   esos tres plugins con ESLint 10 en sus `peerDependencies`. Ese PR saca
   `eslint` del `ignore` de `.github/dependabot.yml`.
 
+**Las barras invertidas en `description_text`** (2026-12-03, en un PR
+aparte, decisión tuya). El sanitizador escapa lo que en Markdown es
+sintaxis: «Medida 10*2 cm» se guarda `Medida 10\*2 cm`. La ficha se ve bien,
+pero la columna generada `description_text` saca `* _ # \`` y no las barras,
+y queda «Medida 10\2 cm» en la búsqueda, la meta descripción y el JSON-LD.
+Desde Lexical 0.53 también llegan los corchetes escritos a mano (`\[cable]`).
+
+- **El arreglo:** una migración que vuelve a crear la columna y su índice,
+  con una fórmula que primero saque la barra delante de un signo de
+  puntuación.
+
 **Lo que quedó del flujo de trabajo** (2026-12-01). Salió de armar las
 skills `task` y `verify` (#193) y de los PRs que siguieron (#194–#197). Nada
 de esto está empezado; el orden lo decidís vos.
