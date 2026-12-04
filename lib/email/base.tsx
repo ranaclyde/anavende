@@ -161,7 +161,7 @@ function Link({ href, children }: { href: string; children: ReactNode }) {
  * Constante y no de `site_settings`: GoTrue arma E1, E2 y E3 sin consultar la
  * base. Si cambia, regenerar.
  */
-const HELP_EMAIL = "ana_vende@outlook.com";
+const HELP_EMAIL = "ana_vende@outlook.com.ar";
 
 export function Help() {
   return (
