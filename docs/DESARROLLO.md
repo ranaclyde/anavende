@@ -16,6 +16,7 @@ Cada tipo de información tiene un solo lugar.
 | Los plugins que usa el proyecto, y los archivos del flujo que piden aprobación para editarse | `.claude/settings.json` |
 | Cómo se trabaja una tarea | Las skills de `.claude/skills/`: `task` y `verify` |
 | Lo que se controla solo antes de subir | Los ganchos de Husky, en `.husky/` |
+| Lo que queda por hacer | Los issues de GitHub, con la plantilla `.github/ISSUE_TEMPLATE/task.md`, y su tablero, el proyecto «AnaVende» |
 | Cómo se presenta un cambio | `.github/pull_request_template.md` |
 
 ## Las piezas y cómo se conectan
