@@ -2,6 +2,7 @@ import { ListItemNode, ListNode } from "@lexical/list";
 import { $convertToMarkdownString } from "@lexical/markdown";
 import { $isHeadingNode, HeadingNode } from "@lexical/rich-text";
 import { $getRoot, createEditor } from "lexical";
+import type { Nodes } from "mdast";
 import { describe, expect, test } from "vitest";
 
 import {
@@ -9,6 +10,7 @@ import {
   looksLikeMarkdown,
   TRANSFORMERS,
 } from "@/components/admin/products/format";
+import { markdownNodes, sanitizeMarkdown } from "@/modules/content/markdown";
 
 /**
  * Pegar Markdown escrito como texto en el editor de la descripción — RF-15.
@@ -40,6 +42,18 @@ function paste(text: string) {
       .getChildren()
       .map((node) => ($isHeadingNode(node) ? node.getTag() : node.getType())),
   }));
+}
+
+function visibleText(nodes: readonly Nodes[]): string {
+  return nodes
+    .map((node) =>
+      node.type === "text"
+        ? node.value
+        : "children" in node
+          ? visibleText(node.children)
+          : "",
+    )
+    .join("");
 }
 
 describe("qué texto se convierte al pegar", () => {
@@ -126,9 +140,13 @@ describe("cómo queda lo pegado", () => {
     ]);
   });
 
-  test("lo que no está en la lista blanca queda como texto", () => {
-    expect(paste("Ver **esto**: [la web](https://example.com)").saved).toBe(
-      "Ver **esto**: [la web](https://example.com)",
+  test("lo que no está en la lista blanca queda como texto, también en la tienda", () => {
+    const stored = sanitizeMarkdown(
+      paste("Ver **esto**: [la web](https://example.com)").saved,
+    );
+
+    expect(visibleText(markdownNodes(stored))).toBe(
+      "Ver esto: [la web](https://example.com)",
     );
   });
 });
