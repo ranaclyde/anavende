@@ -33,8 +33,9 @@ El stack local del CLI quedó guardado en `.env.stack-local.bak` y ya no se usa.
 al stack local**, y así sigue: `.env.local` apunta al Supabase del CLI
 (`127.0.0.1:54321`, la base en el `54322`), y producción se prueba después del
 merge, por vos. Lo de arriba queda como historia de F0. **Resend es la
-excepción**: local y producción usan la misma clave. Con la tienda sin operar
-no preocupa; separarlas es para antes de abrirla (confirmado el 2026-09-14).
+excepción**: local y producción usaban la misma clave. Desde el 2026-12-04,
+Resend es solo de producción: local no tiene clave, y el aviso de nueva orden
+no sale.
 
 **Postgres no responde desde afuera**, así que el acceso desde la máquina de
 desarrollo va por un **túnel SSH** al puerto 5433 (nunca el 54322: ver la
