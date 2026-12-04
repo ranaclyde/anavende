@@ -12,29 +12,30 @@ tienda se desplegó por primera vez.
 Actualizado el 2026-11-30: Docker, Traefik y Coolify del servidor APP.
 Actualizado el 2026-12-01: los overrides de npm, con su motivo, y las
 versiones de la aplicación comparadas con `package-lock.json`.
+Actualizado el 2026-12-03: los PRs de Dependabot de diciembre, juntos.
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
 | Node.js | 24 LTS | **v24.23.0**, desde el 2026-12-02 (`node:24-bookworm-slim`; `@types/node` 24.19.4). Antes, 22. Con `sharp` 0.35.6, el pico de memoria de cinco fotos de 48 MP seguidas dio igual en las dos (unos 130 MB). La 24 tiene soporte hasta abril de 2028; la 22, hasta abril de 2027 |
 | npm | — | **11**, el que trae Node 24, para todo lo que reescribe `package-lock.json`. La imagen de Docker trae la misma, y solo instala con `npm ci`. En `package.json` los rangos van con `^`: la versión exacta la fija el lockfile, y `npm ci` lo respeta al pie de la letra. Una actualización entra por un PR revisado (Dependabot o una tarea), nunca por un `npm update` suelto. Tres excepciones: **`next` y `eslint-config-next` con `~`**, porque las menores de Next traen cambios incompatibles y pasar de 16.4 se hace a propósito, junto con TS §2.1; **`driver.js` exacta**, porque la guía (F6.6) toca su DOM y le redibuja el globo con CSS propio; y **`prettier` exacta**, porque cada menor cambia el formato |
 | Next.js | 16.4.x | 16.4.6 (`eslint-config-next` 16.4.6, que va a la par) |
-| React | 19.2 | 19.2.8 |
+| React | 19.3 | 19.3.1. Next 16.4.6 trae adentro una canary de la 19.3 (`19.3.0-canary-278794d7-20261002`), así que la instalada va a la par de la que corre |
 | TypeScript | 5.x | 5.9.3 |
-| Tailwind CSS | 4.x | 4.3.3 |
-| @supabase/ssr | Últimas | 0.12.5 |
-| @supabase/supabase-js | Últimas | 2.114.0 |
-| Drizzle ORM | 0.45.x | 0.45.2 (`drizzle-kit` 0.31.10, `postgres` 3.4.9) |
+| Tailwind CSS | 4.x | 4.3.5 |
+| @supabase/ssr | Últimas | 0.12.7 |
+| @supabase/supabase-js | Últimas | 2.120.0 |
+| Drizzle ORM | 0.45.x | 0.45.4 (`drizzle-kit` 0.31.11, `postgres` 3.4.10) |
 | Zod | 4.x | 4.6.7 |
 | sharp | 0.35.x | 0.35.6. Corrige GHSA-wq5f-xc86-pv6w (librsvg) desde la 0.35.5 |
-| Lexical (editor de la descripción, RF-15) | 0.50.x | 0.50.0 (`@lexical/react`, `list`, `rich-text`, `markdown`, `utils`) |
-| mdast (sanitizador del servidor, §16) | — | `from-markdown` 2.0.3, `to-markdown` 2.1.2, `gfm` 3.1.0, `micromark-extension-gfm` 3.0.0 |
+| Lexical (editor de la descripción, RF-15) | 0.53.x | 0.53.0 (`@lexical/react`, `list`, `rich-text`, `markdown`, `selection`, `utils`) |
+| mdast (sanitizador del servidor, §16) | — | `from-markdown` 2.1.0, `to-markdown` 2.2.5, `gfm` 3.1.0, `micromark-extension-gfm` 3.0.0 |
 | React Email | — | **`react-email` 6.11.18**, y es el paquete entero. `@react-email/components` está **deprecado en todas sus versiones**: la 6 unificó componentes, `render` y CLI en uno solo. Se instaló el deprecado primero y se revirtió — los mantenedores son los de `resend/react-email`, así que no es un secuestro del paquete |
 | Resend (envío de E4) | resend 6.x | pendiente, cuando E4 se conecte |
 | ExcelJS | 4.x | 4.4.0, con `uuid` forzado (ver «Overrides de npm») |
 | Sentry | @sentry/nextjs | **11.21.0** (2026-12-01, desde 10.77.1). La 11 junta por defecto lo que no se le niega: `sendDefaultPii` se reemplazó por `dataCollection`, en `lib/sentry-scrub.ts` |
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
 | Vitest | — | **5.1.2**, con `@vitest/coverage-v8` 5.1.2, que va a la par. Entró en F4.0 (2026-09-06) con la 5.0.0. Pidió subir `@types/node` de `^20` a `^22`, que era entonces la versión de Node de §2.1 y de producción; desde el 2026-12-02 es `^24`, con Node 24 |
-| Playwright | — | **1.63.0** (`@playwright/test`, 2026-09-08). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo sigue pendiente en F10.2 |
+| Playwright | — | **1.65.1** (`@playwright/test`; entró el 2026-09-08 con la 1.63.0). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo sigue pendiente en F10.2 |
 | PostgreSQL (servidor DATA) | 15+ | **15.8** (`supabase/postgres:15.8.1.085`) — `supabase/config.toml` igualado a esta |
 | Supabase auto-hospedado (servidor DATA) | — | *docker compose* oficial. Las trece imágenes, abajo |
 | Docker Engine (servidor APP) | — | **29.10.1**, con Docker Compose **5.8.1**. Actualizados el 2026-11-30 desde Coolify (*Servers → localhost*, parches del sistema) |
