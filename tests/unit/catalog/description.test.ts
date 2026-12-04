@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 
 import { db } from "@/db";
+import { sanitizeMarkdown } from "@/modules/content/markdown";
 import { inRolledBackTransaction, type Tx } from "@/tests/support/transaction";
 
 /**
@@ -19,7 +20,7 @@ const DESCRIPTION = [
   "- Modelo XT_500",
 ].join("\n");
 
-async function createCableWithDescription(tx: Tx) {
+async function createCableWithDescription(tx: Tx, description = DESCRIPTION) {
   const [brand] = await tx.execute<{ id: string }>(sql`
     INSERT INTO brands (name, slug) VALUES ('Probando HDMI', 'probando-hdmi')
     RETURNING id`);
@@ -32,7 +33,7 @@ async function createCableWithDescription(tx: Tx) {
     descriptionText: string;
   }>(sql`
     INSERT INTO products (name, slug, description, brand_id, category_id, price)
-    VALUES ('Cable de video', 'probando-cable-de-video', ${DESCRIPTION},
+    VALUES ('Cable de video', 'probando-cable-de-video', ${description},
             ${brand.id}, ${category.id}, '9999.00')
     RETURNING id, description_text AS "descriptionText"`);
 
@@ -95,6 +96,40 @@ describe("qué le queda al texto proyectado", () => {
     await inRolledBackTransaction(async (tx) => {
       const { descriptionText } = await createCableWithDescription(tx);
       expect(descriptionText).toContain("XT500");
+    });
+  });
+
+  // Lo que guarda el sanitizador: los signos escritos como texto llevan `\`.
+  const ESCAPED = sanitizeMarkdown(
+    "Medida 10*2 cm, incluye &#91;cable&#93;. Ruta C:\\Windows",
+  );
+
+  test("un signo escrito como texto queda tal cual, sin la barra", async () => {
+    expect(ESCAPED).toBe(
+      "Medida 10\\*2 cm, incluye \\[cable]. Ruta C:\\Windows",
+    );
+    await inRolledBackTransaction(async (tx) => {
+      const { descriptionText } = await createCableWithDescription(tx, ESCAPED);
+      expect(descriptionText).toBe(
+        "Medida 10*2 cm, incluye [cable]. Ruta C:\\Windows",
+      );
+    });
+  });
+
+  test("y la búsqueda lo encuentra como se escribió", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const { id } = await createCableWithDescription(tx, ESCAPED);
+      expect(await search(tx, "10*2")).toEqual([{ id }]);
+    });
+  });
+
+  test("una barra escrita justo antes de una negrita no deja el marcador", async () => {
+    // El `\\` escapado no puede tomarse como el escape del `*` que sigue.
+    const stored = sanitizeMarkdown("Ruta C:\\\\**negrita**");
+    expect(stored).toBe("Ruta C:\\\\**negrita**");
+    await inRolledBackTransaction(async (tx) => {
+      const { descriptionText } = await createCableWithDescription(tx, stored);
+      expect(descriptionText).toBe("Ruta C:\\negrita");
     });
   });
 });

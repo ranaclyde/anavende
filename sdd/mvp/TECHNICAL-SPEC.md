@@ -435,9 +435,9 @@ CREATE TABLE products (
   sku          text,                -- 2026-11-05; único por marca (products_sku_key)
   model        text,                -- SIN USO desde 2026-11-05; se borra en otro cambio
   description  text NOT NULL DEFAULT '',           -- RF-15: Markdown acotado
-  -- Proyección en texto plano, SOLO para buscar (§10.1). Ver la nota.
-  description_text text GENERATED ALWAYS AS (
-                 regexp_replace(description, '[*_#`]', '', 'g')) STORED,
+  -- Proyección en texto plano: la búsqueda (§10.1) y la meta descripción (RNF-04).
+  description_text text GENERATED ALWAYS AS (regexp_replace(
+                 description, '\\([!-/:-@[-`{-~])|[*_#`]', '\1', 'g')) STORED,
   brand_id     uuid NOT NULL REFERENCES brands(id) ON DELETE RESTRICT,
   category_id  uuid NOT NULL REFERENCES categories(id) ON DELETE RESTRICT,
   price        numeric(12,2) NOT NULL,
@@ -458,7 +458,7 @@ CREATE UNIQUE INDEX products_sku_key ON products (brand_id, lower(sku));
 
 > **La descripción se guarda en Markdown, y se busca por una proyección aparte.** RF-15 pide formato —negrita, cursiva, listas, un subtítulo—, y §16 ya había elegido Markdown sanitizado para las páginas legales: reusar esa tubería deja **un** formato, **un** sanitizador y **un** renderizador en todo el proyecto, en vez de abrir una segunda para el mismo problema. La vendedora nunca ve la sintaxis: el editor es visual (RF-15) y serializa a Markdown.
 >
-> El costo es que `description` deja de ser buscable tal cual: `%cable hdmi%` no encuentra `Cable **HDMI** 2.1`, porque los asteriscos parten la subcadena. Por eso existe `description_text`, **columna generada** igual que `final_price` — la proyección se calcula en la base, nunca en JavaScript, y es imposible que la consulta y el contenido discrepen. Se quitan solo `* _ # \``: el guion **no**, porque «USB-C» tiene que seguir siendo «USB-C». Un viñeta `- `sobrevive como texto y no molesta a una búsqueda por subcadena.`description_text`**no se muestra nunca**: si una descripción con`XT_500` pierde el guion bajo, afecta a qué encuentra la búsqueda, jamás a lo que el comprador lee.
+> El costo es que `description` deja de ser buscable tal cual: `%cable hdmi%` no encuentra `Cable **HDMI** 2.1`, porque los asteriscos parten la subcadena. Por eso existe `description_text`, **columna generada** igual que `final_price` — la proyección se calcula en la base, nunca en JavaScript, y es imposible que la consulta y el contenido discrepen. Se quitan solo `* _ # \``: el guion **no**, porque «USB-C» tiene que seguir siendo «USB-C». Un viñeta `- `sobrevive como texto y no molesta a una búsqueda por subcadena. **Los signos escritos como texto se conservan** (2026-12-04, migración `0031`): el sanitizador los guarda escapados (`10\*2`, `\[cable]`), así que una sola pasada, de izquierda a derecha, deja el signo de cada escape y quita cada marcador suelto. Dos pasadas no alcanzan: en `C:\\**negrita**`, la barra escapada parecería el escape del `*`. Antes quedaba «10\2». **La ficha no la muestra**, pero sí sale afuera: la meta descripción, la vista previa al compartir y el JSON-LD (RNF-04) se arman con ella. Si una descripción con `XT_500` pierde el guion bajo, se nota en la búsqueda y en esa vista previa, no en la ficha.
 
 > **`is_featured` es una bandera, no un orden.** RF-18 pide poder adelantar categorías, no numerarlas una por una. Un `sort_order` obligaría a mantener una secuencia y a renumerar al insertar en el medio, para un puñado de filas que ya se ordenan solas por nombre; la bandera es un clic y el desempate alfabético es estable. Es la misma decisión que `products.is_featured`, y por eso las dos superficies se comportan igual. **Sin índice, a propósito:** son decenas de filas y cualquier plan las recorre enteras — un índice ahí es costo de escritura sin beneficio de lectura.
 
