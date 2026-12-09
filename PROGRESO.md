@@ -3360,8 +3360,11 @@ gris debajo—. El checkbox y el círculo verde quedaron verificados en código 
 en contraste (5,02:1 el tilde sobre verde) pero **no renderizados**: viven
 detrás de sesión y de una orden real.
 
-**Completar el perfil no debería ser una pantalla aparte** (→ #240) (pedido tuyo del
-2026-09-13, para ver más adelante). Hoy quien entra por Google o Facebook sin
+**~~Completar el perfil no debería ser una pantalla aparte~~** (→ #240).
+Resuelto el 2026-12-09 (PR #262): la vuelta de Google crea el perfil sin
+teléfono, un toast y un aviso en «Mi cuenta» lo piden, y el checkout ofrece
+guardarlo (TS §13.4). Lo que sigue es cómo estaba antes (pedido tuyo del
+2026-09-13, para ver más adelante). Hasta entonces quien entra por Google o Facebook sin
 teléfono cae en `/completar-perfil`, una página aislada **sin forma de
 salir**: no tiene «Cerrar sesión», y «Ingresar» y «Mi cuenta» redirigen ahí.
 Lo que querés es que **entre normalmente**, que «Mi cuenta» muestre **un
