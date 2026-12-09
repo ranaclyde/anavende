@@ -214,10 +214,8 @@ test("se arma, se prueba, se activa y la foto que se sube queda marcada", async 
   expect(await axeFindings(page)).toEqual([]);
 
   await page.goto("/admin");
-  const onHome = page.getByRole("region", {
-    name: "La marca de agua está activada",
-  });
-  await expect(onHome).toBeVisible();
+  const onHome = page.getByRole("region", { name: "Tu tienda" });
+  await expect(onHome.getByText("Marca de agua activada")).toBeVisible();
   if (CAPTURE) {
     for (const width of [1280, 390]) {
       await page.setViewportSize({ width, height: 900 });
