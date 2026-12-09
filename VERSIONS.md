@@ -13,7 +13,7 @@ Actualizado el 2026-11-30: Docker, Traefik y Coolify del servidor APP.
 Actualizado el 2026-12-01: los overrides de npm, con su motivo, y las
 versiones de la aplicación comparadas con `package-lock.json`.
 Actualizado el 2026-12-03: los PRs de Dependabot de diciembre, juntos.
-Actualizado el 2026-12-09: Playwright ya no espera a F10.2.
+Actualizado el 2026-12-09: Playwright ya no espera a F10.2, y E4 sale sin el SDK de Resend.
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
@@ -31,7 +31,7 @@ Actualizado el 2026-12-09: Playwright ya no espera a F10.2.
 | Lexical (editor de la descripción, RF-15) | 0.53.x | 0.53.0 (`@lexical/react`, `list`, `rich-text`, `markdown`, `selection`, `utils`) |
 | mdast (sanitizador del servidor, §16) | — | `from-markdown` 2.1.0, `to-markdown` 2.2.5, `gfm` 3.1.0, `micromark-extension-gfm` 3.0.0 |
 | React Email | — | **`react-email` 6.11.18**, y es el paquete entero. `@react-email/components` está **deprecado en todas sus versiones**: la 6 unificó componentes, `render` y CLI en uno solo. Se instaló el deprecado primero y se revirtió — los mantenedores son los de `resend/react-email`, así que no es un secuestro del paquete |
-| Resend (envío de E4) | resend 6.x | pendiente, cuando E4 se conecte |
+| Resend (envío de E4) | resend 6.x | **Sin SDK**: E4 sale por la API REST con `fetch` desde el 2026-09-15 (F6.4, `lib/email/send.ts`). Desvío anotado en TS §2.1 |
 | ExcelJS | 4.x | 4.4.0, con `uuid` forzado (ver «Overrides de npm») |
 | Sentry | @sentry/nextjs | **11.21.0** (2026-12-01, desde 10.77.1). La 11 junta por defecto lo que no se le niega: `sendDefaultPii` se reemplazó por `dataCollection`, en `lib/sentry-scrub.ts` |
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
