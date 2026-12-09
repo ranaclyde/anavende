@@ -66,6 +66,31 @@ function whyInvalid(
   }
 }
 
+/**
+ * Vacío vale `undefined`: la cuenta de Google puede no tenerlo todavía
+ * (§13.4). Si puede faltar o no lo decide quien guarda, con la cuenta.
+ */
+export function optionalArgentinePhone(messages: {
+  required: string;
+  invalid: string;
+}) {
+  const written = argentinePhone(messages);
+  return z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === "") return undefined;
+      const r = written.safeParse(v);
+      if (!r.success) {
+        for (const issue of r.error.issues) {
+          ctx.addIssue({ code: "custom", message: issue.message });
+        }
+        return z.NEVER;
+      }
+      return r.data;
+    });
+}
+
 export function argentinePhone(messages: {
   required: string;
   invalid: string;

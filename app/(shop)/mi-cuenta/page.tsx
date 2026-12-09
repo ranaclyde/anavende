@@ -47,7 +47,8 @@ export default async function MyAccountPage({
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
-      <Card>
+      {/* El destino del aviso de la cuenta sin teléfono. */}
+      <Card id="mis-datos" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>Mis datos</CardTitle>
           <CardDescription>

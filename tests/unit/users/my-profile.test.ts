@@ -18,7 +18,7 @@ async function profile(userId: string) {
     firstName: string;
     lastName: string;
     fullName: string;
-    phone: string;
+    phone: string | null;
     email: string;
   }>(sql`
     SELECT first_name AS "firstName",
@@ -62,6 +62,32 @@ describe("guardar los datos", () => {
 
     expect(await profile(other.userId)).toEqual(before);
   });
+
+  test("sin teléfono en la cuenta (alta con Google), guarda el nombre sin pedirlo", async () => {
+    const { userId } = await createCustomer();
+    await db.execute(
+      sql`UPDATE user_profiles SET phone = NULL WHERE id = ${userId}`,
+    );
+
+    await updateProfile(userId, { firstName: "Ruiz", lastName: "Ana" });
+
+    expect(await profile(userId)).toMatchObject({
+      firstName: "Ruiz",
+      lastName: "Ana",
+      phone: null,
+    });
+  });
+
+  test("con teléfono en la cuenta, no se lo puede borrar", async () => {
+    const { userId } = await createCustomer();
+    const before = await profile(userId);
+
+    await expect(
+      updateProfile(userId, { firstName: "Ana", lastName: "Pérez" }),
+    ).rejects.toMatchObject({ code: "VALIDATION" });
+
+    expect(await profile(userId)).toEqual(before);
+  });
 });
 
 describe("lo que llega del formulario", () => {
@@ -76,11 +102,20 @@ describe("lo que llega del formulario", () => {
     expect(r.phone).toBe("+5491155550000");
   });
 
-  test("el teléfono no puede quedar vacío (RF-05)", () => {
-    const r = myProfileSchema.safeParse({
+  test("el teléfono vacío llega como que no está: lo decide la cuenta (RF-05)", () => {
+    const r = myProfileSchema.parse({
       firstName: "Ana",
       lastName: "Pérez",
       phone: "   ",
+    });
+    expect(r.phone).toBeUndefined();
+  });
+
+  test("un teléfono escrito se valida igual", () => {
+    const r = myProfileSchema.safeParse({
+      firstName: "Ana",
+      lastName: "Pérez",
+      phone: "123",
     });
     expect(r.success).toBe(false);
   });

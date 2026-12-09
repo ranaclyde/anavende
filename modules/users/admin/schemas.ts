@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { argentinePhone } from "@/lib/phone";
+import { argentinePhone, optionalArgentinePhone } from "@/lib/phone";
 
 /**
  * Mensajes propios y no los de `modules/users/schemas.ts`: aquéllos le hablan
@@ -43,11 +43,13 @@ const email = z
   .toLowerCase()
   .pipe(z.email("Ese email no parece válido."));
 
-const phone = argentinePhone({
+export const ADMIN_PHONE_MESSAGES = {
   required: "Escribí un teléfono para poder coordinar.",
   invalid:
     "Ese teléfono no parece válido. Escribilo con característica, por ejemplo 11 5555 5555.",
-});
+};
+
+const phone = argentinePhone(ADMIN_PHONE_MESSAGES);
 
 export const createUserInput = z.object({
   firstName: name,
@@ -62,7 +64,8 @@ export const editUserInput = z.object({
   id: z.uuid(),
   firstName: name,
   lastName: lastName,
-  phone: phone,
+  /** Vacío solo si la cuenta no tenía (§5.3): lo decide `editUser`. */
+  phone: optionalArgentinePhone(ADMIN_PHONE_MESSAGES),
 });
 
 export const roleChangeInput = z.object({
