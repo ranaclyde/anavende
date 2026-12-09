@@ -7,7 +7,7 @@ plan. Se actualiza al cerrar cada tarea, en el mismo commit que la cierra.
 el proyecto «AnaVende»: lo no empezado se pasó allá y lleva acá su «→ #N».
 Este archivo no suma tareas nuevas.
 
-Última actualización: 2026-12-04.
+Última actualización: 2026-12-09.
 
 **Qué significa cada estado**
 
@@ -57,7 +57,7 @@ justamente por ese número).
 | F0.11 | Resend como SMTP de Supabase | ✅ | **Compuerta F0.** `SMTP_HOST=smtp.resend.com`, puerto 465, usuario `resend` y la API key como contraseña, remitente en el dominio verificado. Los emails llegan a Gmail sin ir a spam. Reemplazó al contenedor `supabase-mail`, que **ni siquiera estaba corriendo**: el registro en producción estaba roto y no se veía |
 | F0.12 | Admin API de Auth | ✅ | Usada de verdad contra producción: listar y borrar usuarios por `service_role`. El borrado se lleva el perfil solo, por el `ON DELETE CASCADE` de la migración `0002` |
 | F0.13 | *Send Email Hook* auto-hospedado | ✅ | **Descartada el 2026-10-21, decisión tuya**: no se verifica. La pregunta servía para elegir cómo hacer las plantillas de F1.8, y eso se resolvió sin ella —E1, E2 y E3 se escriben con React Email y `npm run email` las convierte en el HTML que GoTrue lee desde `public/` (abajo, en las decisiones)—. Lo único que daría el hook es un solo camino de envío, a cambio de tocar GoTrue en el servidor DATA. Queda como mejora para después del lanzamiento (revisión del 2026-12-04: descartado). Anotado en `TECHNICAL-SPEC.md` §13.6, §18.2 y V3c |
-| F0.14 | Que la tienda vuelva sola después de un corte | ✅ | **Cerrada el 2026-11-26, configurada por vos en Coolify.** **Lo que quedó:** *Max Restart Count* de la app en **120** (*Configuration → Advanced*; se guarda solo, sin redeploy). La ayuda de Coolify confirmó que **0 desactiva el límite**, y aun así queda en 120 a propósito: con 0 no hay aviso nunca, y 120 ya cubre unas dos horas, más que el corte del 16. **Avisos por email** en *Notifications → Email* del equipo, **por Resend** y no por SMTP, con una API key propia (`coolify-avisos`, solo envío, restringida al dominio) y remitente `avisos@anavende.com.ar`; van al email del usuario de Coolify. El *Send Test* llegó a Recibidos, no a spam. Prendidos solo los de falla: *Restart limit reached*, *Deployment failure*, *Backup failure*, *Scheduled task failure* y cinco del servidor, entre ellos *Server unreachable*. Anotado en `docs/OPERACION.md` («Lo que corre solo» y «Cuando algo falla»). **DonWeb confirmó el corte** (ticket del 2026-11-26): fue un incidente de red en la infraestructura del nodo OS4, lo publicaron en https://status.donweb.com/incidents/clt8dx6ktbjc. No dieron la causa. La próxima vez que el servidor no se vea desde afuera, lo primero es mirar https://status.donweb.com antes de tocar nada adentro. **Lo que pasó**, anotado el 2026-11-16: Ese día el APP perdió la salida a internet a las **20:03:07** (`dockerd` empieza a fallar contra el DNS externo, sin ningún aviso previo de placa, memoria ni despliegue) y no se lo vio desde afuera: ni ping ni ningún puerto. El DATA, en el mismo nodo `os4`, siguió funcionando. El reinicio de las 20:08 no lo arregló: la máquina arrancó con `eth0` y `eth1` arriba y las dos IP puestas, y la red recién volvió entre las 20:15 y las 21:27. **El corte fue de DonWeb, no del servidor**; queda abrir un ticket con estos datos (VPS `vps-5490980-x`, nodo `os4`). **Lo que hay que cambiar es otra cosa: la tienda no volvió sola.** Coolify volvió, pero la app quedó *Exited*. En el syslog se ve que Docker sí la arrancó (`unless-stopped`), la app terminaba con `exitCode=1` porque no había red, y a las **20:11:09**, tras **10 reintentos en unos dos minutos**, Docker registró `stopping restart-manager`: la detuvo el **límite de reinicios en bucle de Coolify** (*max restart count* = 10 en la app). Volvió con un Deploy a mano a las 21:35. **El plan era**: subir *max restart count* a **120** (con la espera creciente de Docker, que llega a un intento por minuto, cubre unas dos horas de corte; 0 no, porque no está confirmado que signifique «sin límite») y activar el aviso por email «Restart Limit Reached». Después, anotarlo en `docs/` (operación). **Para diagnosticar la próxima vez**: el journal no sobrevive al reinicio, pero `/var/log/syslog` sí; el SSH del APP es el 5057, no el 22; y en la consola VNC de DonWeb el teclado va en distribución US (probar la contraseña en el `login:`, donde se ve lo que se escribe). |
+| F0.14 | Que la tienda vuelva sola después de un corte | ✅ | **Cerrada el 2026-11-26, configurada por vos en Coolify.** **Lo que quedó:** *Max Restart Count* de la app en **120** (*Configuration → Advanced*; se guarda solo, sin redeploy). La ayuda de Coolify confirmó que **0 desactiva el límite**, y aun así queda en 120 a propósito: con 0 no hay aviso nunca, y 120 ya cubre unas dos horas, más que el corte del 16. **Avisos por email** en *Notifications → Email* del equipo, **por Resend** y no por SMTP, con una API key propia (`coolify-avisos`, solo envío, restringida al dominio) y remitente `avisos@anavende.com.ar`; van al email del usuario de Coolify. El *Send Test* llegó a Recibidos, no a spam. Prendidos solo los de falla: *Restart limit reached*, *Deployment failure*, *Backup failure*, *Scheduled task failure* y cinco del servidor, entre ellos *Server unreachable*. Anotado en `docs/OPERACION.md` («Lo que corre solo» y «Cuando algo falla»). **DonWeb confirmó el corte** (ticket del 2026-11-26): fue un incidente de red en la infraestructura del nodo OS4, lo publicaron en https://status.donweb.com/incidents/clt8dx6ktbjc. No dieron la causa. La próxima vez que el servidor no se vea desde afuera, lo primero es mirar https://status.donweb.com antes de tocar nada adentro. **Lo que pasó**, anotado el 2026-11-16: Ese día el APP perdió la salida a internet a las **20:03:07** (`dockerd` empieza a fallar contra el DNS externo, sin ningún aviso previo de placa, memoria ni despliegue) y no se lo vio desde afuera: ni ping ni ningún puerto. El DATA, en el mismo nodo `os4`, siguió funcionando. El reinicio de las 20:08 no lo arregló: la máquina arrancó con `eth0` y `eth1` arriba y las dos IP puestas, y la red recién volvió entre las 20:15 y las 21:27. **El corte fue de DonWeb, no del servidor**; queda abrir un ticket con estos datos (VPS `vps-5490980-x`, nodo `os4`) (revisión del 2026-12-09: abierto; DonWeb confirmó el corte el 2026-11-26, más adelante en esta fila). **Lo que hay que cambiar es otra cosa: la tienda no volvió sola.** Coolify volvió, pero la app quedó *Exited*. En el syslog se ve que Docker sí la arrancó (`unless-stopped`), la app terminaba con `exitCode=1` porque no había red, y a las **20:11:09**, tras **10 reintentos en unos dos minutos**, Docker registró `stopping restart-manager`: la detuvo el **límite de reinicios en bucle de Coolify** (*max restart count* = 10 en la app). Volvió con un Deploy a mano a las 21:35. **El plan era**: subir *max restart count* a **120** (con la espera creciente de Docker, que llega a un intento por minuto, cubre unas dos horas de corte; 0 no, porque no está confirmado que signifique «sin límite») y activar el aviso por email «Restart Limit Reached». Después, anotarlo en `docs/` (operación). **Para diagnosticar la próxima vez**: el journal no sobrevive al reinicio, pero `/var/log/syslog` sí; el SSH del APP es el 5057, no el 22; y en la consola VNC de DonWeb el teclado va en distribución US (probar la contraseña en el `login:`, donde se ve lo que se escribe). |
 | F0.15 | SSH solo con llave, en los dos servidores | ✅ | **Hecha el 2026-11-27, de a un servidor, primero el DATA.** Antes, los dos contestaban `publickey,password` desde afuera y vos entrabas siempre con la contraseña de `root`: tu Mac no tenía ninguna llave cargada en ellos. **La llave**: `~/.ssh/id_ed25519_anavende`, nueva y solo para los servidores —no la de GitHub, para poder darla de baja sin tocarlo—, sin passphrase por decisión tuya; se cargó con `ssh-copy-id` y se probó sola (`IdentitiesOnly`, sin contraseña) antes de cambiar nada. **Lo que se encontró**: DonWeb deja en `/etc/ssh/sshd_config.d/00-0-trusted-ca.conf` un `Match Address` con sus IPs de soporte y unas redes internas que permite `root` con contraseña, termina en `Match All` y avisa que tocarlo puede dejar sin acceso; el resto del servidor no fijaba `PasswordAuthentication` y regía el `yes` por omisión. Ese archivo no se tocó: el soporte de DonWeb sigue pudiendo entrar. Abre también el 22, que desde afuera está cerrado. **El cambio**, igual en los dos: `/etc/ssh/sshd_config.d/50-solo-llave.conf` con `PasswordAuthentication no`, que se lee después del de DonWeb. Validado con `sshd -t` y `sshd -T -C user=root,host=prueba,addr=203.0.113.5` (`passwordauthentication no`) antes de `systemctl restart ssh`, con una sesión abierta de resguardo. **Verificado**: desde afuera, el DATA (5400) y el APP (5057) contestan solo `publickey`; vos entrás a los dos con la llave desde una terminal nueva; Coolify, que entra al APP por el 22 desde adentro con su propia llave, pasó *Validate Connection* («Server is reachable»); y `/api/salud` en 200. Cómo se entra ahora, en `docs/OPERACION.md`. **Quedó a la vista, sin relación con esto**: en Coolify, el servidor muestra «Attention required» y avisos en *Proxy* y *Sentinel*, que no sabés desde cuándo están (revisión del 2026-12-04: resueltos por vos días antes: avisos por email, proxy actualizado y Sentinel arreglado). |
 
 ---
@@ -648,14 +648,14 @@ Lo que eso cambia es el criterio de cierre, y conviene decirlo antes de la
 tabla: **nada de F3 está verificado donde va**, y las dos cosas que el plan
 pide explícitamente contra el catálogo real —el umbral de similitud de F3.3 y
 la Compuerta F3— no se pueden aprobar contra 26 productos que elegimos
-nosotros. Un buscador calibrado sobre nombres propios se aprueba solo.
+nosotros. Un buscador calibrado sobre nombres propios se aprueba solo. (revisión del 2026-12-09: F3.3 se probó en producción con el catálogo real el 2026-11-25; lo que sigue esperando es la Compuerta F3.)
 
 **Solo F3.5 pasó por `impeccable` y por `ui-ux-pro-max`,** que es lo que
 `DESIGN-REFERENCE.md` §12.4 exige para cerrar cualquier pantalla y lo que las
 tareas de F2 anotan una por una. Comparar lo implementado contra el canvas
 aprobado no es lo mismo: el canvas dice cómo se ve, las skills dicen si se
 puede usar. Es el motivo por el que abajo no hay ningún ✅, y no un descuido de
-rotulación — **la tarjeta, el catálogo y el precio siguen sin esa pasada**.
+rotulación — **la tarjeta, el catálogo y el precio siguen sin esa pasada**. (revisión del 2026-12-09: ya no vale: F3.1 a F3.11 están en ✅.)
 
 | ID | Tarea | Estado | Nota |
 |---|---|---|---|
@@ -665,8 +665,8 @@ rotulación — **la tarjeta, el catálogo y el precio siguen sin esa pasada**.
 | F3.4 | Catálogo: filtros, orden, paginación, todo en la URL | ✅ | `/productos` con filtros por categoría, marca, color, **rango de precio** y descuento, cinco órdenes y paginación, y **todo el estado en la dirección** (§10.2): el botón atrás funciona, el enlace se manda por WhatsApp tal como se está viendo, y la pantalla no necesita una línea de estado de cliente para lo que muestra. Tres pantallas vacías distintas y no una —«todavía no hay productos», «no encontramos nada para esto» y la que apareció probando, `?pagina=9` a mano, que antes ofrecía «Limpiar todo» sin ningún filtro puesto—. El conteo es `aria-live`, la paginación son enlaces y las cuatro primeras tarjetas cargan con prioridad, por el LCP. **Completada el 2026-09-08**: categoría, marca y color pasaron a **multiselección** y entró el **rango de precio**, que eran las dos funciones que RF-02 pedía y no estaban. Un chip por valor aplicado y el precio sobre el precio **final**. **34 tests nuevos** sobre un módulo que no tenía ninguno. **Pasó por `impeccable` (audit) y por `ui-ux-pro-max`** el mismo día: de ahí salieron nueve arreglos de accesibilidad, todos medidos y ninguno visible. Abajo están. **Desde el 2026-11-03 (PR #129) los filtros se abren en un drawer a la derecha** —el mismo `Sheet` del panel, a pantalla completa en el teléfono—, porque con el catálogo real el panel desplegable quedaba cortado: cada grupo muestra sus 8 opciones con más productos y un «Ver las N», con buscador cuando son más de 12; el precio suma un slider; las opciones ya no muestran su cantidad, que queda en «Ver N productos»; y la paginación suma «Anterior» y «Siguiente». La desviación de DR §7.2 —el panel ya no abre sin JavaScript— está anotada abajo. **Cerrada el 2026-11-05, probada a mano por vos en producción** con los productos reales: multiselección, rango de precio, chips y «Limpiar todo», el botón atrás, el enlace compartido, la paginación con filtros y el drawer en el teléfono. La Compuerta F3 es de la fase y sigue esperando a F2.8. **Arreglado el 2026-11-05**: buscar con dos valores del mismo filtro puestos —dos marcas, dos categorías o dos colores— se quedaba con uno, porque el buscador releía la dirección con `Object.fromEntries`; ahora usa `parametrosDeLaDireccion` (`filtros-tienda.ts`). **Las opciones se ajustan a lo elegido desde el 2026-11-05** (decisión tuya): cada grupo del drawer se calcula con los filtros de los otros grupos, así que ningún chip lleva a un vacío; lo elegido sigue a la vista aunque quede en cero, el orden es fijo —por productos en toda la tienda— y las puntas del precio salen de lo que se mira (`leerOpcionesDeFiltro`, 5 tests nuevos). **La casilla de ofertas, igual** (2026-11-05): sin nada en oferta con los demás filtros no se muestra, salvo que ya esté puesta. **«Único» y el filtro de color** (2026-11-05, decisión tuya): una variante sin color no aparece al filtrar por color, así que «Único» queda para lo que no se elige por color —los productos mal cargados los corregís a mano—. El panel lo ayuda a sostener: al elegir «Único» la ayuda dice cuándo usarlo, y si en la categoría la mayoría de los demás productos activos tiene color (al menos 3), avisa arriba de los colores sin frenar el guardado. La regla se deduce de lo cargado, sin configurar nada por categoría (`categoriaQueSeVendePorColor`, 4 tests y `tests/e2e/aviso-color-unico.spec.ts`) |
 | F3.5 | Ficha de producto con galería y selector de color | ✅ | `/productos/[slug]`, y con esto **la tarjeta del catálogo dejó de apuntar a un 404**. Están la galería de §6.8, el selector de color de §6.5, la cantidad con tope en el stock, la descripción con formato pintada como React y no como HTML, y los tres estados de compra: con stock, **sin stock** y «todavía no está a la venta» —un producto activo sin ninguna variante, que RN-05 muestra igual—. Cambiar de color cambia foto, stock y mensaje **sin recargar** y escribe `?color=` con `replaceState`; un producto inactivo da 404. **17 tests** sobre la consulta y los mensajes. **Rehecha el 2026-09-08 con diecisiete pedidos tuyos**: miniaturas a la izquierda y siempre dibujadas —el salto de la foto al cambiar de color era eso—, foto al borde de la tarjeta, flechas, visor de dos niveles con recorrido a tamaño real, galería pegada con la columna derecha desplazando, descripción adentro de esa columna, recuadro «¿Cómo sigue después de comprar?», y Guardar y Compartir. Arriba está el detalle. Pasó por `impeccable` y `ui-ux-pro-max`. Los recomendados de RF-03 llegaron con F8.2 y F8.4. **Cerrada el 2026-11-05: la miraste en tu teléfono, galería incluida, y anda bien** |
 | F3.6 | Enlaces de WhatsApp | ✅ | `lib/whatsapp.ts`, que es donde §4 lo tenía previsto, y **se hizo junto con F3.5 por decisión tuya**: la ficha no tiene ninguna otra acción, así que sin esto salía una pantalla que no se podía terminar de probar. **Son dos mensajes y no uno**: el de compra —producto, color, cantidad, precio y enlace— y el de **consulta de disponibilidad**, que lleva producto, color y enlace y **no** lleva precio ni cantidad: no se está comprando, y un precio sobre algo que todavía no existe es un precio que después hay que desdecir. El criterio de RF-04 —acentos, saltos de línea y el `$` bien codificados— está probado, y el número se limpia a dígitos venga como venga. Sin número configurado **no se dibuja ningún botón**: `wa.me/` sin destino abre WhatsApp en la nada. **Verificado en un teléfono con WhatsApp de verdad el 2026-10-21**, por vos: los dos mensajes llegan bien |
-| F3.7 | Home | ✅ | **Construida y corregida el 2026-09-22**, sobre el lineamiento de F3.8 y con el contenido que definiste: **hero con bloques flotantes** que rotan de categoría destacada —y se frenan al pasarles el mouse o el foco—, la marca, el buscador, **hasta siete chips** de categoría destacada, **una sección por cada una** con una fila de productos, «Destacados», «En oferta», la **hilera de medios de pago** —sólo los que tienen logo— y «Más categorías» con el «Ver todas» apagado. El aviso de zona (RN-10) va arriba, pegado a los chips. Cada bloque **desaparece solo si no tiene qué mostrar**, que es lo que la protege del riesgo P1. **«Más categorías» quedó en píldoras**: las tarjetas con foto esperan a que se decida de dónde sale la imagen de una categoría, postergado a pedido tuyo. Las dos pasadas de §12.4 están hechas: `impeccable` corrigió cinco cosas y `ui-ux-pro-max` encontró que al hero le faltaba el botón de pausa que pide WCAG 2.2.2. El umbral de F3.3 sigue esperando el catálogo real |
-| F3.8 | Rediseño de la tienda desde el canvas aprobado | ✅ | **Cerrada el 2026-11-05, decisión tuya**: las mejoras de estas semanas a la home, el catálogo, la ficha y el carrito ya cubren lo que pedía, y la segunda mitad del segundo color no queda pendiente. **Tarea nueva, agregada al plan el 2026-09-08**; abajo está entera. Cuatro pasadas —tokens, estructura del catálogo, ajustes de panel y tarjeta, y encabezado— aplicadas a la capa de tokens, al catálogo y al navbar. **Desde entonces lo adoptaron la home, el pie, el carrito y la ficha** (corregido el 2026-10-21: esta fila decía que faltaban). **Quedan dos cosas**: la **pantalla de categorías** del canvas, que pasó a tarea propia (F3.10), y la **segunda mitad del segundo color** (abajo), en pausa hasta ver la tienda con el catálogo real, decisión de Ana del 2026-10-19. **El panel de administración queda afuera**: el rediseño es de la tienda, lo que ve el comprador |
+| F3.7 | Home | ✅ | **Construida y corregida el 2026-09-22**, sobre el lineamiento de F3.8 y con el contenido que definiste: **hero con bloques flotantes** que rotan de categoría destacada —y se frenan al pasarles el mouse o el foco—, la marca, el buscador, **hasta siete chips** de categoría destacada, **una sección por cada una** con una fila de productos, «Destacados», «En oferta», la **hilera de medios de pago** —sólo los que tienen logo— y «Más categorías» con el «Ver todas» apagado. El aviso de zona (RN-10) va arriba, pegado a los chips. Cada bloque **desaparece solo si no tiene qué mostrar**, que es lo que la protege del riesgo P1. **«Más categorías» quedó en píldoras**: las tarjetas con foto esperan a que se decida de dónde sale la imagen de una categoría, postergado a pedido tuyo (revisión del 2026-12-09: pasaron a tarjetas con F2.9). Las dos pasadas de §12.4 están hechas: `impeccable` corrigió cinco cosas y `ui-ux-pro-max` encontró que al hero le faltaba el botón de pausa que pide WCAG 2.2.2. El umbral de F3.3 sigue esperando el catálogo real (revisión del 2026-12-09: calibrado y probado en producción el 2026-11-25, F3.3) |
+| F3.8 | Rediseño de la tienda desde el canvas aprobado | ✅ | **Cerrada el 2026-11-05, decisión tuya**: las mejoras de estas semanas a la home, el catálogo, la ficha y el carrito ya cubren lo que pedía, y la segunda mitad del segundo color no queda pendiente. **Tarea nueva, agregada al plan el 2026-09-08**; abajo está entera. Cuatro pasadas —tokens, estructura del catálogo, ajustes de panel y tarjeta, y encabezado— aplicadas a la capa de tokens, al catálogo y al navbar. **Desde entonces lo adoptaron la home, el pie, el carrito y la ficha** (corregido el 2026-10-21: esta fila decía que faltaban). **Quedan dos cosas**: la **pantalla de categorías** del canvas, que pasó a tarea propia (F3.10), y la **segunda mitad del segundo color** (abajo), en pausa hasta ver la tienda con el catálogo real, decisión de Ana del 2026-10-19 (revisión del 2026-12-09: las dos se cerraron: F3.10, y la segunda mitad con esta misma tarea). **El panel de administración queda afuera**: el rediseño es de la tienda, lo que ve el comprador |
 | F3.9 | SEO: URLs, metadatos, datos estructurados, sitemap | ✅ | **Hecha el 2026-09-22.** Era F3.8 hasta el 2026-09-08. Están las cuatro partes: **metadatos por ficha** —título, descripción de la descripción real, `canonical` sin `?color=` y vista previa de Open Graph con el precio adelante—, **datos estructurados** —`Product` con su `Offer`, el rastro de migas, y `Organization` y `WebSite` con su buscador en la home—, **`sitemap.xml`** con la home, el catálogo y cada ficha activa, y **`robots.txt`**. Más una **imagen de vista previa de la marca** para lo que no es una ficha, el **`noindex` de todo lo privado** y el `noindex, follow` del catálogo filtrado. **26 tests nuevos**, y uno encontró un error que no se veía: abajo están los cinco hallazgos. **Se probó en WhatsApp el 2026-09-22, y no funcionaba: salía el enlace pelado.** Eran dos defectos apilados —los metadatos fuera del `<head>` para cualquier cliente que no se anuncie como bot, y WhatsApp sin dibujar WEBP—, los dos arreglados ese mismo día; el detalle entero está en «Pendiente detectado». Esa prueba es también la que mostró que lo verificado hasta entonces —que las tres cosas salen en el `<head>`— no alcanzaba: salían para el User-Agent que probé con `curl`, y no para el que manda WhatsApp Escritorio. **Cerrada el 2026-10-21.** Lo que faltaba de producción quedó hecho el 2026-10-19: el bucket acepta `image/jpeg`, la foto de la vista previa la sirve la tienda (`/vista-previa/…`) y, después del merge de #69, la ficha compartida por WhatsApp salió con foto, título y precio en el teléfono y en Escritorio, visto por vos. El detalle está en «Pendiente detectado» |
 | F3.10 | Página de categorías | ✅ | **Construida el 2026-10-21**, sobre RF-35 y DR §7.6. `/categorias` (`app/(shop)/categorias/page.tsx`) lee todas las categorías activas con su cantidad de productos activos en una consulta (`modules/catalog/products/categorias-de-la-tienda.ts`) y el número de WhatsApp en paralelo; el buscador y las secciones son un componente de cliente (`components/shop/listado-de-categorias.tsx`) que filtra en el navegador y deja `?q=` con `history.replaceState`, sin pedirle nada al servidor por letra. La tarjeta cuadrada de la home pasó a `components/shop/tarjeta-de-categoria.tsx`, junto con la nueva en fila, y la home se ve igual. «Ver todas» se encendió —en `md`: encendido es algo que se toca, y `sm` mide 32px—, el pie suma «Tienda» y `/categorias` entró al sitemap y a `PANTALLAS`. Los mensajes nuevos están en `lib/whatsapp.ts`. **Verificado:** `DATABASE_URL= npx next build` pasa con la página dinámica (ƒ); `tsc` y ESLint limpios; 10 tests nuevos en `tests/unit/catalogo/categorias.test.ts` (conteo solo de activos, vacías sí e inactivas no, orden sin acentos, reparto, búsqueda, los tres textos y su codificación) y los 17 de la ficha, en verde. Playwright sobre el build a 320, 390 y 1280, con y sin búsqueda y con una búsqueda sin resultados, más dos categorías vacías de prueba —una con 60 caracteres— que se borraron al terminar: sin desborde, los tres mensajes como dice RF-35, el conteo anunciado, la búsqueda en la dirección sin sumar entradas al historial, «Destacadas» oculta al buscar y de vuelta al limpiar, y el canónico sin `?q=`. `accesibilidad.spec.ts`: 13 de 14, con `/categorias` adentro; el que falla es el del menú del panel, que no puede iniciar sesión contra un build de producción servido por HTTP —redirige a HTTPS— y no toca esta página. **Dos cosas salieron distintas de §7.6, y quedaron escritas ahí**: «Consultar» va debajo del texto y no al costado —al costado, a 320px un nombre de 60 caracteres se partía a mitad de palabra—, y el buscador es la píldora de §6.2 sin botón de enviar y con una lupa. **Ajustado el mismo día, después de mirarla vos en el teléfono**: «Más categorías» de la home y «Destacadas» de esta página pasan a una fila que se desliza en el teléfono, con dos tarjetas enteras y la tercera asomada (desde 640px, la grilla de antes; `FilaDeCategorias`); «Ver todas» pasa a ser el mismo enlace con flecha de las otras secciones (`SeccionDeLaHome`, que ahora acepta el texto visible); y «Consultar» y el botón del cierre pasan a secundario, blanco con el logo verde, como en las páginas de ayuda. Verificado con Playwright a 320, 390, 768 y 1280: un 43% de la tercera tarjeta asomado, la página sin desbordar y sin errores de consola **Las categorías sin productos dejaron de mostrarse, decisión tuya del mismo día**: se probaron al final en superficie hundida con «Consultar» debajo, y después como una tarjeta más con el logo de WhatsApp en lugar de la flecha, y en las dos formas rompían la lista. Ahora la consulta trae solo las que tienen algún producto activo, como «Más categorías» de la home; se fueron la sección, el mensaje de categoría vacía y la variante de la tarjeta, y los tests se ajustaron (10 en verde) |
 | F3.11 | Página propia de cada categoría | ✅ | **Hecha el 2026-11-05**, sobre la nota «Para hacer» de abajo (decisión tuya del 2026-11-03) y el boceto aprobado ese día. `/categorias/[slug]` (`app/(shop)/categorias/[slug]/page.tsx`) es **el catálogo con la categoría fija**: la barra, el drawer, la grilla y los vacíos pasaron a `components/shop/vista-del-catalogo.tsx`, que comparte con `/productos`. La categoría viaja como `seccion` en `FiltrosDeTienda` y **no es un filtro**: no va en la dirección, no tiene chip, no cuenta en «Filtros» y «Limpiar todo» la conserva; todo lo que arma direcciones (chips, paginación, orden, precio, buscador) se queda en la categoría sin saberlo. Migas «Categorías › Nombre», el texto de la categoría debajo del título o la frase de siempre, «Categorías» marcada en el menú, y en el drawer el grupo «Categoría» de siempre, con la de la página marcada: **elegir otra la suma y lleva a `/productos` con las dos y el resto de los filtros; destildar la de la página lleva a `/productos` con el resto** (`comoFiltroDeCategoria`, decisión tuya del 2026-11-05; reemplaza «Otras categorías», que llevaba a sus páginas y conservaba solo el orden). **Marca, color y precio ofrecen solo lo de esa categoría.** Título «Nombre en Viedma y Patagones», descripción con el texto o con la zona, `canonical` propio, indexable sin filtros y `noindex, follow` con filtros; en `sitemap.xml` las activas con productos, y migas en JSON-LD. Una categoría desactivada o que no existe da 404; una activa sin productos muestra «Todavía no hay productos en…». **El texto**: columna `categories.description` (migración `0027`, solo agrega), hasta 300 caracteres, campo «Texto de la página (opcional)» en el drawer de categoría del panel. **Los enlaces** de la home, `/categorias`, la miga de la ficha, su JSON-LD y «Ver todo en…» de los recomendados llevan a la página nueva; sin redirección desde `/productos?categoria=`, como se decidió. **Probada** con Playwright en computadora y teléfono (filtrar, limpiar, buscar, 404, mapa del sitio, con y sin texto), **17 tests nuevos**, un recorrido e2e del texto —se carga en el panel y sale en la página y en su descripción— (`tests/e2e/texto-de-categoria.spec.ts`), y la página sumada a `PANTALLAS` de accesibilidad. **Cerrada el 2026-11-05: la probaste en producción y funciona** |
@@ -794,7 +794,7 @@ descripción puesta a mano en un producto sembrado **y borrada después**. Los
 productos que creó el test se borraron: la base quedó como estaba.
 
 **Lo que falta para el ✅**: ver la tarjeta dibujada en WhatsApp, con el sitio
-desplegado. Lo verificado es que las tres cosas que pide el «Hecho cuando»
+desplegado (revisión del 2026-12-09: visto; F3.9 se cerró el 2026-10-21). Lo verificado es que las tres cosas que pide el «Hecho cuando»
 —imagen, nombre y precio— están donde WhatsApp las busca.
 
 **Para más adelante: código de barras** (revisión del 2026-12-04: descartado por ahora) (pedido tuyo del 2026-11-02, sin fecha ni
@@ -1036,7 +1036,7 @@ catálogo y «Favoritos»):
   `teclado.spec.ts` pasan con el mismo único fallo de antes.
 
 Esto resuelve los filtros del catálogo. El selector con buscador del panel, el
-segundo punto de arriba, es otro problema y sigue pendiente.
+segundo punto de arriba, es otro problema y sigue pendiente (revisión del 2026-12-09: resuelto el 2026-11-05, más arriba).
 
 **~~Pendiente: cinco ajustes de UX pedidos por vos~~** (2026-11-03, después de
 cargar productos reales en producción). Están hechos los cinco.
@@ -1200,7 +1200,7 @@ los mismos en los dos lados en vez de dos familias distintas.
 **Lo que falta.** El canvas cubre siete pantallas y el rediseño llegó a cuatro
 y media: tokens, catálogo, navbar, **la ficha** —desde el 2026-09-08, nacida
 sobre el lineamiento en vez de rediseñada después— y **la home**, el
-2026-09-22, por el mismo camino. Quedan **el pie y el carrito**. No entran como
+2026-09-22, por el mismo camino. Quedan **el pie y el carrito** (revisión del 2026-12-09: los dos lo adoptaron; fila de F3.8). No entran como
 pasadas nuevas de rediseño sino con la pantalla: F5.5 (carrito) ya existe, así
 que ése sí es una pasada; el pie entra con la pantalla que lo obligue a
 cambiar. **La sección de categorías** dejó de ser una pantalla pendiente y pasó
@@ -1244,7 +1244,7 @@ Lo que hubo que decidir al hacerla:
   productos activos **no dibuja su sección**. Es lo que protege a la pantalla
   del riesgo P1: hoy se mira contra un catálogo sembrado y mañana contra el de
   Ana, que va a tener otra forma.
-- **«Vistos recientemente» no está**: es RF-33 y se construye en F8.4. Su lugar
+- **«Vistos recientemente» no está**: es RF-33 y se construye en F8.4 (revisión del 2026-12-09: construido en F8.4). Su lugar
   quedó marcado en §7.1.
 - **El aviso de zona subió, al lado de los medios de pago.** §7.1 lo dibujaba
   abajo de todo, pero **el pie de página lo repite palabra por palabra en todas
@@ -1440,7 +1440,7 @@ disponible sin stock**: marcar algo agotado es precisamente para qué sirven los
 favoritos.
 
 **Lo que esto no hace.** No dibuja el corazón: sigue siendo el hueco
-`accionFavorito`, y lo llena F5.4. Un corazón que no guarda nada es peor que
+`accionFavorito`, y lo llena F5.4 (revisión del 2026-12-09: lo llenó F5.4). Un corazón que no guarda nada es peor que
 ningún corazón.
 
 ---
@@ -1459,7 +1459,7 @@ para todo estado deshabilitado —«el carrito todavía no está disponible»—
 2026-09-08 lo sacaste**: en la pantalla ocupaba más que la falta que explicaba.
 El motivo quedó para lectores de pantalla, y es una excepción anotada a §8, no
 un olvido. Cuando llegue el carrito, ese botón se enciende y WhatsApp baja a
-secundario, que es donde §7.3 lo pone.
+secundario, que es donde §7.3 lo pone. (revisión del 2026-12-09: se encendió con F5.5.)
 
 **Cómo se armó, en una línea cada cosa.** La consulta es **una sola** con las
 variantes y sus imágenes adentro: separadas serían tres viajes encadenados
@@ -1552,7 +1552,7 @@ con dos opciones, que no era lo que querías—. Corregido con lo que dijiste:
 pide dirección**, que se pide para coordinar el envío y no para calcularlo. Es
 un cambio de RF-11, no de RN-10: la regla sigue describiendo dos formas de
 recibir, y «coordinar» no es una tercera forma sino no elegir todavía. **No
-está construido**: F6 no empezó.
+está construido**: F6 no empezó (revisión del 2026-12-09: construido en F6.1).
 
 **La galería.** Las miniaturas se mudaron a la izquierda y **se dibujan siempre,
 aunque haya una sola foto**: es el arreglo del salto que reportaste. Ocupan una
@@ -1595,13 +1595,13 @@ acá no se paga (RN-01, RN-08)—. Los nombres siguen saliendo de lo que carga A
 (RF-19), así que agregar un medio sigue siendo cargar una fila. Los logos
 quedan en el pie y en la home, donde son señal de confianza y no promesa de un
 botón. **No se puso el enlace a «qué medios aceptamos» que mencionaste**: sería
-el sexto enlace de la tienda apuntando a un `/legales/` que todavía no existe.
+el sexto enlace de la tienda apuntando a un `/legales/` que todavía no existe (revisión del 2026-12-09: existe desde F9.3).
 
 **Guardar y Compartir.** El corazón salió de arriba de la imagen en la ficha y
 se quedó en la tarjeta, que es lo que pediste: en una grilla el ícono solo es lo
 único que entra, y en la ficha hay lugar para la palabra. **Compartir funciona
 hoy** —hoja nativa del sistema, y portapapeles si no hay— porque no necesita
-servidor; Guardar espera a F5.4. Y **el fallo de compartir se dice en
+servidor; Guardar espera a F5.4 (revisión del 2026-12-09: guarda desde F5.4). Y **el fallo de compartir se dice en
 pantalla**: el portapapeles necesita contexto seguro, y `next.config.ts` habilita
 a propósito abrir la tienda por IP de la LAN para probarla desde el teléfono —
 ahí `navigator.clipboard` no existe—. Un botón que se aprieta y no hace nada
@@ -1614,7 +1614,7 @@ la que falla el cambio de tamaño de ventana y por la que el portapapeles
 contesta «el documento no tiene foco»—. Lo comprobado es que la instrucción sale
 bien: al tocar la segunda miniatura se llama `scrollTo({left: 555})` sobre la
 pista correcta. Que la pista se mueva es trabajo del navegador, y hace falta uno
-que pinte para verlo.
+que pinte para verlo. (revisión del 2026-12-09: visto; F3.5 se cerró el 2026-11-05 con la galería mirada en tu teléfono.)
 
 ---
 
@@ -1834,7 +1834,7 @@ marca inerte lo de atrás y el botón «atrás» del teléfono no la cierra —n
 Convertirla en diálogo obliga a manejar foco, `Escape` e historial en cliente y
 perdería lo que hace que este panel funcione sin JavaScript, que §7.2 elogia con
 razón. Quedó escrito en §7.2 como limitación aceptada. Si alguna vez molesta de
-verdad, se revisa como decisión propia y no de paso.
+verdad, se revisa como decisión propia y no de paso. (revisión del 2026-12-09: ya no es un `<details>`: desde el 2026-11-04 es el `Sheet`, que atrapa el foco y cierra con Escape.)
 
 ---
 
@@ -2746,7 +2746,8 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
    2026-11-25), y las
    mediciones de **F10.4** —el LCP en el teléfono, el catálogo con filtros y
    el peso de la tarjeta—. Los 26 productos sembrados sirven para mirar
-   pantallas, no para aprobarlas.
+   pantallas, no para aprobarlas. (revisión del 2026-12-09: en producción ya hay catálogo real
+   cargado en parte —F3.3 se probó con él—; lo que falta es que alcance.)
 2. **F1.7 — la marca de Google** (→ #226). Google anda en producción desde el
    2026-10-26 (el detalle, en la fila de F1.7). Facebook se descartó del
    todo el 2026-11-28 (FA-23). **La marca de Google**
@@ -2784,7 +2785,8 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
      el APP tiene que llegarle a GoTrue **sin** la cabecera: por la LAN
      privada, o con una cabecera que solo ponga Traefik para lo que viene de
      afuera. Sin la cabecera, GoTrue no limita esa petición.
-   **Lo que hace falta de tu lado:** (1) si `GOTRUE_RATE_LIMIT_HEADER` está
+   **Lo que hace falta de tu lado** (revisión del 2026-12-09: contestado en el relevamiento de
+   abajo)**:** (1) si `GOTRUE_RATE_LIMIT_HEADER` está
    definida en el `.env` del compose de Supabase, y con qué valor —o el visto
    bueno para comprobarlo desde afuera con unos 40 ingresos fallidos con un
    email inventado: si aparece un 429, está activa—; (2) qué cabecera trae la
@@ -2929,7 +2931,8 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
      robada de menos de 24 horas todavía puede cambiarla; achica la ventana,
      no la cierra.
    (3) **Que el 443 del servidor APP solo acepte a
-   Cloudflare**: hoy contesta directo a su IP, y eso deja inventar la IP con
+   Cloudflare**: hoy contesta directo a su IP (revisión del 2026-12-09: hecho el 2026-10-17,
+   arriba), y eso deja inventar la IP con
    la que la aplicación cuenta los intentos (segunda parte de F10.5, punto
    4). **Aparte:** la reautenticación al cambiar la contraseña, que también
    se prendió (arriba, en la lista de lo relevado).
@@ -2937,7 +2940,7 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
    el 2026-10-18 a las 09:00 UTC.** Lo que se pedía era: en Coolify, la
    tarea `limpiar-cuentas` → la primera ejecución: tiene que decir
    `[limpiar-cuentas] N cuenta(s) sin verificar de más de 48 horas
-   borrada(s).` Con eso F10.5b pasa a ✅. Si dice `Falta DATABASE_URL` o
+   borrada(s).` Con eso F10.5b pasa a ✅ (revisión del 2026-12-09: pasó). Si dice `Falta DATABASE_URL` o
    `Cannot find module`, es la tarea o la imagen, no el script.
 
    **Lo que se hizo en los servidores el 2026-10-18**, en este orden —al
@@ -3189,7 +3192,7 @@ GoTrue local, y cubierto en `tests/e2e/recuperar.spec.ts` con un caso nuevo.
 segundo no se veía hasta arreglar el primero** (2026-09-22, probándolo con vos
 por WhatsApp). Lo que se compartía era el enlace pelado: ni foto, ni nombre, ni
 precio. Las dos causas están arregladas en el código; lo que falta es de
-producción y está abajo.
+producción y está abajo (revisión del 2026-12-09: hecho y confirmado el 2026-10-19).
 
 **Primero: los metadatos no estaban en el `<head>`.** Next no espera a
 `generateMetadata`: manda el `<head>` vacío, sigue con la página y pega los
@@ -3225,7 +3228,8 @@ consumidores distintos, dos respuestas distintas.
 
   · **El bucket no aceptaba `image/jpeg`** y devolvía un 415 `InvalidMimeType`.
     Lo destapó un test, no el navegador. `supabase/config.toml` ya dice los dos
-    formatos; en producción **hay que tocarlo a mano en Studio**, porque el
+    formatos; en producción **hay que tocarlo a mano en Studio** (revisión del 2026-12-09: hecho; ver la actualización
+    del 2026-10-19), porque el
     bucket lo creó F0.7 a mano y la declaración no se aplica sobre un stack que
     ya existe.
   · **`TAMANOS_LOGO` excluía por nombre** (`!== "detail"`), así que se llevaba
@@ -3251,11 +3255,12 @@ modifica nada y no toca la base. Probado contra el stack local: 63 imágenes,
 las 63 generadas, y la segunda pasada no reescribe ninguna.
 
 **Y el momento importa**: esto cambia la canalización de imágenes, así que
-conviene que quede cerrado **antes de F2.8**. Hoy son 63 fotos de prueba; con
+conviene que quede cerrado **antes de F2.8** (revisión del 2026-12-09: cerrado el 2026-10-19). Hoy son 63 fotos de prueba; con
 el catálogo real cargado, la misma corrección es la misma corrida pero sobre
 todo lo que Ana subió.
 
-**Segundo color: bordó + azul pizarra, aplicado a medias** (decisión tuya del
+**Segundo color: bordó + azul pizarra, aplicado a medias** (revisión del 2026-12-09: la
+segunda mitad se cerró con F3.8 el 2026-11-05, abajo) (decisión tuya del
 2026-09-14; primera mitad hecha el 2026-09-17). **El bordó `#832833` y el logo
 se quedan**, y la tienda suma un **azul pizarra `#2f4a6d`** como segundo color.
 Salió del checkout de F6.1: la opción elegida —envío, retiro, la dirección—
@@ -3286,7 +3291,7 @@ con `app/globals.css`.
 activo `#24394f` y los dos tintes de la comparación. En oscuro se aclara a
 `#7d9dc4` (5,93:1), porque el original da 1,84:1 sobre la superficie del panel.
 Los dos `-tint` quedaron **definidos y sin uso**, marcados como reservados: los
-va a usar la segunda mitad.
+va a usar la segunda mitad (revisión del 2026-12-09: se cerró sin usarlos, con F3.8).
 
 **La variante `alterna`** y **«Comprá ya por WhatsApp»** de la ficha, que pasó
 de contorno blanco a relleno pizarra.
@@ -3488,7 +3493,8 @@ contenedor marcado enfermo, que Docker reinicia, que vuelve a fallar — el cort
 se multiplica en vez de contenerse. Las dos posiciones son razonables y no
 pueden convivir en el mismo endpoint: lo que corresponde es **un segundo
 endpoint de diagnóstico**, que mire la base y no gobierne ningún reinicio. Sin
-decidirlo, §19 y el código dicen cosas distintas.
+decidirlo, §19 y el código dicen cosas distintas (revisión del 2026-12-09: ya no: §19 se
+corrigió, arriba).
 
 **~~Traefik y Coolify no están en `VERSIONS.md`.~~** Detectado el 2026-09-09 y
 anotado el 2026-09-10: **Coolify 4.3.18** —la que instaló el atajo de DonWeb— y
@@ -3531,7 +3537,7 @@ en F6.1, con envío o retiro. RF-11 pasó de
 vendedora**, y sólo el envío pide dirección (2026-09-08). **El 2026-09-14
 quedó en dos, envío o retiro**, decisión tuya: el retiro ya es coordinar con
 la vendedora, que pasa el domicilio por WhatsApp. Está en RF-11 y en F6.1; no
-está construido porque F6 no empezó. **La opción elegida no lleva columna ni
+está construido porque F6 no empezó (revisión del 2026-12-09: construido en F6.1). **La opción elegida no lleva columna ni
 migración**, también decisión tuya del 2026-09-14: se deduce de
 `shipping_address`, con dirección es envío y sin ella es retiro. Vale porque
 todo envío lleva dirección, también en las órdenes manuales de F7.4, cuyo
@@ -3544,7 +3550,8 @@ tamaño de ventana no hace nada, el portapapeles contesta «el documento no tien
 foco», y el desplazamiento suave de la galería no ocurre. **No es un error del
 proyecto**, pero sí el motivo por el que hay cosas que sólo se pueden verificar
 leyendo el código. La salida está evaluada y es tuya: Playwright, que ya está
-elegido en TS §2.1 y §17.2 y anotado como pendiente de F10.2 en `VERSIONS.md`.
+elegido en TS §2.1 y §17.2 y anotado como pendiente de F10.2 en `VERSIONS.md` (revisión del 2026-12-09: Playwright ya se
+usa, y F10.2 está en ✅).
 
 
 **~~El pie y la ficha enlazan a `/legales/…`, que todavía no existe.~~**
@@ -3699,7 +3706,7 @@ conexión perezosa y el mapeo del esquema— llegue a producción: `db:verificar
 usa el cliente crudo de `postgres`, no el de Drizzle. Convertido en test, solo
 habría podido correr contra el stack local, porque la guarda de
 `tests/setup/entorno.ts` no tiene escape. Se quedó como script, reclasificado
-como sonda. Estuvo migrado y borrado unos minutos.
+como sonda (revisión del 2026-12-09: se borró el 2026-11-29, con `npm run db:drizzle`). Estuvo migrado y borrado unos minutos.
 
 **Un array de JS no es un array de Postgres.** En una plantilla `sql` de
 Drizzle se expande como lista de parámetros —`($1, $2, …)`—, así que
@@ -3790,7 +3797,7 @@ de alta, edición y baja, y el de F2.2 sólo de la canalización. El logo cayó
 justo en el medio: F2.1 está cerrada sin él y F2.2 no lo incluye. **F2.2 lo
 desbloqueó** —la canalización ya existe— así que ahora es trabajo, no espera.
 Hay que decidir dónde entra: reabrir F2.1 como se hizo con «destacada», o
-sumarlo a F2.3 junto con el resto del ABM.
+sumarlo a F2.3 junto con el resto del ABM (revisión del 2026-12-09: entró en F2.1).
 
 **~~La descripción todavía no se renderiza en ningún lado.~~** Resuelto con
 F3.5 el 2026-09-08: la pinta `components/shop/ficha/descripcion.tsx`, y las
@@ -3873,7 +3880,8 @@ error de diseño y no como uno de CSS.
 tarjetas de móvil de F2.1; **es anterior a «destacada»** y alcanza a los
 cuatro botones de cada fila y a todo el panel. Arreglarlo es tocar el token
 compartido, así que no entró acá: cae naturalmente en F10 (endurecimiento) o
-antes, si aparece otra tarea que toque `button.tsx`.
+antes, si aparece otra tarea que toque `button.tsx` (revisión del 2026-12-09: arreglado el
+2026-09-22, en «El panel a 390, y las áreas táctiles que nunca llegaban»).
 
 ---
 
@@ -3948,7 +3956,8 @@ repositorio público un PR ajeno podría traer uno—; la **wiki apagada**, porq
 en un repositorio público la edita cualquiera y la documentación del proyecto
 va a vivir en el código, como `sdd/`; y los **reportes privados de
 vulnerabilidades** activos, con un `SECURITY.md` que lleva a ese botón. Los
-issues también quedaron apagados. *Automatic dependency submission* avisa que necesita Actions, y se
+issues también quedaron apagados (revisión del 2026-12-09: prendidos; desde el 2026-12-04 lo
+pendiente vive en Issues). *Automatic dependency submission* avisa que necesita Actions, y se
 ignora: es para ecosistemas donde las dependencias aparecen al compilar, y npm
 las declara en `package-lock.json`, que es de donde sale la alerta de abajo.
 Si algún día se enciende Actions para un check de build, se revisan los
@@ -3961,7 +3970,8 @@ Ahora el trabajo va en una rama —empujarla no despliega—, se abre un PR, y e
 merge lo hacés vos, que es el único momento en que se despliega. El merge es
 **siempre con *merge commit***: squash y rebase quedaron deshabilitados en el
 repositorio, porque los dos reescriben los hashes y este archivo los cita. Si
-el flujo no convence, se vuelve al push directo.
+el flujo no convence, se vuelve al push directo (revisión del 2026-12-09: quedó como el flujo del
+proyecto, en las skills `task` y `verify`).
 
 **Y la documentación sola no despliega.** Las *Watch Paths* de Coolify
 —configuradas en el panel de la aplicación, no en el repositorio— filtran el
@@ -4153,7 +4163,8 @@ El tablero tenía el tope **en cada tarjeta** y no en el contenedor; ahora lo po
 el contenedor, como las otras seis. Comprobado también en teléfono: 358px de
 contenido y **sin scroll horizontal** en las tres pantallas que se miraron.
 
-**Queda una hermana sin resolver, y es de otra tarea**: el tablero era el único
+**Queda una hermana sin resolver, y es de otra tarea** (revisión del 2026-12-09: resuelta en el
+mismo cambio, como sigue): el tablero era el único
 con `gap-6` donde el resto usa `gap-4`. Se igualó a `gap-4` en el mismo cambio
 porque era la misma línea; si alguna vez se quiere más aire entre bloques del
 panel, se decide para los seis juntos.

@@ -13,6 +13,8 @@ Actualizado el 2026-11-30: Docker, Traefik y Coolify del servidor APP.
 Actualizado el 2026-12-01: los overrides de npm, con su motivo, y las
 versiones de la aplicación comparadas con `package-lock.json`.
 Actualizado el 2026-12-03: los PRs de Dependabot de diciembre, juntos.
+Actualizado el 2026-12-09: Playwright ya no espera a F10.2, E4 sale sin el SDK de Resend,
+y se sacaron las verificaciones de F0, que repetían `PROGRESO.md`.
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
@@ -30,12 +32,12 @@ Actualizado el 2026-12-03: los PRs de Dependabot de diciembre, juntos.
 | Lexical (editor de la descripción, RF-15) | 0.53.x | 0.53.0 (`@lexical/react`, `list`, `rich-text`, `markdown`, `selection`, `utils`) |
 | mdast (sanitizador del servidor, §16) | — | `from-markdown` 2.1.0, `to-markdown` 2.2.5, `gfm` 3.1.0, `micromark-extension-gfm` 3.0.0 |
 | React Email | — | **`react-email` 6.11.18**, y es el paquete entero. `@react-email/components` está **deprecado en todas sus versiones**: la 6 unificó componentes, `render` y CLI en uno solo. Se instaló el deprecado primero y se revirtió — los mantenedores son los de `resend/react-email`, así que no es un secuestro del paquete |
-| Resend (envío de E4) | resend 6.x | pendiente, cuando E4 se conecte |
+| Resend (envío de E4) | resend 6.x | **Sin SDK**: E4 sale por la API REST con `fetch` desde el 2026-09-15 (F6.4, `lib/email/send.ts`). Desvío anotado en TS §2.1 |
 | ExcelJS | 4.x | 4.4.0, con `uuid` forzado (ver «Overrides de npm») |
 | Sentry | @sentry/nextjs | **11.21.0** (2026-12-01, desde 10.77.1). La 11 junta por defecto lo que no se le niega: `sendDefaultPii` se reemplazó por `dataCollection`, en `lib/sentry-scrub.ts` |
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
 | Vitest | — | **5.1.2**, con `@vitest/coverage-v8` 5.1.2, que va a la par. Entró en F4.0 (2026-09-06) con la 5.0.0. Pidió subir `@types/node` de `^20` a `^22`, que era entonces la versión de Node de §2.1 y de producción; desde el 2026-12-02 es `^24`, con Node 24 |
-| Playwright | — | **1.65.1** (`@playwright/test`; entró el 2026-09-08 con la 1.63.0). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo sigue pendiente en F10.2 |
+| Playwright | — | **1.65.1** (`@playwright/test`; entró el 2026-09-08 con la 1.63.0). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo llegó con F10.1 y F10.2 (`npm run e2e`) |
 | PostgreSQL (servidor DATA) | 15+ | **15.8** (`supabase/postgres:15.8.1.085`). El stack local va en 17 (`supabase/config.toml`): producción sube a 17 con #243 |
 | Supabase auto-hospedado (servidor DATA) | — | *docker compose* oficial. Las trece imágenes, abajo |
 | Docker Engine (servidor APP) | — | **29.10.1**, con Docker Compose **5.8.1**. Actualizados el 2026-11-30 desde Coolify (*Servers → localhost*, parches del sistema) |
@@ -91,32 +93,3 @@ pide `^14.0.3`; corregida desde 14.0.6) y `minimatch` para `typescript-eslint`
 (la 8.74 pide `^11.0.1`; corregida desde 11.0.8). La versión corregida la
 mantiene el lockfile (14.0.7 y 11.0.10), no el rango: si una reinstalación la
 bajara, Dependabot vuelve a avisar.
-
----
-
-## Verificaciones de F0: qué se comprobó y dónde
-
-Lo comprobado contra el stack local **no cierra una tarea de F0**
-(`TECHNICAL-SPEC.md` §18.2). Producción es el entorno de verdad.
-
-| Tarea | Local | Producción |
-|---|---|---|
-| F0.3 Supabase en el servidor DATA | — | ✅ |
-| F0.4 Cerrar Postgres al mundo | — | ✅ **completa desde el 2026-09-09**: el firewall local que faltaba esperaba a que existiera el servidor APP. `ufw` en los dos, más dos reglas en `DOCKER-USER` que abren el 5432 sólo desde `192.168.200.193` |
-| F0.6 `pg_trgm` y `unaccent` con similitud real | ✅ comprobado | ✅ `db:verify` contra el VPS    |
-| F0.7 Storage: subir, leer, borrar | ⬜ | ✅ `db:imagenes` contra el bucket `productos` del VPS |
-| F0.11 Resend como SMTP | — sin equivalente local (Mailpit) | ✅ emails reales a una casilla de verdad |
-| F0.12 Admin API de Auth | ⬜ | ✅ listar y borrar por `service_role` |
-| F0.13 *Send Email Hook* auto-hospedado | ⬜ | ⬜ pendiente |
-| F0.1 Servidores unidos por LAN | — sin equivalente local | ✅ 2026-09-09 |
-| F0.2 Coolify + limpieza de Docker | — sin equivalente local | ✅ 2026-09-09, con la limpieza **programada** |
-| F0.8 Latencia real de la LAN | — sin equivalente local | ✅ **0,4 ms** medidos el 2026-09-09 |
-| F0.5 Restringir Studio · F0.10 Backup | — sin equivalente local | ⬜ pendiente |
-
-**Lo que hay que recordar de este cruce.** Los tres caminos de email —alta,
-reenvío y recuperación— **funcionaban en local y llegaron rotos a
-producción**, todos por lo mismo: el endpoint `/resend` de GoTrue descarta el
-`code_challenge` de PKCE. En local no se veía porque nunca se hizo clic en un
-enlace de Mailpit. Es el ejemplo más caro hasta ahora de por qué §18.2 dice
-que el entorno de verdad es producción. El detalle está en `PROGRESO.md`,
-en las decisiones.
