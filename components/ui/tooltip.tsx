@@ -3,7 +3,7 @@
 import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
-import { useDataScale } from "@/components/ui/scale";
+import { useFrameAttributes } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -45,7 +45,7 @@ function TooltipContent({
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         // Hoy solo hay tooltips en la tienda; va para que uno del panel nazca bien.
-        data-scale={useDataScale()}
+        {...useFrameAttributes()}
         sideOffset={sideOffset}
         className={cn(
           "z-50 w-fit rounded-[6px] bg-ink px-2.5 py-1.5 text-caption text-balance text-ink-inverse shadow-md",

@@ -4,7 +4,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
-import { useDataScale } from "@/components/ui/scale";
+import { useFrameAttributes } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /** El único lugar donde el botón destructivo va relleno (DR §2.2). */
@@ -155,15 +155,15 @@ function DialogContent({
 }) {
   const focusHandlers = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
 
-  // El portal lo saca de `[data-scale]` (`escala.tsx`).
-  const scale = useDataScale();
+  // El portal lo saca de los atributos del panel (`scale.tsx`).
+  const frame = useFrameAttributes();
 
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        data-scale={scale}
+        {...frame}
         {...focusHandlers}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2",

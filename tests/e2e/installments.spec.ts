@@ -2,7 +2,7 @@ import { expect, test } from "./support/test";
 
 import { axeFindings } from "./support/accessibility";
 import { testData, suffix, type Account } from "./support/test-data";
-import { signIn } from "./support/session";
+import { darkPanel, signIn } from "./support/session";
 import { PAGE_SIZE } from "@/modules/catalog/pagination";
 
 /** Promociones de cuotas por medio de pago (RF-40). */
@@ -181,9 +181,7 @@ test("se carga en el panel y la ficha la muestra debajo del precio", async ({
 
 test("el drawer pasa axe en el modo oscuro del panel", async ({ browser }) => {
   const context = await browser.newContext();
-  await context.addInitScript(() => {
-    localStorage.setItem("anavende:admin-theme", "dark");
-  });
+  await darkPanel(context);
   const page = await context.newPage();
   await signIn(page, admin);
   await openPromotions(page);

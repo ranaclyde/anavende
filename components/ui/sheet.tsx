@@ -5,7 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 
 import { DialogOverlay, useFocusReturn } from "@/components/ui/dialog";
-import { useDataScale } from "@/components/ui/scale";
+import { useFrameAttributes } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,15 +34,15 @@ function SheetContent({
   overlayClassName?: string;
 }) {
   const focusHandlers = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
-  // El portal saca la caja de `[data-scale]` (`escala.tsx`).
-  const scale = useDataScale();
+  // El portal saca la caja de los atributos del panel (`scale.tsx`).
+  const frame = useFrameAttributes();
 
   return (
     <DialogPrimitive.Portal>
       <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="sheet-content"
-        data-scale={scale}
+        {...frame}
         {...focusHandlers}
         className={cn(
           // `dvh`: el alto que se ve, también con la barra del navegador del teléfono.

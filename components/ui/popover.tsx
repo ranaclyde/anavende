@@ -3,7 +3,7 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import * as React from "react";
 
-import { useDataScale } from "@/components/ui/scale";
+import { useFrameAttributes } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,7 +31,7 @@ function PopoverContent({
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         data-slot="popover-content"
-        data-scale={useDataScale()}
+        {...useFrameAttributes()}
         align={align}
         sideOffset={sideOffset}
         // Pegado al borde de la ventana el globo queda cortado.

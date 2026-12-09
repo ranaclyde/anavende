@@ -1,39 +1,65 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useSyncExternalStore } from "react";
+import { createContext, use, useState } from "react";
 
-import { createPreference } from "@/lib/local-preference";
+import { ScaleFrame, type Theme } from "@/components/ui/scale";
+import { THEME_COOKIE, parseTheme } from "@/lib/admin-theme";
 import { cn } from "@/lib/utils";
 
 /**
- * Modo oscuro del panel — DR §3.2. Solo existe en /admin: no se usa una
- * biblioteca de temas porque escriben en `<html>` y se quedan pegadas al
- * salir del panel. Un atributo se pone al entrar y se saca al irse.
+ * Modo oscuro del panel — DR §3.2. Solo existe en /admin: el atributo va en
+ * la raíz del panel y no en `<html>`, así que al salir a la tienda se va con
+ * ella. No se usa una biblioteca de temas porque escriben en `<html>`.
  */
 
-const KEY = "anavende:admin-theme";
-const preference = createPreference(KEY);
+const ONE_YEAR = 60 * 60 * 24 * 365;
 
-type Theme = "light" | "dark";
+function readThemeCookie(): Theme | null {
+  const match = document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith(`${THEME_COOKIE}=`));
+  return match ? parseTheme(match.slice(THEME_COOKIE.length + 1)) : null;
+}
 
-/**
- * Corre antes de pintar, para que el panel no aparezca claro y salte a
- * oscuro: un efecto de React ya llega tarde.
- */
-export const themeScript = `
-try {
-  var t = localStorage.getItem(${JSON.stringify(KEY)});
-  if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
-} catch (e) {}
-`;
+function writeThemeCookie(theme: Theme) {
+  const secure = location.protocol === "https:" ? "; secure" : "";
+  // Claro es lo que pasa sin cookie: se borra en vez de guardarlo.
+  const value = theme === "dark" ? `dark; max-age=${ONE_YEAR}` : "; max-age=0";
+  document.cookie = `${THEME_COOKIE}=${value}; path=/admin; samesite=lax${secure}`;
+}
 
-function apply(theme: Theme) {
-  if (theme === "dark") {
-    document.documentElement.setAttribute("data-theme", "dark");
-  } else {
-    document.documentElement.removeAttribute("data-theme");
-  }
+const ThemeContext = createContext<{
+  theme: Theme;
+  toggle: () => void;
+} | null>(null);
+
+/** La raíz del panel: la escala densa y el modo elegido (cookie leída en el layout). */
+export function AdminFrame({
+  initialTheme,
+  ...props
+}: Omit<React.ComponentProps<typeof ScaleFrame>, "scale" | "theme"> & {
+  initialTheme: Theme;
+}) {
+  // En el cliente manda la cookie: al volver con «Atrás», Next reusa el
+  // layout que guardó, con el modo de entonces.
+  const [theme, setTheme] = useState<Theme>(() =>
+    typeof document === "undefined"
+      ? initialTheme
+      : (readThemeCookie() ?? initialTheme),
+  );
+
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    writeThemeCookie(next);
+    setTheme(next);
+  };
+
+  return (
+    <ThemeContext value={{ theme, toggle }}>
+      <ScaleFrame scale="admin" theme={theme} {...props} />
+    </ThemeContext>
+  );
 }
 
 export function ThemeToggle({
@@ -44,38 +70,16 @@ export function ThemeToggle({
   /** Menú colapsado: la etiqueta se retira entera, no se recorta. */
   iconOnly?: boolean;
 }) {
-  // `null` en el servidor y en la hidratación: todavía no se sabe qué eligió
-  // la persona. Con el almacenamiento bloqueado se queda en claro.
-  const theme = useSyncExternalStore<Theme | null>(
-    preference.subscribe,
-    () => (preference.read() === "dark" ? "dark" : "light"),
-    () => null,
-  );
-
-  // Se aplica, no solo se recuerda: volver al panel desde la tienda es una
-  // navegación de cliente y el script de arriba no vuelve a correr.
-  useEffect(() => {
-    if (theme !== null) apply(theme);
-  }, [theme]);
-
-  // Al salir del panel se retira, o la tienda hereda el modo oscuro.
-  useEffect(
-    () => () => document.documentElement.removeAttribute("data-theme"),
-    [],
-  );
-
-  const toggle = () => {
-    preference.write(theme === "dark" ? "light" : "dark");
-  };
-
-  // Hasta saber qué eligió la persona no se dibuja el estado.
+  const context = use(ThemeContext);
+  if (!context) throw new Error("ThemeToggle va adentro de AdminFrame");
+  const { theme, toggle } = context;
   const isDark = theme === "dark";
 
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-pressed={theme === null ? undefined : isDark}
+      aria-pressed={isDark}
       title={iconOnly ? (isDark ? "Modo oscuro" : "Modo claro") : undefined}
       className={cn(
         "flex h-9 max-md:h-11 items-center gap-2 rounded-panel-control px-2.5",

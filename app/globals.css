@@ -3,7 +3,8 @@
 
 /* Contrato: DESIGN-REFERENCE.md §3 (tokens), §4 (escalas), §12.1. */
 
-/* El modo oscuro existe solo en /admin y se activa con data-theme en <html>. */
+/* El modo oscuro existe solo en /admin: data-theme va en la raíz del panel
+   y lo repite lo que sale por portal (`components/ui/scale.tsx`). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* El panel marca data-scale="admin" en su raíz y los componentes
@@ -118,6 +119,13 @@
   --danger-tint: #2a1213;
   --info: #38bdf8;
   --info-tint: #05202e;
+}
+
+/* Lo que queda fuera de la raíz del panel —el scroll de la página, el
+   rebote al deslizar— lo pinta <html>. */
+:root:has([data-scale="admin"][data-theme="dark"]) {
+  color-scheme: dark;
+  background-color: #141416; /* --canvas del modo oscuro */
 }
 
 @theme inline {
