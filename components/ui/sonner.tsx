@@ -61,7 +61,7 @@ export function Toaster(props: ToasterProps) {
         closeButtonAriaLabel: "Cerrar el aviso",
         classNames: {
           toast: [
-            "flex w-full items-start gap-3 rounded-panel-card border border-border",
+            "relative flex w-full items-start gap-3 rounded-panel-card border border-border",
             "bg-surface p-3 text-body-sm text-ink shadow-lg",
           ].join(" "),
           icon: "mt-px flex shrink-0",
@@ -75,6 +75,14 @@ export function Toaster(props: ToasterProps) {
             "text-body-sm font-medium text-ink-inverse transition-colors",
             "hover:bg-brand-hover active:bg-brand-active",
             "outline-none focus-visible:shadow-focus",
+          ].join(" "),
+          // Solo la bienvenida lo pide (`WelcomeToast`). En la esquina, sin
+          // tapar el texto, y con el blanco de 24px que pide §9.
+          closeButton: [
+            "absolute -top-2 -left-2 grid size-6 place-items-center rounded-pill",
+            "border border-border bg-surface text-ink-secondary transition-colors",
+            "hover:text-ink outline-none focus-visible:shadow-focus",
+            "[&_svg]:size-3",
           ].join(" "),
         },
       }}
