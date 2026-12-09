@@ -637,7 +637,7 @@ En esa pantalla el `<form>` convive con «Colores y stock», que es su hermana y
 
 ---
 
-**Lo que se pinta en un portal se lleva la escala puesta.** Diálogos, menús y globos de ayuda salen a `document.body` para que ningún `overflow` los recorte, y ahí arriba ya no hay `data-scale`: un diálogo abierto desde el panel se pintaba con la escala de la tienda —16px y campos con forma de píldora— aunque sus clases `admin:` estuvieran escritas. Se resuelve en `components/ui/scale.tsx`, que marca el atributo y además lo pasa por contexto, para que el contenido portaleado lo repita sobre sí mismo. El modo oscuro no tiene el problema: `data-theme` vive en `<html>`, y `body` está adentro.
+**Lo que se pinta en un portal se lleva la escala y el modo puestos.** Diálogos, menús y globos de ayuda salen a `document.body` para que ningún `overflow` los recorte, y ahí arriba ya no hay `data-scale`: un diálogo abierto desde el panel se pintaba con la escala de la tienda —16px y campos con forma de píldora— aunque sus clases `admin:` estuvieran escritas. Se resuelve en `components/ui/scale.tsx`, que marca el atributo y además lo pasa por contexto, para que el contenido portaleado lo repita sobre sí mismo. Con el modo oscuro pasa lo mismo, porque `data-theme` vive en la raíz del panel y no en `<html>`: el contexto lleva los dos atributos juntos (`useFrameAttributes()`), y cada portal repite los dos.
 
 ---
 
@@ -1164,7 +1164,7 @@ un diálogo.
 
 Tres decisiones de integración, las tres con motivo:
 
-- **Sin `next-themes`.** La receta de shadcn lee el tema con `useTheme` y se lo pasa a `sonner` para que elija su paleta. Acá el tema es `data-theme` en `<html>` y los colores salen de los tokens, que ya se dan vuelta solos: dos fuentes para el mismo color es una de más.
+- **Sin `next-themes`.** La receta de shadcn lee el tema con `useTheme` y se lo pasa a `sonner` para que elija su paleta. Acá el tema es `data-theme` en la raíz del panel y los colores salen de los tokens, que ya se dan vuelta solos: dos fuentes para el mismo color es una de más.
 - **`unstyled`.** Los selectores de `sonner` —`[data-sonner-toast]`— pesan lo mismo que una utilidad de Tailwind, y quién gana depende del orden de las hojas. Apagadas sus reglas de aspecto no hay empate que resolver, y el aviso se dibuja con los tokens del panel. Lo que se conserva son sus reglas de posición y animación, que no dependen de ese interruptor.
 - **Adentro de `ScaleFrame` y no al final del `<body>`.** `sonner` **no usa un portal**: se dibuja donde se lo monta y se posiciona con `fixed`. Puesto adentro hereda el `data-scale="admin"` y no hace falta el truco de `scale.tsx`. Verificado: la tipografía del aviso sale a 14px, la del panel.
 
@@ -1873,7 +1873,7 @@ Los tokens se declaran con `@theme`, que genera las utilidades automáticamente:
 }
 ```
 
-El modo oscuro del panel se activa con `data-theme="dark"` en el elemento raíz de `/admin`, redefiniendo las mismas variables (§3.2).
+El modo oscuro del panel se activa con `data-theme="dark"` en el elemento raíz de `/admin`, redefiniendo las mismas variables (§3.2). La elección vive en la cookie `anavende-admin-theme` (`path=/admin`), que el layout del panel lee en el servidor: el panel llega oscuro en el HTML, sin un script que corra antes de pintar. Lo que queda fuera de esa raíz —el scroll y el fondo de la página— lo pinta `<html>` con `:has()`, que deja de aplicar en cuanto se sale a la tienda.
 
 ### 12.2 shadcn/ui
 

@@ -277,13 +277,14 @@ que no quede ninguna vigente en la página.
   `components/ui/guided-hints.tsx`, y la tienda y el panel lo importan de
   ahí. La clave de `localStorage` es la misma: los ids del panel empiezan con
   `panel-` y no se pisan con los de la tienda.
-- **El modo oscuro llegó solo.** El globo se dibuja con las variables de
-  color, que `[data-theme="dark"]` redefine en `<html>`. Revisado a ojo en
+- **El modo oscuro.** El globo se dibuja con las variables de color, que
+  `[data-theme="dark"]` redefine en la raíz del panel. Como el globo queda
+  fuera de ella, repite el atributo, igual que la escala. Revisado a ojo en
   los dos temas, y axe sin hallazgos en oscuro.
 - **La escala.** Driver.js pone el globo en el `<body>`, fuera del
   contenedor con `data-scale="admin"`. Sin ese atributo, el globo y sus
   botones tomaban las medidas de la tienda. El componente lee la escala con
-  `useDataScale()`, como los diálogos, y se la pone al globo. Con ella, el
+  `useFrameAttributes()`, como los diálogos, y se la pone al globo. Con ella, el
   globo toma el radio de los diálogos del panel (8px) y lo resaltado, 12px.
 - **«Ayuda»** va en las acciones de `AdminHeader`, como botón
   terciario `sm` y al final, después de las acciones de la pantalla.

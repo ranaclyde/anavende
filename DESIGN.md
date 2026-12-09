@@ -758,6 +758,6 @@ foco. **Una página nueva hace fallar el primer test hasta que se suma a
 - **Don't** introducir una segunda familia tipográfica: Inter es la única, en 400, 500 y 600.
 - **Don't** meter urgencia de e-commerce: ni contadores regresivos, ni «últimas unidades», ni banners de oferta parpadeando, ni porcentajes de descuento gigantes. La oferta se comunica con el precio tachado y el final, y nada más (RN-04c).
 - **Don't** derivar hacia lo corporativo frío: ni azul institucional, ni esquinas duras, ni densidad de dashboard dentro de la tienda.
-- **Don't** llevar el modo oscuro a la tienda. Existe sólo en el panel, sobre `data-theme` en `<html>`.
+- **Don't** llevar el modo oscuro a la tienda. Existe sólo en el panel, sobre `data-theme` en la raíz del panel.
 - **Don't** recortar la imagen exactamente a la forma de su contenedor.
 - **Don't** confiar en `:focus` para el anillo de foco: es `:focus-visible`, y el outline transparente va con él.
