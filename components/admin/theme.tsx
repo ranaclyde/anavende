@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { createContext, use, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { ScaleFrame, type Theme } from "@/components/ui/scale";
 import { THEME_COOKIE, parseTheme } from "@/lib/admin-theme";
@@ -52,7 +53,16 @@ export function AdminFrame({
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
     writeThemeCookie(next);
-    setTheme(next);
+
+    // Sin transiciones durante el cambio: las de hover de botones y campos
+    // los dejaban 150ms en el color anterior, un destello sobre el fondo
+    // que ya cambió. Se devuelven cuando el navegador ya pintó el modo nuevo.
+    const root = document.documentElement;
+    root.setAttribute("data-theme-changing", "");
+    flushSync(() => setTheme(next));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => root.removeAttribute("data-theme-changing")),
+    );
   };
 
   return (

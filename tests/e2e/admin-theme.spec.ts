@@ -81,3 +81,34 @@ test("el interruptor se recuerda, no se pega a la tienda y no ensucia la consola
 
   expect(messages.filter((text) => /script/i.test(text))).toEqual([]);
 });
+
+test("al cambiar el tema, botones y campos pasan de una, sin destello", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, admin);
+  await page.goto("/admin/productos/nuevo");
+  await expect(page.getByRole("button", { name: "Modo claro" })).toBeVisible();
+
+  // Con la transición de hover, el campo tardaba 150ms en oscurecerse: claro
+  // sobre el fondo que ya era oscuro.
+  const [first, settled] = await page.evaluate(async () => {
+    const field = document.querySelector("main input") as HTMLElement;
+    const toggle = [...document.querySelectorAll("aside button")].find((b) =>
+      /Modo claro/.test(b.textContent ?? ""),
+    ) as HTMLElement;
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    toggle.click();
+    await frame();
+    const first = getComputedStyle(field).backgroundColor;
+    await new Promise((r) => setTimeout(r, 400));
+    return [first, getComputedStyle(field).backgroundColor];
+  });
+  expect(first).toBe(settled);
+
+  // Y el hover sigue animando: la transición vuelve después del cambio.
+  const button = page.getByRole("button", { name: "Modo oscuro" });
+  expect(
+    await button.evaluate((el) => getComputedStyle(el).transitionDuration),
+  ).not.toBe("0s");
+});

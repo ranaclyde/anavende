@@ -121,6 +121,13 @@
   --info-tint: #05202e;
 }
 
+/* Mientras cambia el tema, todo pasa de una (`components/admin/theme.tsx`). */
+[data-theme-changing] *,
+[data-theme-changing] *::before,
+[data-theme-changing] *::after {
+  transition: none !important;
+}
+
 /* Lo que queda fuera de la raíz del panel —el scroll de la página, el
    rebote al deslizar— lo pinta <html>. */
 :root:has([data-scale="admin"][data-theme="dark"]) {
