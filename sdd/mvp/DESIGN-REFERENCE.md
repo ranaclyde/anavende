@@ -436,7 +436,7 @@ La firma del sistema es el **tracking negativo**: el texto grande se comprime, e
 | Rol | Tamaño | Interlínea | Tracking | Peso | Uso |
 |---|---|---|---|---|---|
 | `marca` | 56px | 1.00 | −0.035em | 600 | **La palabra de la marca en el hero de la home, y nada más** (§7.1, 2026-09-22). Debajo de `sm` cae a `display` |
-| `display` | 36px | 1.10 | −0.035em | 600 | Título del hero. Solo en la home |
+| `display` | 36px | 1.10 | −0.035em | 600 | Título del hero de la home y las cifras del inicio del panel (§4.1). Solo ahí |
 | `hero` | 32–52px | 0.98 | −0.035em | 700 | **El eslogan del hero de la home** (F10.7d, 2026-11-20): `clamp(32px, 3.8vw, 52px)`; arrancó en 40–72px y se achicó dos veces el mismo día. Es el único tamaño que escala con el ancho |
 | `title` | 24px | 1.20 | −0.03em | 600 | Nombre del producto en la ficha, títulos de página |
 | `heading` | 20px | 1.25 | −0.025em | 600 | Encabezados de sección |
@@ -593,7 +593,7 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 | Padding de tarjeta | 16 – 20px | 12 – 16px |
 | Separación entre secciones | 64 – 80px | 24 – 32px |
 | Alto de fila de tabla | — | 44px |
-| Ancho máximo | 1200px | Ancho completo menos el menú **en listados y fichas**; **1024px en formularios y en el tablero**, alineados a la izquierda (§4.1) |
+| Ancho máximo | 1200px | Ancho completo menos el menú **en listados, fichas y el inicio**; **1024px en formularios**, alineados a la izquierda (§4.1) |
 | Modo oscuro | No | Sí |
 
 **Por qué no son idénticas.** El lenguaje de la tienda —radios de 24px, 80px entre secciones, tarjetas flotantes— existe para que se luzcan cinco o seis productos por pantalla. Aplicado a una tabla de cuarenta órdenes produce una pantalla donde entran seis filas y hay que hacer scroll para todo. La vendedora no está descubriendo productos: está buscando la orden 1043 lo más rápido posible.
@@ -606,8 +606,8 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 
 | | Ancho | Alineación |
 |---|---|---|
-| Listados y fichas | Completo, menos el menú | — |
-| **Formularios y tablero** | **`--container-admin-form`, 1024px** | **A la izquierda**, sin `mx-auto` |
+| Listados, fichas y el inicio | Completo, menos el menú | — |
+| **Formularios** | **`--container-admin-form`, 1024px** | **A la izquierda**, sin `mx-auto` |
 
 **Por qué los formularios llevan tope.** Son de una sola columna, y a ancho completo el campo «Nombre» mide 1100px en una pantalla de 1440 y 1580px en una de 1920, para escribir «Teclado mecánico K120». La línea original se escribió pensando en tablas, que es donde el ancho completo sí sirve: ahí cada píxel de más es una columna que se lee sin apretar.
 
@@ -616,6 +616,20 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 **Por qué 1024 y no el 768 que ya se usaba.** Con 1024 los pares de campos —precio y descuento, marca y categoría— respiran, y el texto de ayuda entra en un renglón en vez de dos. Por debajo de 1288px de viewport el tope no llega a morder y formulario y listado miden exactamente lo mismo, que es el caso de la mayoría de las pantallas reales.
 
 **El número vive en `app/globals.css` como `--container-admin-form`**, no como una clase suelta, por el mismo motivo por el que existe `--container-shop`: sin un lugar donde esté escrito, la próxima pantalla inventa el suyo.
+
+##### El inicio usa todo el ancho (2026-12-09, issue #264)
+
+Hasta esta fecha el inicio se topeaba en 1024px, como un formulario, y apilaba sus tarjetas en una sola columna: en una pantalla de 1440 sobraba la mitad del ancho y había que bajar para ver el mes. Pasó al ancho de los listados, y se ordena así (decisión tuya, eligiendo entre cuatro bocetos):
+
+1. **El saludo:** «Hola, [nombre de pila]» y «¿Qué hacemos hoy?». Solo, sin botones al lado: ningún panel de los que se miraron (Shopify, WooCommerce, Stripe, Tiendanube) pone las altas junto al título.
+2. **Cuatro cifras en fila**, cada una con el enlace a su listado: lo vendido y las órdenes finalizadas **en el mes**, que lo nombran en su título («Vendido en diciembre»), y las órdenes activas y los productos activos, que son **de hoy** y no lo nombran. No van bajo un título «Este mes»: juntas, hacían creer que los productos activos también eran del mes. **El número va arriba, en `display`, y lo que cuenta, abajo**, sin una explicación más: repetía lo que ya dice el nombre. **Que se pueden abrir lo dice un ícono**: al pasar el puntero o con el foco, sube desde la esquina de abajo a la derecha, en gris (`--ink-tertiary`, decorativo), sobre un cuadrado redondeado y girado en `--canvas`, y el borde se marca. Sin sombra, por la regla de sombra o borde; con movimiento reducido, el ícono aparece sin desplazarse.
+3. **Tres columnas desde `xl`:** «Para hacer», «Crear» y «Tu tienda».
+   - **Para hacer** lleva el número grande, adelante de la frase, para leer la cantidad de un vistazo. Sigue mostrando solo lo que no está en cero.
+   - **Crear** son los accesos a las tres altas —producto, orden y cuenta—, cada uno con una línea que dice para qué es.
+   - **Tu tienda** junta lo que antes eran dos bandas a todo el ancho, la tienda abierta o cerrada y la marca de agua, en dos renglones con su estado y su acción.
+4. **Vendido por día**, a todo el ancho, con «Ver reportes». Se queda ahí hasta que el issue #260 lo amplíe con las visitas.
+
+Por debajo de `xl` todo va en una columna, en ese orden; las cuatro cifras, de a dos desde `sm`.
 
 ##### La edición de un producto lleva el formulario al lado del stock (2026-09-21)
 

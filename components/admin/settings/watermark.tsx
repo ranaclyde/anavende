@@ -44,52 +44,45 @@ export function WatermarkInSettings({ isActive }: { isActive: boolean }) {
 }
 
 /**
- * La marca de agua en el inicio del panel, con la misma forma que la tienda
- * abierta o cerrada. Lleva a su pantalla: activarla se decide mirando la
- * vista previa.
+ * La marca de agua en «Tu tienda», en el inicio del panel, con la misma forma
+ * que la tienda abierta o cerrada. Lleva a su pantalla: activarla se decide
+ * mirando la vista previa.
  */
-export function WatermarkOnDashboard({ isActive }: { isActive: boolean }) {
+export function WatermarkStatus({ isActive }: { isActive: boolean }) {
   const Icon = isActive ? Droplets : DropletOff;
 
   return (
-    <section
-      aria-labelledby="marca-de-agua-estado"
-      className="flex flex-col gap-3 rounded-panel-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="flex items-center gap-3">
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <span
           aria-hidden
-          className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${
+          className={`flex size-8 shrink-0 items-center justify-center rounded-pill ${
             isActive
               ? "bg-success-tint text-success"
               : "bg-danger-tint text-danger"
           }`}
         >
-          <Icon className="size-5" />
+          <Icon className="size-4" />
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2
-            id="marca-de-agua-estado"
-            className="text-body font-medium text-ink"
-          >
+        <div className="flex min-w-0 flex-col">
+          <p className="text-body-sm font-medium text-ink">
+            {isActive ? "Marca de agua activada" : "Marca de agua desactivada"}
+          </p>
+          <p className="text-caption text-ink-secondary">
             {isActive
-              ? "La marca de agua está activada"
-              : "La marca de agua está desactivada"}
-          </h2>
-          <p className="text-body-sm text-ink-secondary">
-            {isActive
-              ? "Las fotos de productos que subas la llevan."
-              : "Las fotos de productos que subas salen sin marca."}
+              ? "Las fotos que subas la llevan."
+              : "Las fotos que subas salen sin marca."}
           </p>
         </div>
       </div>
 
-      <Button asChild variant="secondary" className="self-start sm:self-auto">
+      <Button asChild variant="secondary" size="sm" className="shrink-0">
         <Link href="/admin/configuracion/marca-de-agua">
-          {isActive ? "Cambiar la marca de agua" : "Ir a la marca de agua"}
+          {isActive ? "Cambiar" : "Ver"}
+          <span className="sr-only">{" la marca de agua"}</span>
           <ArrowRight aria-hidden />
         </Link>
       </Button>
-    </section>
+    </div>
   );
 }

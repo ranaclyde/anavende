@@ -66,65 +66,65 @@ export function MaintenanceMode({
 }
 
 /**
- * La tienda en el inicio del panel: el mismo interruptor que en
- * Configuración, en un renglón. El ícono cambia de forma, no solo de color.
+ * La tienda en «Tu tienda», en el inicio del panel: el mismo interruptor que
+ * en Configuración, en un renglón. El ícono cambia de forma, no solo de color.
  */
-export function ShopOnDashboard({ isActive }: { isActive: boolean | null }) {
+export function ShopStatus({ isActive }: { isActive: boolean | null }) {
   const closed = isActive === true;
   const Icon = closed ? DoorClosedLocked : Store;
 
+  // Con `flex-wrap`: si aparece un error, el botón y su mensaje bajan en vez
+  // de aplastar el estado.
   return (
-    <section
-      aria-labelledby="tienda-estado"
-      className="flex flex-col gap-3 rounded-panel-card border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-1 basis-36 items-center gap-3">
         <span
           aria-hidden
-          className={`flex size-10 shrink-0 items-center justify-center rounded-pill ${
+          className={`flex size-8 shrink-0 items-center justify-center rounded-pill ${
             closed
               ? "bg-warning-tint text-warning"
               : "bg-success-tint text-success"
           }`}
         >
-          <Icon className="size-5" />
+          <Icon className="size-4" />
         </span>
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 id="tienda-estado" className="text-body font-medium text-ink">
+        <div className="flex min-w-0 flex-col">
+          <p className="text-body-sm font-medium text-ink">
+            {closed ? "Cerrada al público" : "Abierta al público"}
+          </p>
+          <p className="text-caption text-ink-secondary">
             {closed
-              ? "La tienda está cerrada al público"
-              : "La tienda está abierta"}
-          </h2>
-          <p className="text-body-sm text-ink-secondary">
-            {closed
-              ? "Los compradores ven «Volvemos en un rato». Vos la seguís viendo normal."
-              : "Los compradores la pueden ver y comprar."}
+              ? "Ven «Volvemos en un rato». Vos la ves normal."
+              : "Se puede ver y comprar."}
           </p>
         </div>
       </div>
 
       {/* Sin fila de configuración, se manda a donde se resuelve. */}
       {isActive === null ? (
-        <Button
-          asChild
-          variant="tertiary"
-          size="sm"
-          className="self-start sm:self-auto"
-        >
+        <Button asChild variant="secondary" size="sm">
           <Link href="/admin/configuracion">
-            Guardá la configuración para poder cerrarla
+            Configurar
+            <span className="sr-only">{" la tienda para poder cerrarla"}</span>
             <ArrowRight aria-hidden />
           </Link>
         </Button>
       ) : (
-        <ShopSwitch isActive={isActive} />
+        <ShopSwitch isActive={isActive} compact />
       )}
-    </section>
+    </div>
   );
 }
 
 /** El botón, su confirmación y su error, compartidos por Configuración y el inicio. */
-function ShopSwitch({ isActive }: { isActive: boolean | null }) {
+function ShopSwitch({
+  isActive,
+  compact = false,
+}: {
+  isActive: boolean | null;
+  /** En el inicio: botón chico y el verbo solo a la vista; el nombre entero se lee igual. */
+  compact?: boolean;
+}) {
   const [isPending, startTransition] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,9 +141,14 @@ function ShopSwitch({ isActive }: { isActive: boolean | null }) {
   const closed = isActive === true;
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div
+      className={`flex flex-col items-start gap-2 ${compact ? "shrink-0" : ""}`}
+    >
       {error === null ? null : (
-        <p role="alert" className="text-body-sm text-danger">
+        <p
+          role="alert"
+          className={`text-body-sm text-danger ${compact ? "max-w-60" : ""}`}
+        >
           {error}
         </p>
       )}
@@ -151,16 +156,24 @@ function ShopSwitch({ isActive }: { isActive: boolean | null }) {
       {closed ? (
         <Button
           variant="secondary"
+          size={compact ? "sm" : "md"}
           loading={isPending}
           loadingLabel="Abriendo la tienda"
           onClick={() => change(false)}
         >
           <LockOpen aria-hidden />
-          Volver a abrir la tienda
+          {compact ? (
+            <>
+              Abrir<span className="sr-only"> la tienda</span>
+            </>
+          ) : (
+            "Volver a abrir la tienda"
+          )}
         </Button>
       ) : (
         <Button
           variant="secondary"
+          size={compact ? "sm" : "md"}
           loading={isPending}
           loadingLabel="Cerrando la tienda"
           disabled={isActive === null}
@@ -170,7 +183,13 @@ function ShopSwitch({ isActive }: { isActive: boolean | null }) {
           onClick={() => setConfirming(true)}
         >
           <Lock aria-hidden />
-          Cerrar la tienda al público
+          {compact ? (
+            <>
+              Cerrar<span className="sr-only"> la tienda al público</span>
+            </>
+          ) : (
+            "Cerrar la tienda al público"
+          )}
         </Button>
       )}
 
