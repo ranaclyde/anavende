@@ -57,7 +57,7 @@ export const metadata: Metadata = { title: "Reportes" };
 
 /**
  * Reportes de ventas (RF-28, TS §15). Lo vendido es lo finalizado menos lo
- * devuelto, la misma definición que «Este mes» en el inicio del panel. Cada
+ * devuelto, la misma definición que «Vendido en …» en el inicio del panel. Cada
  * gráfico lleva su tabla, que es lo que lee un lector de pantalla.
  */
 export default async function ReportsPage({

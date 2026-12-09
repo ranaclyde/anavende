@@ -368,11 +368,12 @@ formulario. Sin centrar, el borde izquierdo cae en el mismo punto en las siete
 pantallas y en toda resolución.
 
 **El inicio saluda y se arma en tres franjas.** Arriba, «Hola, [nombre]» solo,
-sin botones al lado. Después, las cuatro cifras del mes en fila. Después, tres
+sin botones al lado. Después, cuatro cifras en fila: las del mes nombran el mes
+en su título, y las de hoy (órdenes y productos activos) no. Después, tres
 columnas desde `xl`: «Para hacer», con el número grande adelante de la frase;
 «Crear», con los accesos a las tres altas; y «Tu tienda», que junta la tienda
 abierta o cerrada y la marca de agua en dos renglones. Al final, lo vendido por
-día. DR §4.1.
+día, con «Ver reportes». DR §4.1.
 
 **La edición de un producto pone el formulario al lado del stock, y el
 formulario no cambia de ancho.** El `<form>` convive ahí con «Colores y stock»,

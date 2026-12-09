@@ -14,25 +14,19 @@ export default function AdminLoading() {
     <div className="flex w-full flex-col gap-6">
       <HeaderSkeleton title="w-36" subtitle="w-36" />
 
-      {/* Este mes: el título y las cuatro cifras */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <Skeleton className="h-6 w-40" />
-          <Skeleton className="h-8 w-28 rounded-panel-control" />
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-1 rounded-panel-card border border-border bg-surface p-4"
-            >
-              <Skeleton className="h-3.5 w-24" />
-              <Skeleton className="my-0.5 h-7 w-28" />
-              <Skeleton className="h-3.5 w-full" />
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* Las cuatro cifras */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div
+            key={i}
+            className="flex flex-col gap-1 rounded-panel-card border border-border bg-surface p-4"
+          >
+            <Skeleton className="h-3.5 w-36" />
+            <Skeleton className="my-0.5 h-7 w-28" />
+            <Skeleton className="h-3.5 w-full" />
+          </div>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 xl:items-start">
         {/* Para hacer: número grande, frase y «Ver» */}
@@ -89,9 +83,12 @@ export default function AdminLoading() {
         </section>
       </div>
 
-      {/* Vendido por día */}
+      {/* Vendido por día, con «Ver reportes» */}
       <section className={CARD}>
-        <Skeleton className="h-6 w-44" />
+        <div className="flex items-center justify-between gap-3">
+          <Skeleton className="h-6 w-44" />
+          <Skeleton className="h-8 w-28 rounded-panel-control" />
+        </div>
         <Skeleton className="h-48 w-full" />
       </section>
     </div>

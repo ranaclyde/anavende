@@ -52,7 +52,7 @@ export default async function DashboardPage() {
         subtitle="¿Qué hacemos hoy?"
       />
 
-      <ThisMonth data={month} activeOrders={todoCounts.activeOrders} />
+      <Summary data={month} activeOrders={todoCounts.activeOrders} />
 
       {/* Tres columnas desde `xl`, el corte de las fichas de dos columnas: por
           debajo, el menú se come el ancho. */}
@@ -83,64 +83,48 @@ function greeting(firstName: string) {
 }
 
 /**
- * Nombra el mes: el 1° los números caen a cero, y sin decir cuál se cuenta
- * parece que algo se rompió.
+ * Las cifras de arriba. Solo las del mes nombran el mes: el 1° caen a cero, y
+ * sin decir cuál se cuenta parece que algo se rompió. Las activas son de hoy.
  */
-function ThisMonth({
+function Summary({
   data,
   activeOrders,
 }: {
   data: Awaited<ReturnType<typeof readMonthSummary>>;
   activeOrders: number;
 }) {
+  const month = currentMonth();
   const finalized = `/admin/ordenes?estado=finalizadas&desde=${data.from}`;
 
+  // Una lista y no un `<dl>`: un `<a>` no puede colgar de un `<dl>`.
   return (
-    <section aria-labelledby="este-mes" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="este-mes" className="text-body font-medium text-ink">
-          Este mes{" "}
-          <span className="text-body-sm font-normal text-ink-secondary">
-            ({currentMonth()})
-          </span>
-        </h2>
-        <Button asChild variant="tertiary" size="sm" className="-mr-2">
-          <Link href="/admin/reportes">
-            Ver reportes
-            <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-      </div>
-
-      {/* Una lista y no un `<dl>`: un `<a>` no puede colgar de un `<dl>`. */}
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
-          title="Vendido"
-          value={formatMoney(data.sold)}
-          href={finalized}
-          hint="Órdenes finalizadas, menos las devoluciones del mes"
-        />
-        <Stat
-          title={data.orders === 1 ? "Orden finalizada" : "Órdenes finalizadas"}
-          value={String(data.orders)}
-          href={finalized}
-          hint="Entregadas y cobradas"
-        />
-        <Stat
-          title={activeOrders === 1 ? "Orden activa" : "Órdenes activas"}
-          value={String(activeOrders)}
-          // Sin parámetros: el listado ya abre en «Activas».
-          href="/admin/ordenes"
-          hint="Esperando que las prepares"
-        />
-        <Stat
-          title="Productos activos"
-          value={String(data.activeProducts)}
-          href="/admin/productos?estado=activos"
-          hint="Lo que hoy se puede comprar en la tienda"
-        />
-      </ul>
-    </section>
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Stat
+        title={`Vendido en ${month}`}
+        value={formatMoney(data.sold)}
+        href={finalized}
+        hint="Órdenes finalizadas, menos las devoluciones"
+      />
+      <Stat
+        title={`${data.orders === 1 ? "Orden finalizada" : "Órdenes finalizadas"} en ${month}`}
+        value={String(data.orders)}
+        href={finalized}
+        hint="Entregadas y cobradas"
+      />
+      <Stat
+        title={activeOrders === 1 ? "Orden activa" : "Órdenes activas"}
+        value={String(activeOrders)}
+        // Sin parámetros: el listado ya abre en «Activas».
+        href="/admin/ordenes"
+        hint="Esperando que las prepares"
+      />
+      <Stat
+        title="Productos activos"
+        value={String(data.activeProducts)}
+        href="/admin/productos?estado=activos"
+        hint="Lo que hoy se puede comprar en la tienda"
+      />
+    </ul>
   );
 }
 
@@ -339,6 +323,14 @@ function SalesByDay({ byDay, today }: { byDay: SalesPoint[]; today: string }) {
   return (
     <SectionCard
       id="vendido-por-dia"
+      actions={
+        <Button asChild variant="tertiary" size="sm" className="-mr-2">
+          <Link href="/admin/reportes">
+            Ver reportes
+            <ArrowRight aria-hidden />
+          </Link>
+        </Button>
+      }
       title={
         <>
           Vendido por día{" "}

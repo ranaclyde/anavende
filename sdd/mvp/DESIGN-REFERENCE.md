@@ -622,12 +622,12 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 Hasta esta fecha el inicio se topeaba en 1024px, como un formulario, y apilaba sus tarjetas en una sola columna: en una pantalla de 1440 sobraba la mitad del ancho y había que bajar para ver el mes. Pasó al ancho de los listados, y se ordena así (decisión tuya, eligiendo entre cuatro bocetos):
 
 1. **El saludo:** «Hola, [nombre de pila]» y «¿Qué hacemos hoy?». Solo, sin botones al lado: ningún panel de los que se miraron (Shopify, WooCommerce, Stripe, Tiendanube) pone las altas junto al título.
-2. **Este mes**, con «Ver reportes»: cuatro cifras en fila —vendido, órdenes finalizadas, órdenes activas y productos activos—, cada una con el enlace a su listado.
+2. **Cuatro cifras en fila**, cada una con el enlace a su listado: lo vendido y las órdenes finalizadas **en el mes**, que lo nombran en su título («Vendido en diciembre»), y las órdenes activas y los productos activos, que son **de hoy** y no lo nombran. No van bajo un título «Este mes»: juntas, hacían creer que los productos activos también eran del mes.
 3. **Tres columnas desde `xl`:** «Para hacer», «Crear» y «Tu tienda».
    - **Para hacer** lleva el número grande, adelante de la frase, para leer la cantidad de un vistazo. Sigue mostrando solo lo que no está en cero.
    - **Crear** son los accesos a las tres altas —producto, orden y cuenta—, cada uno con una línea que dice para qué es.
    - **Tu tienda** junta lo que antes eran dos bandas a todo el ancho, la tienda abierta o cerrada y la marca de agua, en dos renglones con su estado y su acción.
-4. **Vendido por día**, a todo el ancho. Se queda ahí hasta que el issue #260 lo amplíe con las visitas.
+4. **Vendido por día**, a todo el ancho, con «Ver reportes». Se queda ahí hasta que el issue #260 lo amplíe con las visitas.
 
 Por debajo de `xl` todo va en una columna, en ese orden; las cuatro cifras, de a dos desde `sm`.
 
