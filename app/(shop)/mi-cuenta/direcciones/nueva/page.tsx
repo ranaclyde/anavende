@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
 import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
 import { listAddresses } from "@/modules/users/addresses/operations";
@@ -24,7 +24,6 @@ export default async function NewAddressPage() {
   const session = await getSession();
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/direcciones/nueva");
   }
 

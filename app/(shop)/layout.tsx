@@ -10,6 +10,8 @@ import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
 import { ResumeFavorite } from "@/components/shop/favorite";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
+import { WelcomeToast } from "@/components/shop/welcome-toast";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSession } from "@/lib/session";
 import { countUnits } from "@/modules/cart/queries";
@@ -80,6 +82,11 @@ export default async function ShopLayout({
         </main>
 
         <SiteFooter socialLinks={shopSettings?.socialLinks} />
+
+        <Toaster />
+        {session ? (
+          <WelcomeToast firstName={session.profile.firstName} />
+        ) : null}
       </div>
     </TooltipProvider>
   );

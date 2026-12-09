@@ -20,7 +20,7 @@ export function EditUserDetails({
     id: string;
     firstName: string;
     lastName: string;
-    phone: string;
+    phone: string | null;
   };
 }) {
   const [saving, startTransition] = useTransition();
@@ -66,7 +66,10 @@ export function EditUserDetails({
       }
 
       // Los campos muestran lo guardado: el teléfono normalizado, sin el `+549`.
-      const savedValues = { ...r.data, phone: localPhone(r.data.phone) };
+      const savedValues = {
+        ...r.data,
+        phone: localPhone(r.data.phone ?? null),
+      };
       setFirstName(savedValues.firstName);
       setLastName(savedValues.lastName);
       setPhone(savedValues.phone);

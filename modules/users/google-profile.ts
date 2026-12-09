@@ -2,14 +2,16 @@ import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
 
+import { db } from "@/db";
+import { userProfiles } from "@/db/schema";
 import { createServiceClient } from "@/lib/supabase/service";
 import { publishAvatar } from "@/modules/media/upload";
 import { MAX_FILE_SIZE } from "@/modules/media/sizes";
 
 /**
- * La foto y el nombre de Google, solo en el alta. Va en dos tiempos porque la
- * cuenta no tiene perfil hasta `/completar-perfil`: en la vuelta de Google se
- * anotan en `app_metadata`, y al crear el perfil se baja la foto y se borran.
+ * La foto y el nombre de Google, solo en el alta. En la vuelta de Google se
+ * anotan en `app_metadata` y enseguida se crea el perfil, que baja la foto y
+ * borra la anotación (§13.4).
  *
  * Se usa la API de People porque la `picture` del ingreso no distingue la
  * inicial genérica que inventa Google; People la marca `default`. GoTrue no
@@ -156,12 +158,50 @@ export async function storeGoogleProfile(
   }
 }
 
-export async function googleName(
-  userId: string,
-): Promise<{ name: string; lastName: string } | null> {
-  const data = await stored(userId);
-  if (!data?.name) return null;
-  return { name: data.name, lastName: data.lastName ?? "" };
+/**
+ * Google da los nombres como la persona los cargó, a veces invertidos: por eso
+ * se le ponen adelante para revisarlos (§13.4).
+ */
+export function resolveName(
+  stored: { name: string | null; lastName: string | null } | null,
+  fullName: string | null,
+  email: string,
+): { firstName: string; lastName: string } {
+  if (stored?.name) {
+    return { firstName: stored.name, lastName: stored.lastName ?? "" };
+  }
+
+  const [first, ...rest] = (fullName ?? "").trim().split(/\s+/).filter(Boolean);
+  if (first) return { firstName: first, lastName: rest.join(" ") };
+
+  return { firstName: email.split("@")[0] ?? email, lastName: "" };
+}
+
+/**
+ * El perfil de una cuenta nueva de Google, sin teléfono: se pide al comprar.
+ * Lanza si no se pudo crear; la foto, en cambio, no frena el alta.
+ */
+export async function createGoogleProfile(user: {
+  id: string;
+  email: string;
+  fullName: string | null;
+}): Promise<void> {
+  const name = resolveName(await stored(user.id), user.fullName, user.email);
+
+  const created = await db
+    .insert(userProfiles)
+    .values({
+      id: user.id,
+      firstName: name.firstName,
+      lastName: name.lastName,
+      email: user.email,
+      phone: null,
+      role: "customer",
+    })
+    .onConflictDoNothing({ target: userProfiles.id })
+    .returning({ id: userProfiles.id });
+
+  if (created.length > 0) await importGooglePhoto(user.id);
 }
 
 /**

@@ -21,7 +21,8 @@ const {
   isGooglePhoto,
   importGooglePhoto,
   readFromGoogle,
-  googleName,
+  resolveName,
+  createGoogleProfile,
 } = await import("@/modules/users/google-profile");
 const { removeAvatar } = await import("@/modules/media/upload");
 
@@ -172,34 +173,65 @@ describe("readFromGoogle", () => {
   });
 });
 
-describe("anotar y leer el nombre", () => {
-  test("lo que dice Google queda anotado y sale para el formulario", async () => {
-    const me = await createAccount();
-    google(() =>
-      Response.json({
-        names: [
-          {
-            givenName: "Juan Pablo",
-            familyName: "Pérez",
-            metadata: { primary: true },
-          },
-        ],
-      }),
-    );
-    await storeGoogleProfile(me.userId, "token");
-    expect(await googleName(me.userId)).toEqual({
-      name: "Juan Pablo",
-      lastName: "Pérez",
+describe("resolveName", () => {
+  test("lo que da People, tal cual", () => {
+    expect(
+      resolveName(
+        { name: "Juan Pablo", lastName: "Pérez" },
+        "Juan Pablo Pérez",
+        "jp@ejemplo.test",
+      ),
+    ).toEqual({ firstName: "Juan Pablo", lastName: "Pérez" });
+  });
+
+  test("sin People, parte el nombre completo en el primer espacio", () => {
+    expect(resolveName(null, "Juan Pablo Pérez", "jp@ejemplo.test")).toEqual({
+      firstName: "Juan",
+      lastName: "Pablo Pérez",
     });
   });
 
-  test("sin nombre de Google, el formulario parte el nombre completo", async () => {
-    const me = await createAccount();
-    expect(await googleName(me.userId)).toBeNull();
+  test("People con el nombre y sin apellido", () => {
+    expect(
+      resolveName({ name: "Ana", lastName: null }, null, "ana@ejemplo.test"),
+    ).toEqual({ firstName: "Ana", lastName: "" });
   });
 
-  test("al completar el perfil, el nombre anotado también se va", async () => {
-    const me = await createAccount();
+  test("sin nada, lo que está antes de la @, y el apellido vacío", () => {
+    expect(resolveName(null, "  ", "ana.ruiz@ejemplo.test")).toEqual({
+      firstName: "ana.ruiz",
+      lastName: "",
+    });
+  });
+});
+
+describe("createGoogleProfile", () => {
+  /** Como la deja GoTrue al volver de Google: identidad sin perfil. */
+  async function createIdentity() {
+    const email = `google-${randomUUID().slice(0, 8)}@ejemplo.test`;
+    const { data, error } = await createServiceClient().auth.admin.createUser({
+      email,
+      email_confirm: true,
+    });
+    if (error) throw error;
+    created.push(data.user.id);
+    return { id: data.user.id, email };
+  }
+
+  async function profileOf(id: string) {
+    const [row] = await db.execute<{
+      first_name: string;
+      last_name: string;
+      phone: string | null;
+      role: string;
+    }>(sql`
+      SELECT first_name, last_name, phone, role
+      FROM user_profiles WHERE id = ${id}`);
+    return row;
+  }
+
+  test("crea el perfil con el nombre de Google y sin teléfono", async () => {
+    const user = await createIdentity();
     google(() =>
       Response.json({
         names: [
@@ -207,10 +239,40 @@ describe("anotar y leer el nombre", () => {
         ],
       }),
     );
-    await storeGoogleProfile(me.userId, "token");
+    await storeGoogleProfile(user.id, "token");
 
-    expect(await importGooglePhoto(me.userId)).toBe(false);
-    expect(await googleName(me.userId)).toBeNull();
+    await createGoogleProfile({ ...user, fullName: "Otra Cosa" });
+
+    expect(await profileOf(user.id)).toEqual({
+      first_name: "Ana",
+      last_name: "Ruiz",
+      phone: null,
+      role: "customer",
+    });
+  });
+
+  test("sin datos de People, parte el nombre completo", async () => {
+    const user = await createIdentity();
+    await createGoogleProfile({ ...user, fullName: "Juan Pablo Pérez" });
+    expect(await profileOf(user.id)).toMatchObject({
+      first_name: "Juan",
+      last_name: "Pablo Pérez",
+    });
+  });
+
+  test("si el perfil ya existe, no lo toca", async () => {
+    const user = await createIdentity();
+    await createGoogleProfile({ ...user, fullName: "Juan Pérez" });
+    await db.execute(
+      sql`UPDATE user_profiles SET phone = '+5492920000000' WHERE id = ${user.id}`,
+    );
+
+    await createGoogleProfile({ ...user, fullName: "Otro Nombre" });
+
+    expect(await profileOf(user.id)).toMatchObject({
+      first_name: "Juan",
+      phone: "+5492920000000",
+    });
   });
 });
 

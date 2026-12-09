@@ -246,6 +246,44 @@ describe("editar datos (RF-26)", () => {
     });
   });
 
+  test("a quien no tiene teléfono se le corrige el nombre sin cargárselo", async () => {
+    const ana = await createCustomer();
+    const other = await createCustomer();
+    await db.execute(
+      sql`UPDATE user_profiles SET phone = NULL WHERE id = ${other.userId}`,
+    );
+    asSession(ana.userId, "admin");
+
+    expect(
+      await saveUserData({
+        id: other.userId,
+        firstName: "María",
+        lastName: "Gómez",
+        phone: "",
+      }),
+    ).toMatchObject({ ok: true });
+
+    expect(await readProfile(other.userId)).toMatchObject({
+      fullName: "María Gómez",
+      phone: null,
+    });
+  });
+
+  test("a quien tiene teléfono no se le puede borrar", async () => {
+    const ana = await createCustomer();
+    const other = await createCustomer();
+    asSession(ana.userId, "admin");
+
+    expect(
+      await saveUserData({
+        id: other.userId,
+        firstName: "María",
+        lastName: "Gómez",
+        phone: "",
+      }),
+    ).toMatchObject({ ok: false, code: "VALIDATION" });
+  });
+
   test("un id que no existe no encuentra nada", async () => {
     const ana = await createCustomer();
     asSession(ana.userId, "admin");

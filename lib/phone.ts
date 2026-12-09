@@ -4,8 +4,8 @@ import { z } from "zod";
 // concatenando (`lib/whatsapp.ts`).
 
 /** Lo guardado, sin el `+549` que el campo ya muestra. */
-export function localPhone(stored: string): string {
-  return stored.replace(/^\+549/, "");
+export function localPhone(stored: string | null): string {
+  return stored?.replace(/^\+549/, "") ?? "";
 }
 
 type PhoneReading =
@@ -64,6 +64,31 @@ function whyInvalid(
     case "formato":
       return invalid;
   }
+}
+
+/**
+ * Vacío vale `undefined`: la cuenta de Google puede no tenerlo todavía
+ * (§13.4). Si puede faltar o no lo decide quien guarda, con la cuenta.
+ */
+export function optionalArgentinePhone(messages: {
+  required: string;
+  invalid: string;
+}) {
+  const written = argentinePhone(messages);
+  return z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === "") return undefined;
+      const r = written.safeParse(v);
+      if (!r.success) {
+        for (const issue of r.error.issues) {
+          ctx.addIssue({ code: "custom", message: issue.message });
+        }
+        return z.NEVER;
+      }
+      return r.data;
+    });
 }
 
 export function argentinePhone(messages: {

@@ -8,7 +8,7 @@ import { AddressActions } from "@/components/shop/addresses/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
 import { MAX_ADDRESSES } from "@/modules/users/addresses/constants";
 import {
@@ -27,7 +27,6 @@ export default async function AddressesPage() {
   const session = await getSession();
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/direcciones");
   }
 

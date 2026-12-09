@@ -102,7 +102,8 @@ export function MyProfileForm({
             inputMode="tel"
             autoComplete="tel"
             defaultValue={phone}
-            required
+            // Sin teléfono en la cuenta (alta con Google) puede quedar vacío.
+            required={phone !== ""}
             aria-invalid={!!errors.fields.phone || undefined}
           />
           {errors.fields.phone ? (

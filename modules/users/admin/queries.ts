@@ -24,7 +24,8 @@ export type ListedUser = {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  /** `null` en la cuenta de Google que todavía no lo cargó (§13.4). */
+  phone: string | null;
   face: string;
   hasPhoto: boolean;
   role: UserRole;

@@ -560,3 +560,71 @@ test("dos compradores sobre la última unidad: una orden y un rechazo", async ()
   const loser = results[0].status === "rejected" ? one : other;
   expect(await cartItemCount(loser.cartId)).toBe(1);
 });
+
+describe("guardar el teléfono en la cuenta (#240)", () => {
+  async function accountPhone(userId: string) {
+    const [row] = await db.execute<{ phone: string | null }>(sql`
+      SELECT phone FROM user_profiles WHERE id = ${userId}`);
+    return row?.phone;
+  }
+
+  async function withoutPhone() {
+    const customer = await createCustomer();
+    await db.execute(
+      sql`UPDATE user_profiles SET phone = NULL WHERE id = ${customer.userId}`,
+    );
+    const { variantId } = await createVariant({ total: 5 });
+    await addToCart(customer.cartId, variantId, 1);
+    const expected = [{ variantId, unitPrice: "1000.00", quantity: 1 }];
+    return { customer, expected };
+  }
+
+  test("sin teléfono y con la casilla marcada, queda el de la orden", async () => {
+    const { customer, expected } = await withoutPhone();
+
+    await createOrderFromCart({
+      ...purchase(customer, expected),
+      savePhoneToAccount: true,
+    });
+
+    expect(await accountPhone(customer.userId)).toBe("+5491155550000");
+  });
+
+  test("con la casilla desmarcada, la cuenta sigue sin teléfono", async () => {
+    const { customer, expected } = await withoutPhone();
+
+    await createOrderFromCart({
+      ...purchase(customer, expected),
+      savePhoneToAccount: false,
+    });
+
+    expect(await accountPhone(customer.userId)).toBeNull();
+  });
+
+  test("si la cuenta ya tiene uno (otra pestaña lo guardó), no lo pisa", async () => {
+    const { customer, expected } = await withoutPhone();
+    await db.execute(sql`
+      UPDATE user_profiles SET phone = '+5492920555555' WHERE id = ${customer.userId}`);
+
+    await createOrderFromCart({
+      ...purchase(customer, expected),
+      savePhoneToAccount: true,
+    });
+
+    expect(await accountPhone(customer.userId)).toBe("+5492920555555");
+  });
+
+  test("si la orden no sale, el teléfono tampoco se guarda", async () => {
+    const { customer, expected } = await withoutPhone();
+    await setPrice(expected[0]!.variantId, "2000.00");
+
+    await expect(
+      createOrderFromCart({
+        ...purchase(customer, expected),
+        savePhoneToAccount: true,
+      }),
+    ).rejects.toBeInstanceOf(DomainError);
+
+    expect(await accountPhone(customer.userId)).toBeNull();
+  });
+});

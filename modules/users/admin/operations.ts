@@ -9,7 +9,11 @@ import { domainError } from "@/lib/errors";
 import { createServiceClient } from "@/lib/supabase/service";
 import { deleteAvatarFiles } from "@/modules/media/upload";
 import { countAdmins } from "@/modules/users/admin/queries";
-import type { AssignableRole } from "@/modules/users/admin/schemas";
+import {
+  ADMIN_PHONE_MESSAGES,
+  type AssignableRole,
+} from "@/modules/users/admin/schemas";
+import { phoneRequired, withPhoneRule } from "@/modules/users/profile";
 
 // Cuentas ajenas: todo va por el cliente de servicio. No hay «eliminar
 // usuario» a propósito (§5.6): `orders.user_id` es `RESTRICT`.
@@ -90,7 +94,7 @@ export async function editUser(data: {
   id: string;
   firstName: string;
   lastName: string;
-  phone: string;
+  phone?: string;
 }): Promise<{ metadataError: string | null }> {
   const rows = await db
     .update(userProfiles)
@@ -100,10 +104,18 @@ export async function editUser(data: {
       phone: data.phone,
       updatedAt: sql`now()`,
     })
-    .where(eq(userProfiles.id, data.id))
+    .where(withPhoneRule(data.id, data.phone))
     .returning({ id: userProfiles.id });
 
-  if (rows.length === 0) throw domainError("NOT_FOUND");
+  if (rows.length === 0) {
+    const [exists] = await db
+      .select({ id: userProfiles.id })
+      .from(userProfiles)
+      .where(eq(userProfiles.id, data.id))
+      .limit(1);
+    if (!exists) throw domainError("NOT_FOUND");
+    throw phoneRequired(ADMIN_PHONE_MESSAGES.required);
+  }
 
   // Los emails de GoTrue saludan con `user_metadata`, no con el perfil.
   const { error } = await createServiceClient().auth.admin.updateUserById(

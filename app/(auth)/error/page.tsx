@@ -21,6 +21,11 @@ const REASONS: Record<string, { title: string; detail: string }> = {
     detail:
       "Puede que se haya cortado al copiarlo. Probá abrirlo de nuevo desde el email, sin modificarlo.",
   },
+  "alta-fallida": {
+    title: "No pudimos crear tu cuenta",
+    detail:
+      "Algo salió mal de nuestro lado al entrar con Google. Probá entrar de nuevo en un momento.",
+  },
 };
 
 const DEFAULT_REASON = {

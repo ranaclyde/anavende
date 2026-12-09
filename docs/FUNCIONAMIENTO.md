@@ -81,10 +81,7 @@ flowchart LR
    en una cookie mientras se registra o ingresa, y se completa al volver
    (`modules/cart/pending.ts`). Es una cookie y no un parámetro en la
    dirección para que nadie pueda mandar un enlace que le agregue cosas al
-   carrito de otro. Una cuenta sin perfil todavía —la de Google antes de
-   `/completar-perfil`— cuenta como sin sesión: la ficha le ofrece «Iniciá
-   sesión para comprar», `/ingresar` la manda a completar el perfil con la
-   vuelta a la ficha, y la compra se retoma al llegar.
+   carrito de otro.
 2. **El carrito no reserva stock.** Se guarda en la base y dura entre
    visitas. Al abrirlo se lo compara con el catálogo
    (`modules/cart/review.ts`): si un precio cambió, queda el nuevo y se
@@ -95,7 +92,10 @@ flowchart LR
    entrega y muestra los medios de pago. La entrega es **envío**, con
    dirección, o **retiro**, sin ella; no hay columna para eso: se deduce de
    la dirección (`modules/orders/delivery.ts`). Para confirmar hace falta el
-   email verificado y el perfil completo.
+   email verificado y un teléfono. Si la cuenta no tiene (alta con Google),
+   el campo llega vacío y debajo aparece «Guardar este teléfono en mi
+   cuenta», marcada: marcada, se guarda en la misma transacción que la
+   orden, y solo si la cuenta sigue sin uno.
 4. **Confirmar el pedido** crea la orden en una sola transacción
    (`modules/orders/create.ts`, TS §8.4): relee el carrito y el catálogo; si
    algo cambió respecto de lo que el comprador vio, frena y le pide
@@ -244,12 +244,18 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
 
 - **Alta** (`/registro`): Turnstile para frenar robots, y un email para
   confirmar la dirección. Hasta confirmarla, la persona puede navegar pero
-  no hacer pedidos. Una identidad sin perfil completo lo termina en
-  `/completar-perfil` antes de poder comprar.
+  no hacer pedidos.
 - **Con Google** (`/ingresar` y `/registro`): el mismo botón crea la cuenta o
-  entra, y vuelve por `/api/auth/callback`. La primera vez pasa por
-  `/completar-perfil`, porque Google no da el teléfono; el nombre y el
-  apellido llegan precargados, por separado, como los tiene en Google. Si ya había una cuenta
+  entra, y vuelve por `/api/auth/callback`. La primera vez la vuelta crea el
+  perfil ahí mismo, sin pantalla aparte (`modules/users/google-profile.ts`):
+  con el nombre y el apellido por separado, como los tiene en Google, y **sin
+  teléfono**, que Google no da. La cuenta entra a la tienda como cualquiera;
+  un toast de bienvenida, una sola vez (la cookie `bienvenida`, que el
+  navegador borra al mostrarlo), le pide revisar el nombre —Google a veces
+  lo da invertido— y sumar el teléfono. Mientras falte, «Mi cuenta» lo avisa
+  arriba en todas sus secciones, y el teléfono se pide recién al comprar. Si
+  crear el perfil falla, se cierra la sesión y `/error` lo dice; el próximo
+  ingreso lo reintenta. Si ya había una cuenta
   con ese email, se vinculan solo si el email estaba confirmado. El botón
   aparece solo si GoTrue tiene Google prendido. Facebook se descartó el
   2026-11-28 (FA-23).
@@ -266,7 +272,7 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
   borra el archivo anterior. Sin foto, la cuenta se ve con un **blobatar**
   sacado de su id, siempre el mismo (`modules/users/avatar.ts`). **Quien se
   da de alta con Google** empieza con su foto de Google, bajada y procesada
-  como una subida al completar el perfil (`modules/users/google-profile.ts`);
+  como una subida al crear el perfil (`modules/users/google-profile.ts`);
   si no eligió ninguna en Google, o algo falla, con su blobatar. Se ve en
   «Mi cuenta», en el encabezado, en el menú del panel y en «Usuarios», y no
   la ve ningún otro comprador.

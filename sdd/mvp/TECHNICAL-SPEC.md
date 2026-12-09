@@ -333,7 +333,8 @@ CREATE TABLE user_profiles (
   full_name     text NOT NULL GENERATED ALWAYS AS
                 (btrim(first_name || ' ' || last_name)) STORED,
   email         text NOT NULL,          -- copia para listar y buscar sin cruzar a auth
-  phone         text NOT NULL,          -- RF-05: obligatorio
+  phone         text,                   -- RF-05: obligatorio en el alta con email;
+                                        -- NULL en la de Google hasta que se cargue (#240)
   role          text NOT NULL DEFAULT 'customer',
   avatar_key    text,                   -- F5.9: CLAVE en Storage de la foto, opcional (§9.2)
 
@@ -372,6 +373,8 @@ CREATE INDEX user_status_history_user_idx
 ```
 
 > **Es la misma pieza que `order_status_history` (§5.6), y por los mismos motivos**: P5 pide que los cambios de usuarios se auditen en la misma transacción que el cambio, `actor_user_id` va en `SET NULL` —perder quién lo hizo empobrece la auditoría pero no deja la fila inconsistente—, y `clock_timestamp()` reemplaza a `now()` para que dos filas escritas en una misma transacción no queden con el timestamp idéntico. **El `ON DELETE CASCADE` no contradice a §5.6**: los usuarios no se eliminan, y si alguna vez se borra una identidad sin órdenes, su historial de bloqueos no tiene a quién pertenecer.
+
+> **El teléfono puede quedar vacío** (migración `0032`, 2026-12-09, #240). Hasta acá una cuenta de Google sin teléfono no tenía perfil, y sin perfil no podía tener carrito, favoritos ni direcciones, que apuntan a esta tabla. Para que entre a la tienda como cualquiera, el perfil se crea al volver de Google con lo que Google da y sin teléfono, que se pide al comprar (§13.4). Es `NULL` y no texto vacío para que el tipo obligue a contemplar la falta en cada lugar que lo muestra. El alta con email lo sigue exigiendo, y quien ya tiene teléfono no lo puede borrar: puede faltar, no perderse.
 
 **El perfil lo crea nuestro código, nunca un _trigger_.** La documentación de Supabase propone poblar el perfil con un _trigger_ sobre `auth.users` y advierte que, si el _trigger_ falla, **bloquea los registros**. Se evita: el flujo de alta lo controla la aplicación (§13.4), donde un fallo se puede reportar y compensar.
 
@@ -1535,20 +1538,29 @@ El paso 3 es una **compensación explícita**: sin ella quedaría una identidad 
 > - **Si el correo no sale, no queda cuenta.** `signUp` falla entero, también cuando GoTrue llega a su tope de emails por hora (F10.5b). Antes el alta sobrevivía a un problema de correo y se resolvía con el reenvío, pero con un enlace que no servía.
 > - **El nombre para saludar viaja en `user_metadata`** (`first_name`), porque es lo único que leen las plantillas de GoTrue (`{{ .Data }}`).
 
-**Alta por Google** (RF-06) — acá GoTrue crea la identidad en el callback, antes de que intervengamos. Por eso:
+**Alta por Google** (RF-06) — acá GoTrue crea la identidad en el callback, antes de que intervengamos. El perfil se crea ahí mismo, sin pantalla aparte (2026-12-09, #240):
 
 ```
 Callback de OAuth → ¿existe user_profiles para este id?
-                     sí  → continuar
-                     no  → pantalla «Completá tu perfil» (teléfono obligatorio)
-                            → INSERT user_profiles
+                     sí  → continuar al destino
+                     no  → datos de Google (API de People): nombre, apellido, foto
+                            → INSERT user_profiles (phone NULL, role='customer')
+                            → cookie de bienvenida (un toast, una vez)
+                            → continuar al destino
+                     si el INSERT falla → Sentry, se cierra la sesión y /error; la
+                            identidad queda sin perfil y el próximo ingreso con
+                            Google lo reintenta
 ```
 
-Esa pantalla ya era necesaria: ningún proveedor social entrega teléfono (RF-06). Sirve para las dos cosas.
+**Nombre y apellido**, de la API de People por separado; si no vienen, se parte el nombre completo en el primer espacio, y si tampoco hay, el nombre es lo que está antes de la @. Google los da como la persona los cargó, a veces invertidos, y no hay forma de saberlo: por eso se le ponen adelante para que los revise, en el toast de bienvenida y en el aviso de «Mi cuenta».
+
+**El teléfono se pide al comprar.** Ningún proveedor social lo entrega (RF-06). Mientras falta, «Mi cuenta» muestra un aviso arriba, con el nombre a la vista, que lleva a «Mis datos»; y el checkout, que siempre lo exige para la orden, ofrece «Guardar este teléfono en mi cuenta», marcada. Marcada, se guarda en la misma transacción que crea la orden, y solo si la cuenta sigue sin teléfono.
+
+> **Hasta el 2026-12-09 la cuenta nueva caía en `/completar-perfil`**, una pantalla aislada que pedía el teléfono antes de crear el perfil. No tenía salida —sin perfil, «Ingresar» y «Mi cuenta» volvían a ella— y dejaba a la cuenta sin sesión a los ojos de la tienda: el encabezado decía «Ingresar» y el carrito rechazaba. Con el perfil creado en el callback, ese estado no existe.
 
 > **Lo que traemos de Google va en `app_metadata`, no en `user_metadata`.** La segunda la escribe el propio usuario: podría dejar ahí cualquier dirección para que el servidor la baje (SSRF). Por lo mismo, solo se aceptan fotos de `*.googleusercontent.com` por HTTPS, también después de una redirección.
 
-**Sin perfil no se opera.** Una identidad sin fila en `user_profiles` puede navegar, pero no confirmar órdenes ni acceder al panel del comprador. El envoltorio de Server Actions (§6.2) lo trata como falta de autorización.
+**Sin perfil no se opera.** Una identidad sin fila en `user_profiles` —solo queda si falló el alta del callback— cuenta como sin sesión: puede navegar, pero no confirmar órdenes ni acceder al panel del comprador, y `/ingresar` le ofrece entrar de nuevo. El envoltorio de Server Actions (§6.2) lo trata como falta de autorización. **Sin teléfono, en cambio, se opera entero**: lo único que lo exige es la orden, en el checkout.
 
 > **El reenvío no usa `auth.resend()`.** El `/resend` de GoTrue descarta el `code_challenge` que manda `@supabase/ssr`, no deja fila en `auth.flow_state`, y el enlace vuelve por el flujo implícito (`#access_token=…`): el fragmento nunca llega al servidor y `/api/auth/confirmar` contesta «enlace inválido». Por eso el reenvío va por `signInWithOtp` con `shouldCreateUser: false`, que sí deja la fila.
 

@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { localPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Mi cuenta" };
 
@@ -40,8 +40,6 @@ export default async function MyAccountPage({
   const { contrasena: passwordStatus } = await searchParams;
 
   if (!session) {
-    // Hay identidad pero no perfil: falta completarlo.
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta");
   }
 
@@ -49,7 +47,8 @@ export default async function MyAccountPage({
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
-      <Card>
+      {/* El destino del aviso de la cuenta sin teléfono. */}
+      <Card id="mis-datos" className="scroll-mt-24">
         <CardHeader>
           <CardTitle>Mis datos</CardTitle>
           <CardDescription>

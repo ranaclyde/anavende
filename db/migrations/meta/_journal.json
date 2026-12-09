@@ -225,6 +225,13 @@
       "when": 1796392953686,
       "tag": "0031_description_text_unescape",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796830962662,
+      "tag": "0032_telefono_opcional",
+      "breakpoints": true
     }
   ]
 }

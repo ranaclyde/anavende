@@ -39,6 +39,7 @@ export const confirmOrder = action
       customerEmail: identity.email ?? profile.email,
       customerPhone: input.phone,
       expected: input.expected,
+      savePhoneToAccount: input.savePhone && profile.phone == null,
     }).catch((e: unknown) => {
       // El único NOT_FOUND posible es la dirección (borrada desde otra
       // pestaña): el aviso va en su campo.

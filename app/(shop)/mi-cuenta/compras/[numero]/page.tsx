@@ -10,7 +10,7 @@ import { OrderItemRow } from "@/components/shop/purchases/row";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { formatMoney } from "@/lib/money";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
 import { deliveryMethod } from "@/modules/orders/delivery";
 import { readCustomerOrder } from "@/modules/orders/queries";
@@ -48,7 +48,6 @@ export default async function PurchaseDetailPage({ params }: Props) {
   const [{ numero: raw }, session] = await Promise.all([params, getSession()]);
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect(
       `/ingresar?volver=${encodeURIComponent(`/mi-cuenta/compras/${raw}`)}`,
     );

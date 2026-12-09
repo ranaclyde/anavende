@@ -38,7 +38,6 @@ describe("qué rutas pasan con la tienda cerrada", () => {
     "/ingresar",
     "/recuperar",
     "/recuperar/nueva-contrasena",
-    "/completar-perfil",
     "/error",
     "/api/salud",
     "/api/auth/confirmar",

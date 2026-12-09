@@ -4,7 +4,7 @@ import { join, relative, sep } from "node:path";
 import { expect, test, type Browser, type Page } from "./support/test";
 
 import { axeFindings } from "./support/accessibility";
-import { auth, testData, type Account, type Order } from "./support/test-data";
+import { testData, type Account, type Order } from "./support/test-data";
 import { signIn } from "./support/session";
 
 /**
@@ -29,13 +29,12 @@ const db = testData();
 
 let admin: Account;
 let customer: Account;
-let noProfile: Account;
 let order: Order;
 let product: { id: string; slug: string };
 let category: string;
 let address: string;
 
-type Who = "visitante" | "compradora" | "admin" | "sinPerfil";
+type Who = "visitante" | "compradora" | "admin";
 
 type Screen = {
   /** La ruta como sale del archivo: `/productos/[slug]`. */
@@ -104,9 +103,6 @@ const SCREENS: Screen[] = [
     who: "compradora",
     url: () => `/orden/${order.orderNumber}`,
   },
-
-  // Quien entró con Google y todavía no tiene perfil.
-  { route: "/completar-perfil", who: "sinPerfil" },
 
   { route: "/admin", who: "admin" },
   { route: "/admin/catalogo/categorias", who: "admin" },
@@ -216,18 +212,6 @@ test.beforeAll(async () => {
   await db.sql`
     INSERT INTO favorites (user_id, product_id)
     VALUES (${customer.id}, ${keyboard.id})`;
-
-  // Una cuenta de GoTrue sin perfil, como la que deja Google la primera vez.
-  const email = `e2e-sinperfil-${word}@ejemplo.test`;
-  const password = `Prueba-${word}-${Date.now()}`;
-  const { data, error } = await auth.createUser({
-    email,
-    password,
-    email_confirm: true,
-  });
-  if (error) throw error;
-  db.trackUser(data.user.id);
-  noProfile = { id: data.user.id, email, password, name: "Sin perfil" };
 });
 
 test.afterAll(async () => {
@@ -269,7 +253,6 @@ async function browserFor(
   const page = await context.newPage();
   if (who === "admin") await signIn(page, admin);
   if (who === "compradora") await signIn(page, customer);
-  if (who === "sinPerfil") await signIn(page, noProfile);
   return page;
 }
 
@@ -299,7 +282,7 @@ async function checkScreens(page: Page, screens: Screen[], label: string) {
 }
 
 for (const device of ["telefono", "computadora"] as const) {
-  for (const who of ["visitante", "compradora", "sinPerfil"] as const) {
+  for (const who of ["visitante", "compradora"] as const) {
     test(`la tienda, ${who}, en ${device}`, async ({ browser }) => {
       const page = await browserFor(browser, who, device);
       await checkScreens(

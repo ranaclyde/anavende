@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { formatMoney } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { whatsappLink, orderMessage } from "@/lib/whatsapp";
 import { deliveryMethod } from "@/modules/orders/delivery";
 import { readCustomerOrder } from "@/modules/orders/queries";
@@ -31,7 +31,6 @@ export default async function OrderPage({ params }: Props) {
   const [{ numero: raw }, session] = await Promise.all([params, getSession()]);
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect(`/ingresar?volver=${encodeURIComponent(`/orden/${raw}`)}`);
   }
 

@@ -1,5 +1,6 @@
 import { SignOutButton } from "@/components/shop/sign-out-button";
 import { AccountMenu } from "@/components/shop/account-menu";
+import { MissingPhoneNotice } from "@/components/shop/missing-phone-notice";
 import type { Metadata } from "next";
 
 import { Avatar } from "@/components/ui/avatar";
@@ -38,6 +39,10 @@ export default async function AccountLayout({
           <SignOutButton />
         </div>
       </div>
+
+      {session.profile.phone == null ? (
+        <MissingPhoneNotice fullName={session.profile.fullName} />
+      ) : null}
 
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <AccountMenu />

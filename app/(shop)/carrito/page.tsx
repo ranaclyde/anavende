@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatMoney, type Money } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { readCart, type CartItem } from "@/modules/cart/queries";
 import { reviewCart } from "@/modules/cart/review";
 import { MAX_PER_ITEM } from "@/modules/cart/schemas";
@@ -32,7 +32,6 @@ export default async function CartPage() {
   const session = await getSession();
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/carrito");
   }
 

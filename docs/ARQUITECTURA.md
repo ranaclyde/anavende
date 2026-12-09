@@ -77,7 +77,7 @@ extremo a extremo lo comprueba (`tests/e2e/isolation.spec.ts`).
 ```
 app/          Rutas. Solo arman pantallas y llaman a modules/
   (shop)/     La tienda: home, catálogo, ficha, carrito, checkout, mi cuenta
-  (auth)/     Ingreso, registro, recuperación y completar el perfil
+  (auth)/     Ingreso, registro y recuperación
   admin/      El panel de Ana
   api/        Callback y confirmación de Auth, subida de fotos, healthcheck
 modules/      Lógica de negocio, una carpeta por dominio

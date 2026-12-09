@@ -408,7 +408,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 - [ ] Email único; mensaje de error claro si ya existe.
 - [ ] Requisitos mínimos de contraseña visibles antes de enviar el formulario.
 - [ ] El enlace de verificación expira y puede reenviarse.
-- [ ] El teléfono es obligatorio en el alta y no puede quedar vacío en el perfil: es el canal por el que se coordina la venta.
+- [ ] El teléfono es obligatorio en el alta y no puede quedar vacío en el perfil: es el canal por el que se coordina la venta. La excepción es la cuenta creada con Google, que no lo trae: lo carga después (RF-06), y una vez cargado tampoco se puede borrar.
 - [ ] **El teléfono es argentino y tiene diez dígitos** —característica y número—, que empiezan con 1, 2 o 3. Se aceptan con o sin +54, 9 o 0 adelante, y con espacios, puntos, guiones o paréntesis. Si faltan o sobran, el error dice cuántos; con el 15 en el medio, pide sacarlo en vez de adivinar dónde estaba (2026-10-21). La regla es una sola para todos los teléfonos del sistema (`lib/phone.ts`).
 - [ ] Quien intenta ingresar sin haber verificado ve el motivo y puede **reenviar la verificación desde ahí mismo**, sin volver a registrarse.
 - [ ] Si el registro se inició desde una acción de compra (agregar al carrito, favorito), al **verificar e ingresar** se vuelve a esa acción y se ejecuta.
@@ -430,7 +430,9 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 - [ ] Login con email + contraseña y con **Google**, disponibles tanto en la pantalla de registro como en la de inicio de sesión.
 - [ ] Si alguien se registra con email/contraseña y luego entra con Google usando **el mismo email**, se vincula el proveedor a la cuenta existente en lugar de crear una cuenta duplicada.
 - [ ] La vinculación automática ocurre **solo si el email de la cuenta original está verificado**. Si no lo está, el ingreso social se rechaza con un mensaje que pide verificar primero el email. Es una protección deliberada: sin ella, alguien podría registrarse con el email de otra persona y quedarse con su cuenta cuando esa persona entre con Google.
-- [ ] Tras el primer ingreso por Google, si falta el **teléfono** se lo pide para completar el perfil antes de poder confirmar una orden.
+- [ ] Tras el primer ingreso por Google, la cuenta **entra a la tienda como cualquiera**, con el nombre y el apellido que da Google y sin teléfono, sin pasar por una pantalla aparte (2026-12-09, #240). Un aviso pasajero, una sola vez, le pide revisar el nombre —Google a veces lo da invertido— y sumar el teléfono.
+- [ ] Mientras no tenga teléfono, «Mi cuenta» le muestra un aviso arriba, con su nombre a la vista, que lleva a «Mis datos». No hay ninguna otra restricción.
+- [ ] El teléfono se le pide al confirmar una orden, y la orden no sale sin él. El checkout ofrece guardarlo en la cuenta, con la opción marcada.
 - [ ] Una cuenta creada por proveedor social puede definir una contraseña más adelante desde «Mis datos».
 - [ ] «Olvidé mi contraseña» envía email con enlace de un solo uso y vencimiento.
 - [ ] Mensajes de error genéricos que no revelan si un email existe.
@@ -537,7 +539,7 @@ cuenta ni carrito, y el pie sin los enlaces de la tienda.
 
 **Contenido:**
 
-1. **Tus datos** — nombre, email, teléfono (editable, requerido).
+1. **Tus datos** — nombre, email, teléfono (editable, requerido). Si la cuenta no tiene teléfono (alta con Google, RF-06), el campo llega vacío y debajo aparece «Guardar este teléfono en mi cuenta», marcada.
 2. **Entrega** — **dos opciones** (2026-09-14): _que me lo envíen_ o _lo retiro_. El retiro no muestra dónde: la vendedora pasa el domicilio por WhatsApp al coordinar. Sólo el envío pide **dirección** —la predeterminada preseleccionada, con opción de elegir otra o cargar una nueva—, y la pide **para coordinar el envío**, no para calcularlo. Aviso: _«Entregamos en Viedma, Carmen de Patagones y alrededores. El costo del envío se coordina y abona junto con el pago por WhatsApp.»_
 3. **Resumen** — ítems con color, cantidad, precio unitario y subtotal; total de productos.
 4. **Medios de pago** — informativos, según configuración del panel.

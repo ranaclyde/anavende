@@ -80,7 +80,7 @@ export function UserList({
                   </div>
                 </TableCell>
                 <TableCell className="text-ink-secondary tabular-nums">
-                  {user.phone}
+                  {user.phone ?? "Sin teléfono"}
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -129,7 +129,7 @@ export function UserList({
                   {user.email}
                 </span>
                 <span className="text-caption text-ink-secondary tabular-nums">
-                  {user.phone} ·{" "}
+                  {user.phone ?? "Sin teléfono"} ·{" "}
                   {user.orders === 1 ? "1 orden" : `${user.orders} órdenes`}
                 </span>
               </div>
