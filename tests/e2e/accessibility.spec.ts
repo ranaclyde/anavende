@@ -4,7 +4,7 @@ import { join, relative, sep } from "node:path";
 import { expect, test, type Browser, type Page } from "./support/test";
 
 import { axeFindings } from "./support/accessibility";
-import { auth, testData, type Account, type Order } from "./support/test-data";
+import { testData, type Account, type Order } from "./support/test-data";
 import { signIn } from "./support/session";
 
 /**
