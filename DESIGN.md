@@ -328,7 +328,8 @@ apretados y sólidos sin necesidad de un peso más alto.
 ### Hierarchy
 
 - **Marca** (600, 3.5rem/56px, 1.0): la palabra «AnaVende» en el hero de la home, en Malbec y escrita como el nombre, y en ningún otro lado. Debajo de `sm` cae a Display.
-- **Display** (600, 2.25rem/36px, 1.1): el hero de la portada, y sólo ahí.
+- **Display** (600, 2.25rem/36px, 1.1): el hero de la portada y las cuatro cifras
+  del inicio del panel, y sólo ahí.
 - **Hero** (700, de 2rem/32px a 3.25rem/52px según el ancho, 0.98): el eslogan del hero de la home (F10.7d), «Vos elegís / los auriculares.». Es el único tamaño que escala con el ancho.
 - **Title** (600, 1.5rem/24px, 1.2): nombre del producto en la ficha, títulos de pantalla.
 - **Heading** (600, 1.25rem/20px, 1.25): encabezados de sección.
@@ -368,8 +369,10 @@ formulario. Sin centrar, el borde izquierdo cae en el mismo punto en las siete
 pantallas y en toda resolución.
 
 **El inicio saluda y se arma en tres franjas.** Arriba, «Hola, [nombre]» solo,
-sin botones al lado. Después, cuatro cifras en fila: las del mes nombran el mes
-en su título, y las de hoy (órdenes y productos activos) no. Después, tres
+sin botones al lado. Después, cuatro cifras en fila, con el número grande arriba
+y lo que cuenta abajo: las del mes nombran el mes, y las de hoy (órdenes y
+productos activos) no. Al pasar el puntero, un ícono gris sube desde la esquina
+para decir que se abren. Después, tres
 columnas desde `xl`: «Para hacer», con el número grande adelante de la frase;
 «Crear», con los accesos a las tres altas; y «Tu tienda», que junta la tienda
 abierta o cerrada y la marca de agua en dos renglones. Al final, lo vendido por

@@ -19,11 +19,10 @@ export default function AdminLoading() {
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="flex flex-col gap-1 rounded-panel-card border border-border bg-surface p-4"
+            className="flex flex-col gap-1.5 rounded-panel-card border border-border bg-surface p-5"
           >
-            <Skeleton className="h-3.5 w-36" />
-            <Skeleton className="my-0.5 h-7 w-28" />
-            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="my-0.5 h-9 w-24" />
+            <Skeleton className="h-4 w-36" />
           </div>
         ))}
       </div>

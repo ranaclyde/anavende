@@ -1,4 +1,12 @@
-import { ArrowRight, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  Banknote,
+  Package,
+  PackageCheck,
+  Plus,
+  ShoppingBag,
+  type LucideIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -103,52 +111,69 @@ function Summary({
         title={`Vendido en ${month}`}
         value={formatMoney(data.sold)}
         href={finalized}
-        hint="Órdenes finalizadas, menos las devoluciones"
+        icon={Banknote}
       />
       <Stat
         title={`${data.orders === 1 ? "Orden finalizada" : "Órdenes finalizadas"} en ${month}`}
         value={String(data.orders)}
         href={finalized}
-        hint="Entregadas y cobradas"
+        icon={PackageCheck}
       />
       <Stat
         title={activeOrders === 1 ? "Orden activa" : "Órdenes activas"}
         value={String(activeOrders)}
         // Sin parámetros: el listado ya abre en «Activas».
         href="/admin/ordenes"
-        hint="Esperando que las prepares"
+        icon={ShoppingBag}
       />
       <Stat
         title="Productos activos"
         value={String(data.activeProducts)}
         href="/admin/productos?estado=activos"
-        hint="Lo que hoy se puede comprar en la tienda"
+        icon={Package}
       />
     </ul>
   );
 }
 
-/** El enlace envuelve todo el bloque: un blanco más grande en el teléfono. */
+/**
+ * El enlace envuelve todo el bloque: un blanco más grande en el teléfono. Al
+ * pasar el puntero, o con el foco, sube el ícono de la sección desde la
+ * esquina, para que se note que se puede abrir. Sin sombra: el panel separa
+ * por borde (DESIGN.md, «sombra o borde»).
+ */
 function Stat({
   title,
   value,
   href,
-  hint,
+  icon: Icon,
 }: {
   title: string;
   value: string;
   href: string;
-  hint: string;
+  /** Lo que cuenta la cifra; decorativo, el nombre lo da `title`. */
+  icon: LucideIcon;
 }) {
   return (
     <li>
       <Link
         href={href}
-        className="flex h-full flex-col gap-1 rounded-panel-card border border-border bg-surface p-4 transition-colors duration-150 hover:bg-surface-sunken"
+        className="group relative flex h-full flex-col gap-1.5 overflow-hidden rounded-panel-card border border-border bg-surface p-5 transition-[border-color,translate] duration-200 hover:border-border-strong focus-visible:border-border-strong motion-safe:hover:-translate-y-0.5"
       >
-        <span className="text-caption text-ink-secondary">{title}</span>
-        <span className="text-title text-ink tabular-nums">{value}</span>
-        <span className="text-caption text-ink-secondary">{hint}</span>
+        <span className="relative z-10 text-display text-ink tabular-nums">
+          {value}
+        </span>
+        <span className="relative z-10 text-body-sm text-ink-secondary">
+          {title}
+        </span>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-8 -bottom-8 size-28 opacity-0 transition-[opacity,translate] duration-700 ease-out group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:translate-x-full motion-safe:translate-y-full motion-safe:group-hover:translate-0 motion-safe:group-focus-visible:translate-0"
+        >
+          <span className="flex size-full -rotate-12 items-start justify-start rounded-[1.75rem] bg-canvas pt-5 pl-5 text-ink-tertiary">
+            <Icon className="size-9 rotate-12" />
+          </span>
+        </span>
       </Link>
     </li>
   );

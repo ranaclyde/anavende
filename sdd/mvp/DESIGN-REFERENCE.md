@@ -436,7 +436,7 @@ La firma del sistema es el **tracking negativo**: el texto grande se comprime, e
 | Rol | Tamaño | Interlínea | Tracking | Peso | Uso |
 |---|---|---|---|---|---|
 | `marca` | 56px | 1.00 | −0.035em | 600 | **La palabra de la marca en el hero de la home, y nada más** (§7.1, 2026-09-22). Debajo de `sm` cae a `display` |
-| `display` | 36px | 1.10 | −0.035em | 600 | Título del hero. Solo en la home |
+| `display` | 36px | 1.10 | −0.035em | 600 | Título del hero de la home y las cifras del inicio del panel (§4.1). Solo ahí |
 | `hero` | 32–52px | 0.98 | −0.035em | 700 | **El eslogan del hero de la home** (F10.7d, 2026-11-20): `clamp(32px, 3.8vw, 52px)`; arrancó en 40–72px y se achicó dos veces el mismo día. Es el único tamaño que escala con el ancho |
 | `title` | 24px | 1.20 | −0.03em | 600 | Nombre del producto en la ficha, títulos de página |
 | `heading` | 20px | 1.25 | −0.025em | 600 | Encabezados de sección |
@@ -622,7 +622,7 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 Hasta esta fecha el inicio se topeaba en 1024px, como un formulario, y apilaba sus tarjetas en una sola columna: en una pantalla de 1440 sobraba la mitad del ancho y había que bajar para ver el mes. Pasó al ancho de los listados, y se ordena así (decisión tuya, eligiendo entre cuatro bocetos):
 
 1. **El saludo:** «Hola, [nombre de pila]» y «¿Qué hacemos hoy?». Solo, sin botones al lado: ningún panel de los que se miraron (Shopify, WooCommerce, Stripe, Tiendanube) pone las altas junto al título.
-2. **Cuatro cifras en fila**, cada una con el enlace a su listado: lo vendido y las órdenes finalizadas **en el mes**, que lo nombran en su título («Vendido en diciembre»), y las órdenes activas y los productos activos, que son **de hoy** y no lo nombran. No van bajo un título «Este mes»: juntas, hacían creer que los productos activos también eran del mes.
+2. **Cuatro cifras en fila**, cada una con el enlace a su listado: lo vendido y las órdenes finalizadas **en el mes**, que lo nombran en su título («Vendido en diciembre»), y las órdenes activas y los productos activos, que son **de hoy** y no lo nombran. No van bajo un título «Este mes»: juntas, hacían creer que los productos activos también eran del mes. **El número va arriba, en `display`, y lo que cuenta, abajo**, sin una explicación más: repetía lo que ya dice el nombre. **Que se pueden abrir lo dice un ícono**: al pasar el puntero o con el foco, sube desde la esquina de abajo a la derecha, en gris (`--ink-tertiary`, decorativo), sobre un cuadrado redondeado y girado en `--canvas`, y el borde se marca. Sin sombra, por la regla de sombra o borde; con movimiento reducido, el ícono aparece sin desplazarse.
 3. **Tres columnas desde `xl`:** «Para hacer», «Crear» y «Tu tienda».
    - **Para hacer** lleva el número grande, adelante de la frase, para leer la cantidad de un vistazo. Sigue mostrando solo lo que no está en cero.
    - **Crear** son los accesos a las tres altas —producto, orden y cuenta—, cada uno con una línea que dice para qué es.
