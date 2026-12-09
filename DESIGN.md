@@ -358,14 +358,21 @@ La tienda se centra en un ancho máximo de **1200px** y separa sus secciones con
 a 80px. El panel separa bloques con 24 a 32px y corre sus filas de tabla a 44px de
 alto. La escala de espaciado es de base 4px.
 
-**El panel tiene dos anchos, y ninguno se centra.** Los listados y las fichas
-ocupan el ancho completo menos el menú: ahí cada píxel es una columna más que se
-lee sin apretar. Los formularios y el tablero se topean en
+**El panel tiene dos anchos, y ninguno se centra.** Los listados, las fichas y
+el inicio ocupan el ancho completo menos el menú: ahí cada píxel es una columna
+más que se lee sin apretar. Los formularios se topean en
 `--container-admin-form` (1024px) y van **alineados a la izquierda**, sin
 `mx-auto`: un formulario de una sola columna a 1920px deja campos de 1580px, y
 centrarlo hacía que el contenido saltara de lugar al pasar de un listado a su
 formulario. Sin centrar, el borde izquierdo cae en el mismo punto en las siete
 pantallas y en toda resolución.
+
+**El inicio saluda y se arma en tres franjas.** Arriba, «Hola, [nombre]» solo,
+sin botones al lado. Después, las cuatro cifras del mes en fila. Después, tres
+columnas desde `xl`: «Para hacer», con el número grande adelante de la frase;
+«Crear», con los accesos a las tres altas; y «Tu tienda», que junta la tienda
+abierta o cerrada y la marca de agua en dos renglones. Al final, lo vendido por
+día. DR §4.1.
 
 **La edición de un producto pone el formulario al lado del stock, y el
 formulario no cambia de ancho.** El `<form>` convive ahí con «Colores y stock»,

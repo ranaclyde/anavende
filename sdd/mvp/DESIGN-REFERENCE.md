@@ -593,7 +593,7 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 | Padding de tarjeta | 16 – 20px | 12 – 16px |
 | Separación entre secciones | 64 – 80px | 24 – 32px |
 | Alto de fila de tabla | — | 44px |
-| Ancho máximo | 1200px | Ancho completo menos el menú **en listados y fichas**; **1024px en formularios y en el tablero**, alineados a la izquierda (§4.1) |
+| Ancho máximo | 1200px | Ancho completo menos el menú **en listados, fichas y el inicio**; **1024px en formularios**, alineados a la izquierda (§4.1) |
 | Modo oscuro | No | Sí |
 
 **Por qué no son idénticas.** El lenguaje de la tienda —radios de 24px, 80px entre secciones, tarjetas flotantes— existe para que se luzcan cinco o seis productos por pantalla. Aplicado a una tabla de cuarenta órdenes produce una pantalla donde entran seis filas y hay que hacer scroll para todo. La vendedora no está descubriendo productos: está buscando la orden 1043 lo más rápido posible.
@@ -606,8 +606,8 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 
 | | Ancho | Alineación |
 |---|---|---|
-| Listados y fichas | Completo, menos el menú | — |
-| **Formularios y tablero** | **`--container-admin-form`, 1024px** | **A la izquierda**, sin `mx-auto` |
+| Listados, fichas y el inicio | Completo, menos el menú | — |
+| **Formularios** | **`--container-admin-form`, 1024px** | **A la izquierda**, sin `mx-auto` |
 
 **Por qué los formularios llevan tope.** Son de una sola columna, y a ancho completo el campo «Nombre» mide 1100px en una pantalla de 1440 y 1580px en una de 1920, para escribir «Teclado mecánico K120». La línea original se escribió pensando en tablas, que es donde el ancho completo sí sirve: ahí cada píxel de más es una columna que se lee sin apretar.
 
@@ -616,6 +616,20 @@ El sistema tiene **una paleta y una tipografía**, pero **dos escalas de densida
 **Por qué 1024 y no el 768 que ya se usaba.** Con 1024 los pares de campos —precio y descuento, marca y categoría— respiran, y el texto de ayuda entra en un renglón en vez de dos. Por debajo de 1288px de viewport el tope no llega a morder y formulario y listado miden exactamente lo mismo, que es el caso de la mayoría de las pantallas reales.
 
 **El número vive en `app/globals.css` como `--container-admin-form`**, no como una clase suelta, por el mismo motivo por el que existe `--container-shop`: sin un lugar donde esté escrito, la próxima pantalla inventa el suyo.
+
+##### El inicio usa todo el ancho (2026-12-09, issue #264)
+
+Hasta esta fecha el inicio se topeaba en 1024px, como un formulario, y apilaba sus tarjetas en una sola columna: en una pantalla de 1440 sobraba la mitad del ancho y había que bajar para ver el mes. Pasó al ancho de los listados, y se ordena así (decisión tuya, eligiendo entre cuatro bocetos):
+
+1. **El saludo:** «Hola, [nombre de pila]» y «¿Qué hacemos hoy?». Solo, sin botones al lado: ningún panel de los que se miraron (Shopify, WooCommerce, Stripe, Tiendanube) pone las altas junto al título.
+2. **Este mes**, con «Ver reportes»: cuatro cifras en fila —vendido, órdenes finalizadas, órdenes activas y productos activos—, cada una con el enlace a su listado.
+3. **Tres columnas desde `xl`:** «Para hacer», «Crear» y «Tu tienda».
+   - **Para hacer** lleva el número grande, adelante de la frase, para leer la cantidad de un vistazo. Sigue mostrando solo lo que no está en cero.
+   - **Crear** son los accesos a las tres altas —producto, orden y cuenta—, cada uno con una línea que dice para qué es.
+   - **Tu tienda** junta lo que antes eran dos bandas a todo el ancho, la tienda abierta o cerrada y la marca de agua, en dos renglones con su estado y su acción.
+4. **Vendido por día**, a todo el ancho. Se queda ahí hasta que el issue #260 lo amplíe con las visitas.
+
+Por debajo de `xl` todo va en una columna, en ese orden; las cuatro cifras, de a dos desde `sm`.
 
 ##### La edición de un producto lleva el formulario al lado del stock (2026-09-21)
 
