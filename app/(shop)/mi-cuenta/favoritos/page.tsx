@@ -8,7 +8,7 @@ import { FavoriteRow } from "@/components/shop/favorites/row";
 import { Pagination } from "@/components/ui/pagination";
 import { ProductCard } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
   readFavorites,
@@ -50,7 +50,6 @@ export default async function FavoritesPage({ searchParams }: Props) {
   ]);
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect(`/ingresar?volver=${PATH}`);
   }
 

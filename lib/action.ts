@@ -8,7 +8,7 @@ import {
   isDomainError,
   type DomainErrorCode,
 } from "@/lib/errors";
-import { getIdentity, getSession, type Session } from "@/lib/session";
+import { getSession, type Session } from "@/lib/session";
 
 // El envoltorio de Server Actions (TECHNICAL-SPEC §6.2): todas las mutaciones
 // pasan por acá, para que sesión, rol, validación y errores no dependan de
@@ -81,14 +81,10 @@ class ActionBuilder<TInput, L extends AuthLevel> {
       if (level !== "public") {
         session = await getSession();
 
-        // `getIdentity` está en `cache()` y `getSession` ya la pidió: no es
-        // otra verificación.
         if (!session) {
           return failure(
             "FORBIDDEN",
-            (await getIdentity())
-              ? "Te falta completar tu perfil. Completalo y probá de nuevo."
-              : "Necesitás iniciar sesión para hacer eso.",
+            "Necesitás iniciar sesión para hacer eso.",
           );
         }
 

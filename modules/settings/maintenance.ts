@@ -12,7 +12,7 @@ import { userProfiles } from "@/db/schema";
 /**
  * Lo que pasa siempre, con la tienda abierta o cerrada:
  *
- *   · `/ingresar`, `/recuperar`, `/completar-perfil`, `/error` — sin ellos, una
+ *   · `/ingresar`, `/recuperar`, `/error` — sin ellos, una
  *     administradora deslogueada no podría volver a entrar. `/registro` no.
  *   · `/api` — enlaces de los emails y `/api/salud`: un 503 ahí y Coolify marca
  *     el contenedor enfermo.
@@ -24,7 +24,6 @@ const ALWAYS_ALLOWED = [
   "/admin",
   "/ingresar",
   "/recuperar",
-  "/completar-perfil",
   "/error",
   "/api",
   "/emails",

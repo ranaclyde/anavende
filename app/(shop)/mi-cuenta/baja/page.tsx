@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ClosureForm } from "@/components/shop/closure/form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import {
   activeOrdersMessage,
   activeOrders,
@@ -22,7 +22,6 @@ export default async function RequestClosurePage() {
   const session = await getSession();
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/mi-cuenta/baja");
   }
   if (session.role !== "customer") redirect("/mi-cuenta");

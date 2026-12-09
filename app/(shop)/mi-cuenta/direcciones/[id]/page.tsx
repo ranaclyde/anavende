@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { AddressForm } from "@/components/shop/addresses/form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
 import { locationValues } from "@/modules/users/addresses/constants";
 import { readAddress } from "@/modules/users/addresses/operations";
@@ -24,7 +24,6 @@ export default async function EditAddressPage({
 
   const session = await getSession();
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect(
       `/ingresar?volver=/mi-cuenta/direcciones/${encodeURIComponent(id)}`,
     );

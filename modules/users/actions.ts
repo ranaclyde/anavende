@@ -17,11 +17,9 @@ import { removeAvatar } from "@/modules/media/upload";
 import { isShopClosedFor } from "@/modules/settings/maintenance";
 import { noInput } from "@/modules/users/closure/schemas";
 import { passwordMatches } from "@/modules/users/password";
-import { importGooglePhoto } from "@/modules/users/google-profile";
 import { updateProfile } from "@/modules/users/profile";
 import {
   changePasswordSchema,
-  completeProfileSchema,
   setPasswordSchema,
   signInSchema,
   myProfileSchema,
@@ -256,42 +254,6 @@ export async function signOut() {
   await supabase.auth.signOut();
   redirect("/");
 }
-
-export const completeProfile = action
-  .input(completeProfileSchema)
-  .auth("public")
-  .handler(async ({ input }) => {
-    const supabase = await createClient();
-    const { data } = await supabase.auth.getClaims();
-    const claims = data?.claims;
-
-    if (!claims?.sub) {
-      throw domainError("FORBIDDEN", {
-        message: "Necesitás iniciar sesión para completar tu perfil.",
-      });
-    }
-
-    const [existing] = await db
-      .select({ id: userProfiles.id })
-      .from(userProfiles)
-      .where(eq(userProfiles.id, claims.sub))
-      .limit(1);
-
-    if (existing) return { alreadyDone: true };
-
-    await db.insert(userProfiles).values({
-      id: claims.sub,
-      firstName: input.firstName,
-      lastName: input.lastName,
-      email: String(claims.email ?? ""),
-      phone: input.phone,
-      role: "customer",
-    });
-
-    await importGooglePhoto(claims.sub);
-
-    return { alreadyDone: false };
-  });
 
 export const saveMyProfile = action
   .input(myProfileSchema)

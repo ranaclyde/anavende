@@ -9,7 +9,7 @@ import { CartNotices } from "@/components/shop/cart/notices";
 import { Checkout } from "@/components/shop/checkout/checkout";
 import { formatMoney, type Money } from "@/lib/money";
 import { NO_INDEX } from "@/lib/seo";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { localPhone } from "@/lib/phone";
 import { readCart, type CartItem } from "@/modules/cart/queries";
 import { reviewCart } from "@/modules/cart/review";
@@ -53,7 +53,6 @@ export default async function CheckoutPage() {
   const session = await getSession();
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect("/ingresar?volver=/checkout");
   }
 

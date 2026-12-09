@@ -70,14 +70,12 @@ export const resendSchema = z.object({
 
 export const passwordResetSchema = z.object({ email, captcha });
 
-export const completeProfileSchema = z.object({
+/** El email no se edita: el objeto descarta lo que no declara. */
+export const myProfileSchema = z.object({
   firstName: name,
   lastName: lastName,
   phone: phone,
 });
-
-/** El email no se edita: el objeto descarta lo que no declara. */
-export const myProfileSchema = completeProfileSchema;
 
 /**
  * La actual es opcional acá porque quien entró solo por Google no tiene una;

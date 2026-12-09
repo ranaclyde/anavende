@@ -8,7 +8,7 @@ import { OrderStatusBadge } from "@/components/shop/purchases/status";
 import { Pagination } from "@/components/ui/pagination";
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/money";
-import { getIdentity, getSession } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { PAGE_SIZE } from "@/modules/catalog/products/shop-filters";
 import {
   readMyPurchases,
@@ -58,7 +58,6 @@ export default async function MyPurchasesPage({ searchParams }: Props) {
   const [session, query] = await Promise.all([getSession(), searchParams]);
 
   if (!session) {
-    if (await getIdentity()) redirect("/completar-perfil");
     redirect(`/ingresar?volver=${PATH}`);
   }
 
