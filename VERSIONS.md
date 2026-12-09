@@ -13,7 +13,8 @@ Actualizado el 2026-11-30: Docker, Traefik y Coolify del servidor APP.
 Actualizado el 2026-12-01: los overrides de npm, con su motivo, y las
 versiones de la aplicación comparadas con `package-lock.json`.
 Actualizado el 2026-12-03: los PRs de Dependabot de diciembre, juntos.
-Actualizado el 2026-12-09: Playwright ya no espera a F10.2, y E4 sale sin el SDK de Resend.
+Actualizado el 2026-12-09: Playwright ya no espera a F10.2, E4 sale sin el SDK de Resend,
+y se sacaron las verificaciones de F0, que repetían `PROGRESO.md`.
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
@@ -92,32 +93,3 @@ pide `^14.0.3`; corregida desde 14.0.6) y `minimatch` para `typescript-eslint`
 (la 8.74 pide `^11.0.1`; corregida desde 11.0.8). La versión corregida la
 mantiene el lockfile (14.0.7 y 11.0.10), no el rango: si una reinstalación la
 bajara, Dependabot vuelve a avisar.
-
----
-
-## Verificaciones de F0: qué se comprobó y dónde
-
-Lo comprobado contra el stack local **no cierra una tarea de F0**
-(`TECHNICAL-SPEC.md` §18.2). Producción es el entorno de verdad.
-
-| Tarea | Local | Producción |
-|---|---|---|
-| F0.3 Supabase en el servidor DATA | — | ✅ |
-| F0.4 Cerrar Postgres al mundo | — | ✅ **completa desde el 2026-09-09**: el firewall local que faltaba esperaba a que existiera el servidor APP. `ufw` en los dos, más dos reglas en `DOCKER-USER` que abren el 5432 sólo desde `192.168.200.193` |
-| F0.6 `pg_trgm` y `unaccent` con similitud real | ✅ comprobado | ✅ `db:verify` contra el VPS    |
-| F0.7 Storage: subir, leer, borrar | ⬜ | ✅ `db:imagenes` contra el bucket `productos` del VPS |
-| F0.11 Resend como SMTP | — sin equivalente local (Mailpit) | ✅ emails reales a una casilla de verdad |
-| F0.12 Admin API de Auth | ⬜ | ✅ listar y borrar por `service_role` |
-| F0.13 *Send Email Hook* auto-hospedado | ⬜ | ⬜ pendiente |
-| F0.1 Servidores unidos por LAN | — sin equivalente local | ✅ 2026-09-09 |
-| F0.2 Coolify + limpieza de Docker | — sin equivalente local | ✅ 2026-09-09, con la limpieza **programada** |
-| F0.8 Latencia real de la LAN | — sin equivalente local | ✅ **0,4 ms** medidos el 2026-09-09 |
-| F0.5 Restringir Studio · F0.10 Backup | — sin equivalente local | ⬜ pendiente |
-
-**Lo que hay que recordar de este cruce.** Los tres caminos de email —alta,
-reenvío y recuperación— **funcionaban en local y llegaron rotos a
-producción**, todos por lo mismo: el endpoint `/resend` de GoTrue descarta el
-`code_challenge` de PKCE. En local no se veía porque nunca se hizo clic en un
-enlace de Mailpit. Es el ejemplo más caro hasta ahora de por qué §18.2 dice
-que el entorno de verdad es producción. El detalle está en `PROGRESO.md`,
-en las decisiones.
