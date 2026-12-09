@@ -35,6 +35,11 @@ export type CheckoutData = {
   customerEmail: string | null;
   customerPhone: string;
   expected: readonly ExpectedItem[];
+  /**
+   * La casilla del checkout para la cuenta sin teléfono (§13.4). Solo se
+   * guarda si la cuenta sigue sin uno: no pisa el de otra pestaña.
+   */
+  savePhoneToAccount?: boolean;
 };
 
 type CreatedOrder = {
@@ -196,6 +201,13 @@ export async function createOrderFromCart(
 
       await tx.execute(sql`
         DELETE FROM cart_items WHERE cart_id = ${cart.id}`);
+
+      if (data.savePhoneToAccount) {
+        await tx.execute(sql`
+          UPDATE user_profiles
+             SET phone = ${data.customerPhone}, updated_at = now()
+           WHERE id = ${data.userId} AND phone IS NULL`);
+      }
 
       return {
         orderId: order.id,

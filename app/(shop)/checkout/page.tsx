@@ -104,6 +104,7 @@ export default async function CheckoutPage() {
         emailVerified={identity.emailVerified}
         initialName={profile.fullName}
         initialPhone={localPhone(profile.phone)}
+        offerSavePhone={profile.phone == null}
         addresses={addresses.map((d) => ({
           id: d.id,
           name: d.label,

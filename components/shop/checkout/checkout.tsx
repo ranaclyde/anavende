@@ -10,6 +10,7 @@ import {
   type AddressValues,
 } from "@/components/shop/addresses/form";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { FieldHint, Label } from "@/components/ui/label";
@@ -39,7 +40,8 @@ const CART_CHANGED_CODES = new Set([
 ]);
 
 /**
- * Nombre y teléfono van a la orden y no cambian la cuenta.
+ * Nombre y teléfono van a la orden y no cambian la cuenta, salvo el teléfono
+ * de la cuenta que no tiene, si se marca la casilla (§13.4).
  *
  * No es un `<form>`: el de la dirección nueva vive adentro, y un formulario
  * no puede contener a otro. Confirmar lee el estado.
@@ -50,6 +52,7 @@ export function Checkout({
   emailVerified,
   initialName,
   initialPhone,
+  offerSavePhone,
   addresses,
   maxReached,
   newAddress,
@@ -62,6 +65,8 @@ export function Checkout({
   emailVerified: boolean;
   initialName: string;
   initialPhone: string;
+  /** La cuenta no tiene teléfono: se ofrece guardarlo, marcado. */
+  offerSavePhone: boolean;
   addresses: CheckoutAddress[];
   maxReached: boolean;
   newAddress: AddressValues;
@@ -73,6 +78,7 @@ export function Checkout({
   const [confirming, startTransition] = useTransition();
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
+  const [savePhone, setSavePhone] = useState(true);
   const [delivery, setDelivery] = useState<DeliveryMethod>("envio");
   const [addressId, setAddressId] = useState<string | null>(null);
   const [addingAddress, setAddingAddress] = useState(addresses.length === 0);
@@ -100,6 +106,7 @@ export function Checkout({
         idempotencyKey,
         name,
         phone,
+        savePhone: offerSavePhone && savePhone,
         delivery,
         addressId: delivery === "envio" ? (selectedId ?? undefined) : undefined,
         expected,
@@ -160,12 +167,29 @@ export function Checkout({
               ) : (
                 <FieldHint>Por acá coordinamos la entrega y el pago.</FieldHint>
               )}
+              {offerSavePhone ? (
+                <div className="flex items-center gap-2 pt-1">
+                  <Checkbox
+                    id="checkout-guardar-telefono"
+                    checked={savePhone}
+                    onCheckedChange={(v) => setSavePhone(v === true)}
+                  />
+                  <Label
+                    htmlFor="checkout-guardar-telefono"
+                    className="text-body-sm font-normal"
+                  >
+                    Guardar este teléfono en mi cuenta
+                  </Label>
+                </div>
+              ) : null}
             </div>
           </div>
 
           <p className="text-caption text-ink-secondary">
-            Lo que cambies acá vale para este pedido. Los datos de tu cuenta se
-            cambian en{" "}
+            {offerSavePhone
+              ? "Lo que cambies acá vale para este pedido, salvo el teléfono si lo guardás. "
+              : "Lo que cambies acá vale para este pedido. "}
+            Los datos de tu cuenta se cambian en{" "}
             <Link
               href="/mi-cuenta"
               className="rounded-pill underline underline-offset-4"

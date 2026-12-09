@@ -23,6 +23,8 @@ export const checkoutSchema = z
     delivery: z.enum(DELIVERY_METHODS, {
       error: "Elegí si te lo enviamos o lo retirás.",
     }),
+    /** «Guardar este teléfono en mi cuenta»: vale solo si la cuenta no tiene. */
+    savePhone: z.boolean().default(false),
     /** Solo con envío. Con retiro se ignora aunque llegue. */
     addressId: z.uuid().optional(),
     /** Lo que el comprador vio en el resumen; si no coincide, reconfirma (§8.4). */
