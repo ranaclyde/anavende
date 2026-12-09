@@ -20,7 +20,7 @@ export function EditUserDetails({
     id: string;
     firstName: string;
     lastName: string;
-    phone: string;
+    phone: string | null;
   };
 }) {
   const [saving, startTransition] = useTransition();

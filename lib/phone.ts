@@ -4,8 +4,8 @@ import { z } from "zod";
 // concatenando (`lib/whatsapp.ts`).
 
 /** Lo guardado, sin el `+549` que el campo ya muestra. */
-export function localPhone(stored: string): string {
-  return stored.replace(/^\+549/, "");
+export function localPhone(stored: string | null): string {
+  return stored?.replace(/^\+549/, "") ?? "";
 }
 
 type PhoneReading =

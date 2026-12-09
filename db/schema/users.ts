@@ -31,7 +31,8 @@ export const userProfiles = pgTable(
       .generatedAlwaysAs(sql`btrim(first_name || ' ' || last_name)`),
     /** Copia, para listar y buscar sin cruzar al esquema auth. */
     email: text("email").notNull(),
-    phone: text("phone").notNull(),
+    /** `NULL` en la cuenta de Google hasta que lo cargue (§13.4). */
+    phone: text("phone"),
     role: text("role").notNull().default("customer"),
     /**
      * CLAVE en Storage, no URL: `usuarios/{id}/{imageId}`. Sin foto, se

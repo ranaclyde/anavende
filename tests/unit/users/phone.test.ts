@@ -63,4 +63,8 @@ describe("localPhone", () => {
     expect(localPhone("+5492920555555")).toBe("2920555555");
     expect(saved(localPhone("+5492920555555"))).toBe("+5492920555555");
   });
+
+  test("sin teléfono en la cuenta, el campo arranca vacío", () => {
+    expect(localPhone(null)).toBe("");
+  });
 });

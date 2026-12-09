@@ -87,19 +87,21 @@ export default async function AdminUserPage({ params }: Props) {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button asChild variant="secondary" size="sm">
-              <a
-                href={whatsappLink(
-                  user.phone,
-                  `¡Hola, ${user.firstName}! Te escribo de AnaVende.`,
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <WhatsAppIcon className="size-4" />
-                Escribirle por WhatsApp
-              </a>
-            </Button>
+            {user.phone ? (
+              <Button asChild variant="secondary" size="sm">
+                <a
+                  href={whatsappLink(
+                    user.phone,
+                    `¡Hola, ${user.firstName}! Te escribo de AnaVende.`,
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <WhatsAppIcon className="size-4" />
+                  Escribirle por WhatsApp
+                </a>
+              </Button>
+            ) : null}
 
             <ResetPassword
               id={user.id}
