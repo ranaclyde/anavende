@@ -5,7 +5,7 @@ import { CircleHelp } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { useDataScale } from "@/components/ui/scale";
+import { useFrameAttributes } from "@/components/ui/scale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -88,9 +88,14 @@ const CLOSE_ICON =
  * Driver.js recrea el globo en cada paso. El foco va a «Siguiente» y no a la
  * cruz, diferido porque la librería enfoca después de este gancho.
  */
-function stylePopover(popover: PopoverDOM, scale: "admin" | undefined): void {
+function stylePopover(
+  popover: PopoverDOM,
+  frame: ReturnType<typeof useFrameAttributes>,
+): void {
   popover.wrapper.setAttribute("aria-modal", "true");
-  if (scale) popover.wrapper.setAttribute("data-scale", scale);
+  for (const [name, value] of Object.entries(frame)) {
+    if (value) popover.wrapper.setAttribute(name, value);
+  }
   // `<header>` y `<footer>` sueltos son las regiones «banner» y «contentinfo»
   // de la página para un lector de pantalla.
   popover.title.setAttribute("role", "heading");
@@ -138,7 +143,7 @@ export function GuidedHints({
   size?: "sm" | "md";
   className?: string;
 }) {
-  const scale = useDataScale();
+  const frame = useFrameAttributes();
   const button = useRef<HTMLButtonElement>(null);
   const driverRef = useRef<Driver | null>(null);
   // El `import()` tarda: sin esto, un doble toque abriría dos recorridos.
@@ -169,7 +174,7 @@ export function GuidedHints({
       overlayColor: "rgb(17 16 16)",
       overlayOpacity: 0.55,
       stagePadding: 8,
-      stageRadius: scale ? 12 : 20,
+      stageRadius: frame["data-scale"] ? 12 : 20,
       popoverClass: "ayuda-guiada",
       // Que un toque en lo resaltado no navegue a mitad del recorrido.
       disableActiveInteraction: true,
@@ -179,7 +184,7 @@ export function GuidedHints({
       prevBtnText: "Anterior",
       doneBtnText: "Listo",
       closeBtnLabel: "Cerrar la guía",
-      onPopoverRender: (popover) => stylePopover(popover, scale),
+      onPopoverRender: (popover) => stylePopover(popover, frame),
       // El foco vuelve al botón; diferido, como en `stylePopover`.
       onDestroyed: () => {
         driverRef.current = null;

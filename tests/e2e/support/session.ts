@@ -1,4 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
+
+import { THEME_COOKIE } from "@/lib/admin-theme";
 
 import type { Account } from "../support/test-data";
 
@@ -13,4 +15,11 @@ export async function signIn(page: Page, account: Account): Promise<void> {
   await page.getByLabel("Contraseña").fill(account.password);
   await page.getByRole("button", { name: "Ingresar" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/ingresar"));
+}
+
+/** El panel en modo oscuro, como lo deja el interruptor (`lib/admin-theme.ts`). */
+export async function darkPanel(context: BrowserContext): Promise<void> {
+  await context.addCookies([
+    { name: THEME_COOKIE, value: "dark", domain: "localhost", path: "/admin" },
+  ]);
 }

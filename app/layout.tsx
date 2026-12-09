@@ -32,8 +32,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    // `suppressHydrationWarning` hace falta: el script anti-destello del panel
-    // escribe `data-theme` antes de que React hidrate. Cubre SOLO a <html>.
+    // `suppressHydrationWarning` hace falta: `LOGO_SEEN_SCRIPT` escribe
+    // `data-marca-vista` antes de que React hidrate. Cubre SOLO a <html>.
     <html lang="es-AR" className={inter.variable} suppressHydrationWarning>
       <body>
         {/* Antes del primer pintado, para que una recarga no repita la

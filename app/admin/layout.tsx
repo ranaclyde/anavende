@@ -1,11 +1,12 @@
 import { AdminSidebar } from "@/components/admin/sidebar";
 import { VersionNotice } from "@/components/admin/version-notice";
-import { themeScript } from "@/components/admin/theme";
-import { ScaleFrame } from "@/components/ui/scale";
+import { AdminFrame } from "@/components/admin/theme";
 import { Toaster } from "@/components/ui/sonner";
+import { THEME_COOKIE, parseTheme } from "@/lib/admin-theme";
 import { requireAdmin } from "@/lib/session";
 import { buildVersion } from "@/lib/version";
 import { faceFor } from "@/modules/users/avatar";
+import { cookies } from "next/headers";
 
 /**
  * Segunda capa de autorización (TECHNICAL-SPEC §13.7): el proxy solo mira la
@@ -20,36 +21,30 @@ export default async function AdminLayout({
 }) {
   // Cada página lo repite: acá solo no alcanza, porque Next renderiza
   // layout y página en paralelo.
-  const session = await requireAdmin();
+  const [session, cookieStore] = await Promise.all([requireAdmin(), cookies()]);
 
   return (
-    <>
-      {/* Corre antes de pintar: sin esto el panel aparece claro y salta a
-          oscuro en el primer render. */}
-      <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+    // En columna hasta `lg`: la barra del teléfono de `AdminSidebar` va
+    // arriba del contenido, no como primera columna.
+    <AdminFrame
+      initialTheme={parseTheme(cookieStore.get(THEME_COOKIE)?.value)}
+      className="flex min-h-svh flex-col bg-canvas text-ink lg:flex-row"
+    >
+      <AdminSidebar
+        name={session.profile.fullName}
+        avatar={faceFor(session.profile)}
+      />
+      <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
 
-      {/* En columna hasta `lg`: la barra del teléfono de `AdminSidebar` va
-          arriba del contenido, no como primera columna. */}
-      <ScaleFrame
-        scale="admin"
-        className="flex min-h-svh flex-col bg-canvas text-ink lg:flex-row"
-      >
-        <AdminSidebar
-          name={session.profile.fullName}
-          avatar={faceFor(session.profile)}
-        />
-        <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
+      {/* En el layout porque no se vuelve a montar al navegar: el aviso
+          sobrevive al cambio de pantalla y el `aria-live` ya está en el DOM
+          antes que su contenido. Adentro de `AdminFrame` porque `sonner`
+          no usa portal y así hereda la escala y el modo. */}
+      <Toaster />
 
-        {/* En el layout porque no se vuelve a montar al navegar: el aviso
-            sobrevive al cambio de pantalla y el `aria-live` ya está en el DOM
-            antes que su contenido. Adentro de `MarcoDeEscala` porque `sonner`
-            no usa portal y así hereda el `data-scale`. */}
-        <Toaster />
-
-        {/* Avisa si hubo un despliegue con el panel abierto: desde ahí
-            «Guardar» falla (`lib/version.ts`). */}
-        <VersionNotice version={buildVersion()} />
-      </ScaleFrame>
-    </>
+      {/* Avisa si hubo un despliegue con el panel abierto: desde ahí
+          «Guardar» falla (`lib/version.ts`). */}
+      <VersionNotice version={buildVersion()} />
+    </AdminFrame>
   );
 }

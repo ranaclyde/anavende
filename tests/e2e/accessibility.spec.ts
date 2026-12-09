@@ -5,7 +5,7 @@ import { expect, test, type Browser, type Page } from "./support/test";
 
 import { axeFindings } from "./support/accessibility";
 import { testData, type Account, type Order } from "./support/test-data";
-import { signIn } from "./support/session";
+import { darkPanel, signIn } from "./support/session";
 
 /**
  * Todas las pantallas pasan axe (DESIGN-REFERENCE §9, FS RNF-02). Cada página
@@ -245,11 +245,7 @@ async function browserFor(
         }
       : { viewport: { width: 1280, height: 900 } },
   );
-  if (dark) {
-    await context.addInitScript(() => {
-      localStorage.setItem("anavende:admin-theme", "dark");
-    });
-  }
+  if (dark) await darkPanel(context);
   const page = await context.newPage();
   if (who === "admin") await signIn(page, admin);
   if (who === "compradora") await signIn(page, customer);

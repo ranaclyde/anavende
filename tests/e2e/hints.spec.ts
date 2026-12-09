@@ -7,7 +7,7 @@ import {
   type Account,
   type Order,
 } from "./support/test-data";
-import { signIn } from "./support/session";
+import { darkPanel, signIn } from "./support/session";
 
 /**
  * Las guías de la tienda y del panel (FS RF-36, RF-37): **aparecen solas la
@@ -278,17 +278,13 @@ test("el panel: la orden activa, con teclado, y una vez cada pantalla", async ({
 test("en el panel, el globo pasa axe en oscuro y lleva su escala", async ({
   page,
 }) => {
-  await page.context().addInitScript(() => {
-    localStorage.setItem("anavende:admin-theme", "dark");
-  });
+  await darkPanel(page.context());
   await signIn(page, admin);
 
   await page.goto(`/admin/productos/${productId}`);
   await expect(popover(page)).toHaveAccessibleName("¿Cuánto podés vender?");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator(".driver-popover")).toHaveAttribute(
-    "data-scale",
-    "admin",
-  );
+  const hint = page.locator(".driver-popover");
+  await expect(hint).toHaveAttribute("data-scale", "admin");
+  await expect(hint).toHaveAttribute("data-theme", "dark");
   expect(await popoverAxe(page)).toEqual([]);
 });

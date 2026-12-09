@@ -7,7 +7,7 @@ import {
   type Account,
   type TestProduct,
 } from "./support/test-data";
-import { signIn } from "./support/session";
+import { darkPanel, signIn } from "./support/session";
 
 /**
  * Con más de tres colores, cada uno se pliega y se abre de a uno; con tres o
@@ -141,9 +141,7 @@ test("plegados, en el teléfono y en oscuro, pasan axe y no ensanchan la página
 }) => {
   // La ficha de `accessibility.spec.ts` tiene pocos colores y nunca los
   // pliega: se revisa acá, en el ancho y el tema donde más se rompe.
-  await page.addInitScript(() =>
-    localStorage.setItem("anavende:admin-theme", "dark"),
-  );
+  await darkPanel(page.context());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/admin/productos/${five.id}`);
   await expect(
