@@ -223,7 +223,12 @@ function ControlledField<T extends FieldValues>({
 type NativeProps<C extends React.ElementType> = Omit<
   React.ComponentProps<C>,
   "name" | "value" | "onChange" | "onBlur" | "ref" | "id" | "className"
-> & { id?: string; className?: string };
+> & {
+  id?: string;
+  /** Va al control, como en `Input`; `fieldClassName`, a la caja de todo. */
+  className?: string;
+  fieldClassName?: string;
+};
 
 export function TextField<T extends FieldValues>({
   control,
@@ -232,13 +237,21 @@ export function TextField<T extends FieldValues>({
   hint,
   id,
   className,
+  fieldClassName,
   ...rest
 }: FieldOf<T> & NativeProps<typeof Input>) {
   return (
     <ControlledField
-      {...{ control, name, label, hint, id, className }}
+      {...{ control, name, label, hint, id }}
+      className={fieldClassName}
       render={(field, aria) => (
-        <Input {...rest} {...field} value={field.value ?? ""} {...aria} />
+        <Input
+          {...rest}
+          {...field}
+          value={field.value ?? ""}
+          className={className}
+          {...aria}
+        />
       )}
     />
   );
@@ -251,13 +264,21 @@ export function TextAreaField<T extends FieldValues>({
   hint,
   id,
   className,
+  fieldClassName,
   ...rest
 }: FieldOf<T> & NativeProps<typeof Textarea>) {
   return (
     <ControlledField
-      {...{ control, name, label, hint, id, className }}
+      {...{ control, name, label, hint, id }}
+      className={fieldClassName}
       render={(field, aria) => (
-        <Textarea {...rest} {...field} value={field.value ?? ""} {...aria} />
+        <Textarea
+          {...rest}
+          {...field}
+          value={field.value ?? ""}
+          className={className}
+          {...aria}
+        />
       )}
     />
   );
