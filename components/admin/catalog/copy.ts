@@ -69,7 +69,7 @@ export const WORDS: Record<ItemType, ItemWords> = {
 };
 
 export const CATEGORY_TEXT = {
-  label: "Texto de la página (opcional)",
+  label: "Texto de la página",
   hint: (max: number) =>
     `Dos o tres renglones sobre qué hay en esta categoría. Se ve debajo del título y en Google. Sin texto, va la frase general de la tienda. Hasta ${max} caracteres.`,
 } as const;

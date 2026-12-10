@@ -68,6 +68,16 @@ export function Option({
   );
 }
 
+/** «(opcional)» en gris al lado de la etiqueta, como en el resto del panel. */
+export function OptionalLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      {children}{" "}
+      <span className="font-normal text-ink-secondary">(opcional)</span>
+    </>
+  );
+}
+
 /** Las secciones de un formulario del panel — DR §3.4.1. */
 export function FormSections({
   className,

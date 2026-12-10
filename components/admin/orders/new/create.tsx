@@ -18,7 +18,7 @@ import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
 import { AddressFields } from "@/components/admin/orders/new/address";
 import { CustomerSearch } from "@/components/admin/orders/new/customer-search";
 import { AddProducts } from "@/components/admin/orders/new/variant-search";
-import { Option, TextField } from "@/components/admin/form";
+import { Option, OptionalLabel, TextField } from "@/components/admin/form";
 import {
   ServerError,
   useClearServerError,
@@ -237,7 +237,7 @@ export function ManualOrderCreate() {
             control={control}
             name="email"
             id={`${baseId}-email`}
-            label="Email (opcional)"
+            label={<OptionalLabel>Email</OptionalLabel>}
             type="email"
           />
         </CardSection>
