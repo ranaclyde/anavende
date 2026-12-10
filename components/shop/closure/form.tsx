@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TextAreaField } from "@/components/ui/form-fields";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { applyServerErrors } from "@/lib/form";
 import { requestClosure } from "@/modules/users/closure/actions";
 import {
@@ -42,6 +43,7 @@ export function ClosureForm() {
     resolver: zodResolver(closureRequestInput),
     defaultValues: { reason: "" },
   });
+  useClearServerError(form);
 
   function askConfirmation() {
     setDialogError(null);
@@ -87,6 +89,8 @@ export function ClosureForm() {
           maxLength={MAX_REASON_LENGTH}
           hint={`Es obligatorio, y nos ayuda a mejorar. Hasta ${MAX_REASON_LENGTH} caracteres.`}
         />
+
+        <ServerError form={form} />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button type="submit" variant="destructive" size="lg">

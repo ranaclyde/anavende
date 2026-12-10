@@ -82,6 +82,7 @@ export function Checkout({
   const router = useRouter();
   const [confirming, startTransition] = useTransition();
   const [addingAddress, setAddingAddress] = useState(addresses.length === 0);
+  const [added, setAdded] = useState<string | null>(null);
   const form = useForm<
     z.input<typeof checkoutFormInput>,
     unknown,
@@ -110,9 +111,14 @@ export function Checkout({
   });
 
   // Derivada y no sincronizada con un efecto: si la elegida ya no está (se
-  // borró desde otra pestaña) o todavía no llegó, vale la predeterminada.
+  // borró desde otra pestaña), vale la predeterminada. La recién cargada vale
+  // aunque la lista todavía no la traiga: el refresco que la suma puede
+  // llegar después de confirmar.
   const selectedId =
-    addresses.find((d) => d.id === addressId)?.id ?? addresses[0]?.id ?? null;
+    addresses.find((d) => d.id === addressId)?.id ??
+    (addressId !== undefined && addressId === added ? addressId : null) ??
+    addresses[0]?.id ??
+    null;
 
   const reason = !emailVerified
     ? "Confirmá tu email para poder hacer el pedido."
@@ -282,6 +288,7 @@ export function Checkout({
                   <AddressForm
                     initialValues={newAddress}
                     onSave={(id) => {
+                      setAdded(id);
                       setValue("addressId", id, choice());
                       setAddingAddress(false);
                       router.refresh();
