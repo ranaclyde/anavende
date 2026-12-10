@@ -35,6 +35,7 @@ export type SelectOption = {
  */
 export function SearchableSelect({
   id,
+  ref,
   value,
   onValueChange,
   options,
@@ -47,6 +48,8 @@ export function SearchableSelect({
   ...aria
 }: {
   id?: string;
+  /** Al disparador: para que un formulario le lleve el foco cuando falla. */
+  ref?: React.Ref<HTMLButtonElement>;
   value: string;
   onValueChange: (value: string) => void;
   options: readonly SelectOption[];
@@ -100,6 +103,7 @@ export function SearchableSelect({
         <button
           type="button"
           id={id}
+          ref={ref}
           // `aria-expanded` y `aria-controls` los pone `PopoverTrigger` al
           // pintar; la regla de lint mira el JSX y no los ve.
           // eslint-disable-next-line jsx-a11y/role-has-required-aria-props

@@ -5,6 +5,7 @@ import {
   testData,
   type Account,
   type Order,
+  type TestProduct,
 } from "./support/test-data";
 import { signIn } from "./support/session";
 import { PAGE_SIZE } from "@/modules/catalog/pagination";
@@ -21,6 +22,7 @@ const word = suffix();
 let admin: Account;
 let customer: Account;
 let order: Order;
+let product: TestProduct;
 const paymentMethod = `Pago ${word}`;
 
 test.beforeAll(async () => {
@@ -28,7 +30,7 @@ test.beforeAll(async () => {
   customer = await db.createAccount("Compradora");
 
   const brand = `Errores ${word}`;
-  const product = await db.createProduct({
+  product = await db.createProduct({
     name: `Teclado ${word}`,
     brand,
     brandId: await db.createBrand(brand),
@@ -326,5 +328,19 @@ test("color: el código", async ({ page }) => {
     good: "#1abc9c",
     message: "Poné un color en formato #a1b2c3.",
     save: sheet.getByRole("button", { name: "Crear" }),
+  });
+});
+
+test("variante: el stock", async ({ page }) => {
+  await page.goto(`/admin/productos/${product.id}`);
+  await page.getByRole("button", { name: `Editar Negro ${word}` }).click();
+  const sheet = page.getByRole("dialog", { name: `Editar «Negro ${word}»` });
+
+  await expectErrorClears({
+    field: sheet.getByLabel("Stock"),
+    bad: "1,5",
+    good: "2",
+    message: "Poné cuántas unidades hay, en números enteros.",
+    save: sheet.getByRole("button", { name: "Guardar" }),
   });
 });
