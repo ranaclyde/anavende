@@ -817,7 +817,10 @@ function VariantEdit({
               form.setValue(
                 creating.forField === "color" ? "colorId" : "secondaryColorId",
                 id,
-                { shouldDirty: true },
+                {
+                  shouldDirty: true,
+                  shouldValidate: form.formState.isSubmitted,
+                },
               );
             }}
           />

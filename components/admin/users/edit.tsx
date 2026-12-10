@@ -60,9 +60,17 @@ export function EditUserDetails({
     [form],
   );
 
-  const save = form.handleSubmit((input) => {
+  const save = form.handleSubmit(() => {
+    // Lo escrito y no la salida del esquema: un teléfono vacío sale como
+    // `undefined`, y el servidor lo vuelve a validar como texto.
+    const v = form.getValues();
     startTransition(async () => {
-      const r = await saveUserData(input);
+      const r = await saveUserData({
+        id: v.id,
+        firstName: v.firstName,
+        lastName: v.lastName,
+        phone: v.phone,
+      });
 
       if (!r.ok) {
         applyServerErrors(form.setError, r);

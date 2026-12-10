@@ -155,7 +155,12 @@ function ReturnDialog({
       if (!r.ok) {
         // `RETURN_EXCEEDS_SOLD` si entre medio se registró otra devolución del
         // mismo renglón.
-        applyServerErrors(form.setError, r);
+        // Los renglones son estado local: su error sale arriba.
+        applyServerErrors(
+          form.setError,
+          r,
+          (path) => !path.startsWith("items."),
+        );
         return;
       }
 
@@ -205,11 +210,10 @@ function ReturnDialog({
           ))}
         </ul>
 
-        <FieldError
-          errors={[
-            form.formState.errors.items?.root ?? form.formState.errors.items,
-          ]}
-        />
+        <FieldError>
+          {form.formState.errors.items?.root?.message ??
+            form.formState.errors.items?.message}
+        </FieldError>
 
         {restock.length > 0 ? (
           <div className="flex flex-col gap-1">

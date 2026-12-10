@@ -122,7 +122,10 @@ export function ManualOrderCreate() {
     // Completa lo vacío sin pisar lo ya escrito.
     const fill = (name: "name" | "phone" | "email", value: string) => {
       if (!form.getValues(name)) {
-        form.setValue(name, value, { shouldDirty: true });
+        form.setValue(name, value, {
+          shouldDirty: true,
+          shouldValidate: form.formState.isSubmitted,
+        });
       }
     };
     fill("name", customer.name);
@@ -139,6 +142,7 @@ export function ManualOrderCreate() {
 
   /** «Productos» no es un control: si es lo único que falla, va a su botón. */
   function focusItemsIfNothing() {
+    if (!form.getFieldState("items").error) return;
     requestAnimationFrame(() => {
       const active = document.activeElement;
       if (
@@ -181,7 +185,13 @@ export function ManualOrderCreate() {
     startTransition(async () => {
       const r = await createManualOrder(data);
       if (!r.ok) {
-        applyServerErrors(form.setError, r);
+        // Con una dirección guardada, sus campos no están en pantalla.
+        const writing = form.getValues("savedAddress") === null;
+        applyServerErrors(
+          form.setError,
+          r,
+          (path) => writing || !path.startsWith("address."),
+        );
         focusItemsIfNothing();
         return;
       }

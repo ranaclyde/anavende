@@ -56,6 +56,8 @@ test.afterAll(async () => {
     DELETE FROM stock_movements WHERE return_id IN (
       SELECT id FROM returns WHERE order_id = ${order.id})`;
   await db.sql`DELETE FROM returns WHERE order_id = ${order.id}`;
+  // La crea la pantalla, no `testData`.
+  await db.sql`DELETE FROM brands WHERE name = ${`Nueva ${word}`}`;
   await db.teardown();
 });
 
@@ -440,4 +442,37 @@ test("orden a mano: un renglón con cantidad cero, y se carga", async ({
   await page.getByRole("button", { name: "Cargar la orden" }).click();
   await page.waitForURL(/\/admin\/ordenes\/\d+$/);
   await expect(page.getByText(`Teclado ${word}`).first()).toBeVisible();
+});
+
+test("datos de cuenta: sin teléfono, se guarda igual", async ({ page }) => {
+  await db.sql`UPDATE user_profiles SET phone = NULL WHERE id = ${customer.id}`;
+  await page.goto(`/admin/usuarios/${customer.id}`);
+
+  await page.getByRole("textbox", { name: "Nombre" }).fill("Compradora Dos");
+  await page.getByRole("button", { name: "Guardar datos" }).click();
+
+  await expect(page.getByText("Datos guardados")).toBeVisible();
+});
+
+test("producto: crear la marca desde el selector apaga su aviso", async ({
+  page,
+}) => {
+  await page.goto("/admin/productos/nuevo");
+  await page.getByRole("textbox", { name: "Nombre" }).fill(`Mouse ${word}`);
+  await page.getByRole("button", { name: "Crear producto" }).click();
+  const brandSelect = page.getByRole("combobox", { name: "Marca" });
+  await expect(brandSelect).toHaveAttribute("aria-invalid", "true");
+
+  await brandSelect.click();
+  await page.keyboard.type(`Nueva ${word}`);
+  await page
+    .getByRole("option", { name: `Crear la marca «Nueva ${word}»` })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Nueva marca" });
+  await dialog.getByRole("button", { name: "Crear" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(brandSelect).toContainText(`Nueva ${word}`);
+  await expect(brandSelect).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Elegí una marca.")).toHaveCount(0);
 });

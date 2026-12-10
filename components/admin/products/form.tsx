@@ -630,8 +630,10 @@ export function ProductForm({
               ...before,
               [kind]: [{ id, name, isActive: true }, ...before[kind]],
             }));
+            // Después de un intento de guardar, revalida: el aviso se apaga.
             form.setValue(kind === "marca" ? "brandId" : "categoryId", id, {
               shouldDirty: true,
+              shouldValidate: form.formState.isSubmitted,
             });
           }}
         />

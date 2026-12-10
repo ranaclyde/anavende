@@ -17,7 +17,10 @@ import {
 import { SaveFooter, SectionCard } from "@/components/admin/card";
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
-import { ServerError } from "@/components/admin/server-error";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
 import { FieldError } from "@/components/ui/field";
 import { applyServerErrors } from "@/lib/form";
 import { saveLegalText } from "@/modules/content/actions";
@@ -55,6 +58,7 @@ export function LegalTextForm({
   const [justSaved, setJustSaved] = useState(false);
   useLeaveWarning(touched && !submitting);
 
+  useClearServerError(form);
   const fieldId = `legal-${slug}`;
 
   // El texto lo lleva el campo, que el editor actualiza en cada cambio.

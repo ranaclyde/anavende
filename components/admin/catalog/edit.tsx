@@ -221,7 +221,12 @@ export function ItemEdit({
             : await CREATE.marca({ name: v.name });
 
       if (!result.ok) {
-        applyServerErrors(form.setError, result);
+        // Las relacionadas no son campos del formulario: su error sale arriba.
+        applyServerErrors(
+          form.setError,
+          result,
+          (path) => !path.startsWith("related"),
+        );
         return;
       }
 

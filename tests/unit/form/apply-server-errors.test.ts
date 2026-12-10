@@ -107,4 +107,29 @@ describe("applyServerErrors (TS §6.4)", () => {
       message: "Algo salió mal.",
     });
   });
+
+  test("lo que no está en pantalla también sale arriba", () => {
+    const setError = vi.fn();
+    applyServerErrors(
+      setError,
+      rejected(
+        z.object({
+          name: z.string().min(2, "Muy corto."),
+          address: z.object({ city: z.string().min(1, "Falta la ciudad.") }),
+        }),
+        { name: "a", address: { city: "" } },
+      ),
+      (path) => !path.startsWith("address"),
+    );
+
+    expect(setError).toHaveBeenCalledWith(
+      "name",
+      { type: "server", message: "Muy corto." },
+      { shouldFocus: true },
+    );
+    expect(setError).toHaveBeenCalledWith("root.server", {
+      type: "server",
+      message: "Falta la ciudad.",
+    });
+  });
 });
