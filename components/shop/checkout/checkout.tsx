@@ -1,9 +1,12 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import type { z } from "zod";
 
 import {
   AddressForm,
@@ -11,16 +14,18 @@ import {
 } from "@/components/shop/addresses/form";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { FieldDescription, FieldError } from "@/components/ui/field";
+import { TextField } from "@/components/ui/form-fields";
+import { Label } from "@/components/ui/label";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
+import { applyServerErrors } from "@/lib/form";
 import { cn } from "@/lib/utils";
 import { confirmOrder } from "@/modules/orders/actions";
-import type { DeliveryMethod } from "@/modules/orders/delivery";
+import { checkoutFormInput } from "@/modules/orders/schemas";
 import { resendVerification } from "@/modules/users/actions";
 
-type Field = "name" | "phone" | "delivery" | "addressId";
+/** Los que tienen un lugar en la pantalla; el resto del error va arriba. */
+const SHOWN_FIELDS = new Set(["name", "phone", "addressId"]);
 
 type CheckoutAddress = {
   id: string;
@@ -76,13 +81,33 @@ export function Checkout({
 }) {
   const router = useRouter();
   const [confirming, startTransition] = useTransition();
-  const [name, setName] = useState(initialName);
-  const [phone, setPhone] = useState(initialPhone);
-  const [savePhone, setSavePhone] = useState(true);
-  const [delivery, setDelivery] = useState<DeliveryMethod>("envio");
-  const [addressId, setAddressId] = useState<string | null>(null);
   const [addingAddress, setAddingAddress] = useState(addresses.length === 0);
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const form = useForm<
+    z.input<typeof checkoutFormInput>,
+    unknown,
+    z.output<typeof checkoutFormInput>
+  >({
+    resolver: zodResolver(checkoutFormInput),
+    defaultValues: {
+      name: initialName,
+      phone: initialPhone,
+      savePhone: true,
+      delivery: "envio",
+      addressId: undefined,
+    },
+  });
+  useClearServerError(form);
+  const { control, setValue } = form;
+  const [name, phone, savePhone, delivery, addressId] = useWatch({
+    control,
+    name: ["name", "phone", "savePhone", "delivery", "addressId"],
+  });
+  const errors = form.formState.errors;
+  // Lo que no se escribe: después del primer envío, también se revalida.
+  const choice = () => ({
+    shouldDirty: true,
+    shouldValidate: form.formState.isSubmitted,
+  });
 
   // Derivada y no sincronizada con un efecto: si la elegida ya no está (se
   // borró desde otra pestaña) o todavía no llegó, vale la predeterminada.
@@ -100,15 +125,16 @@ export function Checkout({
           : null;
 
   function confirm() {
-    setErrors(NO_ERRORS);
+    // Lo escrito, no la salida del esquema: el servidor lo vuelve a validar.
+    const v = form.getValues();
     startTransition(async () => {
       const r = await confirmOrder({
         idempotencyKey,
-        name,
-        phone,
-        savePhone: offerSavePhone && savePhone,
-        delivery,
-        addressId: delivery === "envio" ? (selectedId ?? undefined) : undefined,
+        name: v.name,
+        phone: v.phone,
+        savePhone: offerSavePhone && v.savePhone === true,
+        delivery: v.delivery,
+        addressId: v.delivery === "envio" ? v.addressId : undefined,
         expected,
       });
 
@@ -120,7 +146,7 @@ export function Checkout({
         return;
       }
 
-      setErrors(readErrors<Field>(r));
+      applyServerErrors(form.setError, r, (path) => SHOWN_FIELDS.has(path));
       // NOT_FOUND es la dirección elegida, borrada desde otra pestaña: el
       // refresco la saca de la lista y deja elegida la predeterminada.
       if (CART_CHANGED_CODES.has(r.code) || r.code === "NOT_FOUND") {
@@ -140,39 +166,33 @@ export function Checkout({
           </p>
 
           <div className="flex flex-col gap-5 sm:flex-row sm:gap-4">
+            <TextField
+              control={control}
+              name="name"
+              id="checkout-nombre"
+              label="Nombre"
+              autoComplete="name"
+              fieldClassName="flex-1"
+            />
             <div className="flex flex-1 flex-col gap-2">
-              <Label htmlFor="checkout-nombre">Nombre</Label>
-              <Input
-                id="checkout-nombre"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-                aria-invalid={!!errors.fields.name || undefined}
-              />
-              <FieldError>{errors.fields.name}</FieldError>
-            </div>
-            <div className="flex flex-1 flex-col gap-2">
-              <Label htmlFor="checkout-telefono">Teléfono</Label>
-              <Input
+              <TextField
+                control={control}
+                name="phone"
                 id="checkout-telefono"
+                label="Teléfono"
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                aria-invalid={!!errors.fields.phone || undefined}
+                hint="Por acá coordinamos la entrega y el pago."
               />
-              {errors.fields.phone ? (
-                <FieldError>{errors.fields.phone}</FieldError>
-              ) : (
-                <FieldHint>Por acá coordinamos la entrega y el pago.</FieldHint>
-              )}
               {offerSavePhone ? (
                 <div className="flex items-center gap-2 pt-1">
                   <Checkbox
                     id="checkout-guardar-telefono"
                     checked={savePhone}
-                    onCheckedChange={(v) => setSavePhone(v === true)}
+                    onCheckedChange={(v) =>
+                      setValue("savePhone", v === true, choice())
+                    }
                   />
                   <Label
                     htmlFor="checkout-guardar-telefono"
@@ -211,14 +231,14 @@ export function Checkout({
               <RadioCard
                 name="entrega"
                 selectedId={delivery === "envio"}
-                onSelect={() => setDelivery("envio")}
+                onSelect={() => setValue("delivery", "envio", choice())}
                 title="Que me lo envíen"
                 detail="A domicilio, en Viedma, Carmen de Patagones y alrededores."
               />
               <RadioCard
                 name="entrega"
                 selectedId={delivery === "retiro"}
-                onSelect={() => setDelivery("retiro")}
+                onSelect={() => setValue("delivery", "retiro", choice())}
                 title="Lo retiro"
                 detail="Te pasamos por WhatsApp dónde y cuándo retirarlo."
               />
@@ -244,7 +264,7 @@ export function Checkout({
                       key={d.id}
                       name="direccion"
                       selectedId={d.id === selectedId}
-                      onSelect={() => setAddressId(d.id)}
+                      onSelect={() => setValue("addressId", d.id, choice())}
                       title={d.name}
                       detail={d.detail}
                     />
@@ -252,7 +272,7 @@ export function Checkout({
                 </fieldset>
               ) : null}
 
-              <FieldError>{errors.fields.addressId}</FieldError>
+              <FieldError errors={[errors.addressId]} />
 
               {addingAddress ? (
                 <div className="flex flex-col gap-4 rounded-image bg-surface-sunken p-4 sm:p-5">
@@ -262,7 +282,7 @@ export function Checkout({
                   <AddressForm
                     initialValues={newAddress}
                     onSave={(id) => {
-                      setAddressId(id);
+                      setValue("addressId", id, choice());
                       setAddingAddress(false);
                       router.refresh();
                     }}
@@ -274,7 +294,7 @@ export function Checkout({
                   />
                 </div>
               ) : maxReached ? (
-                <FieldHint>
+                <FieldDescription>
                   Ya tenés 3 direcciones guardadas, que es el máximo. Las
                   cambiás desde{" "}
                   <Link
@@ -284,7 +304,7 @@ export function Checkout({
                     tus direcciones
                   </Link>
                   .
-                </FieldHint>
+                </FieldDescription>
               ) : (
                 <Button
                   type="button"
@@ -346,7 +366,11 @@ export function Checkout({
             aria-describedby={reason ? "confirmar-motivo" : undefined}
             loading={confirming}
             loadingLabel="Confirmando el pedido"
-            onClick={confirm}
+            onClick={() => {
+              // La elegida se deriva: la que se envía es la que se ve marcada.
+              setValue("addressId", selectedId ?? undefined);
+              void form.handleSubmit(confirm)();
+            }}
           >
             Confirmar pedido
           </Button>
@@ -358,7 +382,7 @@ export function Checkout({
               {reason}
             </p>
           ) : null}
-          <FieldError>{errors.general}</FieldError>
+          <ServerError form={form} />
         </div>
 
         <p className="text-caption text-ink-secondary">

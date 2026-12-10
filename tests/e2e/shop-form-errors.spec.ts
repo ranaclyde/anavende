@@ -213,3 +213,42 @@ test("dirección: la calle vacía, y con «Otra», la provincia", async ({
   await page.getByLabel("Provincia").selectOption("Río Negro");
   await expect(page.getByText("Elegí la provincia.")).toHaveCount(0);
 });
+
+test("checkout: un teléfono inválido, en su campo, y se va al corregirlo", async ({
+  page,
+}) => {
+  const brand = `Checkout ${word}`;
+  const product = await db.createProduct({
+    name: `Mouse ${word}`,
+    brand,
+    brandId: await db.createBrand(brand),
+    categoryId: await db.createCategory(`Mouses ${word}`),
+    price: "15000.00",
+    colors: [await db.createColor(`Negro ${word}`, "#111111")],
+    stock: 5,
+  });
+  const [cart] = await db.sql<{ id: string }[]>`
+    INSERT INTO carts (user_id) VALUES (${customer.id})
+    ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
+    RETURNING id`;
+  await db.sql`
+    INSERT INTO cart_items (cart_id, variant_id, quantity, last_seen_price)
+    VALUES (${cart!.id}, ${product.variants[0]!.id}, 1, '15000.00')`;
+
+  await signIn(page, customer);
+  await page.goto("/checkout");
+  await page.getByRole("radio", { name: /Lo retiro/ }).click();
+  const phone = page
+    .getByRole("region", { name: "Tus datos" })
+    .getByLabel("Teléfono", { exact: true });
+  await phone.fill("123");
+
+  await page.getByRole("button", { name: "Confirmar pedido" }).click();
+  await expect(page.getByText(/Le faltan 7 números/)).toBeVisible();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await expect(phone).toBeFocused();
+  await expect(page).toHaveURL(/\/checkout/);
+
+  await phone.fill("2920555555");
+  await expect(page.getByText(/Le faltan 7 números/)).toHaveCount(0);
+});
