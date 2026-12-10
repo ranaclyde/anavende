@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useRef, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { SocialProviderButtons } from "@/components/shop/social-providers";
 import {
@@ -18,17 +21,27 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FieldError } from "@/components/ui/field-error";
+import { TextField } from "@/components/ui/form-fields";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { applyServerErrors } from "@/lib/form";
 import { internalRedirectTarget } from "@/lib/redirect-target";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
 import { whatsappLink } from "@/lib/whatsapp";
 import { resendVerification, signInUser } from "@/modules/users/actions";
 import type { SocialProvider } from "@/modules/users/providers";
+import { signInSchema } from "@/modules/users/schemas";
 
-type Field = "email" | "password";
+/** Lo que el servidor dice de la cuenta, no del formulario: va en su recuadro. */
+type AccountState = {
+  code: "USER_BANNED" | "ACCOUNT_CLOSED" | "EMAIL_NOT_VERIFIED";
+  details: Record<string, unknown> | null;
+};
+
+const ACCOUNT_CODES = new Set<string>([
+  "USER_BANNED",
+  "ACCOUNT_CLOSED",
+  "EMAIL_NOT_VERIFIED",
+]);
 
 /**
  * Ingreso (RF-06). Bloqueado y dado de baja llegan de GoTrue como el mismo
@@ -48,8 +61,18 @@ export function LoginForm({
   const router = useRouter();
   const [submitting, startTransition] = useTransition();
   const [resending, startResend] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const [account, setAccount] = useState<AccountState | null>(null);
   const [resent, setResent] = useState(false);
+  const form = useForm<
+    z.input<typeof signInSchema>,
+    unknown,
+    z.output<typeof signInSchema>
+  >({
+    resolver: zodResolver(signInSchema),
+    defaultValues: { email: "", password: "" },
+  });
+  useClearServerError(form);
+  const { control } = form;
 
   // Un token por envío, para ingresar o para reenviar la verificación.
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -57,28 +80,32 @@ export function LoginForm({
   const noticeId = useId();
   const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
-  const banned = errors.code === "USER_BANNED";
-  const closed = errors.code === "ACCOUNT_CLOSED";
-  const unverified = errors.code === "EMAIL_NOT_VERIFIED";
-  const reason = errors.details?.reason as string | null | undefined;
-  const unverifiedEmail = errors.details?.email as string | undefined;
+  const banned = account?.code === "USER_BANNED";
+  const closed = account?.code === "ACCOUNT_CLOSED";
+  const unverified = account?.code === "EMAIL_NOT_VERIFIED";
+  const reason = account?.details?.reason as string | null | undefined;
+  const unverifiedEmail = account?.details?.email as string | undefined;
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    setErrors(NO_ERRORS);
+  const signIn = () => {
+    setAccount(null);
     setResent(false);
 
     startTransition(async () => {
       const r = await signInUser({
-        email: String(data.get("email") ?? ""),
-        password: String(data.get("password") ?? ""),
+        ...form.getValues(),
         captcha: captcha ?? undefined,
       });
       turnstile.current?.reset();
 
       if (!r.ok) {
-        setErrors(readErrors<Field>(r));
+        if (ACCOUNT_CODES.has(r.code)) {
+          setAccount({
+            code: r.code as AccountState["code"],
+            details: r.details ?? null,
+          });
+        } else {
+          applyServerErrors(form.setError, r);
+        }
         return;
       }
 
@@ -98,7 +125,7 @@ export function LoginForm({
       });
       turnstile.current?.reset();
       if (r.ok) setResent(true);
-      else setErrors((prev) => ({ ...prev, general: r.message }));
+      else form.setError("root.server", { type: "server", message: r.message });
     });
   };
 
@@ -117,39 +144,40 @@ export function LoginForm({
           available={providers}
         />
 
-        <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              aria-invalid={!!errors.fields.email || undefined}
-            />
-            <FieldError>{errors.fields.email}</FieldError>
-          </div>
+        <form
+          onSubmit={(e) => form.handleSubmit(signIn)(e)}
+          className="flex flex-col gap-5"
+          noValidate
+        >
+          <TextField
+            control={control}
+            name="email"
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+          />
 
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="password">Contraseña</Label>
-              <Link
-                href="/recuperar"
-                className="rounded-pill text-caption text-ink-secondary underline underline-offset-4 hover:text-ink"
-              >
-                ¿La olvidaste?
-              </Link>
-            </div>
-            <Input
-              id="password"
+          <div className="relative">
+            {/*
+              Antes del campo en el DOM, como estaba: el Tab pasa por acá
+              antes de la contraseña. Al lado de la etiqueta y no adentro: un
+              enlace no se nombra con ella.
+            */}
+            <Link
+              href="/recuperar"
+              className="absolute top-0 right-0 rounded-pill text-caption text-ink-secondary underline underline-offset-4 hover:text-ink"
+            >
+              ¿La olvidaste?
+            </Link>
+            <TextField
+              control={control}
               name="password"
+              id="password"
+              label="Contraseña"
               type="password"
               autoComplete="current-password"
-              required
-              aria-invalid={!!errors.fields.password || undefined}
             />
-            <FieldError>{errors.fields.password}</FieldError>
           </div>
 
           {/* RF-27: hay que decir por qué. */}
@@ -251,9 +279,7 @@ export function LoginForm({
             </div>
           )}
 
-          {!banned && !closed && !unverified && (
-            <FieldError>{errors.general}</FieldError>
-          )}
+          {!banned && !closed && !unverified && <ServerError form={form} />}
 
           <Turnstile
             action="ingreso"

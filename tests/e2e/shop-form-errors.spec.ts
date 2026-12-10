@@ -1,0 +1,101 @@
+import { expect, test } from "./support/test";
+
+import { suffix, testData, type Account } from "./support/test-data";
+
+/**
+ * Los avisos de los formularios de la tienda (DR §6.6, #266): aparecen al
+ * enviar y se van al corregir el campo, sin volver a enviar. La confirmación
+ * de contraseña es la excepción: se compara mientras se escribe.
+ */
+
+test.describe.configure({ mode: "serial" });
+
+const db = testData();
+const word = suffix();
+let customer: Account;
+
+test.beforeAll(async () => {
+  customer = await db.createAccount("Formularia");
+});
+
+test.afterAll(async () => {
+  await db.teardown();
+});
+
+test("ingreso: el email vacío lo dice al ingresar, y se va al escribir", async ({
+  page,
+}) => {
+  await page.goto("/ingresar");
+  const email = page.getByLabel("Email");
+
+  // Recorrer el formulario no marca nada.
+  await email.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toBeFocused();
+  await expect(page.getByText("Ese email no parece válido.")).toBeVisible();
+  await expect(page.getByText("Escribí tu contraseña.")).toBeVisible();
+
+  await email.fill(customer.email);
+  await expect(page.getByText("Ese email no parece válido.")).toHaveCount(0);
+  await expect(email).not.toHaveAttribute("aria-invalid", "true");
+});
+
+test("ingreso: con la contraseña equivocada, el aviso va arriba y se apaga al editar", async ({
+  page,
+}) => {
+  await page.goto("/ingresar");
+  await page.getByLabel("Email").fill(customer.email);
+  const password = page.getByLabel("Contraseña", { exact: true });
+  await password.fill("no-es-esta-1234");
+  await page.getByRole("button", { name: "Ingresar" }).click();
+
+  const notice = page.locator("form").getByRole("alert");
+  await expect(notice).toHaveCount(1);
+  await expect(page).toHaveURL(/\/ingresar/);
+
+  await password.fill(customer.password);
+  await expect(notice).toHaveCount(0);
+});
+
+test("alta: el teléfono inválido, y se va al corregirlo", async ({ page }) => {
+  await page.goto("/registro");
+  await page.getByLabel("Nombre").fill("Prueba");
+  await page.getByLabel("Apellido").fill(`Errores ${word}`);
+  await page.getByLabel("Email").fill(`e2e-alta-${word}@ejemplo.test`);
+  const phone = page.getByLabel("Teléfono");
+  await phone.fill("123");
+  await page.getByLabel("Contraseña").fill("Prueba-larga-1234");
+
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(phone).toHaveAttribute("aria-invalid", "true");
+  await expect(phone).toBeFocused();
+  await expect(page.getByText(/Le faltan 7 números/)).toBeVisible();
+  // La ayuda se esconde mientras está el error.
+  await expect(
+    page.getByText("Por acá coordinamos la entrega y el pago."),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL(/\/registro/);
+
+  await phone.fill("2920555555");
+  await expect(page.getByText(/Le faltan 7 números/)).toHaveCount(0);
+  await expect(
+    page.getByText("Por acá coordinamos la entrega y el pago."),
+  ).toBeVisible();
+});
+
+test("recuperar: un email que no es email", async ({ page }) => {
+  await page.goto("/recuperar");
+  const email = page.getByLabel("Email");
+  await email.fill("no-es-un-email");
+  await page.getByRole("button", { name: "Mandame el enlace" }).click();
+
+  await expect(page.getByText("Ese email no parece válido.")).toBeVisible();
+  await expect(email).toBeFocused();
+
+  await email.fill(`e2e-nadie-${word}@ejemplo.test`);
+  await expect(page.getByText("Ese email no parece válido.")).toHaveCount(0);
+});
