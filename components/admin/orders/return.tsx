@@ -1,7 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Undo2 } from "lucide-react";
 import { useId, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
@@ -14,13 +17,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field-error";
-import { Input, Textarea } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { TextAreaField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
+import { FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { readErrors } from "@/lib/form";
+import { applyServerErrors } from "@/lib/form";
 import { recordReturn } from "@/modules/returns/actions";
-import { MAX_REASON_LENGTH } from "@/modules/returns/schemas";
+import { MAX_REASON_LENGTH, adminReturnInput } from "@/modules/returns/schemas";
 
 /** Sólo si la orden está finalizada y queda algo por devolver (RF-25). */
 type RowToReturn = {
@@ -97,11 +104,15 @@ function ReturnDialog({
   items: RowToReturn[];
 }) {
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [itemsError, setItemsError] = useState<string | null>(null);
-  const [reasonError, setReasonError] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
-  const field = useId();
+  const form = useForm<
+    z.input<typeof adminReturnInput>,
+    unknown,
+    z.output<typeof adminReturnInput>
+  >({
+    resolver: zodResolver(adminReturnInput),
+    defaultValues: { orderNumber, reason: "", items: [] },
+  });
+  useClearServerError(form);
 
   const returnable = items.filter((item) => toReturn(item) > 0);
   const single = returnable.length === 1;
@@ -120,11 +131,15 @@ function ReturnDialog({
     ),
   );
 
-  const change = (id: string, changes: Partial<Selection>) =>
+  // Los renglones no son campos del formulario: elegir uno apaga sus avisos.
+  const change = (id: string, changes: Partial<Selection>) => {
+    form.clearErrors("items");
+    form.clearErrors("root.server");
     setSelections((previews) => ({
       ...previews,
       [id]: { ...previews[id], ...changes },
     }));
+  };
 
   const selectedItems = returnable.filter(
     (item) => selections[item.id]?.selected,
@@ -133,30 +148,19 @@ function ReturnDialog({
     (item) => selections[item.id].restocks && item.stock !== null,
   );
 
-  function register() {
-    setError(null);
-    setItemsError(null);
-    setReasonError(null);
-
+  const submit = form.handleSubmit((input) => {
     startTransition(async () => {
-      const r = await recordReturn({
-        orderNumber,
-        reason,
-        items: selectedItems.map((item) => ({
-          itemId: item.id,
-          quantity: selections[item.id].quantity,
-          restocks: selections[item.id].restocks,
-          reason: selections[item.id].reason,
-        })),
-      });
+      const r = await recordReturn(input);
 
       if (!r.ok) {
         // `RETURN_EXCEEDS_SOLD` si entre medio se registró otra devolución del
         // mismo renglón.
-        const errors = readErrors<"reason" | "items">(r);
-        setItemsError(errors.fields.items ?? null);
-        setReasonError(errors.fields.reason ?? null);
-        setError(errors.general);
+        // Los renglones son estado local: su error sale arriba.
+        applyServerErrors(
+          form.setError,
+          r,
+          (path) => !path.startsWith("items."),
+        );
         return;
       }
 
@@ -165,6 +169,19 @@ function ReturnDialog({
       );
       close();
     });
+  });
+
+  function register() {
+    form.setValue(
+      "items",
+      selectedItems.map((item) => ({
+        itemId: item.id,
+        quantity: selections[item.id].quantity,
+        restocks: selections[item.id].restocks,
+        reason: selections[item.id].reason,
+      })),
+    );
+    void submit();
   }
 
   return (
@@ -193,7 +210,10 @@ function ReturnDialog({
           ))}
         </ul>
 
-        <FieldError>{itemsError}</FieldError>
+        <FieldError>
+          {form.formState.errors.items?.root?.message ??
+            form.formState.errors.items?.message}
+        </FieldError>
 
         {restock.length > 0 ? (
           <div className="flex flex-col gap-1">
@@ -214,24 +234,16 @@ function ReturnDialog({
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={field}>Motivo de la devolución</Label>
-          <Textarea
-            id={field}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={MAX_REASON_LENGTH}
-            className="min-h-16"
-            rows={2}
-          />
-          <FieldError>{reasonError}</FieldError>
-        </div>
+        <TextAreaField
+          control={form.control}
+          name="reason"
+          label="Motivo de la devolución"
+          maxLength={MAX_REASON_LENGTH}
+          className="min-h-16"
+          rows={2}
+        />
 
-        {error === null ? null : (
-          <p role="alert" className="text-body-sm text-danger">
-            {error}
-          </p>
-        )}
+        <ServerError form={form} />
 
         {/* El sistema no le avisa al comprador (FA-07). */}
         <p className="rounded-panel-control bg-surface-sunken px-3 py-2 text-caption text-ink-secondary">

@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { action } from "@/lib/action";
 import { writeLegalText } from "@/modules/content/legal-text";
 import { legalPage } from "@/modules/content/legal-pages";
-import { legalText } from "@/modules/content/schemas";
+import { legalText } from "@/modules/content/schemas.server";
 
 export const saveLegalText = action
   .input(legalText)

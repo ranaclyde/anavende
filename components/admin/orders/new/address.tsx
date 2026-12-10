@@ -1,11 +1,17 @@
 "use client";
 
-import { useId } from "react";
+import { Controller, useWatch, type Control } from "react-hook-form";
+import type { z } from "zod";
 
-import { Field } from "@/components/admin/form";
-import { FieldError } from "@/components/ui/field-error";
-import { Label } from "@/components/ui/label";
+import { TextField } from "@/components/admin/form";
+import {
+  Field,
+  FieldError,
+  FieldLabel,
+  controlProps,
+} from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import type { manualOrderFormInput } from "@/modules/orders/schemas-manual";
 import {
   LOCALITIES,
   OTHER_LOCALITY,
@@ -17,85 +23,67 @@ import {
  * un `<form>` con su propio envío; esto es parte de otro formulario.
  */
 
-type AddressValues = {
-  recipientName: string;
-  phone: string;
-  street: string;
-  number: string;
-  apartment: string;
-  locality: string;
-  otherLocality: string;
-  otherProvince: string;
-  notes: string;
-};
+type OrderControl = Control<
+  z.input<typeof manualOrderFormInput>,
+  unknown,
+  z.output<typeof manualOrderFormInput>
+>;
 
 export function AddressFields({
-  values,
-  onChange,
-  errors,
+  control,
   baseId,
 }: {
-  values: AddressValues;
-  onChange: (changes: Partial<AddressValues>) => void;
-  errors: Partial<Record<string, string>>;
-  /** Prefijo de los `id`, para que el formulario sepa a quién enfocar. */
-  baseId?: string;
+  control: OrderControl;
+  baseId: string;
 }) {
-  const own = useId();
-  const base = baseId ?? own;
-  const isOther = values.locality === OTHER_LOCALITY;
+  const locality = useWatch({ control, name: "address.locality" });
+  const isOther = locality === OTHER_LOCALITY;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field
+        <TextField
+          control={control}
+          name="address.recipientName"
+          id={`${baseId}-recipientName`}
           label="Recibe"
-          value={values.recipientName}
-          onValueChange={(v) => onChange({ recipientName: v })}
-          error={errors.recipientName}
-          id={`${base}-recipientName`}
         />
-        <Field
+        <TextField
+          control={control}
+          name="address.phone"
+          id={`${baseId}-phone`}
           label="Teléfono de quien recibe"
-          value={values.phone}
-          onValueChange={(v) => onChange({ phone: v })}
-          error={errors.phone}
-          id={`${base}-phone`}
           type="tel"
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-[1fr_8rem_8rem]">
-        <Field
+        <TextField
+          control={control}
+          name="address.street"
+          id={`${baseId}-street`}
           label="Calle"
-          value={values.street}
-          onValueChange={(v) => onChange({ street: v })}
-          error={errors.street}
-          id={`${base}-street`}
         />
-        <Field
+        <TextField
+          control={control}
+          name="address.number"
+          id={`${baseId}-number`}
           label="Altura"
-          value={values.number}
-          onValueChange={(v) => onChange({ number: v })}
-          error={errors.number}
-          id={`${base}-number`}
         />
-        <Field
+        <TextField
+          control={control}
+          name="address.apartment"
+          id={`${baseId}-apartment`}
           label="Piso / depto."
-          value={values.apartment}
-          onValueChange={(v) => onChange({ apartment: v })}
-          error={errors.apartment}
-          id={`${base}-apartment`}
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Choose
+          control={control}
+          name="address.locality"
           label="Localidad"
-          value={values.locality}
-          onChange={(v) => onChange({ locality: v })}
-          error={errors.locality}
-          id={`${base}-locality`}
+          id={`${baseId}-locality`}
         >
           {LOCALITIES.map((l) => (
             <option key={l.name} value={l.name}>
@@ -107,19 +95,17 @@ export function AddressFields({
 
         {isOther ? (
           <>
-            <Field
+            <TextField
+              control={control}
+              name="address.otherLocality"
+              id={`${baseId}-otherLocality`}
               label="¿Cuál?"
-              value={values.otherLocality}
-              onValueChange={(v) => onChange({ otherLocality: v })}
-              error={errors.otherLocality}
-              id={`${base}-otherLocality`}
             />
             <Choose
+              control={control}
+              name="address.otherProvince"
               label="Provincia"
-              value={values.otherProvince}
-              onChange={(v) => onChange({ otherProvince: v })}
-              error={errors.otherProvince}
-              id={`${base}-otherProvince`}
+              id={`${baseId}-otherProvince`}
             >
               <option value="">Elegí una</option>
               {AREA_PROVINCES.map((p) => (
@@ -132,61 +118,42 @@ export function AddressFields({
         ) : null}
       </div>
 
-      <Field
+      <TextField
+        control={control}
+        name="address.notes"
+        id={`${baseId}-notes`}
         label="Referencias (opcional)"
-        value={values.notes}
-        onValueChange={(v) => onChange({ notes: v })}
-        error={errors.notes}
-        id={`${base}-notes`}
       />
     </div>
   );
 }
 
 function Choose({
+  control,
+  name,
   label,
-  value,
-  onChange,
-  error,
-  children,
   id,
+  children,
 }: {
+  control: OrderControl;
+  name: "address.locality" | "address.otherProvince";
   label: string;
-  value: string;
-  onChange: (v: string) => void;
-  error?: string;
+  id: string;
   children: React.ReactNode;
-  id?: string;
 }) {
-  const own = useId();
-  const fieldId = id ?? own;
-
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={fieldId}>{label}</Label>
-      <Select
-        id={fieldId}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${fieldId}-error` : undefined}
-      >
-        {children}
-      </Select>
-      <FieldError id={`${fieldId}-error`}>{error}</FieldError>
-    </div>
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <Field>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
+          <Select {...field} {...controlProps(id, fieldState.invalid)}>
+            {children}
+          </Select>
+          <FieldError id={`${id}-error`} errors={[fieldState.error]} />
+        </Field>
+      )}
+    />
   );
 }
-
-/** En el orden en que se leen: el formulario enfoca el primero que falló. */
-export const ADDRESS_FIELDS = [
-  "recipientName",
-  "phone",
-  "street",
-  "number",
-  "apartment",
-  "locality",
-  "otherLocality",
-  "otherProvince",
-  "notes",
-] as const;

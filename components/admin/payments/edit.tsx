@@ -1,7 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { LOGO } from "@/components/admin/catalog/copy";
 import {
@@ -9,7 +12,11 @@ import {
   LogoSelector,
   type LogoAction,
 } from "@/components/admin/logo/selector";
-import { FormSection, FormSections } from "@/components/admin/form";
+import { FormSection, FormSections, TextField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,10 +29,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { applyServerErrors } from "@/lib/form";
 import { uploadImage } from "@/modules/media/client";
 import {
   createPaymentMethod,
@@ -33,8 +37,7 @@ import {
   removePaymentMethodLogo,
 } from "@/modules/settings/actions";
 import type { AdminPaymentMethod } from "@/modules/settings/queries";
-
-type Field = "name" | "description";
+import { createPaymentMethodInput } from "@/modules/settings/schemas";
 
 /** Lo mismo que el logo de marca, por el Route Handler (TS §9.1). */
 async function uploadLogo(id: string, file: File): Promise<string | null> {
@@ -67,27 +70,29 @@ export function PaymentMethodEdit({
   const router = useRouter();
   const baseId = useId();
   const [submitting, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
-  const [name, setName] = useState(method?.name ?? "");
-  const [description, setDescription] = useState(method?.description ?? "");
+  const form = useForm<
+    z.input<typeof createPaymentMethodInput>,
+    unknown,
+    z.output<typeof createPaymentMethodInput>
+  >({
+    resolver: zodResolver(createPaymentMethodInput),
+    defaultValues: {
+      name: method?.name ?? "",
+      description: method?.description ?? "",
+    },
+  });
+  useClearServerError(form);
   const [logo, setLogo] = useState<LogoAction>(LOGO_UNTOUCHED);
   const [logoError, setLogoError] = useState<string | null>(null);
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setErrors(NO_ERRORS);
-
+  const submit = form.handleSubmit((input) => {
     startTransition(async () => {
       const result = method
-        ? await editPaymentMethod({
-            id: method.id,
-            name,
-            description,
-          })
-        : await createPaymentMethod({ name, description });
+        ? await editPaymentMethod({ id: method.id, ...input })
+        : await createPaymentMethod(input);
 
       if (!result.ok) {
-        setErrors(readErrors<Field>(result));
+        applyServerErrors(form.setError, result);
         return;
       }
 
@@ -121,12 +126,12 @@ export function PaymentMethodEdit({
 
       notify(
         method
-          ? `Guardaste «${name.trim()}».`
-          : `Creaste el medio de pago «${name.trim()}».`,
+          ? `Guardaste «${input.name}».`
+          : `Creaste el medio de pago «${input.name}».`,
       );
       onClose();
     });
-  };
+  });
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -146,56 +151,29 @@ export function PaymentMethodEdit({
           <SheetBody>
             <FormSections>
               <FormSection>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${baseId}-name`}>Nombre</Label>
-                  <Input
-                    id={`${baseId}-name`}
-                    name="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    autoFocus
-                    required
-                    maxLength={60}
-                    aria-invalid={!!errors.fields.name || undefined}
-                    aria-describedby={
-                      errors.fields.name ? `${baseId}-e-name` : undefined
-                    }
-                  />
-                  <FieldError id={`${baseId}-e-name`}>
-                    {errors.fields.name}
-                  </FieldError>
-                </div>
+                <TextField
+                  control={form.control}
+                  name="name"
+                  label="Nombre"
+                  autoFocus
+                  required
+                  maxLength={60}
+                />
 
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${baseId}-desc`}>
-                    Descripción{" "}
-                    <span className="font-normal text-ink-secondary">
-                      (opcional)
-                    </span>
-                  </Label>
-                  <Input
-                    id={`${baseId}-desc`}
-                    name="description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    maxLength={120}
-                    aria-invalid={!!errors.fields.description || undefined}
-                    aria-describedby={
-                      errors.fields.description
-                        ? `${baseId}-e-desc`
-                        : `${baseId}-ayuda-desc`
-                    }
-                  />
-                  {errors.fields.description ? (
-                    <FieldError id={`${baseId}-e-desc`}>
-                      {errors.fields.description}
-                    </FieldError>
-                  ) : (
-                    <FieldHint id={`${baseId}-ayuda-desc`}>
-                      Una línea corta, como «10% off transfiriendo».
-                    </FieldHint>
-                  )}
-                </div>
+                <TextField
+                  control={form.control}
+                  name="description"
+                  label={
+                    <>
+                      Descripción{" "}
+                      <span className="font-normal text-ink-secondary">
+                        (opcional)
+                      </span>
+                    </>
+                  }
+                  hint="Una línea corta, como «10% off transfiriendo»."
+                  maxLength={120}
+                />
 
                 <LogoSelector
                   id={`${baseId}-logo`}
@@ -209,7 +187,7 @@ export function PaymentMethodEdit({
               </FormSection>
             </FormSections>
 
-            <FieldError className="mt-5">{errors.general}</FieldError>
+            <ServerError form={form} className="mt-5 outline-none" />
           </SheetBody>
 
           <SheetFooter>

@@ -1,7 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, X } from "lucide-react";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
@@ -13,13 +16,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { TextAreaField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
+import { applyServerErrors } from "@/lib/form";
 import {
   cancelOrderFromAdmin,
   finalizeOrderFromAdmin,
 } from "@/modules/orders/actions-admin";
-import { MAX_REASON_LENGTH } from "@/modules/orders/schemas-admin";
+import {
+  MAX_REASON_LENGTH,
+  adminCancelInput,
+} from "@/modules/orders/schemas-admin";
 
 /**
  * Cada salida mira un contador distinto: finalizar baja el stock real (la
@@ -220,19 +230,21 @@ function CancelDialog({
   customerReadsIt: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
-  const field = useId();
+  const form = useForm<
+    z.input<typeof adminCancelInput>,
+    unknown,
+    z.output<typeof adminCancelInput>
+  >({
+    resolver: zodResolver(adminCancelInput),
+    defaultValues: { orderNumber, reason: "" },
+  });
+  useClearServerError(form);
 
-  function cancel() {
-    setError(null);
+  const cancel = form.handleSubmit((input) => {
     startTransition(async () => {
-      const r = await cancelOrderFromAdmin({
-        orderNumber,
-        reason,
-      });
+      const r = await cancelOrderFromAdmin(input);
       if (!r.ok) {
-        setError(r.message);
+        applyServerErrors(form.setError, r);
         return;
       }
       notify(
@@ -240,7 +252,7 @@ function CancelDialog({
       );
       close();
     });
-  }
+  });
 
   return (
     <Dialog open={open} onOpenChange={(v) => (v ? null : close())}>
@@ -263,30 +275,22 @@ function CancelDialog({
         </div>
 
         {/* Opcional (RF-23). */}
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={field}>Motivo (opcional)</Label>
-          <Textarea
-            id={field}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={MAX_REASON_LENGTH}
-            // Es una frase, no un párrafo; `field-sizing-content` lo estira.
-            className="min-h-16"
-            rows={2}
-            aria-describedby={`${field}-ayuda`}
-          />
-          <p id={`${field}-ayuda`} className="text-caption text-ink-secondary">
-            {customerReadsIt
+        <TextAreaField
+          control={form.control}
+          name="reason"
+          label="Motivo (opcional)"
+          hint={
+            customerReadsIt
               ? "Por ejemplo: «sin stock del rojo». El comprador lo puede ver."
-              : "Por ejemplo: «no contestó». Queda en el historial."}
-          </p>
-        </div>
+              : "Por ejemplo: «no contestó». Queda en el historial."
+          }
+          maxLength={MAX_REASON_LENGTH}
+          // Es una frase, no un párrafo; `field-sizing-content` lo estira.
+          className="min-h-16"
+          rows={2}
+        />
 
-        {error === null ? null : (
-          <p role="alert" className="text-body-sm text-danger">
-            {error}
-          </p>
-        )}
+        <ServerError form={form} />
 
         <DialogFooter>
           <Button variant="secondary" disabled={isPending} onClick={close}>

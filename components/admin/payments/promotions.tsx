@@ -1,9 +1,16 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, useTransition } from "react";
 import { CreditCard, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import type { z } from "zod";
 
-import { FormSection, FormSections } from "@/components/admin/form";
+import { FormSection, FormSections, TextField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
 import { notify } from "@/components/ui/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,9 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetBody,
@@ -30,7 +34,7 @@ import {
 } from "@/components/ui/sheet";
 import { shortDay, todayInArgentina } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { applyServerErrors } from "@/lib/form";
 import {
   normalizeAmount,
   installment,
@@ -51,7 +55,11 @@ import type {
   AdminPromotion,
 } from "@/modules/settings/queries";
 import { promotionSource } from "@/modules/settings/promotions";
-import { MAX_INSTALLMENTS, MIN_INSTALLMENTS } from "@/modules/settings/schemas";
+import {
+  MAX_INSTALLMENTS,
+  MIN_INSTALLMENTS,
+  promotionFormInput,
+} from "@/modules/settings/schemas";
 
 /**
  * Las promociones de cuotas de un medio de pago — RF-40. Un drawer con dos
@@ -289,9 +297,6 @@ function Status({ promotion: p }: { promotion: AdminPromotion }) {
   return <Badge tone="neutral">Vencida</Badge>;
 }
 
-type Field =
-  "plan" | "installments" | "surcharge" | "startsOn" | "endsOn" | "minAmount";
-
 /** El precio de la vista previa cuando la promoción no pide mínimo. */
 const SAMPLE_PRICE = "100000.00";
 
@@ -304,37 +309,31 @@ function Form({
   promotion: AdminPromotion | null;
   onBack: () => void;
 }) {
-  const id = useId();
   const [submitting, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const form = useForm<
+    z.input<typeof promotionFormInput>,
+    unknown,
+    z.output<typeof promotionFormInput>
+  >({
+    resolver: zodResolver(promotionFormInput),
+    defaultValues: {
+      plan: promotion?.plan ?? "",
+      installments: String(promotion?.installments ?? 3),
+      surcharge:
+        promotion && !isZero(promotion.surcharge)
+          ? toEditable(promotion.surcharge)
+          : "",
+      startsOn: promotion?.startsOn ?? todayInArgentina(),
+      endsOn: promotion?.endsOn ?? "",
+      minAmount: promotion?.minAmount ? toEditable(promotion.minAmount) : "",
+    },
+  });
+  useClearServerError(form);
+  const { control } = form;
 
-  const [plan, setPlan] = useState(promotion?.plan ?? "");
-  const [installments, setInstallments] = useState(
-    String(promotion?.installments ?? 3),
-  );
-  const [surcharge, setSurcharge] = useState(
-    promotion && !isZero(promotion.surcharge)
-      ? toEditable(promotion.surcharge)
-      : "",
-  );
-  const [from, setFrom] = useState(promotion?.startsOn ?? todayInArgentina());
-  const [to, setTo] = useState(promotion?.endsOn ?? "");
-  const [minimum, setMinimum] = useState(
-    promotion?.minAmount ? toEditable(promotion.minAmount) : "",
-  );
-
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setErrors(NO_ERRORS);
-
-    const fields = {
-      plan,
-      installments: Number.parseInt(installments, 10),
-      surcharge,
-      startsOn: from,
-      endsOn: to,
-      minAmount: minimum,
-    };
+  const submit = form.handleSubmit(({ installments }) => {
+    // Lo escrito, salvo las cuotas: el servidor lo vuelve a transformar.
+    const fields = { ...form.getValues(), installments };
 
     startTransition(async () => {
       const r = promotion
@@ -342,19 +341,23 @@ function Form({
         : await createPromotion({ paymentMethodId: method.id, ...fields });
 
       if (!r.ok) {
-        setErrors(readErrors<Field>(r));
+        applyServerErrors(form.setError, r);
         return;
       }
 
       notify(
         promotion
           ? "Guardaste la promoción."
-          : `Creaste la promoción de ${fields.installments} cuotas con ${method.name}.`,
+          : `Creaste la promoción de ${installments} cuotas con ${method.name}.`,
       );
       onBack();
     });
-  };
+  });
 
+  const [plan, installments, surcharge, minimum, from] = useWatch({
+    control,
+    name: ["plan", "installments", "surcharge", "minAmount", "startsOn"],
+  });
   const previewData = preview(installments, surcharge, minimum);
 
   return (
@@ -370,148 +373,88 @@ function Form({
         <SheetBody>
           <FormSections>
             <FormSection title="Las cuotas">
-              <Field
-                id={`${id}-plan`}
-                label="Plan"
-                optional
-                error={errors.fields.plan}
-              >
-                <Input
-                  id={`${id}-plan`}
-                  value={plan}
-                  onChange={(e) => setPlan(e.target.value)}
-                  maxLength={40}
-                  autoFocus
-                  aria-invalid={!!errors.fields.plan || undefined}
-                  aria-describedby={
-                    errors.fields.plan ? `${id}-plan-e` : `${id}-plan-ayuda`
-                  }
-                />
-                {errors.fields.plan ? null : (
-                  <FieldHint id={`${id}-plan-ayuda`}>
-                    Como el Plan Z de NaranjaX.
-                  </FieldHint>
-                )}
-              </Field>
+              <TextField
+                control={control}
+                name="plan"
+                label={
+                  <>
+                    Plan{" "}
+                    <span className="font-normal text-ink-secondary">
+                      (opcional)
+                    </span>
+                  </>
+                }
+                hint="Como el Plan Z de NaranjaX."
+                maxLength={40}
+                autoFocus
+              />
 
               <div className="grid grid-cols-2 gap-4">
-                <Field
-                  id={`${id}-cuotas`}
+                <TextField
+                  control={control}
+                  name="installments"
                   label="Cuotas"
-                  error={errors.fields.installments}
-                >
-                  <Input
-                    id={`${id}-cuotas`}
-                    type="number"
-                    inputMode="numeric"
-                    min={MIN_INSTALLMENTS}
-                    max={MAX_INSTALLMENTS}
-                    value={installments}
-                    onChange={(e) => setInstallments(e.target.value)}
-                    required
-                    aria-invalid={!!errors.fields.installments || undefined}
-                    aria-describedby={
-                      errors.fields.installments ? `${id}-cuotas-e` : undefined
-                    }
-                  />
-                </Field>
-                <Field
-                  id={`${id}-recargo`}
+                  type="number"
+                  inputMode="numeric"
+                  min={MIN_INSTALLMENTS}
+                  max={MAX_INSTALLMENTS}
+                  required
+                  fieldClassName="min-w-0"
+                />
+                <TextField
+                  control={control}
+                  name="surcharge"
                   label="Recargo (%)"
-                  error={errors.fields.surcharge}
-                >
-                  <Input
-                    id={`${id}-recargo`}
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={surcharge}
-                    onChange={(e) => setSurcharge(e.target.value)}
-                    aria-invalid={!!errors.fields.surcharge || undefined}
-                    aria-describedby={
-                      errors.fields.surcharge
-                        ? `${id}-recargo-e`
-                        : `${id}-recargo-ayuda`
-                    }
-                  />
-                </Field>
+                  hint="Vacío o 0 es sin interés."
+                  inputMode="decimal"
+                  placeholder="0"
+                  fieldClassName="min-w-0"
+                />
               </div>
-              {errors.fields.surcharge ? null : (
-                <FieldHint id={`${id}-recargo-ayuda`} className="-mt-3">
-                  Vacío o 0 es sin interés.
-                </FieldHint>
-              )}
             </FormSection>
 
             <FormSection title="Cuándo se ve">
               <div className="grid grid-cols-2 gap-4">
-                <Field
-                  id={`${id}-desde`}
+                <TextField
+                  control={control}
+                  name="startsOn"
                   label="Desde"
-                  error={errors.fields.startsOn}
-                >
-                  <Input
-                    id={`${id}-desde`}
-                    type="date"
-                    value={from}
-                    onChange={(e) => setFrom(e.target.value)}
-                    required
-                    aria-invalid={!!errors.fields.startsOn || undefined}
-                    aria-describedby={
-                      errors.fields.startsOn ? `${id}-desde-e` : undefined
-                    }
-                  />
-                </Field>
-                <Field
-                  id={`${id}-hasta`}
-                  label="Hasta"
-                  optional
-                  error={errors.fields.endsOn}
-                >
-                  <Input
-                    id={`${id}-hasta`}
-                    type="date"
-                    value={to}
-                    min={from || undefined}
-                    onChange={(e) => setTo(e.target.value)}
-                    aria-invalid={!!errors.fields.endsOn || undefined}
-                    aria-describedby={
-                      errors.fields.endsOn
-                        ? `${id}-hasta-e`
-                        : `${id}-hasta-ayuda`
-                    }
-                  />
-                </Field>
-              </div>
-              {errors.fields.endsOn ? null : (
-                <FieldHint id={`${id}-hasta-ayuda`} className="-mt-3">
-                  Las dos fechas cuentan. Sin fecha de fin, no vence.
-                </FieldHint>
-              )}
-
-              <Field
-                id={`${id}-minimo`}
-                label="Monto mínimo"
-                optional
-                error={errors.fields.minAmount}
-              >
-                <Input
-                  id={`${id}-minimo`}
-                  inputMode="decimal"
-                  value={minimum}
-                  onChange={(e) => setMinimum(e.target.value)}
-                  aria-invalid={!!errors.fields.minAmount || undefined}
-                  aria-describedby={
-                    errors.fields.minAmount
-                      ? `${id}-minimo-e`
-                      : `${id}-minimo-ayuda`
-                  }
+                  type="date"
+                  required
+                  fieldClassName="min-w-0"
                 />
-                {errors.fields.minAmount ? null : (
-                  <FieldHint id={`${id}-minimo-ayuda`}>
-                    Sobre el precio con descuento. Por debajo, no se muestra.
-                  </FieldHint>
-                )}
-              </Field>
+                <TextField
+                  control={control}
+                  name="endsOn"
+                  label={
+                    <>
+                      Hasta{" "}
+                      <span className="font-normal text-ink-secondary">
+                        (opcional)
+                      </span>
+                    </>
+                  }
+                  hint="Las dos fechas cuentan. Sin fecha de fin, no vence."
+                  type="date"
+                  min={from || undefined}
+                  fieldClassName="min-w-0"
+                />
+              </div>
+
+              <TextField
+                control={control}
+                name="minAmount"
+                label={
+                  <>
+                    Monto mínimo{" "}
+                    <span className="font-normal text-ink-secondary">
+                      (opcional)
+                    </span>
+                  </>
+                }
+                hint="Sobre el precio con descuento. Por debajo, no se muestra."
+                inputMode="decimal"
+              />
             </FormSection>
 
             {previewData ? (
@@ -546,7 +489,7 @@ function Form({
             ) : null}
           </FormSections>
 
-          <FieldError className="mt-5">{errors.general}</FieldError>
+          <ServerError form={form} className="mt-5 outline-none" />
         </SheetBody>
 
         <SheetFooter>
@@ -559,36 +502,6 @@ function Form({
         </SheetFooter>
       </SheetForm>
     </>
-  );
-}
-
-function Field({
-  id,
-  label,
-  optional = false,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  optional?: boolean;
-  error: string | undefined;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <Label htmlFor={id}>
-        {label}
-        {optional ? (
-          <>
-            {" "}
-            <span className="font-normal text-ink-secondary">(opcional)</span>
-          </>
-        ) : null}
-      </Label>
-      {children}
-      {error ? <FieldError id={`${id}-e`}>{error}</FieldError> : null}
-    </div>
   );
 }
 

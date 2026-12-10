@@ -1,8 +1,11 @@
-import type { ActionResult } from "@/lib/action";
+import type { FieldValues, UseFormSetError } from "react-hook-form";
+
+import type { ActionErr, ActionResult } from "@/lib/action";
 
 type ErrorTree = {
   errors?: string[];
-  properties?: Record<string, { errors?: string[] } | undefined>;
+  properties?: Record<string, ErrorTree | undefined>;
+  items?: Array<ErrorTree | undefined>;
 };
 
 export type FormErrors<C extends string = string> = {
@@ -44,21 +47,55 @@ export function readErrors<C extends string = string>(
   };
 }
 
-/**
- * Los errores de un objeto anidado (`direccion.street`): `readErrors` aplana
- * un solo nivel.
- */
-export function sectionErrors<C extends string = string>(
-  result: Extract<ActionResult<unknown>, { ok: false }>,
-  section: string,
-): Partial<Record<C, string>> {
-  const tree = result.details?.fields as ErrorTree | undefined;
-  const branch = tree?.properties?.[section] as ErrorTree | undefined;
+/** Las hojas del árbol de `treeifyError`, con la ruta en puntos de react-hook-form. */
+function leaves(
+  tree: ErrorTree,
+  prefix: string,
+  out: Array<[string, string]>,
+): Array<[string, string]> {
+  const first = tree.errors?.[0];
+  if (prefix && first) out.push([prefix, first]);
 
-  const fields: Partial<Record<C, string>> = {};
-  for (const [field, value] of Object.entries(branch?.properties ?? {})) {
-    const first = value?.errors?.[0];
-    if (first) fields[field as C] = first;
+  for (const [key, child] of Object.entries(tree.properties ?? {})) {
+    if (child) leaves(child, prefix ? `${prefix}.${key}` : key, out);
   }
-  return fields;
+  tree.items?.forEach((child, index) => {
+    if (child) leaves(child, prefix ? `${prefix}.${index}` : `${index}`, out);
+  });
+  return out;
+}
+
+/**
+ * Los errores de una Server Action, en el formulario (TS §6.4): cada campo en
+ * el suyo, el primero con foco; si ninguno es de un campo, arriba, en
+ * `root.server`. `shown` dice qué rutas tienen un campo en pantalla: el error
+ * de una que no lo tiene (una dirección guardada, un renglón que es estado
+ * local) también sale arriba, para que no se pierda.
+ */
+export function applyServerErrors<T extends FieldValues>(
+  setError: UseFormSetError<T>,
+  result: ActionErr,
+  shown: (path: string) => boolean = () => true,
+): void {
+  const tree = result.details?.fields as ErrorTree | undefined;
+  const all = tree ? leaves(tree, "", []) : [];
+  const fields = all.filter(([path]) => shown(path));
+  const hidden = all.find(([path]) => !shown(path));
+
+  fields.forEach(([path, message], index) => {
+    setError(
+      path as Parameters<UseFormSetError<T>>[0],
+      { type: "server", message },
+      index === 0 ? { shouldFocus: true } : undefined,
+    );
+  });
+
+  if (hidden) {
+    setError("root.server", { type: "server", message: hidden[1] });
+  } else if (!fields.length) {
+    setError("root.server", {
+      type: "server",
+      message: tree?.errors?.[0] ?? result.message,
+    });
+  }
 }

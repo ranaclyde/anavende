@@ -50,6 +50,12 @@ test("lo cargado en un producto sobrevive a la recarga", async ({ page }) => {
   await selector.click();
   await page.keyboard.type(brand.slice(0, 5));
   await page.getByRole("option", { name: brand }).click();
+  // Completo: si no, el navegador frena el envío antes de llegar al servidor
+  // (DR §6.6).
+  const category = page.getByRole("combobox", { name: "Categoría" });
+  await category.click();
+  await page.keyboard.type("Tecla");
+  await page.getByRole("option", { name: `Teclados ${word}` }).click();
   await page.getByRole("textbox", { name: "Precio" }).fill("25000");
   const description = page.getByRole("textbox", {
     name: "Descripción del producto",
@@ -78,13 +84,10 @@ test("lo cargado en un producto sobrevive a la recarga", async ({ page }) => {
     "25000",
   );
   await expect(selector).toContainText(brand);
+  await expect(category).toContainText(`Teclados ${word}`);
   await expect(description).toContainText("Mecánico y liviano");
 
   await page.unrouteAll();
-  const category = page.getByRole("combobox", { name: "Categoría" });
-  await category.click();
-  await page.keyboard.type("Tecla");
-  await page.getByRole("option", { name: `Teclados ${word}` }).click();
   await page.getByRole("button", { name: "Crear producto" }).click();
   await page.waitForURL(/\/admin\/productos\/[0-9a-f-]{36}\?agregar=color$/);
   db.trackProduct(new URL(page.url()).pathname.split("/").pop()!);

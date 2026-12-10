@@ -879,7 +879,7 @@ Color:  Negro
 
 **Lo que falta se crea desde el mismo selector** (2026-10-27, F2.13). En el producto y en su variante, el globo termina en un renglón «Crear…»: sin nada escrito dice «Crear una marca»; con algo escrito, «Crear la marca «Sony»». Va fijo debajo de las opciones y no al final del scroll, porque con el catálogo lleno quedaría escondido justo cuando más se busca. Abre el drawer del catálogo (§6.14.3) con el nombre puesto, y al guardar lo creado queda elegido sin perder nada de lo cargado. Desde el producto el drawer no ofrece las relacionadas: se eligen después, en Catálogo. En la variante no es otro drawer encima sino un paso adentro del mismo (§6.14.2), y Escape vuelve al formulario. Por eso «Nuevo producto» ya no pide cargar antes una marca y una categoría.
 
-**Los errores aparecen al salir del campo, no mientras se escribe**, salvo confirmación de contraseña. Validar cada tecla convierte un formulario en una regañina.
+**Los errores aparecen al guardar y se van al corregir** (2026-12-10, #254). Nada se valida antes del primer «Guardar»: validar cada tecla mientras alguien completa el formulario por primera vez lo convierte en una regañina, y validar al salir del campo hace ruido al recorrerlo con Tab. Después de guardar con errores, cada campo se revalida mientras se escribe: el aviso se actualiza mientras el valor siga mal y se apaga apenas está bien, porque en ese momento la persona está corrigiendo justo eso. El aviso general, arriba, se apaga al editar cualquier campo. Lo que solo sabe el servidor —un nombre o un SKU repetido— llega al guardar, cae en su campo y se va igual, al editarlo. La confirmación de contraseña se compara mientras se escribe desde el principio. Hasta el 2026-12-10 esto decía «al salir del campo», y ningún formulario lo hacía.
 
 ### 6.7 Precio
 
@@ -1902,6 +1902,7 @@ Se usa como base y se le mapean los tokens en lugar de reescribir componentes.
 | `Dialog` | Radio 20px; el botón de confirmación destructiva va **relleno** acá |
 | `Table` | Alto de fila 44px, cabecera fija |
 | `Skeleton` | Con la forma real del contenido |
+| `Field` | Con lo de §6.6: `FieldError` lleva ícono y `role="alert"`, y el control apunta con `aria-describedby` al error, o a la ayuda si no hay. En los formularios del panel desde 2026-12-10 (#254); la tienda, y los avisos del panel que no son de un formulario (fotos, logo), siguen con `components/ui/field-error.tsx` hasta #266 |
 
 **Componentes propios, que no vienen de shadcn:** tarjeta de producto, precio, selector de color, galería, buscador con botón de envío, el bloque de avisos del carrito, y el chip de logo (§6.10) y el editor de descripción con su bloque de texto renderizado (§6.11).
 

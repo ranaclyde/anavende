@@ -1,7 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import type { z } from "zod";
 import {
   DropletOff,
   Droplets,
@@ -15,6 +18,10 @@ import Link from "next/link";
 
 import { ItemEdit } from "@/components/admin/catalog/edit";
 import { FormSection, FormSections } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
 import { SectionCard } from "@/components/admin/card";
 import { AdminEmpty } from "@/components/admin/empty";
 import { DownloadPhotos } from "@/components/admin/products/download-photos";
@@ -40,9 +47,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ColorSwatch } from "@/components/ui/color-swatch";
+import {
+  Field,
+  FieldDescription,
+  FieldError as FormFieldError,
+  FieldLabel,
+  controlProps,
+} from "@/components/ui/field";
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import {
   SearchableSelect,
@@ -58,7 +72,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { applyServerErrors } from "@/lib/form";
 import {
   addVariant,
   editVariant,
@@ -69,6 +83,10 @@ import type {
   ColorOption,
   AdminVariant,
 } from "@/modules/catalog/variants/queries";
+import {
+  ONLY_VARIANT,
+  variantFormInput,
+} from "@/modules/catalog/variants/schemas";
 
 // Solo en la edición: una imagen se guarda en
 // `productos/{productId}/{variantId}/…`, y sin producto no hay dónde.
@@ -80,7 +98,7 @@ const CARD =
   "flex flex-col gap-3 rounded-panel-card border border-border bg-surface-sunken p-3";
 
 /** El valor para la variante sin color. */
-const ONLY = "unico";
+const ONLY = ONLY_VARIANT;
 
 const NO_SECOND = "";
 
@@ -100,6 +118,16 @@ function nameOf(v: { colorName: string | null }): string {
 
 function initialColor(v: AdminVariant | null): string {
   return v ? (v.colorId ?? ONLY) : "";
+}
+
+/** Lo que muestra el formulario de una variante, o de una nueva. */
+function formValues(v: AdminVariant | null) {
+  return {
+    colorId: initialColor(v),
+    secondaryColorId: v?.secondaryColorId ?? NO_SECOND,
+    stockTotal: String(v?.stockTotal ?? 0),
+    isActive: v?.isActive ?? true,
+  };
 }
 
 export function ProductVariants({
@@ -619,10 +647,6 @@ function Empty({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-type Field = "colorId" | "secondaryColorId" | "stockTotal";
-
-const INTEGER = /^\d{1,7}$/;
-
 function VariantEdit({
   open,
   productId,
@@ -651,11 +675,20 @@ function VariantEdit({
   // página saltaría hasta ahí antes de bajar a la tarjeta nueva.
   const focusPhotos = useRef(false);
   const [submitting, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
-  const [color, setColor] = useState(() => initialColor(variant));
-  const [color2, setColor2] = useState(variant?.secondaryColorId ?? NO_SECOND);
-  const [stock, setStock] = useState(String(variant?.stockTotal ?? 0));
-  const [isActive, setIsActive] = useState(variant?.isActive ?? true);
+  const form = useForm<
+    z.input<typeof variantFormInput>,
+    unknown,
+    z.output<typeof variantFormInput>
+  >({
+    resolver: zodResolver(variantFormInput),
+    defaultValues: formValues(variant),
+  });
+  useClearServerError(form);
+  const { control } = form;
+  const [color, color2] = useWatch({
+    control,
+    name: ["colorId", "secondaryColorId"],
+  });
 
   /** Un paso adentro del drawer, no otro encima. `para`: qué selector. */
   const [creating, setCreating] = useState<{
@@ -677,11 +710,7 @@ function VariantEdit({
   if (seen.open !== open || seen.variant !== variant) {
     setSeen({ open, variant });
     if (open) {
-      setErrors(NO_ERRORS);
-      setColor(initialColor(variant));
-      setColor2(variant?.secondaryColorId ?? NO_SECOND);
-      setStock(String(variant?.stockTotal ?? 0));
-      setIsActive(variant?.isActive ?? true);
+      form.reset(formValues(variant));
       setCreating(null);
     }
   }
@@ -720,48 +749,14 @@ function VariantEdit({
 
   const hasColors = colors.some((c) => c.isActive || c.id === variant?.colorId);
 
-  const validStock = INTEGER.test(stock.trim());
-
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setErrors(NO_ERRORS);
-
-    if (!color) {
-      setErrors({
-        ...NO_ERRORS,
-        fields: {
-          colorId: "Elegí un color, o «Único» si no se vende por color.",
-        },
-      });
-      return;
-    }
-
-    if (!validStock) {
-      setErrors({
-        ...NO_ERRORS,
-        fields: {
-          stockTotal: "Poné cuántas unidades hay, en números enteros.",
-        },
-      });
-      return;
-    }
-
-    const data = {
-      colorId: color === ONLY ? null : color,
-      // El segundo puede haber quedado elegido de antes de pasar a «Único».
-      secondaryColorId: withColor ? second : null,
-      // `Number.parseInt`: la regla de lint prohíbe `Number` por los montos.
-      stockTotal: Number.parseInt(stock.trim(), 10),
-      isActive,
-    };
-
+  const save = (data: z.output<typeof variantFormInput>) => {
     startTransition(async () => {
       const r = variant
         ? await editVariant({ id: variant.id, ...data })
         : await addVariant({ productId, ...data });
 
       if (!r.ok) {
-        setErrors(readErrors<Field>(r));
+        applyServerErrors(form.setError, r);
         return;
       }
 
@@ -786,6 +781,9 @@ function VariantEdit({
       onClose();
     });
   };
+  // Armado al enviar y no al pintar: `save` escribe un ref.
+  const submit = (e: React.FormEvent<HTMLFormElement>) =>
+    form.handleSubmit(save)(e);
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -816,11 +814,14 @@ function VariantEdit({
                 { id, name, hexCode, isActive: true },
                 ...before,
               ]);
-              if (creating.forField === "color") {
-                setColor(id);
-              } else {
-                setColor2(id);
-              }
+              form.setValue(
+                creating.forField === "color" ? "colorId" : "secondaryColorId",
+                id,
+                {
+                  shouldDirty: true,
+                  shouldValidate: form.formState.isSubmitted,
+                },
+              );
             }}
           />
         ) : (
@@ -844,171 +845,208 @@ function VariantEdit({
                 {/* Dos secciones, por la regla del aire. */}
                 <FormSections>
                   <FormSection>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor={`${baseId}-color`}>Color</Label>
-                      <SearchableSelect
-                        id={`${baseId}-color`}
-                        value={color}
-                        onValueChange={(v) => {
-                          setColor(v);
-                          // El segundo no puede repetir al primero.
-                          if (v === color2) setColor2(NO_SECOND);
-                        }}
-                        aria-invalid={!!errors.fields.colorId || undefined}
-                        aria-describedby={
-                          errors.fields.colorId
-                            ? `${baseId}-e-color`
-                            : `${baseId}-ayuda-color`
-                        }
-                        options={[
-                          {
-                            value: ONLY,
-                            label: "Único — no se vende por color",
-                            note: takenIds.has(ONLY) ? "ya cargado" : undefined,
-                            disabled: takenIds.has(ONLY),
-                            swatch: <SmallSample hex={null} />,
-                          },
-                          ...offered.map((c) =>
-                            colorOption(
-                              c,
-                              takenIds.has(combination(c.id, second)),
-                            ),
-                          ),
-                        ]}
-                        placeholder="Elegí un color"
-                        searchPlaceholder="Buscar un color…"
-                        noResults="No hay ningún color con ese nombre."
-                        create={offerCreate("color")}
-                      />
-                      {errors.fields.colorId ? (
-                        <FieldError id={`${baseId}-e-color`}>
-                          {errors.fields.colorId}
-                        </FieldError>
-                      ) : (
-                        <FieldHint id={`${baseId}-ayuda-color`}>
-                          {/* Sin colores, dice que igual se puede seguir. */}
-                          {!hasColors
-                            ? "Podés venderlo sin colores, o crear uno desde la lista."
-                            : color === ONLY
-                              ? // Corta a propósito: «Único» saca del filtro.
-                                "Solo si el color no importa, como en una memoria RAM."
-                              : "Si no está, escribilo y crealo desde la lista."}
-                        </FieldHint>
-                      )}
-                    </div>
+                    <Controller
+                      control={control}
+                      name="colorId"
+                      render={({ field, fieldState }) => {
+                        const aria = controlProps(
+                          `${baseId}-color`,
+                          fieldState.invalid,
+                          true,
+                        );
+                        return (
+                          <Field>
+                            <FieldLabel htmlFor={aria.id}>Color</FieldLabel>
+                            <SearchableSelect
+                              {...aria}
+                              ref={field.ref}
+                              value={field.value}
+                              onValueChange={(v) => {
+                                field.onChange(v);
+                                // El segundo no puede repetir al primero.
+                                if (v === color2) {
+                                  form.setValue("secondaryColorId", NO_SECOND);
+                                }
+                              }}
+                              options={[
+                                {
+                                  value: ONLY,
+                                  label: "Único — no se vende por color",
+                                  note: takenIds.has(ONLY)
+                                    ? "ya cargado"
+                                    : undefined,
+                                  disabled: takenIds.has(ONLY),
+                                  swatch: <SmallSample hex={null} />,
+                                },
+                                ...offered.map((c) =>
+                                  colorOption(
+                                    c,
+                                    takenIds.has(combination(c.id, second)),
+                                  ),
+                                ),
+                              ]}
+                              placeholder="Elegí un color"
+                              searchPlaceholder="Buscar un color…"
+                              noResults="No hay ningún color con ese nombre."
+                              create={offerCreate("color")}
+                            />
+                            {fieldState.invalid ? null : (
+                              <FieldDescription id={`${aria.id}-ayuda`}>
+                                {/* Sin colores, dice que igual se puede seguir. */}
+                                {!hasColors
+                                  ? "Podés venderlo sin colores, o crear uno desde la lista."
+                                  : color === ONLY
+                                    ? // Corta a propósito: «Único» saca del filtro.
+                                      "Solo si el color no importa, como en una memoria RAM."
+                                    : "Si no está, escribilo y crealo desde la lista."}
+                              </FieldDescription>
+                            )}
+                            <FormFieldError
+                              id={`${aria.id}-error`}
+                              errors={[fieldState.error]}
+                            />
+                          </Field>
+                        );
+                      }}
+                    />
 
                     {withColor && (
-                      <div className="flex flex-col gap-1.5">
-                        <Label htmlFor={`${baseId}-color2`}>
-                          Segundo color{" "}
-                          <span className="font-normal text-ink-secondary">
-                            (opcional)
-                          </span>
-                        </Label>
-                        <SearchableSelect
-                          id={`${baseId}-color2`}
-                          value={color2}
-                          onValueChange={setColor2}
-                          aria-invalid={
-                            !!errors.fields.secondaryColorId || undefined
-                          }
-                          aria-describedby={
-                            errors.fields.secondaryColorId
-                              ? `${baseId}-e-color2`
-                              : `${baseId}-ayuda-color2`
-                          }
-                          options={[
-                            {
-                              value: NO_SECOND,
-                              label: "Ninguno — es de un solo color",
-                              note: takenIds.has(combination(color, null))
-                                ? "ya cargado"
-                                : undefined,
-                              disabled: takenIds.has(combination(color, null)),
-                            },
-                            ...offered
-                              .filter((c) => c.id !== color)
-                              .map((c) =>
-                                colorOption(
-                                  c,
-                                  takenIds.has(combination(color, c.id)),
-                                ),
-                              ),
-                          ]}
-                          placeholder="Ninguno — es de un solo color"
-                          searchPlaceholder="Buscar un color…"
-                          noResults="No hay ningún color con ese nombre."
-                          create={offerCreate("color2")}
-                        />
-                        {errors.fields.secondaryColorId ? (
-                          <FieldError id={`${baseId}-e-color2`}>
-                            {errors.fields.secondaryColorId}
-                          </FieldError>
-                        ) : (
-                          <FieldHint id={`${baseId}-ayuda-color2`}>
-                            Para productos de dos colores, como negro con rojo.
-                          </FieldHint>
-                        )}
-                      </div>
+                      <Controller
+                        control={control}
+                        name="secondaryColorId"
+                        render={({ field, fieldState }) => {
+                          const aria = controlProps(
+                            `${baseId}-color2`,
+                            fieldState.invalid,
+                            true,
+                          );
+                          return (
+                            <Field>
+                              <FieldLabel htmlFor={aria.id}>
+                                Segundo color{" "}
+                                <span className="font-normal text-ink-secondary">
+                                  (opcional)
+                                </span>
+                              </FieldLabel>
+                              <SearchableSelect
+                                {...aria}
+                                ref={field.ref}
+                                value={field.value}
+                                onValueChange={field.onChange}
+                                options={[
+                                  {
+                                    value: NO_SECOND,
+                                    label: "Ninguno — es de un solo color",
+                                    note: takenIds.has(combination(color, null))
+                                      ? "ya cargado"
+                                      : undefined,
+                                    disabled: takenIds.has(
+                                      combination(color, null),
+                                    ),
+                                  },
+                                  ...offered
+                                    .filter((c) => c.id !== color)
+                                    .map((c) =>
+                                      colorOption(
+                                        c,
+                                        takenIds.has(combination(color, c.id)),
+                                      ),
+                                    ),
+                                ]}
+                                placeholder="Ninguno — es de un solo color"
+                                searchPlaceholder="Buscar un color…"
+                                noResults="No hay ningún color con ese nombre."
+                                create={offerCreate("color2")}
+                              />
+                              {fieldState.invalid ? null : (
+                                <FieldDescription id={`${aria.id}-ayuda`}>
+                                  Para productos de dos colores, como negro con
+                                  rojo.
+                                </FieldDescription>
+                              )}
+                              <FormFieldError
+                                id={`${aria.id}-error`}
+                                errors={[fieldState.error]}
+                              />
+                            </Field>
+                          );
+                        }}
+                      />
                     )}
                   </FormSection>
 
                   <FormSection>
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor={`${baseId}-stock`}>Stock</Label>
-                      <Input
-                        id={`${baseId}-stock`}
-                        // No `type="number"`: la rueda cambiaría el stock.
-                        inputMode="numeric"
-                        value={stock}
-                        onChange={(e) => setStock(e.target.value)}
-                        className="tabular-nums"
-                        aria-invalid={!!errors.fields.stockTotal || undefined}
-                        aria-describedby={
-                          errors.fields.stockTotal
-                            ? `${baseId}-e-stock`
-                            : `${baseId}-ayuda-stock`
-                        }
-                      />
-                      {errors.fields.stockTotal ? (
-                        <FieldError id={`${baseId}-e-stock`}>
-                          {errors.fields.stockTotal}
-                        </FieldError>
-                      ) : (
-                        <FieldHint id={`${baseId}-ayuda-stock`}>
-                          Las unidades que hay. Cada cambio queda registrado
-                          como un ajuste.
-                          {variant && variant.reservedStock > 0
-                            ? variant.reservedStock === 1
-                              ? " Hay 1 reservada, así que no puede bajar de ese número."
-                              : ` Hay ${variant.reservedStock} reservadas, así que no puede bajar de ese número.`
-                            : ""}
-                        </FieldHint>
-                      )}
-                    </div>
+                    <Controller
+                      control={control}
+                      name="stockTotal"
+                      render={({ field, fieldState }) => {
+                        const aria = controlProps(
+                          `${baseId}-stock`,
+                          fieldState.invalid,
+                          true,
+                        );
+                        return (
+                          <Field>
+                            <FieldLabel htmlFor={aria.id}>Stock</FieldLabel>
+                            <Input
+                              {...field}
+                              {...aria}
+                              // No `type="number"`: la rueda cambiaría el stock.
+                              inputMode="numeric"
+                              className="tabular-nums"
+                            />
+                            {fieldState.invalid ? null : (
+                              <FieldDescription id={`${aria.id}-ayuda`}>
+                                Las unidades que hay. Cada cambio queda
+                                registrado como un ajuste.
+                                {variant && variant.reservedStock > 0
+                                  ? variant.reservedStock === 1
+                                    ? " Hay 1 reservada, así que no puede bajar de ese número."
+                                    : ` Hay ${variant.reservedStock} reservadas, así que no puede bajar de ese número.`
+                                  : ""}
+                              </FieldDescription>
+                            )}
+                            <FormFieldError
+                              id={`${aria.id}-error`}
+                              errors={[fieldState.error]}
+                            />
+                          </Field>
+                        );
+                      }}
+                    />
 
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center gap-2">
-                        <Checkbox
-                          id={`${baseId}-activa`}
-                          checked={isActive}
-                          onCheckedChange={(v) => setIsActive(v === true)}
-                          aria-describedby={`${baseId}-ayuda-activa`}
+                        <Controller
+                          control={control}
+                          name="isActive"
+                          render={({ field }) => (
+                            <Checkbox
+                              id={`${baseId}-activa`}
+                              ref={field.ref}
+                              checked={field.value}
+                              onCheckedChange={(v) =>
+                                field.onChange(v === true)
+                              }
+                              onBlur={field.onBlur}
+                              aria-describedby={`${baseId}-ayuda-activa`}
+                            />
+                          )}
                         />
                         <Label htmlFor={`${baseId}-activa`}>
                           Se ofrece en la tienda
                         </Label>
                       </div>
-                      <FieldHint id={`${baseId}-ayuda-activa`}>
+                      <FieldDescription id={`${baseId}-ayuda-activa`}>
                         {productIsActive
                           ? "Si la desactivás, el color deja de aparecer en la ficha y el resto sigue igual."
                           : "El producto está inactivo, así que por ahora no se ve ningún color."}
-                      </FieldHint>
+                      </FieldDescription>
                     </div>
                   </FormSection>
                 </FormSections>
 
-                <FieldError className="mt-5">{errors.general}</FieldError>
+                <ServerError form={form} className="mt-5 outline-none" />
               </SheetBody>
 
               <SheetFooter>

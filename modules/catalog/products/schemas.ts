@@ -1,34 +1,15 @@
-import "server-only";
-
 import { z } from "zod";
 
 import { normalizeAmount, compare, isMoney, money } from "@/lib/money";
-import {
-  TEXT_LIMIT,
-  textLength,
-  sanitizeMarkdown,
-} from "@/modules/content/markdown";
 
-// `server-only` a propósito: la validación sanitiza, y el formulario no tiene
-// que poder importarla.
+// Lo importa el formulario (TS §6.4). Lo que sanea la descripción vive en
+// `schemas.server.ts`: el sanitizador arrastra el parseador.
 
 const name = z
   .string()
   .trim()
   .min(2, "El nombre necesita al menos 2 caracteres.")
   .max(120, "El nombre no puede pasar de 120 caracteres.");
-
-/**
- * Se sanitiza en la validación, no en el handler, para que no se olvide. El
- * límite se mide después de sanitizar y sobre el texto, no sobre el Markdown.
- */
-const description = z
-  .string()
-  .default("")
-  .transform(sanitizeMarkdown)
-  .refine((md) => textLength(md) <= TEXT_LIMIT, {
-    message: `La descripción no puede pasar de ${TEXT_LIMIT.toLocaleString("es-AR")} caracteres.`,
-  });
 
 /** Se valida como texto: pasarlo a `number` pierde precisión (TECHNICAL-SPEC §7.1). */
 const amount = (message: string) =>
@@ -58,10 +39,11 @@ const sku = z
   .default("")
   .transform((v) => v || null);
 
-const fields = {
+export const productFields = {
   name: name,
   sku,
-  description: description,
+  /** En el navegador, solo texto: el servidor la sanea y mide su largo. */
+  description: z.string().default(""),
   brandId: z.uuid("Elegí una marca."),
   categoryId: z.uuid("Elegí una categoría."),
   price: price,
@@ -72,7 +54,7 @@ const fields = {
 };
 
 /** RN-04b. El error va en `discount` para que el formulario lo muestre ahí. */
-const discountRule = (
+export const discountRule = (
   value: { price: string; discount: string },
   ctx: z.RefinementCtx,
 ) => {
@@ -89,10 +71,15 @@ const discountRule = (
   }
 };
 
-export const createProductInput = z.object(fields).superRefine(discountRule);
-
-export const editProductInput = z
-  .object({ id: z.uuid(), ...fields })
+/** El formulario: un descuento vacío es «sin oferta», como `0`. */
+export const productFormInput = z
+  .object({
+    ...productFields,
+    discount: z
+      .string()
+      .transform((v) => v.trim() || "0")
+      .pipe(discount),
+  })
   .superRefine(discountRule);
 
 export const productIdInput = z.object({ id: z.uuid() });

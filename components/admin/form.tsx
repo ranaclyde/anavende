@@ -1,10 +1,22 @@
 "use client";
 
 import { useId } from "react";
+import {
+  Controller,
+  type Control,
+  type ControllerRenderProps,
+  type FieldPath,
+  type FieldValues,
+} from "react-hook-form";
 
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input, Textarea } from "@/components/ui/input";
+import {
+  Field as FieldBox,
+  FieldDescription,
+  FieldError as FormFieldError,
+  FieldLabel,
+  controlProps,
+} from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,6 +25,7 @@ import { cn } from "@/lib/utils";
  */
 export function Option({
   id,
+  ref,
   name,
   selected,
   onSelect,
@@ -20,6 +33,8 @@ export function Option({
   detail,
 }: {
   id?: string;
+  /** Para que react-hook-form lleve el foco al grupo cuando falla. */
+  ref?: React.Ref<HTMLInputElement>;
   name: string;
   selected: boolean;
   onSelect: () => void;
@@ -38,6 +53,7 @@ export function Option({
     >
       <input
         id={id}
+        ref={ref}
         type="radio"
         name={name}
         checked={selected}
@@ -49,54 +65,6 @@ export function Option({
         <span className="text-caption text-ink-secondary">{detail}</span>
       </span>
     </label>
-  );
-}
-
-/**
- * Un campo con su etiqueta, su ayuda y su error.
- *
- * El `id` se puede imponer desde afuera para llevar el foco al primer campo
- * que falló. `aria-describedby` apunta al error cuando lo hay, y a la ayuda
- * cuando no: la ayuda se esconde con error.
- */
-export function Field({
-  label,
-  value,
-  onValueChange,
-  error,
-  hint,
-  id,
-  ...rest
-}: {
-  label: string;
-  value: string;
-  onValueChange: (v: string) => void;
-  error?: string;
-  hint?: string;
-} & React.ComponentProps<typeof Input>) {
-  const own = useId();
-  const fieldId = id ?? own;
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={fieldId}>{label}</Label>
-      <Input
-        id={fieldId}
-        value={value}
-        onChange={(ev) => onValueChange(ev.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={
-          error ? `${fieldId}-error` : hint ? `${fieldId}-ayuda` : undefined
-        }
-        {...rest}
-      />
-      {hint && !error ? (
-        <p id={`${fieldId}-ayuda`} className="text-caption text-ink-secondary">
-          {hint}
-        </p>
-      ) : null}
-      <FieldError id={`${fieldId}-error`}>{error}</FieldError>
-    </div>
   );
 }
 
@@ -151,5 +119,125 @@ export function FormSection({
       ) : null}
       {children}
     </section>
+  );
+}
+
+type FieldOf<T extends FieldValues, O extends FieldValues = T> = {
+  /** Con su tipo de salida: los esquemas que transforman lo cambian. */
+  control: Control<T, unknown, O>;
+  name: FieldPath<T>;
+  label: React.ReactNode;
+  hint?: React.ReactNode;
+};
+
+/**
+ * Un campo de un formulario de react-hook-form (TS §6.4): el patrón de la
+ * guía de shadcn —`Controller` y `Field`— para el caso de todos los días. La
+ * ayuda se esconde con error, y el control apunta a lo que se ve.
+ */
+function ControlledField<T extends FieldValues, O extends FieldValues = T>({
+  control,
+  name,
+  label,
+  hint,
+  id,
+  className,
+  render,
+}: FieldOf<T, O> & {
+  id?: string;
+  className?: string;
+  render: (
+    field: ControllerRenderProps<T, FieldPath<T>>,
+    aria: ReturnType<typeof controlProps>,
+  ) => React.ReactNode;
+}) {
+  const own = useId();
+  const fieldId = id ?? `${own}-${name}`;
+
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <FieldBox className={className}>
+          <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
+          {render(
+            field,
+            controlProps(fieldId, fieldState.invalid, Boolean(hint)),
+          )}
+          {hint && !fieldState.invalid ? (
+            <FieldDescription id={`${fieldId}-ayuda`}>{hint}</FieldDescription>
+          ) : null}
+          <FormFieldError id={`${fieldId}-error`} errors={[fieldState.error]} />
+        </FieldBox>
+      )}
+    />
+  );
+}
+
+type NativeProps<C extends React.ElementType> = Omit<
+  React.ComponentProps<C>,
+  "name" | "value" | "onChange" | "onBlur" | "ref" | "id" | "className"
+> & {
+  id?: string;
+  /** Va al control, como en `Input`; `fieldClassName`, a la caja de todo. */
+  className?: string;
+  fieldClassName?: string;
+};
+
+export function TextField<T extends FieldValues, O extends FieldValues = T>({
+  control,
+  name,
+  label,
+  hint,
+  id,
+  className,
+  fieldClassName,
+  ...rest
+}: FieldOf<T, O> & NativeProps<typeof Input>) {
+  return (
+    <ControlledField
+      {...{ control, name, label, hint, id }}
+      className={fieldClassName}
+      render={(field, aria) => (
+        <Input
+          {...rest}
+          {...field}
+          value={field.value ?? ""}
+          className={className}
+          {...aria}
+        />
+      )}
+    />
+  );
+}
+
+export function TextAreaField<
+  T extends FieldValues,
+  O extends FieldValues = T,
+>({
+  control,
+  name,
+  label,
+  hint,
+  id,
+  className,
+  fieldClassName,
+  ...rest
+}: FieldOf<T, O> & NativeProps<typeof Textarea>) {
+  return (
+    <ControlledField
+      {...{ control, name, label, hint, id }}
+      className={fieldClassName}
+      render={(field, aria) => (
+        <Textarea
+          {...rest}
+          {...field}
+          value={field.value ?? ""}
+          className={className}
+          {...aria}
+        />
+      )}
+    />
   );
 }

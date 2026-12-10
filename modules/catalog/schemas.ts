@@ -79,6 +79,20 @@ export const editColorInput = z.object({
   hexCode: hex,
 });
 
+/**
+ * El formulario de marca, categoría y color (TS §6.4): los mismos campos para
+ * los tres, y cada uno valida solo los suyos. Manda lo escrito, y el servidor
+ * lo vuelve a transformar con el esquema de su tipo.
+ */
+export function catalogItemFormInput(kind: ItemType) {
+  return z.object({
+    name: name,
+    hexCode: kind === "color" ? hex : z.string(),
+    isFeatured: z.boolean(),
+    description: kind === "categoria" ? categoryText : z.string(),
+  });
+}
+
 export const itemRefInput = z.object({
   kind: z.enum(ITEM_TYPES),
   id: z.uuid(),

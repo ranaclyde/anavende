@@ -67,6 +67,41 @@ export const editVariantInput = z
   })
   .superRefine(validSecondColor);
 
+/** El valor del selector para la variante sin color. */
+export const ONLY_VARIANT = "unico";
+
+/**
+ * El formulario (TS §6.4): los colores salen de los selectores como texto —
+ * «Único» es un valor más, y vacío es «ninguno»— y el stock se escribe. La
+ * salida es lo que piden `createVariantInput` y `editVariantInput`.
+ */
+export const variantFormInput = z
+  .object({
+    colorId: z
+      .string()
+      .min(1, "Elegí un color, o «Único» si no se vende por color.")
+      .transform((v) => (v === ONLY_VARIANT ? null : v))
+      .pipe(colorId),
+    secondaryColorId: z
+      .string()
+      .transform((v) => v || null)
+      .pipe(z.uuid("Elegí el segundo color.").nullable()),
+    stockTotal: z
+      .string()
+      .trim()
+      // `Number` daría 1,5 o 1e3: lo que no es un entero no pasa.
+      .regex(/^\d{1,7}$/, "Poné cuántas unidades hay, en números enteros.")
+      .pipe(z.coerce.number())
+      .pipe(stock),
+    isActive: z.boolean(),
+  })
+  // El segundo puede haber quedado elegido de antes de pasar a «Único».
+  .transform((v) => ({
+    ...v,
+    secondaryColorId: v.colorId ? v.secondaryColorId : null,
+  }))
+  .superRefine(validSecondColor);
+
 export const variantIdInput = z.object({ id: z.uuid() });
 
 export const productIdInput = z.object({ productId: z.uuid() });
