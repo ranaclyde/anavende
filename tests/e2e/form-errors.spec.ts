@@ -136,3 +136,39 @@ test("registrar y anular una devolución: el motivo", async ({ page }) => {
   });
   await cancel.getByRole("button", { name: "No, dejarla" }).click();
 });
+
+test("alta de una cuenta: el email", async ({ page }) => {
+  await page.goto("/admin/usuarios/nuevo");
+  await page.getByLabel("Nombre").fill("Lucía");
+  await page.getByLabel("Apellido").fill("Prueba");
+  await page.getByLabel("Teléfono").fill("1155555555");
+
+  await expectErrorClears({
+    field: page.getByLabel("Email"),
+    bad: "lucia",
+    good: `lucia-${word}@ejemplo.test`,
+    message: "Ese email no parece válido.",
+    save: page.getByRole("button", { name: "Crear cuenta y mandar el email" }),
+  });
+});
+
+test("datos de una cuenta: el teléfono, y lo guardado vuelve sin el +549", async ({
+  page,
+}) => {
+  await page.goto(`/admin/usuarios/${customer.id}`);
+  const phone = page.getByLabel("Teléfono");
+  const save = page.getByRole("button", { name: "Guardar datos" });
+
+  await expectErrorClears({
+    field: phone,
+    bad: "12",
+    good: "1123456789",
+    message: "Le faltan 8 números",
+    save,
+  });
+
+  await save.click();
+  await expect(page.getByText("Datos guardados.")).toBeVisible();
+  await expect(phone).toHaveValue("1123456789");
+  await expect(save).toBeDisabled();
+});

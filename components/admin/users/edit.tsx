@@ -1,12 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
-import { Field } from "@/components/admin/form";
+import { TextField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
 import { Button } from "@/components/ui/button";
-import { readErrors, NO_ERRORS } from "@/lib/form";
+import { applyServerErrors } from "@/lib/form";
 import { localPhone } from "@/lib/phone";
 import { saveUserData } from "@/modules/users/admin/actions";
+import { editUserInput } from "@/modules/users/admin/schemas";
 
 /**
  * Corregir los datos de una cuenta — RF-26. El email no está: lo guarda
@@ -24,100 +32,72 @@ export function EditUserDetails({
   };
 }) {
   const [saving, startTransition] = useTransition();
-  const [errors, setErrors] = useState(NO_ERRORS);
   const [saved, setSaved] = useState(false);
-
-  const [firstName, setFirstName] = useState(user.firstName);
-  const [lastName, setLastName] = useState(user.lastName);
-  // Sin el `+549`: el campo ya muestra el +54 (`Input`, `type="tel"`).
-  const [phone, setPhone] = useState(localPhone(user.phone));
-
-  /**
-   * Con qué se compara para saber si hay algo sin guardar: lo que confirmó el
-   * servidor, no las props. El esquema normaliza el teléfono, y con las props
-   * quedarían cambios pendientes para siempre.
-   */
-  const [savedInDb, setSavedInDb] = useState({
-    firstName: user.firstName,
-    lastName: user.lastName,
-    phone: localPhone(user.phone),
+  const form = useForm<
+    z.input<typeof editUserInput>,
+    unknown,
+    z.output<typeof editUserInput>
+  >({
+    resolver: zodResolver(editUserInput),
+    defaultValues: {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      // Sin el `+549`: el campo ya muestra el +54 (`Input`, `type="tel"`).
+      phone: localPhone(user.phone),
+    },
   });
+  useClearServerError(form);
+  const { control } = form;
 
-  const change =
-    firstName !== savedInDb.firstName ||
-    lastName !== savedInDb.lastName ||
-    phone !== savedInDb.phone;
+  // «Datos guardados» se va al volver a tocar un campo.
+  useEffect(
+    () =>
+      form.subscribe({
+        formState: { values: true },
+        callback: () => setSaved(false),
+      }),
+    [form],
+  );
 
-  function save() {
-    setErrors(NO_ERRORS);
-    setSaved(false);
-
+  const save = form.handleSubmit((input) => {
     startTransition(async () => {
-      const r = await saveUserData({
-        id: user.id,
-        firstName,
-        lastName,
-        phone,
-      });
+      const r = await saveUserData(input);
 
       if (!r.ok) {
-        setErrors(readErrors<"firstName" | "lastName" | "phone">(r));
+        applyServerErrors(form.setError, r);
         return;
       }
 
-      // Los campos muestran lo guardado: el teléfono normalizado, sin el `+549`.
-      const savedValues = {
-        ...r.data,
+      // Lo guardado pasa a ser el punto de comparación, con el teléfono
+      // normalizado y sin el `+549`: con las props quedarían cambios
+      // pendientes para siempre.
+      form.reset({
+        id: user.id,
+        firstName: r.data.firstName,
+        lastName: r.data.lastName,
         phone: localPhone(r.data.phone ?? null),
-      };
-      setFirstName(savedValues.firstName);
-      setLastName(savedValues.lastName);
-      setPhone(savedValues.phone);
-      setSavedInDb(savedValues);
+      });
       setSaved(true);
     });
-  }
+  });
 
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field
-          label="Nombre"
-          value={firstName}
-          onValueChange={(v) => {
-            setFirstName(v);
-            setSaved(false);
-          }}
-          error={errors.fields.firstName}
-        />
-        <Field
-          label="Apellido"
-          value={lastName}
-          onValueChange={(v) => {
-            setLastName(v);
-            setSaved(false);
-          }}
-          error={errors.fields.lastName}
-        />
+        <TextField control={control} name="firstName" label="Nombre" />
+        <TextField control={control} name="lastName" label="Apellido" />
       </div>
 
-      <Field
+      <TextField
+        control={control}
+        name="phone"
         label="Teléfono"
         type="tel"
-        value={phone}
-        onValueChange={(v) => {
-          setPhone(v);
-          setSaved(false);
-        }}
-        error={errors.fields.phone}
         hint="Con característica, por ejemplo 11 5555 5555."
       />
 
-      {errors.general === null ? null : (
-        <p role="alert" className="text-body-sm text-danger">
-          {errors.general}
-        </p>
-      )}
+      <ServerError form={form} />
 
       <div className="flex items-center justify-end gap-3">
         {/* Se anuncia (§9). Desaparece al volver a tocar un campo. */}
@@ -129,7 +109,7 @@ export function EditUserDetails({
         <Button
           variant="brand"
           size="sm"
-          disabled={!change}
+          disabled={!form.formState.isDirty}
           loading={saving}
           loadingLabel="Guardando"
           onClick={save}
