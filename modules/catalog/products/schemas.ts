@@ -71,8 +71,15 @@ export const discountRule = (
   }
 };
 
+/** El formulario: un descuento vacío es «sin oferta», como `0`. */
 export const productFormInput = z
-  .object(productFields)
+  .object({
+    ...productFields,
+    discount: z
+      .string()
+      .transform((v) => v.trim() || "0")
+      .pipe(discount),
+  })
   .superRefine(discountRule);
 
 export const productIdInput = z.object({ id: z.uuid() });

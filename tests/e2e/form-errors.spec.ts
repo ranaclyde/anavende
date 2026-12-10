@@ -344,3 +344,38 @@ test("variante: el stock", async ({ page }) => {
     save: sheet.getByRole("button", { name: "Guardar" }),
   });
 });
+
+test("producto: el precio, y un monto con coma y punto de miles", async ({
+  page,
+}) => {
+  await page.goto(`/admin/productos/${product.id}`);
+
+  await expectErrorClears({
+    field: page.getByRole("textbox", { name: "Precio" }),
+    bad: "",
+    good: "1.234,50",
+    message: "Poné un precio",
+    save: page.getByRole("button", { name: "Guardar cambios" }),
+  });
+});
+
+test("producto: lo cargado vuelve después de recargar la página", async ({
+  page,
+}) => {
+  await page.goto("/admin/productos/nuevo");
+  const productName = page.getByRole("textbox", { name: "Nombre" });
+  await productName.fill(`Mouse ${word}`);
+  await page.getByRole("textbox", { name: "Precio" }).fill("15000");
+
+  // El aviso de salir sin guardar pregunta antes de recargar.
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.reload();
+
+  await expect(
+    page.getByText("Recuperamos lo que estabas cargando"),
+  ).toBeVisible();
+  await expect(productName).toHaveValue(`Mouse ${word}`);
+  await expect(page.getByRole("textbox", { name: "Precio" })).toHaveValue(
+    "15000",
+  );
+});
