@@ -1,7 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Lock, LockOpen } from "lucide-react";
 import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
@@ -13,12 +16,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field-error";
-import { Textarea } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors } from "@/lib/form";
+import { TextAreaField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
+import { applyServerErrors } from "@/lib/form";
 import { banAccount, unbanAccount } from "@/modules/users/admin/actions";
-import { MAX_REASON_LENGTH } from "@/modules/users/admin/schemas";
+import { MAX_REASON_LENGTH, banInput } from "@/modules/users/admin/schemas";
 
 /**
  * Bloquear y desbloquear una cuenta — RF-27, TS §13.5. El motivo se pide en
@@ -50,39 +55,32 @@ export function AccountBan({
    * daba vuelta y mostraba la pregunta contraria.
    */
   const [asking, setAsking] = useState<"bloquear" | "desbloquear">("bloquear");
-  const [reason, setReason] = useState("");
-  const [reasonError, setReasonError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const form = useForm<
+    z.input<typeof banInput>,
+    unknown,
+    z.output<typeof banInput>
+  >({
+    resolver: zodResolver(banInput),
+    defaultValues: { id, reason: "" },
+  });
+  useClearServerError(form);
 
   function openDialog() {
     setAsking(banned ? "desbloquear" : "bloquear");
-    setReason("");
-    setReasonError(null);
-    setError(null);
+    form.reset({ id, reason: "" });
     setNotice(null);
     setOpen(true);
   }
 
-  function ban() {
-    if (!reason.trim()) {
-      setReasonError(
-        "Escribí el motivo: es lo que va a leer al intentar entrar.",
-      );
-      return;
-    }
-
-    setError(null);
+  const ban = form.handleSubmit((input) => {
     startTransition(async () => {
-      const r = await banAccount({ id, reason });
+      const r = await banAccount(input);
 
       if (!r.ok) {
-        // El motivo vacío vuelve como error del campo; la regla de la última
-        // administradora, como mensaje del diálogo. Los dos son VALIDATION.
-        const ofField = readErrors<"reason">(r).fields.reason;
-        if (ofField) setReasonError(ofField);
-        else setError(r.message);
+        // La regla de la última administradora no es del campo: va arriba.
+        applyServerErrors(form.setError, r);
         return;
       }
 
@@ -99,15 +97,15 @@ export function AccountBan({
       );
       setOpen(false);
     });
-  }
+  });
 
   function unban() {
-    setError(null);
+    form.clearErrors();
     startTransition(async () => {
       const r = await unbanAccount({ id });
 
       if (!r.ok) {
-        setError(r.message);
+        applyServerErrors(form.setError, r);
         return;
       }
 
@@ -196,40 +194,19 @@ export function AccountBan({
               el bloqueo.
             </p>
           ) : (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="motivo-del-bloqueo">¿Por qué la bloqueás?</Label>
-              <Textarea
-                id="motivo-del-bloqueo"
-                name="motivo"
-                rows={3}
-                maxLength={MAX_REASON_LENGTH}
-                required
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value);
-                  if (reasonError) setReasonError(null);
-                }}
-                aria-invalid={!!reasonError || undefined}
-                aria-describedby="motivo-del-bloqueo-ayuda"
-              />
-              {reasonError ? (
-                <FieldError id="motivo-del-bloqueo-ayuda">
-                  {reasonError}
-                </FieldError>
-              ) : (
-                <FieldHint id="motivo-del-bloqueo-ayuda">
-                  Lo va a leer {name} al intentar entrar. Hasta{" "}
-                  {MAX_REASON_LENGTH} caracteres.
-                </FieldHint>
-              )}
-            </div>
+            <TextAreaField
+              control={form.control}
+              name="reason"
+              id="motivo-del-bloqueo"
+              label="¿Por qué la bloqueás?"
+              hint={`Lo va a leer ${name} al intentar entrar. Hasta ${MAX_REASON_LENGTH} caracteres.`}
+              rows={3}
+              maxLength={MAX_REASON_LENGTH}
+              required
+            />
           )}
 
-          {error === null ? null : (
-            <p role="alert" className="text-body-sm text-danger">
-              {error}
-            </p>
-          )}
+          <ServerError form={form} />
 
           <DialogFooter>
             <Button

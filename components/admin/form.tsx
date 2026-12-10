@@ -4,12 +4,13 @@ import { useId } from "react";
 import {
   Controller,
   type Control,
+  type ControllerRenderProps,
   type FieldPath,
   type FieldValues,
 } from "react-hook-form";
 
 import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Field as FieldBox,
@@ -167,28 +168,34 @@ export function FormSection({
   );
 }
 
+type FieldOf<T extends FieldValues> = {
+  control: Control<T>;
+  name: FieldPath<T>;
+  label: React.ReactNode;
+  hint?: React.ReactNode;
+};
+
 /**
- * Un campo de texto de un formulario de react-hook-form (TS §6.4): el patrón
- * de la guía de shadcn —`Controller` y `Field`— para el caso de todos los
- * días. La ayuda se esconde con error, y el control apunta a lo que se ve.
+ * Un campo de un formulario de react-hook-form (TS §6.4): el patrón de la
+ * guía de shadcn —`Controller` y `Field`— para el caso de todos los días. La
+ * ayuda se esconde con error, y el control apunta a lo que se ve.
  */
-export function TextField<T extends FieldValues>({
+function ControlledField<T extends FieldValues>({
   control,
   name,
   label,
   hint,
   id,
   className,
-  ...rest
-}: {
-  control: Control<T>;
-  name: FieldPath<T>;
-  label: React.ReactNode;
-  hint?: React.ReactNode;
-} & Omit<
-  React.ComponentProps<typeof Input>,
-  "name" | "value" | "onChange" | "onBlur" | "ref"
->) {
+  render,
+}: FieldOf<T> & {
+  id?: string;
+  className?: string;
+  render: (
+    field: ControllerRenderProps<T, FieldPath<T>>,
+    aria: ReturnType<typeof controlProps>,
+  ) => React.ReactNode;
+}) {
   const own = useId();
   const fieldId = id ?? `${own}-${name}`;
 
@@ -199,17 +206,58 @@ export function TextField<T extends FieldValues>({
       render={({ field, fieldState }) => (
         <FieldBox className={className}>
           <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
-          <Input
-            {...rest}
-            {...field}
-            value={field.value ?? ""}
-            {...controlProps(fieldId, fieldState.invalid, Boolean(hint))}
-          />
+          {render(
+            field,
+            controlProps(fieldId, fieldState.invalid, Boolean(hint)),
+          )}
           {hint && !fieldState.invalid ? (
             <FieldDescription id={`${fieldId}-ayuda`}>{hint}</FieldDescription>
           ) : null}
           <FormFieldError id={`${fieldId}-error`} errors={[fieldState.error]} />
         </FieldBox>
+      )}
+    />
+  );
+}
+
+type NativeProps<C extends React.ElementType> = Omit<
+  React.ComponentProps<C>,
+  "name" | "value" | "onChange" | "onBlur" | "ref" | "id" | "className"
+> & { id?: string; className?: string };
+
+export function TextField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  hint,
+  id,
+  className,
+  ...rest
+}: FieldOf<T> & NativeProps<typeof Input>) {
+  return (
+    <ControlledField
+      {...{ control, name, label, hint, id, className }}
+      render={(field, aria) => (
+        <Input {...rest} {...field} value={field.value ?? ""} {...aria} />
+      )}
+    />
+  );
+}
+
+export function TextAreaField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  hint,
+  id,
+  className,
+  ...rest
+}: FieldOf<T> & NativeProps<typeof Textarea>) {
+  return (
+    <ControlledField
+      {...{ control, name, label, hint, id, className }}
+      render={(field, aria) => (
+        <Textarea {...rest} {...field} value={field.value ?? ""} {...aria} />
       )}
     />
   );
