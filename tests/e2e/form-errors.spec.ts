@@ -246,3 +246,54 @@ test("configuración: guardar deja «Actualizado» y el botón apagado", async (
   await save.click();
   await expect(save).toBeDisabled();
 });
+
+test("legales: el texto no puede quedar vacío", async ({ page }) => {
+  await page.goto("/admin/legales/garantias");
+  const text = page.getByLabel("Texto de «Garantías y devoluciones»");
+  const save = page.getByRole("button", { name: "Guardar cambios" });
+
+  await text.fill("");
+  await save.click();
+  await expect(text).toHaveAttribute("aria-invalid", "true");
+  await expect(text).toBeFocused();
+  await expect(
+    page.getByText("La página no puede quedar vacía."),
+  ).toBeVisible();
+
+  await text.pressSequentially("Hay garantía.");
+  await expect(text).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("La página no puede quedar vacía.")).toBeHidden();
+});
+
+test("legales: guardar deja «Actualizado» y el botón apagado", async ({
+  page,
+}) => {
+  const before = await db.sql<{ content: string; updated_at: Date }[]>`
+    SELECT content, updated_at FROM legal_pages WHERE slug = 'garantias'`;
+
+  try {
+    await page.goto("/admin/legales/garantias");
+    const text = page.getByLabel("Texto de «Garantías y devoluciones»");
+    const save = page.getByRole("button", { name: "Guardar cambios" });
+
+    await expect(save).toBeDisabled();
+    await text.fill(`Garantía de prueba ${word}.`);
+    await expect(page.getByText("Cambios sin guardar")).toBeVisible();
+    await save.click();
+    await expect(page.getByText("Actualizado")).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    const [after] = await db.sql<{ content: string }[]>`
+      SELECT content FROM legal_pages WHERE slug = 'garantias'`;
+    expect(after.content).toBe(`Garantía de prueba ${word}.`);
+  } finally {
+    if (before.length) {
+      await db.sql`
+        UPDATE legal_pages
+           SET content = ${before[0].content}, updated_at = ${before[0].updated_at}
+         WHERE slug = 'garantias'`;
+    } else {
+      await db.sql`DELETE FROM legal_pages WHERE slug = 'garantias'`;
+    }
+  }
+});
