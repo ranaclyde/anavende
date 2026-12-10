@@ -3,6 +3,7 @@ import { z } from "zod";
 import { normalizeAmount, compare, isMoney, money } from "@/lib/money";
 import { argentinePhone } from "@/lib/phone";
 import {
+  INTEGER_PATTERN,
   THRESHOLD_HINT,
   MAX_THRESHOLD,
   MIN_THRESHOLD,
@@ -255,6 +256,20 @@ export const siteSettingsInput = z.object({
   halloweenScene: z.boolean().default(true),
   christmasScene: z.boolean().default(true),
   easterScene: z.boolean().default(true),
+});
+
+/**
+ * El formulario (TS §6.4): el umbral se escribe como texto. Manda lo escrito
+ * y el servidor lo vuelve a transformar con `siteSettingsInput`.
+ */
+export const siteSettingsFormInput = siteSettingsInput.extend({
+  lowStockThreshold: z
+    .string()
+    .trim()
+    // `Number` daría 3 con «3,5» o «3e0»: lo que no es un entero no pasa.
+    .regex(INTEGER_PATTERN, THRESHOLD_HINT)
+    .pipe(z.coerce.number())
+    .pipe(stockThreshold),
 });
 
 /** El estado deseado y no «cambiá»: otra pestaña pudo haberlo cambiado ya. */

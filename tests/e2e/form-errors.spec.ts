@@ -83,8 +83,9 @@ async function expectErrorClears({
 
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(field).toBeFocused();
-  const describedBy = await field.getAttribute("aria-describedby");
-  const error = field.page().locator(`[id="${describedBy}"]`);
+  // El error va primero: el umbral suma después el id de «unidades».
+  const [errorId] = (await field.getAttribute("aria-describedby"))!.split(" ");
+  const error = field.page().locator(`[id="${errorId}"]`);
   await expect(error).toHaveRole("alert");
   await expect(error).toContainText(message);
 
@@ -210,4 +211,38 @@ test("promoción: la fecha de fin", async ({ page }) => {
     message: "La fecha de fin no puede ser anterior a la de inicio.",
     save: sheet.getByRole("button", { name: "Crear" }),
   });
+});
+
+test("configuración: el umbral de stock bajo", async ({ page }) => {
+  await page.goto("/admin/configuracion");
+
+  await expectErrorClears({
+    field: page.getByLabel("Avisar «stock bajo» a partir de"),
+    bad: "3,5",
+    good: "5",
+    message: "Escribí un número entero",
+    save: page.getByRole("button", { name: "Guardar cambios" }),
+  });
+});
+
+test("configuración: guardar deja «Actualizado» y el botón apagado", async ({
+  page,
+}) => {
+  await page.goto("/admin/configuracion");
+  const threshold = page.getByLabel("Avisar «stock bajo» a partir de");
+  const save = page.getByRole("button", { name: "Guardar cambios" });
+  const original = await threshold.inputValue();
+  const other = original === "7" ? "8" : "7";
+
+  // Si nunca se guardó, el botón ya está prendido; si no, tocar lo prende.
+  await threshold.fill(other);
+  await expect(page.getByText("Cambios sin guardar")).toBeVisible();
+  await save.click();
+  await expect(page.getByText("Actualizado")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(threshold).toHaveValue(other);
+
+  await threshold.fill(original);
+  await save.click();
+  await expect(save).toBeDisabled();
 });
