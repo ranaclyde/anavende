@@ -1,8 +1,12 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
+import { RepeatedPassword } from "@/components/shop/repeated-password";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -11,42 +15,35 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { TextField } from "@/components/ui/form-fields";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
+import { applyServerErrors } from "@/lib/form";
 import { definePassword } from "@/modules/users/actions";
-
-type Field = "newPassword" | "repeated";
+import { setPasswordSchema } from "@/modules/users/schemas";
 
 /**
  * Definición de una contraseña nueva (RF-05). También es el destino del email
  * E3, cuando la administradora crea una cuenta desde el panel (RF-30).
  */
 export function UpdatePasswordForm() {
-  const [password, setPassword] = useState("");
-  const [repeated, setRepeated] = useState("");
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
   const [submitting, startTransition] = useTransition();
   const router = useRouter();
+  const form = useForm<
+    z.input<typeof setPasswordSchema>,
+    unknown,
+    z.output<typeof setPasswordSchema>
+  >({
+    resolver: zodResolver(setPasswordSchema),
+    defaultValues: { newPassword: "", repeated: "" },
+  });
+  useClearServerError(form);
 
-  const mismatch = repeated.length > 0 && password !== repeated;
-  const repeatedError = mismatch
-    ? "Las dos contraseñas tienen que ser iguales."
-    : errors.fields.repeated;
-
-  const save = (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors(NO_ERRORS);
-
+  const save = () => {
     startTransition(async () => {
-      const r = await definePassword({
-        newPassword: password,
-        repeated,
-      });
+      const r = await definePassword(form.getValues());
 
       if (!r.ok) {
-        setErrors(readErrors<Field>(r));
+        applyServerErrors(form.setError, r);
         return;
       }
 
@@ -64,51 +61,28 @@ export function UpdatePasswordForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={save} className="flex flex-col gap-5" noValidate>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="password">Contraseña nueva</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              required
-              aria-invalid={errors.fields.newPassword ? true : undefined}
-              aria-describedby={
-                errors.fields.newPassword ? "password-error" : "password-ayuda"
-              }
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            {errors.fields.newPassword ? (
-              <FieldError id="password-error">
-                {errors.fields.newPassword}
-              </FieldError>
-            ) : (
-              <FieldHint id="password-ayuda">Al menos 8 caracteres.</FieldHint>
-            )}
-          </div>
+        <form
+          onSubmit={(e) => form.handleSubmit(save)(e)}
+          className="flex flex-col gap-5"
+          noValidate
+        >
+          <TextField
+            control={form.control}
+            name="newPassword"
+            id="password"
+            label="Contraseña nueva"
+            type="password"
+            autoComplete="new-password"
+            hint="Al menos 8 caracteres."
+          />
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="repetida">Repetila</Label>
-            <Input
-              id="repetida"
-              name="repeated"
-              type="password"
-              autoComplete="new-password"
-              required
-              aria-invalid={repeatedError ? true : undefined}
-              aria-describedby={repeatedError ? "repetida-error" : undefined}
-              value={repeated}
-              onChange={(e) => setRepeated(e.target.value)}
-            />
-            {repeatedError && (
-              <FieldError id="repetida-error">{repeatedError}</FieldError>
-            )}
-          </div>
+          <RepeatedPassword
+            control={form.control}
+            original="newPassword"
+            id="repetida"
+          />
 
-          <FieldError>{errors.general}</FieldError>
+          <ServerError form={form} />
 
           <Button
             type="submit"

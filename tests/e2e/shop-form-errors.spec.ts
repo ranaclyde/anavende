@@ -1,5 +1,6 @@
 import { expect, test } from "./support/test";
 
+import { signIn } from "./support/session";
 import { suffix, testData, type Account } from "./support/test-data";
 
 /**
@@ -98,4 +99,49 @@ test("recuperar: un email que no es email", async ({ page }) => {
 
   await email.fill(`e2e-nadie-${word}@ejemplo.test`);
   await expect(page.getByText("Ese email no parece válido.")).toHaveCount(0);
+});
+
+test("contraseña: la repetida avisa mientras se escribe, antes de guardar", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+  const nueva = page.getByLabel("Contraseña nueva");
+  const repetida = page.getByLabel("Repetila");
+
+  await nueva.fill("Prueba-nueva-1234");
+  await repetida.fill("Prueba-nueva-12");
+  await expect(
+    page.getByText("Las dos contraseñas tienen que ser iguales."),
+  ).toBeVisible();
+  await expect(repetida).toHaveAttribute("aria-invalid", "true");
+
+  await repetida.fill("Prueba-nueva-1234");
+  await expect(
+    page.getByText("Las dos contraseñas tienen que ser iguales."),
+  ).toHaveCount(0);
+});
+
+test("contraseña: la nueva corta, al guardar, y se va al alargarla", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+  await page.getByLabel("Contraseña actual").fill(customer.password);
+  const nueva = page.getByLabel("Contraseña nueva");
+  await nueva.fill("corta");
+  await page.getByLabel("Repetila").fill("corta");
+
+  // Antes de guardar, nada.
+  const short = page.getByText(
+    "La contraseña tiene que tener al menos 8 caracteres.",
+  );
+  await expect(short).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+  await expect(short).toBeVisible();
+  await expect(nueva).toBeFocused();
+
+  await nueva.fill("cortaaaa");
+  await expect(short).toHaveCount(0);
 });
