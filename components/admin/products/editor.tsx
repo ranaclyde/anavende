@@ -382,7 +382,8 @@ export function DescriptionEditor({
         "transition-colors duration-150",
         "focus-within:border-border-strong",
         "has-[[contenteditable]:focus-visible]:shadow-focus",
-        invalid && "border-danger",
+        // Con foco también: el error lleva el foco al editor.
+        invalid && "border-danger focus-within:border-danger",
       )}
     >
       <LexicalComposer

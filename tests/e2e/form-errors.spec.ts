@@ -263,6 +263,20 @@ test("legales: el texto no puede quedar vacío", async ({ page }) => {
   await expect(
     page.getByText("La página no puede quedar vacía."),
   ).toBeVisible();
+  // El borde rojo se ve aunque el editor tenga el foco. Con `poll`: el
+  // borde cambia con una transición.
+  const errorColor = await page
+    .getByText("La página no puede quedar vacía.")
+    .evaluate((el) => getComputedStyle(el).color);
+  await expect
+    .poll(() =>
+      text.evaluate(
+        (el) =>
+          getComputedStyle(el.closest(".rounded-panel-control")!)
+            .borderTopColor,
+      ),
+    )
+    .toBe(errorColor);
 
   await text.pressSequentially("Hay garantía.");
   await expect(text).not.toHaveAttribute("aria-invalid", "true");
