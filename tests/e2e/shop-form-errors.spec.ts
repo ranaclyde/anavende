@@ -188,3 +188,28 @@ test("baja: sin motivo no abre la confirmación", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByText(/Es obligatorio, y nos ayuda/)).toBeVisible();
 });
+
+test("dirección: la calle vacía, y con «Otra», la provincia", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta/direcciones/nueva");
+  await page.getByLabel("Nombre de la dirección").fill("Casa");
+  await page.getByLabel("Quién la recibe").fill("Formularia Prueba");
+  await page.getByLabel("Teléfono").fill("2920555555");
+  await page.getByLabel("Altura").fill("123");
+  await page.getByLabel("Localidad").selectOption("Otra localidad cercana");
+  await page.getByLabel("Nombre de la localidad").fill("San Javier");
+
+  await page.getByRole("button", { name: "Guardar dirección" }).click();
+  const street = page.getByLabel("Calle");
+  await expect(page.getByText("Escribí la calle.")).toBeVisible();
+  await expect(street).toBeFocused();
+  await expect(page.getByText("Elegí la provincia.")).toBeVisible();
+  await expect(page).toHaveURL(/\/nueva/);
+
+  await street.fill("Mitre");
+  await expect(page.getByText("Escribí la calle.")).toHaveCount(0);
+  await page.getByLabel("Provincia").selectOption("Río Negro");
+  await expect(page.getByText("Elegí la provincia.")).toHaveCount(0);
+});

@@ -1,16 +1,20 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import type { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field-error";
-import { Input, Textarea } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
-import { cn } from "@/lib/utils";
+import {
+  SelectField,
+  TextAreaField,
+  TextField,
+} from "@/components/ui/form-fields";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
+import { applyServerErrors } from "@/lib/form";
 import {
   saveAddressChanges,
   saveNewAddress,
@@ -20,6 +24,7 @@ import {
   OTHER_LOCALITY,
   AREA_PROVINCES,
 } from "@/modules/users/addresses/constants";
+import { addressSchema } from "@/modules/users/addresses/schemas";
 
 type Field =
   | "label"
@@ -58,41 +63,38 @@ export function AddressForm({
 }) {
   const router = useRouter();
   const [saving, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
-  // Controlada solo para mostrar u ocultar los campos de «Otra».
-  const [locality, setLocality] = useState(initialValues.locality);
-  const isOther = locality === OTHER_LOCALITY;
+  const form = useForm<
+    z.input<typeof addressSchema>,
+    unknown,
+    z.output<typeof addressSchema>
+  >({
+    resolver: zodResolver(addressSchema),
+    defaultValues: initialValues,
+  });
+  useClearServerError(form);
+  const { control } = form;
+  const isOther = useWatch({ control, name: "locality" }) === OTHER_LOCALITY;
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const fieldValue = (field: Field) => String(formData.get(field) ?? "");
-    setErrors(NO_ERRORS);
-
-    const data = {
-      label: fieldValue("label"),
-      recipientName: fieldValue("recipientName"),
-      phone: fieldValue("phone"),
-      street: fieldValue("street"),
-      number: fieldValue("number"),
-      apartment: fieldValue("apartment"),
-      locality,
-      otherLocality: isOther ? fieldValue("otherLocality") : "",
-      otherProvince: isOther ? fieldValue("otherProvince") : "",
-      notes: fieldValue("notes"),
-    };
+  const save = () => {
+    // Lo escrito, no la salida del esquema: el servidor lo vuelve a validar.
+    // Arranca con todos los campos en texto, y así sigue.
+    const values = form.getValues() as AddressValues;
+    // Lo escrito en «Otra» no viaja si se eligió una de la lista.
+    const data = isOther
+      ? values
+      : { ...values, otherLocality: "", otherProvince: "" };
 
     startTransition(async () => {
       if (id) {
         const r = await saveAddressChanges({ id, ...data });
         if (!r.ok) {
-          setErrors(readErrors<Field>(r));
+          applyServerErrors(form.setError, r);
           return;
         }
       } else {
         const r = await saveNewAddress(data);
         if (!r.ok) {
-          setErrors(readErrors<Field>(r));
+          applyServerErrors(form.setError, r);
           return;
         }
         if (onSave) {
@@ -105,144 +107,128 @@ export function AddressForm({
     });
   };
 
-  const e = errors.fields;
-
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form
+      onSubmit={(e) => form.handleSubmit(save)(e)}
+      className="flex flex-col gap-5"
+      noValidate
+    >
       <TextField
+        control={control}
         name="label"
+        id="label"
         label="Nombre de la dirección"
-        fieldValue={initialValues.label}
-        error={e.label}
         hint="Para reconocerla cuando elijas a dónde enviar: Casa, Trabajo…"
         placeholder="Casa"
       />
 
       <FieldRow>
         <TextField
+          control={control}
           name="recipientName"
+          id="recipientName"
           label="Quién la recibe"
-          fieldValue={initialValues.recipientName}
-          error={e.recipientName}
           autoComplete="name"
+          fieldClassName="flex-1"
         />
         <TextField
+          control={control}
           name="phone"
+          id="phone"
           label="Teléfono"
-          fieldValue={initialValues.phone}
-          error={e.phone}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
+          fieldClassName="flex-1"
         />
       </FieldRow>
 
       <FieldRow>
         <TextField
+          control={control}
           name="street"
+          id="street"
           label="Calle"
-          fieldValue={initialValues.street}
-          error={e.street}
           autoComplete="address-line1"
+          fieldClassName="flex-1"
         />
         <TextField
+          control={control}
           name="number"
+          id="number"
           label="Altura"
-          fieldValue={initialValues.number}
-          error={e.number}
-          className="sm:max-w-32"
           inputMode="numeric"
+          fieldClassName="flex-1 sm:max-w-32"
         />
       </FieldRow>
 
       <TextField
+        control={control}
         name="apartment"
+        id="apartment"
         label="Piso o departamento (opcional)"
-        fieldValue={initialValues.apartment}
-        error={e.apartment}
         autoComplete="address-line2"
         placeholder="3° B"
       />
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="locality">Localidad</Label>
-        <Select
-          id="locality"
-          name="locality"
-          value={locality}
-          onChange={(ev) => setLocality(ev.target.value)}
-          aria-invalid={!!e.locality || undefined}
-        >
-          <option value="" disabled>
-            Elegí la localidad
+      <SelectField
+        control={control}
+        name="locality"
+        id="locality"
+        label="Localidad"
+        hint="Entregamos en Viedma, Carmen de Patagones y alrededores."
+      >
+        <option value="" disabled>
+          Elegí la localidad
+        </option>
+        {LOCALITIES.map((l) => (
+          <option key={l.name} value={l.name}>
+            {l.name}
           </option>
-          {LOCALITIES.map((l) => (
-            <option key={l.name} value={l.name}>
-              {l.name}
-            </option>
-          ))}
-          <option value={OTHER_LOCALITY}>Otra localidad cercana</option>
-        </Select>
-        {e.locality ? (
-          <FieldError>{e.locality}</FieldError>
-        ) : (
-          <FieldHint>
-            Entregamos en Viedma, Carmen de Patagones y alrededores.
-          </FieldHint>
-        )}
-      </div>
+        ))}
+        <option value={OTHER_LOCALITY}>Otra localidad cercana</option>
+      </SelectField>
 
       {isOther ? (
         <FieldRow>
           <TextField
+            control={control}
             name="otherLocality"
+            id="otherLocality"
             label="Nombre de la localidad"
-            fieldValue={initialValues.otherLocality}
-            error={e.otherLocality}
             hint="La entrega se coordina con la vendedora por WhatsApp."
             autoComplete="address-level2"
+            fieldClassName="flex-1"
           />
-          <div className="flex flex-1 flex-col gap-2">
-            <Label htmlFor="otherProvince">Provincia</Label>
-            <Select
-              id="otherProvince"
-              name="otherProvince"
-              defaultValue={initialValues.otherProvince}
-              aria-invalid={!!e.otherProvince || undefined}
-            >
-              <option value="" disabled>
-                Elegí la provincia
+          <SelectField
+            control={control}
+            name="otherProvince"
+            id="otherProvince"
+            label="Provincia"
+            fieldClassName="flex-1"
+          >
+            <option value="" disabled>
+              Elegí la provincia
+            </option>
+            {AREA_PROVINCES.map((p) => (
+              <option key={p} value={p}>
+                {p}
               </option>
-              {AREA_PROVINCES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </Select>
-            <FieldError>{e.otherProvince}</FieldError>
-          </div>
+            ))}
+          </SelectField>
         </FieldRow>
       ) : null}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="notes">Referencias (opcional)</Label>
-        <Textarea
-          id="notes"
-          name="notes"
-          defaultValue={initialValues.notes}
-          maxLength={200}
-          aria-invalid={!!e.notes || undefined}
-        />
-        {e.notes ? (
-          <FieldError>{e.notes}</FieldError>
-        ) : (
-          <FieldHint>
-            Entre qué calles, cómo es la casa, qué timbre tocar.
-          </FieldHint>
-        )}
-      </div>
+      <TextAreaField
+        control={control}
+        name="notes"
+        id="notes"
+        label="Referencias (opcional)"
+        maxLength={200}
+        hint="Entre qué calles, cómo es la casa, qué timbre tocar."
+      />
 
-      <FieldError>{errors.general}</FieldError>
+      <ServerError form={form} />
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
         <Button
@@ -272,40 +258,5 @@ export function AddressForm({
 function FieldRow({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-5 sm:flex-row sm:gap-4">{children}</div>
-  );
-}
-
-function TextField({
-  name,
-  label,
-  fieldValue,
-  error,
-  hint,
-  className,
-  ...props
-}: {
-  name: Field;
-  label: string;
-  fieldValue: string;
-  error?: string;
-  hint?: string;
-  className?: string;
-} & Omit<React.ComponentProps<"input">, "name" | "defaultValue" | "id">) {
-  return (
-    <div className={cn("flex flex-1 flex-col gap-2", className)}>
-      <Label htmlFor={name}>{label}</Label>
-      <Input
-        id={name}
-        name={name}
-        defaultValue={fieldValue}
-        aria-invalid={!!error || undefined}
-        {...props}
-      />
-      {error ? (
-        <FieldError>{error}</FieldError>
-      ) : hint ? (
-        <FieldHint>{hint}</FieldHint>
-      ) : null}
-    </div>
   );
 }
