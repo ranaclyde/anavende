@@ -18,10 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TextAreaField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";

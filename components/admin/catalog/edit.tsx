@@ -25,10 +25,7 @@ import {
   TextAreaField,
   TextField,
 } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import {
   LOGO_UNTOUCHED,
   LogoSelector,

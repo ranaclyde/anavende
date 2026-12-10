@@ -42,11 +42,11 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const fieldVariants = cva("group/field flex w-full gap-1.5", {
+const fieldVariants = cva("group/field flex w-full gap-2 admin:gap-1.5", {
   variants: {
     orientation: {
       vertical: "flex-col",
-      horizontal: "flex-row items-center gap-2",
+      horizontal: "flex-row items-center gap-2 admin:gap-2",
     },
   },
   defaultVariants: { orientation: "vertical" },

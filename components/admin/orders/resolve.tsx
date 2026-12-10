@@ -17,10 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { OptionalLabel, TextAreaField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { applyServerErrors } from "@/lib/form";
 import {
   cancelOrderFromAdmin,

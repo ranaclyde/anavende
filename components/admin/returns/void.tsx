@@ -17,10 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TextAreaField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { applyServerErrors } from "@/lib/form";
 import { voidReturn } from "@/modules/returns/actions";
 import { MAX_REASON_LENGTH, voidReturnInput } from "@/modules/returns/schemas";

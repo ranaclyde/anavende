@@ -17,10 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TextAreaField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { applyServerErrors } from "@/lib/form";
 import { banAccount, unbanAccount } from "@/modules/users/admin/actions";
 import { MAX_REASON_LENGTH, banInput } from "@/modules/users/admin/schemas";

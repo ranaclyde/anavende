@@ -9,10 +9,7 @@ import type { z } from "zod";
 
 import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
 import { Option, TextField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";

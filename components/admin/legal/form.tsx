@@ -17,10 +17,7 @@ import {
 import { SaveFooter, SectionCard } from "@/components/admin/card";
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { FieldError } from "@/components/ui/field";
 import { applyServerErrors } from "@/lib/form";
 import { saveLegalText } from "@/modules/content/actions";
