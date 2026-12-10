@@ -34,7 +34,11 @@ function checkComesFirst(body: string): boolean {
   const opening = body.search(/\) (?::[^{]*)?\{\n/);
   if (opening === -1) return false;
   const rest = body.slice(body.indexOf("{\n", opening) + 2);
-  return /^\s*(?:const \w+ = )?await requireAdmin\(\);/.test(rest);
+  // También desestructurado (`const { profile } = …`), sin valores por
+  // omisión: uno de esos podría correr algo antes de la guardia.
+  return /^\s*(?:const (?:\w+|\{[\w\s,:]*\}) = )?await requireAdmin\(\);/.test(
+    rest,
+  );
 }
 
 const all = listPages(ROOT);
