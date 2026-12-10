@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { FieldValues, UseFormReturn } from "react-hook-form";
+import type { FieldErrors, FieldValues, UseFormReturn } from "react-hook-form";
 
 import { FieldError } from "@/components/ui/field";
 
@@ -10,7 +10,7 @@ import { FieldError } from "@/components/ui/field";
  * intento anterior, no de lo que se está corrigiendo.
  */
 export function useClearServerError<T extends FieldValues>(
-  form: UseFormReturn<T>,
+  form: Pick<UseFormReturn<T>, "subscribe" | "clearErrors" | "getFieldState">,
 ): void {
   const { subscribe, clearErrors, getFieldState } = form;
 
@@ -36,7 +36,7 @@ export function ServerError<T extends FieldValues>({
   form,
   className,
 }: {
-  form: UseFormReturn<T>;
+  form: { formState: { errors: FieldErrors<T> } };
   className?: string;
 }) {
   const message = form.formState.errors.root?.server?.message;

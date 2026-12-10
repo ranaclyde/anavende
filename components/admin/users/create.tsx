@@ -1,19 +1,26 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition } from "react";
+import { useTransition } from "react";
+import { Controller, useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { CardSection, SaveFooter, SectionCard } from "@/components/admin/card";
-import { Field, Option } from "@/components/admin/form";
+import { Option, TextField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field-error";
-import { type FormErrors, readErrors, NO_ERRORS } from "@/lib/form";
+import { FieldError } from "@/components/ui/field";
+import { applyServerErrors } from "@/lib/form";
 import { createUser } from "@/modules/users/admin/actions";
 import {
   ASSIGNABLE_ROLES,
-  type AssignableRole,
+  createUserInput,
 } from "@/modules/users/admin/schemas";
 
 /**
@@ -23,97 +30,72 @@ import {
  */
 export function CreateUser() {
   const router = useRouter();
-  const baseId = useId();
   const [saving, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<CreateField>>(NO_ERRORS);
+  const form = useForm<
+    z.input<typeof createUserInput>,
+    unknown,
+    z.output<typeof createUserInput>
+  >({
+    resolver: zodResolver(createUserInput),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      role: "customer",
+    },
+  });
+  useClearServerError(form);
+  const { control } = form;
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<AssignableRole>("customer");
-
-  /** Adónde va el foco cuando el envío falla: anunciar el error no es llevar hasta él. */
-  const generalError = useRef<HTMLDivElement | null>(null);
-
-  function goToFirstError(nextErrors: FormErrors<CreateField>) {
-    const first = FIELDS.find((c) => nextErrors.fields[c]);
-    const control = first
-      ? document.getElementById(`${baseId}-${first}`)
-      : null;
-
-    // Sin campo señalado (un email ya usado) el foco va al mensaje.
-    (control ?? generalError.current)?.focus();
-  }
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
-    setErrors(NO_ERRORS);
-
+  const submit = form.handleSubmit((input) => {
     startTransition(async () => {
-      const r = await createUser({
-        firstName,
-        lastName,
-        email,
-        phone,
-        role,
-      });
+      const r = await createUser(input);
 
       if (!r.ok) {
-        const nextErrors = readErrors<CreateField>(r);
-        setErrors(nextErrors);
-        goToFirstError(nextErrors);
+        // Sin campo señalado (un email ya usado), el aviso va arriba.
+        applyServerErrors(form.setError, r);
         return;
       }
 
-      notify(`Creaste la cuenta de ${firstName.trim()} ${lastName.trim()}.`);
+      notify(`Creaste la cuenta de ${input.firstName} ${input.lastName}.`);
       router.push(`/admin/usuarios/${r.data.id}`);
     });
-  }
-
-  const e = errors.fields;
+  });
 
   return (
     // Una sola tarjeta con el botón al pie (DESIGN.md, «Guardar»).
     <form onSubmit={submit} noValidate className="min-w-0">
       <SectionCard id="datos-persona" title="Datos de la persona">
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field
-            id={`${baseId}-firstName`}
+          <TextField
+            control={control}
+            name="firstName"
             label="Nombre"
-            value={firstName}
-            onValueChange={setFirstName}
-            error={e.firstName}
             autoComplete="off"
           />
-          <Field
-            id={`${baseId}-lastName`}
+          <TextField
+            control={control}
+            name="lastName"
             label="Apellido"
-            value={lastName}
-            onValueChange={setLastName}
-            error={e.lastName}
             autoComplete="off"
           />
         </div>
 
-        <Field
-          id={`${baseId}-email`}
+        <TextField
+          control={control}
+          name="email"
           label="Email"
           type="email"
-          value={email}
-          onValueChange={setEmail}
-          error={e.email}
           hint="No se puede cambiar después."
           autoComplete="off"
         />
 
-        <Field
-          id={`${baseId}-phone`}
+        <TextField
+          control={control}
+          name="phone"
           label="Teléfono"
           type="tel"
-          value={phone}
-          onValueChange={setPhone}
-          error={e.phone}
           hint="Con característica, por ejemplo 11 5555 5555."
           autoComplete="off"
         />
@@ -123,25 +105,31 @@ export function CreateUser() {
           title="Rol"
           hint="Define a qué puede entrar. Se puede cambiar después desde su ficha."
         >
-          <div className="grid gap-2 sm:grid-cols-2">
-            {ASSIGNABLE_ROLES.map((option, i) => (
-              <Option
-                key={option.value}
-                id={i === 0 ? `${baseId}-role` : undefined}
-                name="rol"
-                selected={role === option.value}
-                onSelect={() => setRole(option.value)}
-                title={option.label}
-                detail={option.hint}
-              />
-            ))}
-          </div>
-          <FieldError id={`${baseId}-role-error`}>{e.role}</FieldError>
+          <Controller
+            control={control}
+            name="role"
+            render={({ field, fieldState }) => (
+              <>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {ASSIGNABLE_ROLES.map((option, i) => (
+                    <Option
+                      key={option.value}
+                      ref={i === 0 ? field.ref : undefined}
+                      name="rol"
+                      selected={field.value === option.value}
+                      onSelect={() => field.onChange(option.value)}
+                      title={option.label}
+                      detail={option.hint}
+                    />
+                  ))}
+                </div>
+                <FieldError errors={[fieldState.error]} />
+              </>
+            )}
+          />
         </CardSection>
 
-        <div ref={generalError} tabIndex={-1} className="outline-none">
-          <FieldError>{errors.general}</FieldError>
-        </div>
+        <ServerError form={form} />
 
         {/* Cancelar es un enlace: no hace nada, va a otro lado. */}
         <SaveFooter>
@@ -161,14 +149,3 @@ export function CreateUser() {
     </form>
   );
 }
-
-type CreateField = "firstName" | "lastName" | "email" | "phone" | "role";
-
-/** En el orden en que se leen en pantalla, que es en el que se corrigen. */
-const FIELDS: CreateField[] = [
-  "firstName",
-  "lastName",
-  "email",
-  "phone",
-  "role",
-];

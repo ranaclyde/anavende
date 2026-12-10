@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
  */
 export function Option({
   id,
+  ref,
   name,
   selected,
   onSelect,
@@ -34,6 +35,8 @@ export function Option({
   detail,
 }: {
   id?: string;
+  /** Para que react-hook-form lleve el foco al grupo cuando falla. */
+  ref?: React.Ref<HTMLInputElement>;
   name: string;
   selected: boolean;
   onSelect: () => void;
@@ -52,6 +55,7 @@ export function Option({
     >
       <input
         id={id}
+        ref={ref}
         type="radio"
         name={name}
         checked={selected}
@@ -168,8 +172,9 @@ export function FormSection({
   );
 }
 
-type FieldOf<T extends FieldValues> = {
-  control: Control<T>;
+type FieldOf<T extends FieldValues, O extends FieldValues = T> = {
+  /** Con su tipo de salida: los esquemas que transforman lo cambian. */
+  control: Control<T, unknown, O>;
   name: FieldPath<T>;
   label: React.ReactNode;
   hint?: React.ReactNode;
@@ -180,7 +185,7 @@ type FieldOf<T extends FieldValues> = {
  * guía de shadcn —`Controller` y `Field`— para el caso de todos los días. La
  * ayuda se esconde con error, y el control apunta a lo que se ve.
  */
-function ControlledField<T extends FieldValues>({
+function ControlledField<T extends FieldValues, O extends FieldValues = T>({
   control,
   name,
   label,
@@ -188,7 +193,7 @@ function ControlledField<T extends FieldValues>({
   id,
   className,
   render,
-}: FieldOf<T> & {
+}: FieldOf<T, O> & {
   id?: string;
   className?: string;
   render: (
@@ -230,7 +235,7 @@ type NativeProps<C extends React.ElementType> = Omit<
   fieldClassName?: string;
 };
 
-export function TextField<T extends FieldValues>({
+export function TextField<T extends FieldValues, O extends FieldValues = T>({
   control,
   name,
   label,
@@ -239,7 +244,7 @@ export function TextField<T extends FieldValues>({
   className,
   fieldClassName,
   ...rest
-}: FieldOf<T> & NativeProps<typeof Input>) {
+}: FieldOf<T, O> & NativeProps<typeof Input>) {
   return (
     <ControlledField
       {...{ control, name, label, hint, id }}
@@ -257,7 +262,10 @@ export function TextField<T extends FieldValues>({
   );
 }
 
-export function TextAreaField<T extends FieldValues>({
+export function TextAreaField<
+  T extends FieldValues,
+  O extends FieldValues = T,
+>({
   control,
   name,
   label,
@@ -266,7 +274,7 @@ export function TextAreaField<T extends FieldValues>({
   className,
   fieldClassName,
   ...rest
-}: FieldOf<T> & NativeProps<typeof Textarea>) {
+}: FieldOf<T, O> & NativeProps<typeof Textarea>) {
   return (
     <ControlledField
       {...{ control, name, label, hint, id }}
