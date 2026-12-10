@@ -477,7 +477,10 @@ export function ProductForm({
               />
             </div>
 
-            <PriceSummary view={view} />
+            <PriceSummary
+              view={view}
+              discountFlagged={Boolean(form.formState.errors.discount)}
+            />
           </CardSection>
 
           {/* Cómo se cuenta. */}
@@ -643,7 +646,14 @@ export function ProductForm({
 }
 
 /** Siempre del mismo alto, para que los campos de abajo no salten. */
-function PriceSummary({ view }: { view: View }) {
+function PriceSummary({
+  view,
+  discountFlagged,
+}: {
+  view: View;
+  /** El campo ya muestra el aviso: acá no se repite. */
+  discountFlagged: boolean;
+}) {
   return (
     <div
       aria-live="polite"
@@ -652,6 +662,10 @@ function PriceSummary({ view }: { view: View }) {
       {view.status === "incompleto" ? (
         <p className="text-body-sm text-ink-secondary">
           Poné el precio y acá vas a ver cómo queda.
+        </p>
+      ) : view.status === "descuento-invalido" && discountFlagged ? (
+        <p className="text-body-sm text-ink-secondary">
+          Corregí el descuento para ver cómo queda.
         </p>
       ) : view.status === "descuento-invalido" ? (
         <p className="text-body-sm text-danger">

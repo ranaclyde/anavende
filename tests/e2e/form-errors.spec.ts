@@ -490,3 +490,19 @@ test("producto: crear la marca desde el selector apaga su aviso", async ({
   await expect(brandSelect).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("Elegí una marca.")).toHaveCount(0);
 });
+
+test("producto: el aviso del descuento sale una sola vez", async ({ page }) => {
+  await page.goto(`/admin/productos/${product.id}`);
+  await page.getByRole("textbox", { name: "Descuento" }).fill("90000");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+
+  await expect(
+    page.getByText("El descuento tiene que ser menor que el precio."),
+  ).toHaveCount(1);
+  await expect(
+    page.getByText("Corregí el descuento para ver cómo queda."),
+  ).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Descuento" }).fill("5000");
+  await expect(page.getByText("Se muestra")).toBeVisible();
+});
