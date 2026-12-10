@@ -9,9 +9,7 @@ import {
   type FieldValues,
 } from "react-hook-form";
 
-import { FieldError } from "@/components/ui/field-error";
 import { Input, Textarea } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Field as FieldBox,
   FieldDescription,
@@ -67,54 +65,6 @@ export function Option({
         <span className="text-caption text-ink-secondary">{detail}</span>
       </span>
     </label>
-  );
-}
-
-/**
- * Un campo con su etiqueta, su ayuda y su error.
- *
- * El `id` se puede imponer desde afuera para llevar el foco al primer campo
- * que falló. `aria-describedby` apunta al error cuando lo hay, y a la ayuda
- * cuando no: la ayuda se esconde con error.
- */
-export function Field({
-  label,
-  value,
-  onValueChange,
-  error,
-  hint,
-  id,
-  ...rest
-}: {
-  label: string;
-  value: string;
-  onValueChange: (v: string) => void;
-  error?: string;
-  hint?: string;
-} & React.ComponentProps<typeof Input>) {
-  const own = useId();
-  const fieldId = id ?? own;
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={fieldId}>{label}</Label>
-      <Input
-        id={fieldId}
-        value={value}
-        onChange={(ev) => onValueChange(ev.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={
-          error ? `${fieldId}-error` : hint ? `${fieldId}-ayuda` : undefined
-        }
-        {...rest}
-      />
-      {hint && !error ? (
-        <p id={`${fieldId}-ayuda`} className="text-caption text-ink-secondary">
-          {hint}
-        </p>
-      ) : null}
-      <FieldError id={`${fieldId}-error`}>{error}</FieldError>
-    </div>
   );
 }
 

@@ -47,25 +47,6 @@ export function readErrors<C extends string = string>(
   };
 }
 
-/**
- * Los errores de un objeto anidado (`direccion.street`): `readErrors` aplana
- * un solo nivel.
- */
-export function sectionErrors<C extends string = string>(
-  result: Extract<ActionResult<unknown>, { ok: false }>,
-  section: string,
-): Partial<Record<C, string>> {
-  const tree = result.details?.fields as ErrorTree | undefined;
-  const branch = tree?.properties?.[section] as ErrorTree | undefined;
-
-  const fields: Partial<Record<C, string>> = {};
-  for (const [field, value] of Object.entries(branch?.properties ?? {})) {
-    const first = value?.errors?.[0];
-    if (first) fields[field as C] = first;
-  }
-  return fields;
-}
-
 /** Las hojas del árbol de `treeifyError`, con la ruta en puntos de react-hook-form. */
 function leaves(
   tree: ErrorTree,
