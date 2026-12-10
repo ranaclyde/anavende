@@ -1,7 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Ban } from "lucide-react";
-import { useId, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
@@ -13,12 +16,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field-error";
-import { Textarea } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { readErrors } from "@/lib/form";
+import { TextAreaField } from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
+import { applyServerErrors } from "@/lib/form";
 import { voidReturn } from "@/modules/returns/actions";
-import { MAX_REASON_LENGTH } from "@/modules/returns/schemas";
+import { MAX_REASON_LENGTH, voidReturnInput } from "@/modules/returns/schemas";
 
 export function VoidReturn({
   returnId,
@@ -69,28 +74,28 @@ function VoidDialog({
   restocked: { name: string; quantity: number }[];
 }) {
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [reasonError, setReasonError] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
-  const field = useId();
+  const form = useForm<
+    z.input<typeof voidReturnInput>,
+    unknown,
+    z.output<typeof voidReturnInput>
+  >({
+    resolver: zodResolver(voidReturnInput),
+    defaultValues: { returnId, reason: "" },
+  });
+  useClearServerError(form);
 
-  function submitVoid() {
-    setError(null);
-    setReasonError(null);
-
+  const submitVoid = form.handleSubmit((input) => {
     startTransition(async () => {
-      const r = await voidReturn({ returnId, reason });
+      const r = await voidReturn(input);
       if (!r.ok) {
         // `INVALID_ORDER_STATE`: ya la anuló otra pestaña.
-        const errors = readErrors<"reason">(r);
-        setReasonError(errors.fields.reason ?? null);
-        setError(errors.general);
+        applyServerErrors(form.setError, r);
         return;
       }
       notify("Anulaste la devolución.");
       close();
     });
-  }
+  });
 
   return (
     <Dialog open={open} onOpenChange={(v) => (v ? null : close())}>
@@ -126,28 +131,17 @@ function VoidDialog({
           </p>
         )}
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={field}>Motivo de la anulación</Label>
-          <Textarea
-            id={field}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={MAX_REASON_LENGTH}
-            className="min-h-16"
-            rows={2}
-            aria-describedby={`${field}-ayuda`}
-          />
-          <p id={`${field}-ayuda`} className="text-caption text-ink-secondary">
-            Por ejemplo: «me equivoqué de producto».
-          </p>
-          <FieldError>{reasonError}</FieldError>
-        </div>
+        <TextAreaField
+          control={form.control}
+          name="reason"
+          label="Motivo de la anulación"
+          hint="Por ejemplo: «me equivoqué de producto»."
+          maxLength={MAX_REASON_LENGTH}
+          className="min-h-16"
+          rows={2}
+        />
 
-        {error === null ? null : (
-          <p role="alert" className="text-body-sm text-danger">
-            {error}
-          </p>
-        )}
+        <ServerError form={form} />
 
         <DialogFooter>
           <Button variant="secondary" disabled={isPending} onClick={close}>
