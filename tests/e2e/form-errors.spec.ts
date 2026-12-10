@@ -7,6 +7,7 @@ import {
   type Order,
 } from "./support/test-data";
 import { signIn } from "./support/session";
+import { PAGE_SIZE } from "@/modules/catalog/pagination";
 
 /**
  * Los avisos de los formularios del panel (DR §6.6, #254): aparecen al
@@ -20,6 +21,7 @@ const word = suffix();
 let admin: Account;
 let customer: Account;
 let order: Order;
+const paymentMethod = `Pago ${word}`;
 
 test.beforeAll(async () => {
   admin = await db.createAccount("Ana", "admin");
@@ -35,6 +37,7 @@ test.beforeAll(async () => {
     colors: [await db.createColor(`Negro ${word}`, "#111111")],
     stock: 3,
   });
+  await db.createPaymentMethod(paymentMethod);
   order = await db.createOrder(customer, [
     {
       product,
@@ -171,4 +174,40 @@ test("datos de una cuenta: el teléfono, y lo guardado vuelve sin el +549", asyn
   await expect(page.getByText("Datos guardados.")).toBeVisible();
   await expect(phone).toHaveValue("1123456789");
   await expect(save).toBeDisabled();
+});
+
+test("medio de pago: el nombre", async ({ page }) => {
+  await page.goto("/admin/catalogo/medios-de-pago");
+  await page.getByRole("button", { name: "Nuevo medio de pago" }).click();
+  const sheet = page.getByRole("dialog", { name: "Nuevo medio de pago" });
+
+  await expectErrorClears({
+    field: sheet.getByLabel("Nombre"),
+    bad: "a",
+    good: "Efectivo",
+    message: "El nombre necesita al menos 2 caracteres.",
+    save: sheet.getByRole("button", { name: "Crear" }),
+  });
+});
+
+test("promoción: la fecha de fin", async ({ page }) => {
+  const [{ n }] = await db.sql<{ n: number }[]>`
+    SELECT count(*)::int AS n FROM payment_methods`;
+  await page.goto(
+    `/admin/catalogo/medios-de-pago?pagina=${Math.max(1, Math.ceil(n / PAGE_SIZE))}`,
+  );
+  await page
+    .getByRole("button", { name: `Promociones de cuotas de ${paymentMethod}` })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Nueva promoción" }).click();
+  const sheet = page.getByRole("dialog", { name: "Nueva promoción" });
+
+  await expectErrorClears({
+    field: sheet.getByLabel("Hasta"),
+    bad: "2020-01-01",
+    good: "2099-12-31",
+    message: "La fecha de fin no puede ser anterior a la de inicio.",
+    save: sheet.getByRole("button", { name: "Crear" }),
+  });
 });

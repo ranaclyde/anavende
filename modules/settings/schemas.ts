@@ -118,6 +118,22 @@ const dateRangeError = {
   path: ["endsOn"],
 };
 
+/**
+ * El formulario (TS §6.4): las cuotas se escriben como texto. Manda lo escrito
+ * y el servidor lo vuelve a transformar con los esquemas de abajo.
+ */
+export const promotionFormInput = z
+  .object({
+    ...promotionFields,
+    installments: z
+      .string()
+      .trim()
+      .min(1, "Poné cuántas cuotas.")
+      .pipe(z.coerce.number({ error: "Poné cuántas cuotas." }))
+      .pipe(installments),
+  })
+  .refine(endsAfterStart, dateRangeError);
+
 export const createPromotionInput = z
   .object({ paymentMethodId: z.uuid(), ...promotionFields })
   .refine(endsAfterStart, dateRangeError);
