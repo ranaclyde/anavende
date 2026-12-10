@@ -1,8 +1,11 @@
-import type { ActionResult } from "@/lib/action";
+import type { FieldValues, UseFormSetError } from "react-hook-form";
+
+import type { ActionErr, ActionResult } from "@/lib/action";
 
 type ErrorTree = {
   errors?: string[];
-  properties?: Record<string, { errors?: string[] } | undefined>;
+  properties?: Record<string, ErrorTree | undefined>;
+  items?: Array<ErrorTree | undefined>;
 };
 
 export type FormErrors<C extends string = string> = {
@@ -61,4 +64,50 @@ export function sectionErrors<C extends string = string>(
     if (first) fields[field as C] = first;
   }
   return fields;
+}
+
+/** Las hojas del árbol de `treeifyError`, con la ruta en puntos de react-hook-form. */
+function leaves(
+  tree: ErrorTree,
+  prefix: string,
+  out: Array<[string, string]>,
+): Array<[string, string]> {
+  const first = tree.errors?.[0];
+  if (prefix && first) out.push([prefix, first]);
+
+  for (const [key, child] of Object.entries(tree.properties ?? {})) {
+    if (child) leaves(child, prefix ? `${prefix}.${key}` : key, out);
+  }
+  tree.items?.forEach((child, index) => {
+    if (child) leaves(child, prefix ? `${prefix}.${index}` : `${index}`, out);
+  });
+  return out;
+}
+
+/**
+ * Los errores de una Server Action, en el formulario (TS §6.4): cada campo en
+ * el suyo, el primero con foco; si ninguno es de un campo, arriba, en
+ * `root.server`.
+ */
+export function applyServerErrors<T extends FieldValues>(
+  setError: UseFormSetError<T>,
+  result: ActionErr,
+): void {
+  const tree = result.details?.fields as ErrorTree | undefined;
+  const fields = tree ? leaves(tree, "", []) : [];
+
+  fields.forEach(([path, message], index) => {
+    setError(
+      path as Parameters<UseFormSetError<T>>[0],
+      { type: "server", message },
+      index === 0 ? { shouldFocus: true } : undefined,
+    );
+  });
+
+  if (!fields.length) {
+    setError("root.server", {
+      type: "server",
+      message: tree?.errors?.[0] ?? result.message,
+    });
+  }
 }

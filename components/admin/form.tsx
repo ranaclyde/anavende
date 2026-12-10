@@ -1,10 +1,23 @@
 "use client";
 
 import { useId } from "react";
+import {
+  Controller,
+  type Control,
+  type FieldPath,
+  type FieldValues,
+} from "react-hook-form";
 
 import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Field as FieldBox,
+  FieldDescription,
+  FieldError as FormFieldError,
+  FieldLabel,
+  controlProps,
+} from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 
 /**
@@ -151,5 +164,53 @@ export function FormSection({
       ) : null}
       {children}
     </section>
+  );
+}
+
+/**
+ * Un campo de texto de un formulario de react-hook-form (TS §6.4): el patrón
+ * de la guía de shadcn —`Controller` y `Field`— para el caso de todos los
+ * días. La ayuda se esconde con error, y el control apunta a lo que se ve.
+ */
+export function TextField<T extends FieldValues>({
+  control,
+  name,
+  label,
+  hint,
+  id,
+  className,
+  ...rest
+}: {
+  control: Control<T>;
+  name: FieldPath<T>;
+  label: React.ReactNode;
+  hint?: React.ReactNode;
+} & Omit<
+  React.ComponentProps<typeof Input>,
+  "name" | "value" | "onChange" | "onBlur" | "ref"
+>) {
+  const own = useId();
+  const fieldId = id ?? `${own}-${name}`;
+
+  return (
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => (
+        <FieldBox className={className}>
+          <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
+          <Input
+            {...rest}
+            {...field}
+            value={field.value ?? ""}
+            {...controlProps(fieldId, fieldState.invalid, Boolean(hint))}
+          />
+          {hint && !fieldState.invalid ? (
+            <FieldDescription id={`${fieldId}-ayuda`}>{hint}</FieldDescription>
+          ) : null}
+          <FormFieldError id={`${fieldId}-error`} errors={[fieldState.error]} />
+        </FieldBox>
+      )}
+    />
   );
 }
