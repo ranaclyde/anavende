@@ -145,3 +145,46 @@ test("contraseña: la nueva corta, al guardar, y se va al alargarla", async ({
   await nueva.fill("cortaaaa");
   await expect(short).toHaveCount(0);
 });
+
+test("perfil: el nombre vacío, al guardar, y se va al escribir", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+  const name = page.getByLabel("Nombre", { exact: true });
+  await name.fill("");
+
+  const empty = page.getByText("Escribí tu nombre.");
+  await expect(empty).toHaveCount(0);
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(empty).toBeVisible();
+  await expect(name).toBeFocused();
+
+  await name.fill("Formularia");
+  await expect(empty).toHaveCount(0);
+});
+
+test("baja: sin motivo no abre la confirmación", async ({ page }) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta/baja");
+  const reason = page.getByLabel("¿Por qué te querés ir?");
+
+  await page.getByRole("button", { name: "Pedir la baja" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByText("Contanos por qué te querés ir: es obligatorio."),
+  ).toBeVisible();
+  await expect(reason).toBeFocused();
+
+  // Solo espacios tampoco.
+  await reason.fill("   ");
+  await expect(
+    page.getByText("Contanos por qué te querés ir: es obligatorio."),
+  ).toBeVisible();
+
+  await reason.fill("Ya no la uso.");
+  await expect(
+    page.getByText("Contanos por qué te querés ir: es obligatorio."),
+  ).toHaveCount(0);
+  await expect(page.getByText(/Es obligatorio, y nos ayuda/)).toBeVisible();
+});

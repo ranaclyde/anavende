@@ -1,9 +1,12 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { UserX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,14 +17,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field-error";
-import { Textarea } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors } from "@/lib/form";
+import { TextAreaField } from "@/components/ui/form-fields";
+import { applyServerErrors } from "@/lib/form";
 import { requestClosure } from "@/modules/users/closure/actions";
-import { MAX_REASON_LENGTH } from "@/modules/users/closure/schemas";
-
-const REQUIRED_MESSAGE = "Contanos por qué te querés ir: es obligatorio.";
+import {
+  closureRequestInput,
+  MAX_REASON_LENGTH,
+} from "@/modules/users/closure/schemas";
 
 /**
  * El motivo se valida antes de abrir el diálogo: preguntar «¿seguro?» para
@@ -29,26 +31,26 @@ const REQUIRED_MESSAGE = "Contanos por qué te querés ir: es obligatorio.";
  */
 export function ClosureForm() {
   const router = useRouter();
-  const [reason, setReason] = useState("");
-  const [reasonError, setReasonError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const form = useForm<
+    z.input<typeof closureRequestInput>,
+    unknown,
+    z.output<typeof closureRequestInput>
+  >({
+    resolver: zodResolver(closureRequestInput),
+    defaultValues: { reason: "" },
+  });
 
-  function askConfirmation(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!reason.trim()) {
-      setReasonError(REQUIRED_MESSAGE);
-      return;
-    }
-    setReasonError(null);
+  function askConfirmation() {
     setDialogError(null);
     setConfirming(true);
   }
 
   function confirm() {
     startTransition(async () => {
-      const r = await requestClosure({ reason });
+      const r = await requestClosure(form.getValues());
 
       if (r.ok) {
         // El `refresh` trae el aviso de arriba y los controles apagados.
@@ -59,7 +61,7 @@ export function ClosureForm() {
 
       if (r.code === "VALIDATION") {
         setConfirming(false);
-        setReasonError(readErrors<"reason">(r).fields.reason ?? r.message);
+        applyServerErrors(form.setError, r);
         return;
       }
 
@@ -72,35 +74,19 @@ export function ClosureForm() {
   return (
     <>
       <form
-        onSubmit={askConfirmation}
+        onSubmit={(e) => form.handleSubmit(askConfirmation)(e)}
         noValidate
         className="flex flex-col gap-5"
       >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="motivo">¿Por qué te querés ir?</Label>
-          <Textarea
-            id="motivo"
-            name="reason"
-            rows={4}
-            maxLength={MAX_REASON_LENGTH}
-            required
-            value={reason}
-            onChange={(e) => {
-              setReason(e.target.value);
-              if (reasonError) setReasonError(null);
-            }}
-            aria-invalid={!!reasonError || undefined}
-            aria-describedby="motivo-ayuda"
-          />
-          {reasonError ? (
-            <FieldError id="motivo-ayuda">{reasonError}</FieldError>
-          ) : (
-            <FieldHint id="motivo-ayuda">
-              Es obligatorio, y nos ayuda a mejorar. Hasta {MAX_REASON_LENGTH}{" "}
-              caracteres.
-            </FieldHint>
-          )}
-        </div>
+        <TextAreaField
+          control={form.control}
+          name="reason"
+          id="motivo"
+          label="¿Por qué te querés ir?"
+          rows={4}
+          maxLength={MAX_REASON_LENGTH}
+          hint={`Es obligatorio, y nos ayuda a mejorar. Hasta ${MAX_REASON_LENGTH} caracteres.`}
+        />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button type="submit" variant="destructive" size="lg">

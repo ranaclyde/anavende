@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { usePausedAccount } from "@/components/shop/paused-account";
 import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { TextField } from "@/components/ui/form-fields";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
+import { applyServerErrors } from "@/lib/form";
 import { saveMyProfile } from "@/modules/users/actions";
-
-type Field = "firstName" | "lastName" | "phone";
+import { myProfileSchema } from "@/modules/users/schemas";
 
 /** «Mis datos» (RF-07), con las mismas reglas que el alta. */
 export function MyProfileForm({
@@ -25,37 +26,47 @@ export function MyProfileForm({
   phone: string;
 }) {
   const [saving, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
   const [saved, setSaved] = useState(false);
   const paused = usePausedAccount();
+  const form = useForm<
+    z.input<typeof myProfileSchema>,
+    unknown,
+    z.output<typeof myProfileSchema>
+  >({
+    resolver: zodResolver(myProfileSchema),
+    defaultValues: { firstName, lastName, phone },
+  });
+  useClearServerError(form);
+  const { control, subscribe } = form;
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    setErrors(NO_ERRORS);
-    setSaved(false);
+  // Un «Listo» a la vista mientras se sigue escribiendo mentiría.
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: () => setSaved(false),
+      }),
+    [subscribe],
+  );
 
+  const save = () => {
     startTransition(async () => {
-      const r = await saveMyProfile({
-        firstName: String(data.get("firstName") ?? ""),
-        lastName: String(data.get("lastName") ?? ""),
-        phone: String(data.get("phone") ?? ""),
-      });
+      const values = form.getValues();
+      const r = await saveMyProfile(values);
 
       if (!r.ok) {
-        setErrors(readErrors<Field>(r));
+        applyServerErrors(form.setError, r);
         return;
       }
 
+      form.reset(values);
       setSaved(true);
     });
   };
 
   return (
     <form
-      onSubmit={submit}
-      // Un «Listo» a la vista mientras se sigue escribiendo mentiría.
-      onChange={() => saved && setSaved(false)}
+      onSubmit={(e) => form.handleSubmit(save)(e)}
       className="flex flex-col gap-5"
       noValidate
     >
@@ -66,54 +77,36 @@ export function MyProfileForm({
         className="contents"
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:gap-4">
-          <div className="flex flex-1 flex-col gap-2">
-            <Label htmlFor="firstName">Nombre</Label>
-            <Input
-              id="firstName"
-              name="firstName"
-              autoComplete="given-name"
-              defaultValue={firstName}
-              required
-              aria-invalid={!!errors.fields.firstName || undefined}
-            />
-            <FieldError>{errors.fields.firstName}</FieldError>
-          </div>
-
-          <div className="flex flex-1 flex-col gap-2">
-            <Label htmlFor="lastName">Apellido</Label>
-            <Input
-              id="lastName"
-              name="lastName"
-              autoComplete="family-name"
-              defaultValue={lastName}
-              required
-              aria-invalid={!!errors.fields.lastName || undefined}
-            />
-            <FieldError>{errors.fields.lastName}</FieldError>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="phone">Teléfono</Label>
-          <Input
-            id="phone"
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            defaultValue={phone}
-            // Sin teléfono en la cuenta (alta con Google) puede quedar vacío.
-            required={phone !== ""}
-            aria-invalid={!!errors.fields.phone || undefined}
+          <TextField
+            control={control}
+            name="firstName"
+            id="firstName"
+            label="Nombre"
+            autoComplete="given-name"
+            fieldClassName="flex-1"
           />
-          {errors.fields.phone ? (
-            <FieldError>{errors.fields.phone}</FieldError>
-          ) : (
-            <FieldHint>Por acá coordinamos la entrega y el pago.</FieldHint>
-          )}
+          <TextField
+            control={control}
+            name="lastName"
+            id="lastName"
+            label="Apellido"
+            autoComplete="family-name"
+            fieldClassName="flex-1"
+          />
         </div>
 
-        <FieldError>{errors.general}</FieldError>
+        <TextField
+          control={control}
+          name="phone"
+          id="phone"
+          label="Teléfono"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          hint="Por acá coordinamos la entrega y el pago."
+        />
+
+        <ServerError form={form} />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
