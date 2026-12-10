@@ -6,7 +6,7 @@ import { toEditable } from "@/lib/money";
 import {
   createProductInput,
   editProductInput,
-} from "@/modules/catalog/products/schemas";
+} from "@/modules/catalog/products/schemas.server";
 import {
   inRolledBackTransaction,
   rejects,

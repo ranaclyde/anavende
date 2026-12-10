@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { writeLegalText, readLegalText } from "@/modules/content/legal-text";
 import { sanitizeMarkdown } from "@/modules/content/markdown";
 import { LEGAL_PAGES } from "@/modules/content/legal-pages";
-import { legalText } from "@/modules/content/schemas";
+import { legalText } from "@/modules/content/schemas.server";
 
 /**
  * Escribe de verdad: `writeLegalText` abre su propia conexión y una

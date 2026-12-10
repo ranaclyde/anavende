@@ -12,10 +12,12 @@ import { deleteFiles, productKeys } from "@/modules/media/upload";
 import {
   productFeaturedInput,
   productStatusInput,
-  createProductInput,
-  editProductInput,
   productIdInput,
 } from "@/modules/catalog/products/schemas";
+import {
+  createProductInput,
+  editProductInput,
+} from "@/modules/catalog/products/schemas.server";
 
 // RN-11b en este sentido (no activar un producto con marca, categoría o color
 // inactivos) más el otro en `modules/catalog/actions.ts` sostienen que
