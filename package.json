@@ -26,6 +26,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.13",
     "@lexical/list": "^0.53.0",
     "@lexical/markdown": "^0.53.0",
     "@lexical/react": "^0.53.0",
@@ -63,6 +64,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-email": "^6.11.18",
+    "react-hook-form": "^7.93.0",
     "recharts": "^3.11.3",
     "server-only": "^0.0.1",
     "sharp": "^0.35.6",
