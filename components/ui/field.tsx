@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * El `field` de shadcn/ui, con lo de DR §6.6 y §9: la etiqueta es la nuestra,
- * el error lleva ícono y la ayuda se dibuja como `FieldHint`. Sin
+ * el error lleva ícono y la ayuda va en `caption` secundario. Sin
  * `FieldSeparator`, que pedía otro componente y no se usa.
  */
 

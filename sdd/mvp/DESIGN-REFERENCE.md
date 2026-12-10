@@ -1902,7 +1902,7 @@ Se usa como base y se le mapean los tokens en lugar de reescribir componentes.
 | `Dialog` | Radio 20px; el botón de confirmación destructiva va **relleno** acá |
 | `Table` | Alto de fila 44px, cabecera fija |
 | `Skeleton` | Con la forma real del contenido |
-| `Field` | Con lo de §6.6: `FieldError` lleva ícono y `role="alert"`, y el control apunta con `aria-describedby` al error, o a la ayuda si no hay. En los formularios del panel desde 2026-12-10 (#254); la tienda, y los avisos del panel que no son de un formulario (fotos, logo), siguen con `components/ui/field-error.tsx` hasta #266 |
+| `Field` | Con lo de §6.6: `FieldError` lleva ícono y `role="alert"`, y el control apunta con `aria-describedby` al error, o a la ayuda si no hay. En los formularios del panel desde 2026-12-10 (#254) y en los de la tienda desde #266; también lo usan los avisos que no son de un formulario (fotos, logo, foto de perfil). La etiqueta separa 8px del control en la tienda y 6px en el panel |
 
 **Componentes propios, que no vienen de shadcn:** tarjeta de producto, precio, selector de color, galería, buscador con botón de envío, el bloque de avisos del carrito, y el chip de logo (§6.10) y el editor de descripción con su bloque de texto renderizado (§6.11).
 

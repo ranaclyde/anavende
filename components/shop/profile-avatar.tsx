@@ -8,8 +8,7 @@ import { usePausedAccount } from "@/components/shop/paused-account";
 import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field-error";
-import { FieldHint } from "@/components/ui/label";
+import { FieldDescription, FieldError } from "@/components/ui/field";
 import {
   rejectionReason,
   uploadImage,
@@ -152,11 +151,11 @@ export function ProfileAvatar({
             ) : null}
           </div>
 
-          <FieldHint id="foto-ayuda">
+          <FieldDescription id="foto-ayuda">
             {uploading
               ? `${uploadLabel}…`
               : "JPG, PNG o WEBP, hasta 10 MB. La ven solo vos y la tienda."}
-          </FieldHint>
+          </FieldDescription>
         </div>
       </div>
 

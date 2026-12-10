@@ -51,7 +51,6 @@ import {
   FieldLabel,
   controlProps,
 } from "@/components/ui/field";
-import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -619,7 +618,7 @@ function Reuse({
           ))}
         </Select>
       </div>
-      <FieldError>{error}</FieldError>
+      <FormFieldError>{error}</FormFieldError>
     </div>
   );
 }

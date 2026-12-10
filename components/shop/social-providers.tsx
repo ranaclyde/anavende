@@ -3,7 +3,7 @@
 import { type ReactNode, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field-error";
+import { FieldError } from "@/components/ui/field";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";

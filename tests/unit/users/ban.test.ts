@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { db } from "@/db";
-import { readErrors } from "@/lib/form";
+import { shownErrors } from "@/tests/support/shown-errors";
 import { createServiceClient } from "@/lib/supabase/service";
 import { cleanCatalog, createVariant } from "@/tests/support/catalog";
 import { cleanCustomers, createCustomer } from "@/tests/support/customers";
@@ -214,9 +214,7 @@ describe("el motivo es obligatorio (RF-27)", () => {
       const r = await banAccount({ id: other.userId, reason });
       expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
       // Va al campo y no como un fallo general: es lo que la pantalla marca.
-      expect(
-        r.ok === false && readErrors<"reason">(r).fields.reason,
-      ).toBeTruthy();
+      expect(r.ok === false && shownErrors(r).reason).toBeTruthy();
     }
 
     expect((await readBan(other.userId)).banned).toBe(false);
