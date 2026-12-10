@@ -42,8 +42,15 @@ export function RepeatedPassword<T extends FieldValues & { repeated: string }>({
       control={control}
       name={"repeated" as Path<T>}
       render={({ field, fieldState }) => {
-        const message =
-          fieldState.error?.message ?? (mismatch ? MISMATCH : undefined);
+        // La comparación manda sobre la del envío: después de guardar solo se
+        // revalida el campo que se edita, y corregir la primera no tocaría
+        // a esta.
+        const own = fieldState.error?.message;
+        const message = mismatch
+          ? MISMATCH
+          : own === MISMATCH
+            ? undefined
+            : own;
         return (
           <Field>
             <FieldLabel htmlFor={id}>Repetila</FieldLabel>

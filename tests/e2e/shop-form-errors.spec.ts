@@ -252,3 +252,46 @@ test("checkout: un teléfono inválido, en su campo, y se va al corregirlo", asy
   await phone.fill("2920555555");
   await expect(page.getByText(/Le faltan 7 números/)).toHaveCount(0);
 });
+
+test("contraseña: corregir la primera apaga el aviso de la repetida", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+  await page.getByLabel("Contraseña actual").fill(customer.password);
+  const nueva = page.getByLabel("Contraseña nueva");
+  await nueva.fill("abcdefgh");
+  await page.getByLabel("Repetila").fill("abcdefgx");
+  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+
+  const mismatch = page.getByText(
+    "Las dos contraseñas tienen que ser iguales.",
+  );
+  await expect(mismatch).toBeVisible();
+
+  await nueva.fill("abcdefgx");
+  await expect(mismatch).toHaveCount(0);
+  await expect(page.getByLabel("Repetila")).not.toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+});
+
+test("dirección: lo escrito en «Otra» no frena si se eligió otra localidad", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta/direcciones/nueva");
+  await page.getByLabel("Nombre de la dirección").fill(`Otra ${word}`);
+  await page.getByLabel("Quién la recibe").fill("Formularia Prueba");
+  await page.getByLabel("Teléfono").fill("2920555555");
+  await page.getByLabel("Calle").fill("Mitre");
+  await page.getByLabel("Altura").fill("123");
+  const locality = page.getByLabel("Localidad", { exact: true });
+  await locality.selectOption("Otra localidad cercana");
+  await page.getByLabel("Nombre de la localidad").fill("x".repeat(61));
+  await locality.selectOption("Viedma");
+
+  await page.getByRole("button", { name: "Guardar dirección" }).click();
+  await expect(page).toHaveURL(/\/mi-cuenta\/direcciones$/);
+});

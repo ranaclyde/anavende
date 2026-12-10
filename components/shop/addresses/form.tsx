@@ -68,7 +68,8 @@ export function AddressForm({
     unknown,
     z.output<typeof addressSchema>
   >({
-    resolver: zodResolver(addressSchema),
+    resolver: (values, context, options) =>
+      zodResolver(addressSchema)(withoutHiddenOther(values), context, options),
     defaultValues: initialValues,
   });
   useClearServerError(form);
@@ -78,11 +79,7 @@ export function AddressForm({
   const save = () => {
     // Lo escrito, no la salida del esquema: el servidor lo vuelve a validar.
     // Arranca con todos los campos en texto, y así sigue.
-    const values = form.getValues() as AddressValues;
-    // Lo escrito en «Otra» no viaja si se eligió una de la lista.
-    const data = isOther
-      ? values
-      : { ...values, otherLocality: "", otherProvince: "" };
+    const data = withoutHiddenOther(form.getValues() as AddressValues);
 
     startTransition(async () => {
       if (id) {
@@ -253,6 +250,17 @@ export function AddressForm({
       </div>
     </form>
   );
+}
+
+/**
+ * Lo escrito en «Otra» no se valida ni viaja si se eligió una localidad de la
+ * lista: sus campos no están en pantalla, y un error ahí no tendría dónde
+ * mostrarse.
+ */
+function withoutHiddenOther<V extends { locality?: string }>(values: V): V {
+  return values.locality === OTHER_LOCALITY
+    ? values
+    : { ...values, otherLocality: "", otherProvince: "" };
 }
 
 function FieldRow({ children }: { children: React.ReactNode }) {
