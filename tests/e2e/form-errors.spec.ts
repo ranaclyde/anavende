@@ -379,3 +379,65 @@ test("producto: lo cargado vuelve después de recargar la página", async ({
     "15000",
   );
 });
+
+/** Agrega el teclado desde el buscador, que queda abierto, y lo cierra. */
+async function addKeyboard(page: import("@playwright/test").Page) {
+  await page.getByRole("button", { name: "Agregar productos" }).click();
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("textbox", { name: "Buscar un producto" }).fill(word);
+  await picker
+    .getByRole("button", { name: new RegExp(`Teclado ${word}`) })
+    .click();
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+}
+
+test("orden a mano: el nombre del comprador", async ({ page }) => {
+  await page.goto("/admin/ordenes/nueva");
+
+  await expectErrorClears({
+    field: page.getByRole("textbox", { name: "A nombre de" }),
+    bad: "",
+    good: "Marta",
+    message: "Escribí el nombre del comprador.",
+    save: page.getByRole("button", { name: "Cargar la orden" }),
+  });
+});
+
+test("orden a mano: sin productos, el aviso lleva a agregarlos", async ({
+  page,
+}) => {
+  await page.goto("/admin/ordenes/nueva");
+  await page.getByRole("textbox", { name: "A nombre de" }).fill("Marta");
+  await page.getByRole("textbox", { name: "Teléfono" }).fill("2920 55 5555");
+  await page.getByRole("button", { name: "Cargar la orden" }).click();
+
+  await expect(page.getByText("Agregá al menos un producto.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Agregar productos" }),
+  ).toBeFocused();
+
+  await addKeyboard(page);
+  await expect(page.getByText("Agregá al menos un producto.")).toBeHidden();
+});
+
+test("orden a mano: un renglón con cantidad cero, y se carga", async ({
+  page,
+}) => {
+  await page.goto("/admin/ordenes/nueva");
+  await page.getByRole("textbox", { name: "A nombre de" }).fill("Marta");
+  await page.getByRole("textbox", { name: "Teléfono" }).fill("2920 55 5555");
+  await addKeyboard(page);
+
+  await expectErrorClears({
+    field: page.getByRole("spinbutton", { name: "Cantidad" }),
+    bad: "0",
+    good: "2",
+    message: "La cantidad tiene que ser al menos 1.",
+    save: page.getByRole("button", { name: "Cargar la orden" }),
+  });
+
+  await page.getByRole("button", { name: "Cargar la orden" }).click();
+  await page.waitForURL(/\/admin\/ordenes\/\d+$/);
+  await expect(page.getByText(`Teclado ${word}`).first()).toBeVisible();
+});
