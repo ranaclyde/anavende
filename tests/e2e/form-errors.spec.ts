@@ -1,6 +1,11 @@
 import { expect, test, type Locator } from "./support/test";
 
-import { suffix, testData, type Account } from "./support/test-data";
+import {
+  suffix,
+  testData,
+  type Account,
+  type Order,
+} from "./support/test-data";
 import { signIn } from "./support/session";
 
 /**
@@ -14,13 +19,38 @@ const db = testData();
 const word = suffix();
 let admin: Account;
 let customer: Account;
+let order: Order;
 
 test.beforeAll(async () => {
   admin = await db.createAccount("Ana", "admin");
   customer = await db.createAccount("Compradora");
+
+  const brand = `Errores ${word}`;
+  const product = await db.createProduct({
+    name: `Teclado ${word}`,
+    brand,
+    brandId: await db.createBrand(brand),
+    categoryId: await db.createCategory(`Teclados ${word}`),
+    price: "50000.00",
+    colors: [await db.createColor(`Negro ${word}`, "#111111")],
+    stock: 3,
+  });
+  order = await db.createOrder(customer, [
+    {
+      product,
+      variant: product.variants[0],
+      quantity: 1,
+      price: "50000.00",
+    },
+  ]);
 });
 
 test.afterAll(async () => {
+  // `teardown` no borra devoluciones, y la orden no se borra con una encima.
+  await db.sql`
+    DELETE FROM stock_movements WHERE return_id IN (
+      SELECT id FROM returns WHERE order_id = ${order.id})`;
+  await db.sql`DELETE FROM returns WHERE order_id = ${order.id}`;
   await db.teardown();
 });
 
@@ -75,4 +105,34 @@ test("bloquear una cuenta: el motivo", async ({ page }) => {
   await dialog.getByRole("button", { name: "Dejarlo como está" }).click();
 });
 
-void word;
+test("registrar y anular una devolución: el motivo", async ({ page }) => {
+  await page.goto(`/admin/ordenes/${order.orderNumber}`);
+  await page.getByRole("button", { name: "Finalizar", exact: true }).click();
+  const finish = page.getByRole("dialog");
+  await finish.getByRole("button", { name: "Finalizar la orden" }).click();
+  await expect(finish).toBeHidden();
+
+  await page.getByRole("button", { name: "Registrar devolución" }).click();
+  const record = page.getByRole("dialog");
+  await expectErrorClears({
+    field: record.getByLabel("Motivo de la devolución"),
+    bad: " ",
+    good: "No le gustó.",
+    message: "Contá por qué se devuelve.",
+    save: record.getByRole("button", { name: "Registrar la devolución" }),
+  });
+  await record.getByRole("button", { name: "Registrar la devolución" }).click();
+  await expect(record).toBeHidden();
+
+  await page.goto("/admin/devoluciones");
+  await page.getByRole("button", { name: "Anular" }).first().click();
+  const cancel = page.getByRole("dialog");
+  await expectErrorClears({
+    field: cancel.getByLabel("Motivo de la anulación"),
+    bad: "",
+    good: "Me equivoqué de renglón.",
+    message: "Contá por qué se devuelve.",
+    save: cancel.getByRole("button", { name: "Anular la devolución" }),
+  });
+  await cancel.getByRole("button", { name: "No, dejarla" }).click();
+});
