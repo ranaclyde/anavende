@@ -297,3 +297,34 @@ test("legales: guardar deja «Actualizado» y el botón apagado", async ({
     }
   }
 });
+
+test("marca: un nombre repetido lo dice el servidor, y se va al editarlo", async ({
+  page,
+}) => {
+  await page.goto("/admin/catalogo/marcas");
+  await page.getByRole("button", { name: "Nueva marca" }).click();
+  const sheet = page.getByRole("dialog", { name: "Nueva marca" });
+
+  await expectErrorClears({
+    field: sheet.getByLabel("Nombre"),
+    bad: `Errores ${word}`,
+    good: `Errores ${word} bis`,
+    message: "Ese nombre ya está usado.",
+    save: sheet.getByRole("button", { name: "Crear" }),
+  });
+});
+
+test("color: el código", async ({ page }) => {
+  await page.goto("/admin/catalogo/colores");
+  await page.getByRole("button", { name: "Nuevo color" }).click();
+  const sheet = page.getByRole("dialog", { name: "Nuevo color" });
+  await sheet.getByLabel("Nombre").fill(`Turquesa ${word}`);
+
+  await expectErrorClears({
+    field: sheet.getByLabel("Color", { exact: true }),
+    bad: "#12",
+    good: "#1abc9c",
+    message: "Poné un color en formato #a1b2c3.",
+    save: sheet.getByRole("button", { name: "Crear" }),
+  });
+});

@@ -1,7 +1,10 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import type { z } from "zod";
 
 import {
   FEATURED,
@@ -15,7 +18,16 @@ import {
   RelatedSelection,
   RelatedList,
 } from "@/components/admin/catalog/related";
-import { FormSection, FormSections } from "@/components/admin/form";
+import {
+  FormSection,
+  FormSections,
+  TextAreaField,
+  TextField,
+} from "@/components/admin/form";
+import {
+  ServerError,
+  useClearServerError,
+} from "@/components/admin/server-error";
 import {
   LOGO_UNTOUCHED,
   LogoSelector,
@@ -34,10 +46,16 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { FieldError } from "@/components/ui/field-error";
-import { Input, Textarea } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  controlProps,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { applyServerErrors } from "@/lib/form";
 import { slugify } from "@/lib/slug";
 import type {
   RelatableCategory,
@@ -57,9 +75,13 @@ import {
   removeCategoryImage,
 } from "@/modules/catalog/actions";
 import { uploadImage } from "@/modules/media/client";
-import { MAX_CATEGORY_TEXT, type ItemType } from "@/modules/catalog/schemas";
+import {
+  MAX_CATEGORY_TEXT,
+  catalogItemFormInput,
+  type ItemType,
+} from "@/modules/catalog/schemas";
 
-type Field = "name" | "hexCode" | "description";
+type ItemForm = ReturnType<typeof catalogItemFormInput>;
 
 const CREATE = {
   marca: createBrand,
@@ -140,12 +162,20 @@ export function ItemEdit({
   const router = useRouter();
   const baseId = useId();
   const [submitting, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
-  const [name, setName] = useState(item?.name ?? initialName);
-  const [hex, setHex] = useState(item?.hexCode ?? DEFAULT_HEX);
-  // Una categoría nueva no nace destacada.
-  const [featured, setFeatured] = useState(item?.isFeatured ?? false);
-  const [text, setText] = useState(item?.description ?? "");
+  const [schema] = useState(() => catalogItemFormInput(kind));
+  const form = useForm<z.input<ItemForm>, unknown, z.output<ItemForm>>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: item?.name ?? initialName,
+      hexCode: item?.hexCode ?? DEFAULT_HEX,
+      // Una categoría nueva no nace destacada.
+      isFeatured: item?.isFeatured ?? false,
+      description: item?.description ?? "",
+    },
+  });
+  useClearServerError(form);
+  const { control } = form;
+  const name = useWatch({ control, name: "name" });
   const original = item?.related ?? NO_RELATED;
   const [related, setRelated] = useState(original);
   // El paso de elegir relacionadas va en el mismo drawer: el formulario se
@@ -158,10 +188,9 @@ export function ItemEdit({
 
   const address = item ? item.slug : slugify(name);
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setErrors(NO_ERRORS);
-
+  const save = form.handleSubmit(() => {
+    // Lo escrito: el servidor lo vuelve a transformar con su esquema.
+    const v = form.getValues();
     const requested = related.map(({ id, reciprocal }) => ({
       id,
       reciprocal,
@@ -170,36 +199,40 @@ export function ItemEdit({
     startTransition(async () => {
       const result = item
         ? kind === "color"
-          ? await EDIT.color({ id: item.id, name, hexCode: hex })
+          ? await EDIT.color({ id: item.id, name: v.name, hexCode: v.hexCode })
           : kind === "categoria"
             ? await EDIT.categoria({
                 id: item.id,
-                name,
-                isFeatured: featured,
-                description: text,
+                name: v.name,
+                isFeatured: v.isFeatured,
+                description: v.description,
                 related: requested,
               })
-            : await EDIT.marca({ id: item.id, name })
+            : await EDIT.marca({ id: item.id, name: v.name })
         : kind === "color"
-          ? await CREATE.color({ name, hexCode: hex })
+          ? await CREATE.color({ name: v.name, hexCode: v.hexCode })
           : kind === "categoria"
             ? await CREATE.categoria({
-                name,
-                isFeatured: featured,
-                description: text,
+                name: v.name,
+                isFeatured: v.isFeatured,
+                description: v.description,
                 related: requested,
               })
-            : await CREATE.marca({ name });
+            : await CREATE.marca({ name: v.name });
 
       if (!result.ok) {
-        setErrors(readErrors<Field>(result));
+        applyServerErrors(form.setError, result);
         return;
       }
 
       // Antes del logo: si subirlo falla, la marca ya existe y el producto
       // tiene que poder usarla igual.
       if (!item) {
-        onCreate?.({ id: result.data.id, name: name.trim(), hexCode: hex });
+        onCreate?.({
+          id: result.data.id,
+          name: v.name.trim(),
+          hexCode: v.hexCode,
+        });
       }
 
       if (kind !== "color" && logo.kind !== "mantener") {
@@ -238,11 +271,18 @@ export function ItemEdit({
       // contesta nada (DR §6.15).
       notify(
         item
-          ? `Guardaste ${words.article} ${words.singular} «${name.trim()}».`
-          : `Creaste ${words.article} ${words.singular} «${name.trim()}».`,
+          ? `Guardaste ${words.article} ${words.singular} «${v.name.trim()}».`
+          : `Creaste ${words.article} ${words.singular} «${v.name.trim()}».`,
       );
       onClose();
     });
+  });
+
+  // Desde el producto o la variante, el drawer va por portal y el envío
+  // subiría hasta el formulario de afuera.
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.stopPropagation();
+    void save(e);
   };
 
   const backFromChoose = () => {
@@ -311,64 +351,61 @@ export function ItemEdit({
         <SheetBody>
           <FormSections>
             <FormSection>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`${baseId}-name`}>Nombre</Label>
-                <Input
-                  id={`${baseId}-name`}
-                  name="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoFocus
-                  required
-                  maxLength={60}
-                  aria-invalid={!!errors.fields.name || undefined}
-                  aria-describedby={
-                    errors.fields.name ? `${baseId}-e-name` : `${baseId}-dir`
-                  }
-                />
-                {errors.fields.name ? (
-                  <FieldError id={`${baseId}-e-name`}>
-                    {errors.fields.name}
-                  </FieldError>
-                ) : (
-                  <FieldHint id={`${baseId}-dir`}>
-                    {address
-                      ? `Dirección: /${words.plural}/${address}`
-                      : "La dirección se arma con el nombre."}
-                    {item && address ? " · No cambia al renombrar." : ""}
-                  </FieldHint>
-                )}
-              </div>
+              <TextField
+                control={control}
+                name="name"
+                label="Nombre"
+                hint={
+                  (address
+                    ? `Dirección: /${words.plural}/${address}`
+                    : "La dirección se arma con el nombre.") +
+                  (item && address ? " · No cambia al renombrar." : "")
+                }
+                autoFocus
+                required
+                maxLength={60}
+              />
 
               {kind === "color" ? (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${baseId}-hex`}>Color</Label>
-                  <div className="flex items-center gap-2">
-                    {/* El selector nativo y el campo de texto escriben el mismo valor. */}
-                    <input
-                      type="color"
-                      aria-label="Elegir el color a ojo"
-                      value={/^#[0-9a-f]{6}$/i.test(hex) ? hex : DEFAULT_HEX}
-                      onChange={(e) => setHex(e.target.value)}
-                      className="size-10 shrink-0 cursor-pointer rounded-panel-control border border-border bg-surface p-1"
-                    />
-                    <Input
-                      id={`${baseId}-hex`}
-                      name="hexCode"
-                      value={hex}
-                      onChange={(e) => setHex(e.target.value)}
-                      spellCheck={false}
-                      className="font-mono"
-                      aria-invalid={!!errors.fields.hexCode || undefined}
-                      aria-describedby={
-                        errors.fields.hexCode ? `${baseId}-e-hex` : undefined
-                      }
-                    />
-                  </div>
-                  <FieldError id={`${baseId}-e-hex`}>
-                    {errors.fields.hexCode}
-                  </FieldError>
-                </div>
+                <Controller
+                  control={control}
+                  name="hexCode"
+                  render={({ field, fieldState }) => {
+                    const aria = controlProps(
+                      `${baseId}-hex`,
+                      fieldState.invalid,
+                    );
+                    return (
+                      <Field>
+                        <FieldLabel htmlFor={aria.id}>Color</FieldLabel>
+                        <div className="flex items-center gap-2">
+                          {/* El selector nativo y el campo de texto escriben el mismo valor. */}
+                          <input
+                            type="color"
+                            aria-label="Elegir el color a ojo"
+                            value={
+                              /^#[0-9a-f]{6}$/i.test(field.value)
+                                ? field.value
+                                : DEFAULT_HEX
+                            }
+                            onChange={(e) => field.onChange(e.target.value)}
+                            className="size-10 shrink-0 cursor-pointer rounded-panel-control border border-border bg-surface p-1"
+                          />
+                          <Input
+                            {...field}
+                            {...aria}
+                            spellCheck={false}
+                            className="font-mono"
+                          />
+                        </div>
+                        <FieldError
+                          id={`${aria.id}-error`}
+                          errors={[fieldState.error]}
+                        />
+                      </Field>
+                    );
+                  }}
+                />
               ) : (
                 <LogoSelector
                   id={`${baseId}-logo`}
@@ -386,47 +423,42 @@ export function ItemEdit({
             {kind === "categoria" ? (
               <FormSection>
                 {/* El texto va antes de «Destacada»: es contenido, no orden. */}
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${baseId}-texto`}>
-                    {CATEGORY_TEXT.label}
-                  </Label>
-                  <Textarea
-                    id={`${baseId}-texto`}
-                    name="description"
-                    rows={3}
-                    maxLength={MAX_CATEGORY_TEXT}
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    aria-invalid={!!errors.fields.description || undefined}
-                    aria-describedby={`${baseId}-texto-ayuda`}
-                  />
-                  {errors.fields.description ? (
-                    <FieldError id={`${baseId}-texto-ayuda`}>
-                      {errors.fields.description}
-                    </FieldError>
-                  ) : (
-                    <FieldHint id={`${baseId}-texto-ayuda`}>
-                      {CATEGORY_TEXT.hint(MAX_CATEGORY_TEXT)}
-                    </FieldHint>
-                  )}
-                </div>
+                <TextAreaField
+                  control={control}
+                  name="description"
+                  label={CATEGORY_TEXT.label}
+                  hint={CATEGORY_TEXT.hint(MAX_CATEGORY_TEXT)}
+                  rows={3}
+                  maxLength={MAX_CATEGORY_TEXT}
+                />
                 <div className="flex flex-col gap-1.5">
                   {/* `htmlFor` sobre el Checkbox de Radix: tocar el texto también marca. */}
                   <div className="flex items-center gap-2">
-                    <Checkbox
-                      id={`${baseId}-destacada`}
-                      checked={featured}
-                      onCheckedChange={(v) => setFeatured(v === true)}
-                      aria-describedby={`${baseId}-destacada-ayuda`}
+                    <Controller
+                      control={control}
+                      name="isFeatured"
+                      render={({ field }) => (
+                        <Checkbox
+                          id={`${baseId}-destacada`}
+                          ref={field.ref}
+                          checked={field.value}
+                          onCheckedChange={(v) => field.onChange(v === true)}
+                          onBlur={field.onBlur}
+                          aria-describedby={`${baseId}-destacada-ayuda`}
+                        />
+                      )}
                     />
                     <Label htmlFor={`${baseId}-destacada`}>
                       {FEATURED.label}
                     </Label>
                   </div>
                   {/* Alineada con el texto de la etiqueta: casilla de 16px más 8. */}
-                  <FieldHint id={`${baseId}-destacada-ayuda`} className="pl-6">
+                  <FieldDescription
+                    id={`${baseId}-destacada-ayuda`}
+                    className="pl-6"
+                  >
                     {FEATURED.hint}
-                  </FieldHint>
+                  </FieldDescription>
                 </div>
               </FormSection>
             ) : null}
@@ -446,7 +478,7 @@ export function ItemEdit({
             ) : null}
           </FormSections>
 
-          <FieldError className="mt-5">{errors.general}</FieldError>
+          <ServerError form={form} className="mt-5 outline-none" />
         </SheetBody>
 
         <SheetFooter>
