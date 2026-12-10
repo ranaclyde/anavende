@@ -189,6 +189,14 @@ describe("validación (RF-40)", () => {
     ).toBe("15.50");
   });
 
+  test("un recargo negativo lo dice así, no como «no es un número»", () => {
+    const r = createPromotionInput.safeParse({ ...base, surcharge: "-5" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toBe(
+      "El recargo no puede ser negativo: vacío o 0 es sin interés.",
+    );
+  });
+
   test("el mínimo acepta punto de miles", () => {
     expect(
       createPromotionInput.safeParse({ ...base, minAmount: "20.000" }).data

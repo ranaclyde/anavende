@@ -67,6 +67,11 @@ const surcharge = z
   .transform((v) =>
     v === "" ? "0" : v.replace("%", "").trim().replace(",", "."),
   )
+  // Antes que el formato: «-5» es un número, y el aviso genérico confunde.
+  .refine((v) => !v.startsWith("-"), {
+    message: "El recargo no puede ser negativo: vacío o 0 es sin interés.",
+    abort: true,
+  })
   .refine((v) => /^\d{1,3}(\.\d{1,2})?$/.test(v), {
     message: "Poné el recargo como un número, con hasta dos decimales.",
   })

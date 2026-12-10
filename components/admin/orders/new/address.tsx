@@ -3,7 +3,7 @@
 import { Controller, useWatch, type Control } from "react-hook-form";
 import type { z } from "zod";
 
-import { TextField } from "@/components/admin/form";
+import { OptionalLabel, TextField } from "@/components/admin/form";
 import {
   Field,
   FieldError,
@@ -122,7 +122,7 @@ export function AddressFields({
         control={control}
         name="address.notes"
         id={`${baseId}-notes`}
-        label="Referencias (opcional)"
+        label={<OptionalLabel>Referencias</OptionalLabel>}
       />
     </div>
   );

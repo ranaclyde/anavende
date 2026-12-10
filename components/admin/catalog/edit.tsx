@@ -21,6 +21,7 @@ import {
 import {
   FormSection,
   FormSections,
+  OptionalLabel,
   TextAreaField,
   TextField,
 } from "@/components/admin/form";
@@ -431,7 +432,7 @@ export function ItemEdit({
                 <TextAreaField
                   control={control}
                   name="description"
-                  label={CATEGORY_TEXT.label}
+                  label={<OptionalLabel>{CATEGORY_TEXT.label}</OptionalLabel>}
                   hint={CATEGORY_TEXT.hint(MAX_CATEGORY_TEXT)}
                   rows={3}
                   maxLength={MAX_CATEGORY_TEXT}

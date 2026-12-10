@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TextAreaField } from "@/components/admin/form";
+import { OptionalLabel, TextAreaField } from "@/components/admin/form";
 import {
   ServerError,
   useClearServerError,
@@ -278,7 +278,7 @@ function CancelDialog({
         <TextAreaField
           control={form.control}
           name="reason"
-          label="Motivo (opcional)"
+          label={<OptionalLabel>Motivo</OptionalLabel>}
           hint={
             customerReadsIt
               ? "Por ejemplo: «sin stock del rojo». El comprador lo puede ver."
