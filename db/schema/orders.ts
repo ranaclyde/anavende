@@ -152,3 +152,15 @@ export const orderStatusHistory = pgTable("order_status_history", {
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type OrderStatusHistoryRow = typeof orderStatusHistory.$inferSelect;
+
+/**
+ * Claves de idempotencia de las acciones que no crean una fila propia donde
+ * guardarla: agregar a una orden y registrar una devolución (TS §8.5).
+ */
+export const actionKeys = pgTable("action_keys", {
+  key: uuid("key").primaryKey(),
+  action: text("action").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}).enableRLS();
