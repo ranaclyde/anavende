@@ -1,11 +1,6 @@
 import { expect, test, type Locator, type Page } from "./support/test";
 
-import {
-  testData,
-  suffix,
-  type Account,
-  type TestProduct,
-} from "./support/test-data";
+import { testData, suffix, type Account } from "./support/test-data";
 import { signIn } from "./support/session";
 
 /**
@@ -20,13 +15,12 @@ const word = suffix();
 const brand = `Cortes ${word}`;
 const category = `Antenas ${word}`;
 let admin: Account;
-let product: TestProduct;
 
 test.beforeAll(async () => {
   await db.createBrand(brand);
   await db.createCategory(category);
   admin = await db.createAccount("Ana", "admin");
-  product = await db.createProduct({
+  await db.createProduct({
     name: `Router ${word}`,
     brand,
     brandId: await db.createBrand(`Redes ${word}`),
