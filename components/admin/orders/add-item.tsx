@@ -1,7 +1,12 @@
 "use client";
 
 import { ArrowLeft, Plus } from "lucide-react";
-import { useId, useState, useTransition } from "react";
+import {
+  useId,
+  useState,
+  useTransition,
+  type TransitionStartFunction,
+} from "react";
 import { flushSync } from "react-dom";
 
 import { CustomerNotice } from "@/components/admin/orders/edit-item";
@@ -28,8 +33,13 @@ export function AddToOrder({ orderNumber }: { orderNumber: number }) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<VariantForOrder | null>(null);
   const field = useId();
+  // Acá y no en el paso de cantidad: mientras guarda, el diálogo no se cierra.
+  // Cerrado y vuelto a abrir, un segundo envío sin red llevaría otra clave y
+  // se mandarían los dos (TS §8.5).
+  const [isPending, startTransition] = useTransition();
 
   function toggleOpen(v: boolean) {
+    if (!v && isPending) return;
     setOpen(v);
     if (!v) setSelected(null);
   }
@@ -75,6 +85,8 @@ export function AddToOrder({ orderNumber }: { orderNumber: number }) {
               key={selected.variantId}
               orderNumber={orderNumber}
               variant={selected}
+              isPending={isPending}
+              startTransition={startTransition}
               back={() => {
                 // Sincrónico: escondido, el buscador no se puede enfocar.
                 flushSync(() => setSelected(null));
@@ -96,15 +108,18 @@ export function AddToOrder({ orderNumber }: { orderNumber: number }) {
 function QuantityStep({
   orderNumber,
   variant,
+  isPending,
+  startTransition,
   back,
   onAdd,
 }: {
   orderNumber: number;
   variant: VariantForOrder;
+  isPending: boolean;
+  startTransition: TransitionStartFunction;
   back: () => void;
   onAdd: () => void;
 }) {
-  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const sending = useActionKey();

@@ -188,7 +188,9 @@ function ReturnDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(v) => (v ? null : close())}>
+    // Mientras guarda no se cierra: vuelto a abrir, un segundo envío sin red
+    // llevaría otra clave y se registrarían los dos (TS §8.5).
+    <Dialog open={open} onOpenChange={(v) => (v || isPending ? null : close())}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>

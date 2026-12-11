@@ -1,6 +1,11 @@
 import { expect, test, type Locator, type Page } from "./support/test";
 
-import { testData, suffix, type Account } from "./support/test-data";
+import {
+  testData,
+  suffix,
+  type Account,
+  type TestProduct,
+} from "./support/test-data";
 import { signIn } from "./support/session";
 
 /**
@@ -15,12 +20,13 @@ const word = suffix();
 const brand = `Cortes ${word}`;
 const category = `Antenas ${word}`;
 let admin: Account;
+let router: TestProduct;
 
 test.beforeAll(async () => {
   await db.createBrand(brand);
   await db.createCategory(category);
   admin = await db.createAccount("Ana", "admin");
-  await db.createProduct({
+  router = await db.createProduct({
     name: `Router ${word}`,
     brand,
     brandId: await db.createBrand(`Redes ${word}`),
@@ -134,4 +140,77 @@ test("volver atrás después de cargar una orden y cargar otra crea otra", async
 
   expect(second).not.toBe(first);
   await expect(page.getByText("Julio").first()).toBeVisible();
+});
+
+/**
+ * Mientras espera la red, un diálogo que guarda no se cierra: cerrado y
+ * vuelto a abrir, el segundo envío llevaría otra clave y, al volver la red,
+ * se mandarían los dos (TS §8.5).
+ */
+test("sin red, los diálogos que guardan no se cierran", async ({
+  page,
+  context,
+}) => {
+  const buyer = await db.createAccount("Compradora");
+  const active = await db.createOrder(buyer, [
+    {
+      product: router,
+      variant: router.variants[0],
+      quantity: 1,
+      price: "30000.00",
+    },
+  ]);
+  const sold = await db.createOrder(buyer, [
+    {
+      product: router,
+      variant: router.variants[0],
+      quantity: 1,
+      price: "30000.00",
+    },
+  ]);
+  await db.sql`
+    UPDATE orders SET status = 'finalizada', finalized_at = now()
+     WHERE id = ${sold.id}`;
+  await db.sql`
+    UPDATE product_variants
+       SET reserved_stock = reserved_stock - 1, stock_total = stock_total - 1
+     WHERE id = ${router.variants[0].id}`;
+
+  await signIn(page, admin);
+
+  await page.goto(`/admin/ordenes/${active.orderNumber}`);
+  await page.getByRole("button", { name: "Agregar un producto" }).click();
+  const add = page.getByRole("dialog");
+  await add.getByRole("textbox", { name: "Buscar un producto" }).fill(word);
+  await add.getByRole("button", { name: new RegExp(`Router ${word}`) }).click();
+  await context.setOffline(true);
+  await add.getByRole("button", { name: "Agregar a la orden" }).click();
+  await expect(page.getByText("Sin conexión")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Pasada la animación de salida (DR §8: 300 ms como mucho).
+  await page.waitForTimeout(500);
+  await expect(add).toBeVisible();
+  await context.setOffline(false);
+  await expect(add).toBeHidden({ timeout: 20_000 });
+
+  await page.goto(`/admin/ordenes/${sold.orderNumber}`);
+  await page.getByRole("button", { name: "Registrar devolución" }).click();
+  const back = page.getByRole("dialog");
+  await back
+    .getByRole("textbox", { name: "Motivo de la devolución" })
+    .fill("No le servía");
+  await context.setOffline(true);
+  await back.getByRole("button", { name: "Registrar la devolución" }).click();
+  await expect(page.getByText("Sin conexión")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
+  await expect(back).toBeVisible();
+  await context.setOffline(false);
+  await expect(back).toBeHidden({ timeout: 20_000 });
+
+  // `teardown` no borra devoluciones, y la orden no se borra con una encima.
+  await db.sql`
+    DELETE FROM stock_movements WHERE return_id IN (
+      SELECT id FROM returns WHERE order_id = ${sold.id})`;
+  await db.sql`DELETE FROM returns WHERE order_id = ${sold.id}`;
 });
