@@ -1,6 +1,12 @@
 import "server-only";
 
-import ExcelJS from "exceljs";
+import writeExcelFile, {
+  type Cell,
+  type CellObject,
+  type FileContent,
+  type Sheet,
+} from "write-excel-file/node";
+import { meta } from "write-excel-file/features";
 
 import { dateWithTime } from "@/lib/dates";
 import {
@@ -19,7 +25,7 @@ import type {
   Totals,
 } from "@/modules/reports/queries";
 
-// Los números van como números y el formato es de la celda (`numFmt`): un
+// Los números van como números y el formato es de la celda (`format`): un
 // texto «$ 12.500,00» no se suma ni se filtra. Las fechas van a la medianoche
 // UTC: Excel no tiene zonas, y así el día se lee igual en cualquier máquina.
 
@@ -69,41 +75,40 @@ function rangeName({ from, to }: DateRange): string {
     : LONG_DAY.formatRange(toDate(from), toDate(to));
 }
 
-/** Anchos a mano: ExcelJS no los calcula, y un monto angosto sale «########». */
+type SheetWithData = Sheet<FileContent>;
+
+type Column = { title: string; width: number; format?: string };
+type Value = string | number | Date | null;
+
+const HEADER_STYLE = {
+  fontWeight: "bold",
+  backgroundColor: "#F2F4F5",
+} as const satisfies CellObject;
+
+function withFormat(value: Value, format?: string): Cell {
+  return value === null || !format ? value : { value, format };
+}
+
+/** Anchos a mano: la librería no los calcula, y un monto angosto sale «########». */
 function sheetWithTable(
-  workbook: ExcelJS.Workbook,
   name: string,
-  columns: { title: string; width: number; format?: string }[],
-  rows: (string | number | Date | null)[][],
-): ExcelJS.Worksheet {
-  const sheet = workbook.addWorksheet(name, {
-    views: [{ state: "frozen", ySplit: 1 }],
-  });
-
-  sheet.columns = columns.map((c) => ({
-    header: c.title,
-    width: c.width,
-    style: c.format ? { numFmt: c.format } : {},
-  }));
-
-  const header = sheet.getRow(1);
-  header.font = { bold: true };
-  header.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FFF2F4F5" },
-  };
-
-  sheet.addRows(rows);
-
-  if (rows.length > 0) {
-    sheet.autoFilter = {
+  columns: Column[],
+  rows: Value[][],
+): SheetWithData {
+  return {
+    sheet: name,
+    columns: columns.map((c) => ({ width: c.width })),
+    stickyRowsCount: 1,
+    // Con `true` la librería no sabe cuántas columnas hay: el rango, a mano.
+    autoFilter: rows.length > 0 && {
       from: { row: 1, column: 1 },
-      to: { row: 1, column: columns.length },
-    };
-  }
-
-  return sheet;
+      to: { row: rows.length + 1, column: columns.length },
+    },
+    data: [
+      columns.map((c) => ({ value: c.title, ...HEADER_STYLE })),
+      ...rows.map((row) => row.map((v, i) => withFormat(v, columns[i].format))),
+    ],
+  };
 }
 
 /** Como fracción, para el formato `0%`. */
@@ -118,42 +123,6 @@ function amountChange(current: Money, previous: Money): number | null {
 
 export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
   const { period, totals, previousTotals } = data;
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = "AnaVende";
-  workbook.created = data.generatedAt;
-
-  // La primera hoja dice qué período es: quien lo abre después no tiene la URL.
-  const totalsSheet = workbook.addWorksheet("Totales");
-  totalsSheet.columns = [
-    { width: 26 },
-    { width: 20 },
-    { width: 20 },
-    { width: 14 },
-  ];
-  totalsSheet.addRows([
-    ["Reportes de ventas — AnaVende"],
-    [`Período: del ${rangeName(period)}`],
-    [`Comparado con: el ${rangeName(period.previous)}`],
-    [`Generado el ${dateWithTime(data.generatedAt.toISOString())}`],
-    [
-      "Órdenes finalizadas, menos lo devuelto. Las devoluciones restan el día en que se registran.",
-    ],
-    [],
-  ]);
-  totalsSheet.getRow(1).font = { bold: true, size: 14 };
-
-  const headerRow = totalsSheet.addRow([
-    "Indicador",
-    "Período",
-    "Período anterior",
-    "Cambio",
-  ]);
-  headerRow.font = { bold: true };
-  headerRow.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FFF2F4F5" },
-  };
 
   const withTicket = totals.orders > 0 && previousTotals.orders > 0;
   const indicators: [string, number, number, number | null, string][] = [
@@ -193,16 +162,41 @@ export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
       CURRENCY_FORMAT,
     ],
   ];
-  for (const [name, current, previous, delta, format] of indicators) {
-    const row = totalsSheet.addRow([name, current, previous, delta]);
-    row.getCell(2).numFmt = format;
-    row.getCell(3).numFmt = format;
-    row.getCell(4).numFmt = PERCENT_FORMAT;
-  }
+
+  // La primera hoja dice qué período es: quien lo abre después no tiene la URL.
+  const totalsSheet: SheetWithData = {
+    sheet: "Totales",
+    columns: [{ width: 26 }, { width: 20 }, { width: 20 }, { width: 14 }],
+    data: [
+      [
+        {
+          value: "Reportes de ventas — AnaVende",
+          fontWeight: "bold",
+          fontSize: 14,
+        },
+      ],
+      [`Período: del ${rangeName(period)}`],
+      [`Comparado con: el ${rangeName(period.previous)}`],
+      [`Generado el ${dateWithTime(data.generatedAt.toISOString())}`],
+      [
+        "Órdenes finalizadas, menos lo devuelto. Las devoluciones restan el día en que se registran.",
+      ],
+      [],
+      ["Indicador", "Período", "Período anterior", "Cambio"].map((value) => ({
+        value,
+        ...HEADER_STYLE,
+      })),
+      ...indicators.map(([name, current, previous, delta, format]) => [
+        name,
+        withFormat(current, format),
+        withFormat(previous, format),
+        withFormat(delta, PERCENT_FORMAT),
+      ]),
+    ],
+  };
 
   const byDay = period.grouping === "dia";
-  sheetWithTable(
-    workbook,
+  const seriesSheet = sheetWithTable(
     byDay ? "Ventas por día" : "Ventas por mes",
     [
       {
@@ -220,9 +214,7 @@ export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
     ]),
   );
 
-  // El desglose por color va en su propia hoja, para poder filtrarlo.
-  sheetWithTable(
-    workbook,
+  const bestSellersSheet = sheetWithTable(
     "Más vendidos",
     [
       { title: "Puesto", width: 8, format: INTEGER_FORMAT },
@@ -240,8 +232,8 @@ export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
     ]),
   );
 
-  sheetWithTable(
-    workbook,
+  // El desglose por color va en su propia hoja, para poder filtrarlo.
+  const colorsSheet = sheetWithTable(
     "Por color",
     [
       { title: "Producto", width: 40 },
@@ -261,12 +253,13 @@ export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
     ),
   );
 
-  for (const [name, column, rows] of [
-    ["Por categoría", "Categoría", data.categories],
-    ["Por marca", "Marca", data.brands],
-  ] as const) {
+  const groupedSheets = (
+    [
+      ["Por categoría", "Categoría", data.categories],
+      ["Por marca", "Marca", data.brands],
+    ] as const
+  ).map(([name, column, rows]) =>
     sheetWithTable(
-      workbook,
       name,
       [
         { title: column, width: 26 },
@@ -274,13 +267,12 @@ export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
         { title: "Vendido", width: 18, format: CURRENCY_FORMAT },
       ],
       rows.map((f) => [f.name, f.units, toSpreadsheetNumber(f.sold)]),
-    );
-  }
+    ),
+  );
 
   // `sum` es la suma exacta de `lib/money`.
   const total = sum(data.origins.map((o) => o.sold));
-  sheetWithTable(
-    workbook,
+  const originsSheet = sheetWithTable(
     "Web y carga manual",
     [
       { title: "Origen", width: 16 },
@@ -299,5 +291,15 @@ export async function buildSpreadsheet(data: SpreadsheetData): Promise<Buffer> {
     }),
   );
 
-  return Buffer.from(await workbook.xlsx.writeBuffer());
+  return writeExcelFile(
+    [
+      totalsSheet,
+      seriesSheet,
+      bestSellersSheet,
+      colorsSheet,
+      ...groupedSheets,
+      originsSheet,
+    ],
+    { features: [meta({ creator: "AnaVende", created: data.generatedAt })] },
+  ).toBuffer();
 }
