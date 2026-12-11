@@ -6,10 +6,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { TextField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { Button } from "@/components/ui/button";
 import { applyServerErrors } from "@/lib/form";
 import { localPhone } from "@/lib/phone";

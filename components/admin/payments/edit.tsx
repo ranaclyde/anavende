@@ -13,10 +13,7 @@ import {
   type LogoAction,
 } from "@/components/admin/logo/selector";
 import { FormSection, FormSections, TextField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { notify } from "@/components/ui/notice";
 import { Button } from "@/components/ui/button";
 import {

@@ -6,8 +6,8 @@ import { useEffect, useRef } from "react";
 
 import { LOGO } from "@/components/admin/catalog/copy";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field-error";
-import { FieldHint, Label } from "@/components/ui/label";
+import { FieldDescription, FieldError } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
 import { rejectionReason } from "@/modules/media/client";
 import { ACCEPTED_TYPES } from "@/modules/media/sizes";
 
@@ -135,13 +135,13 @@ export function LogoSelector({
             ) : null}
           </div>
 
-          <FieldHint>
+          <FieldDescription>
             {logo.kind === "reemplazar"
               ? logo.file.name
               : visible
                 ? LOGO.hint
                 : `${words.noLogo}. ${LOGO.hint}`}
-          </FieldHint>
+          </FieldDescription>
         </div>
       </div>
 

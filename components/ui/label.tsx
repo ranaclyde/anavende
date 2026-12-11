@@ -26,13 +26,4 @@ function Label({
   );
 }
 
-function FieldHint({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("text-caption text-ink-secondary", className)}
-      {...props}
-    />
-  );
-}
-
-export { Label, FieldHint };
+export { Label };

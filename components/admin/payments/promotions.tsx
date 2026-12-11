@@ -7,10 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
 import { FormSection, FormSections, TextField } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { notify } from "@/components/ui/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

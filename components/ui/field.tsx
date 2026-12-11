@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /*
  * El `field` de shadcn/ui, con lo de DR §6.6 y §9: la etiqueta es la nuestra,
- * el error lleva ícono y la ayuda se dibuja como `FieldHint`. Sin
+ * el error lleva ícono y la ayuda va en `caption` secundario. Sin
  * `FieldSeparator`, que pedía otro componente y no se usa.
  */
 
@@ -42,11 +42,11 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const fieldVariants = cva("group/field flex w-full gap-1.5", {
+const fieldVariants = cva("group/field flex w-full gap-2 admin:gap-1.5", {
   variants: {
     orientation: {
       vertical: "flex-col",
-      horizontal: "flex-row items-center gap-2",
+      horizontal: "flex-row items-center gap-2 admin:gap-2",
     },
   },
   defaultVariants: { orientation: "vertical" },

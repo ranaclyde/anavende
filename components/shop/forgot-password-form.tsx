@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import {
   Turnstile,
@@ -16,20 +19,28 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { TextField } from "@/components/ui/form-fields";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
+import { applyServerErrors } from "@/lib/form";
 import { requestPasswordReset } from "@/modules/users/actions";
+import { passwordResetSchema } from "@/modules/users/schemas";
 
 /**
  * Pedido de recuperación de contraseña (RF-05). La respuesta es la misma haya
  * o no una cuenta con ese email.
  */
 export function ForgotPasswordForm() {
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const form = useForm<
+    z.input<typeof passwordResetSchema>,
+    unknown,
+    z.output<typeof passwordResetSchema>
+  >({
+    resolver: zodResolver(passwordResetSchema),
+    defaultValues: { email: "" },
+  });
+  useClearServerError(form);
+  const submitting = form.formState.isSubmitting;
 
   // El token de Turnstile, uno por envío.
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -37,11 +48,8 @@ export function ForgotPasswordForm() {
   const noticeId = useId();
   const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
-  const requestLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-
+  const requestLink = async () => {
+    const { email } = form.getValues();
     const r = await requestPasswordReset({
       email,
       captcha: captcha ?? undefined,
@@ -49,16 +57,14 @@ export function ForgotPasswordForm() {
     turnstile.current?.reset();
 
     if (!r.ok) {
-      setError(r.message);
-      setSubmitting(false);
+      applyServerErrors(form.setError, r);
       return;
     }
 
-    setSent(true);
-    setSubmitting(false);
+    setSent(email);
   };
 
-  if (sent) {
+  if (sent !== null) {
     return (
       <Card>
         <CardHeader>
@@ -69,7 +75,7 @@ export function ForgotPasswordForm() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <p className="text-body-sm text-ink-secondary">
-            Si hay una cuenta con <span className="text-ink">{email}</span>, ahí
+            Si hay una cuenta con <span className="text-ink">{sent}</span>, ahí
             va a estar el enlace. Si no lo ves, fijate en el correo no deseado.
           </p>
           <Button asChild variant="tertiary" size="lg">
@@ -89,21 +95,21 @@ export function ForgotPasswordForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={requestLink} className="flex flex-col gap-5" noValidate>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
+        <form
+          onSubmit={(e) => form.handleSubmit(requestLink)(e)}
+          className="flex flex-col gap-5"
+          noValidate
+        >
+          <TextField
+            control={form.control}
+            name="email"
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+          />
 
-          <FieldError>{error}</FieldError>
+          <ServerError form={form} />
 
           <Turnstile
             action="recuperacion"

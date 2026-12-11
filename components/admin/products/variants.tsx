@@ -18,10 +18,7 @@ import Link from "next/link";
 
 import { ItemEdit } from "@/components/admin/catalog/edit";
 import { FormSection, FormSections } from "@/components/admin/form";
-import {
-  ServerError,
-  useClearServerError,
-} from "@/components/admin/server-error";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { SectionCard } from "@/components/admin/card";
 import { AdminEmpty } from "@/components/admin/empty";
 import { DownloadPhotos } from "@/components/admin/products/download-photos";
@@ -54,7 +51,6 @@ import {
   FieldLabel,
   controlProps,
 } from "@/components/ui/field";
-import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -622,7 +618,7 @@ function Reuse({
           ))}
         </Select>
       </div>
-      <FieldError>{error}</FieldError>
+      <FormFieldError>{error}</FormFieldError>
     </div>
   );
 }

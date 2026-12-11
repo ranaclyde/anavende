@@ -335,7 +335,8 @@ async function comesFromRecentLink() {
   );
 }
 
-function fieldError(field: string, message: string) {
+/** `field` es el nombre del esquema: es lo que el formulario busca. */
+function fieldError(field: "current" | "newPassword", message: string) {
   return domainError("VALIDATION", {
     fields: { properties: { [field]: { errors: [message] } } },
   });
@@ -364,12 +365,12 @@ export const definePassword = action
     }
 
     if (error.code === "same_password") {
-      throw fieldError("nueva", "Es la misma que ya tenías. Elegí otra.");
+      throw fieldError("newPassword", "Es la misma que ya tenías. Elegí otra.");
     }
 
     if (error.code === "weak_password") {
       throw fieldError(
-        "nueva",
+        "newPassword",
         "Esa contraseña es muy fácil de adivinar. Probá con una más larga.",
       );
     }
@@ -385,7 +386,7 @@ export const changePassword = action
 
     if (identity.hasPassword) {
       if (!input.current) {
-        throw fieldError("actual", "Escribí tu contraseña actual.");
+        throw fieldError("current", "Escribí tu contraseña actual.");
       }
       if (!identity.email) {
         throw new Error("sesión con contraseña y sin email");
@@ -393,7 +394,7 @@ export const changePassword = action
       // El tope de GoTrue no aplica a `passwordMatches`: va el propio.
       await rateLimitOrThrow("contrasena-actual", QUOTAS.currentPassword);
       if (!(await passwordMatches(identity.email, input.current))) {
-        throw fieldError("actual", "Esa no es tu contraseña actual.");
+        throw fieldError("current", "Esa no es tu contraseña actual.");
       }
     }
 
@@ -408,12 +409,12 @@ export const changePassword = action
     }
 
     if (error.code === "same_password") {
-      throw fieldError("nueva", "Es la misma que ya tenés. Elegí otra.");
+      throw fieldError("newPassword", "Es la misma que ya tenés. Elegí otra.");
     }
 
     if (error.code === "weak_password") {
       throw fieldError(
-        "nueva",
+        "newPassword",
         "Esa contraseña es muy fácil de adivinar. Probá con una más larga.",
       );
     }

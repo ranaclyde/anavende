@@ -21,7 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FieldError } from "@/components/ui/field-error";
+import { FieldError } from "@/components/ui/field";
 import { PhotoViewer } from "@/components/ui/photo-viewer";
 import { cn } from "@/lib/utils";
 import { deleteImage, reorderImages } from "@/modules/catalog/variants/actions";

@@ -1,51 +1,12 @@
 import type { FieldValues, UseFormSetError } from "react-hook-form";
 
-import type { ActionErr, ActionResult } from "@/lib/action";
+import type { ActionErr } from "@/lib/action";
 
 type ErrorTree = {
   errors?: string[];
   properties?: Record<string, ErrorTree | undefined>;
   items?: Array<ErrorTree | undefined>;
 };
-
-export type FormErrors<C extends string = string> = {
-  general: string | null;
-  fields: Partial<Record<C, string>>;
-  code: string | null;
-  details: Record<string, unknown> | null;
-};
-
-export const NO_ERRORS: FormErrors = {
-  general: null,
-  fields: {},
-  code: null,
-  details: null,
-};
-
-/**
- * Aplana el árbol de `treeifyError` a `{ field: mensaje }`: un mensaje por
- * campo.
- */
-export function readErrors<C extends string = string>(
-  result: Extract<ActionResult<unknown>, { ok: false }>,
-): FormErrors<C> {
-  const details = result.details ?? null;
-  const tree = details?.fields as ErrorTree | undefined;
-
-  const fields: Partial<Record<C, string>> = {};
-  for (const [field, value] of Object.entries(tree?.properties ?? {})) {
-    const first = value?.errors?.[0];
-    if (first) fields[field as C] = first;
-  }
-
-  return {
-    // Repetido arriba y en el campo parecerían dos problemas distintos.
-    general: Object.keys(fields).length ? null : result.message,
-    fields,
-    code: result.code,
-    details,
-  };
-}
 
 /** Las hojas del árbol de `treeifyError`, con la ruta en puntos de react-hook-form. */
 function leaves(

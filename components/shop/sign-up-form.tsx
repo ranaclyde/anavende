@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useRef, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
+import type { z } from "zod";
 
 import { SocialProviderButtons } from "@/components/shop/social-providers";
 import {
@@ -18,14 +21,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FieldError } from "@/components/ui/field-error";
-import { Input } from "@/components/ui/input";
-import { FieldHint, Label } from "@/components/ui/label";
-import { readErrors, NO_ERRORS, type FormErrors } from "@/lib/form";
+import { TextField } from "@/components/ui/form-fields";
+import { ServerError, useClearServerError } from "@/components/ui/server-error";
+import { applyServerErrors } from "@/lib/form";
 import { signUpUser } from "@/modules/users/actions";
 import type { SocialProvider } from "@/modules/users/providers";
-
-type Field = "firstName" | "lastName" | "email" | "phone" | "password";
+import { signUpSchema } from "@/modules/users/schemas";
 
 /**
  * Alta de cuenta (RF-05). Va a una Server Action y no al `signUp` del
@@ -40,7 +41,22 @@ export function SignUpForm({
 }) {
   const router = useRouter();
   const [submitting, startTransition] = useTransition();
-  const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
+  const form = useForm<
+    z.input<typeof signUpSchema>,
+    unknown,
+    z.output<typeof signUpSchema>
+  >({
+    resolver: zodResolver(signUpSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      password: "",
+    },
+  });
+  useClearServerError(form);
+  const { control } = form;
 
   // El token de Turnstile, uno por envío.
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -48,18 +64,10 @@ export function SignUpForm({
   const noticeId = useId();
   const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    setErrors(NO_ERRORS);
-
+  const signUp = () => {
     startTransition(async () => {
       const r = await signUpUser({
-        firstName: String(data.get("firstName") ?? ""),
-        lastName: String(data.get("lastName") ?? ""),
-        email: String(data.get("email") ?? ""),
-        phone: String(data.get("phone") ?? ""),
-        password: String(data.get("password") ?? ""),
+        ...form.getValues(),
         // Para que el enlace del email devuelva a la ficha y no a «Mi cuenta».
         returnTo,
         captcha: captcha ?? undefined,
@@ -67,7 +75,7 @@ export function SignUpForm({
       turnstile.current?.reset();
 
       if (!r.ok) {
-        setErrors(readErrors<Field>(r));
+        applyServerErrors(form.setError, r);
         return;
       }
 
@@ -92,100 +100,63 @@ export function SignUpForm({
           available={providers}
         />
 
-        <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+        <form
+          onSubmit={(e) => form.handleSubmit(signUp)(e)}
+          className="flex flex-col gap-5"
+          noValidate
+        >
           {/* Dos campos: hace falta el nombre de pila para saludar en los emails. */}
           <div className="flex flex-col gap-5 sm:flex-row sm:gap-4">
-            <div className="flex flex-1 flex-col gap-2">
-              <Label htmlFor="firstName">Nombre</Label>
-              <Input
-                id="firstName"
-                name="firstName"
-                autoComplete="given-name"
-                required
-                aria-invalid={!!errors.fields.firstName || undefined}
-                aria-describedby={
-                  errors.fields.firstName ? "e-firstName" : undefined
-                }
-              />
-              <FieldError id="e-firstName">
-                {errors.fields.firstName}
-              </FieldError>
-            </div>
-
-            <div className="flex flex-1 flex-col gap-2">
-              <Label htmlFor="lastName">Apellido</Label>
-              <Input
-                id="lastName"
-                name="lastName"
-                autoComplete="family-name"
-                required
-                aria-invalid={!!errors.fields.lastName || undefined}
-                aria-describedby={
-                  errors.fields.lastName ? "e-lastName" : undefined
-                }
-              />
-              <FieldError id="e-lastName">{errors.fields.lastName}</FieldError>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              aria-invalid={!!errors.fields.email || undefined}
-              aria-describedby={errors.fields.email ? "e-email" : undefined}
+            <TextField
+              control={control}
+              name="firstName"
+              id="firstName"
+              label="Nombre"
+              autoComplete="given-name"
+              fieldClassName="flex-1"
             />
-            <FieldError id="e-email">{errors.fields.email}</FieldError>
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="phone">Teléfono</Label>
-            <Input
-              id="phone"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="11 5555 5555"
-              required
-              aria-invalid={!!errors.fields.phone || undefined}
-              aria-describedby={errors.fields.phone ? "e-phone" : "ayuda-phone"}
+            <TextField
+              control={control}
+              name="lastName"
+              id="lastName"
+              label="Apellido"
+              autoComplete="family-name"
+              fieldClassName="flex-1"
             />
-            {errors.fields.phone ? (
-              <FieldError id="e-phone">{errors.fields.phone}</FieldError>
-            ) : (
-              <FieldHint id="ayuda-phone">
-                Por acá coordinamos la entrega y el pago.
-              </FieldHint>
-            )}
           </div>
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="password">Contraseña</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              required
-              aria-invalid={!!errors.fields.password || undefined}
-              aria-describedby={
-                errors.fields.password ? "e-password" : "ayuda-password"
-              }
-            />
-            {errors.fields.password ? (
-              <FieldError id="e-password">{errors.fields.password}</FieldError>
-            ) : (
-              <FieldHint id="ayuda-password">Al menos 8 caracteres.</FieldHint>
-            )}
-          </div>
+          <TextField
+            control={control}
+            name="email"
+            id="email"
+            label="Email"
+            type="email"
+            autoComplete="email"
+          />
 
-          <FieldError>{errors.general}</FieldError>
+          <TextField
+            control={control}
+            name="phone"
+            id="phone"
+            label="Teléfono"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="11 5555 5555"
+            hint="Por acá coordinamos la entrega y el pago."
+          />
+
+          <TextField
+            control={control}
+            name="password"
+            id="password"
+            label="Contraseña"
+            type="password"
+            autoComplete="new-password"
+            hint="Al menos 8 caracteres."
+          />
+
+          <ServerError form={form} />
 
           <Turnstile
             action="alta"
