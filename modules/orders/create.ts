@@ -61,7 +61,7 @@ type CartRow = {
 };
 
 /** El 23505 de Postgres puede venir envuelto en `cause` por Drizzle. */
-function isDuplicate(e: unknown): boolean {
+export function isDuplicate(e: unknown): boolean {
   let current: unknown = e;
   for (let i = 0; i < 5 && current; i++) {
     if (

@@ -21,6 +21,7 @@ import { AddProducts } from "@/components/admin/orders/new/variant-search";
 import { Option, OptionalLabel, TextField } from "@/components/admin/form";
 import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { notify } from "@/components/ui/notice";
+import { useActionKey } from "@/components/ui/use-action-key";
 import { Button } from "@/components/ui/button";
 import { FieldError, controlProps } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
@@ -63,6 +64,7 @@ export function ManualOrderCreate() {
   const router = useRouter();
   const baseId = useId();
   const [saving, startTransition] = useTransition();
+  const sending = useActionKey();
   const [account, setAccount] = useState<CustomerForOrder | null>(null);
   const [today] = useState(todayInArgentina);
 
@@ -157,6 +159,7 @@ export function ManualOrderCreate() {
     const v = form.getValues();
     const selected = account?.addresses.find((d) => d.id === v.savedAddress);
     const data = {
+      idempotencyKey: sending.key,
       items: v.items.map((r) => ({
         variantId: r.variantId,
         quantity: Number.parseInt(r.quantity.trim(), 10),
@@ -192,6 +195,9 @@ export function ManualOrderCreate() {
         focusItemsIfNothing();
         return;
       }
+      // Volver atrás puede traer esta pantalla de la caché: con la misma
+      // clave, la venta siguiente devolvería esta orden (TS §8.5).
+      sending.renew();
       notify(`Creaste la orden #${r.data.orderNumber}.`);
       router.push(`/admin/ordenes/${r.data.orderNumber}`);
     });

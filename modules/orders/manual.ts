@@ -7,6 +7,7 @@ import type { ShippingAddressSnapshot } from "@/db/schema/orders";
 import { domainError, isDomainError } from "@/lib/errors";
 import { todayInArgentina, TIME_ZONE } from "@/lib/dates";
 import type { Money } from "@/lib/money";
+import { isDuplicate } from "@/modules/orders/create";
 import { reserve, sell, type Transaction } from "@/modules/stock/operations";
 
 /**
@@ -23,6 +24,8 @@ type ManualItem = {
 };
 
 type ManualOrderData = {
+  /** La del envío: un reintento con la misma devuelve la orden ya creada (§8.5). */
+  idempotencyKey: string;
   createdBy: string;
   userId: string | null;
   status: "activa" | "finalizada";
@@ -84,10 +87,47 @@ function soldAtSql(data: ManualOrderData): SQL {
   return sql`(${date}::date + time '12:00') AT TIME ZONE ${TIME_ZONE}`;
 }
 
-/** Abre su propia transacción: la orden entera, o ninguna. */
+type CreatedManualOrder = {
+  orderId: string;
+  orderNumber: number;
+  alreadyExisted: boolean;
+};
+
+async function findManualByKey(
+  key: string,
+): Promise<CreatedManualOrder | null> {
+  const [row] = await db.execute<{ id: string; orderNumber: number }>(sql`
+    SELECT id, order_number AS "orderNumber"
+      FROM orders WHERE idempotency_key = ${key} AND origin = 'manual'`);
+
+  return row
+    ? { orderId: row.id, orderNumber: row.orderNumber, alreadyExisted: true }
+    : null;
+}
+
+/**
+ * Abre su propia transacción: la orden entera, o ninguna. La clave sigue a
+ * la del checkout (§8.5): el atajo de antes no alcanza con dos a la vez, y
+ * a la que pierde la frena el índice único; la ganadora se relee afuera.
+ */
 export async function insertManualOrder(
   data: ManualOrderData,
-): Promise<{ orderId: string; orderNumber: number }> {
+): Promise<CreatedManualOrder> {
+  const existing = await findManualByKey(data.idempotencyKey);
+  if (existing) return existing;
+
+  try {
+    return await insertNew(data);
+  } catch (e) {
+    if (isDuplicate(e)) {
+      const winner = await findManualByKey(data.idempotencyKey);
+      if (winner) return winner;
+    }
+    throw e;
+  }
+}
+
+async function insertNew(data: ManualOrderData): Promise<CreatedManualOrder> {
   if (data.items.length === 0) {
     throw domainError("VALIDATION", {
       message: "Agregá al menos un producto a la orden.",
@@ -117,13 +157,14 @@ export async function insertManualOrder(
     const [order] = await tx.execute<{ id: string; orderNumber: number }>(sql`
       INSERT INTO orders
         (user_id, origin, status, customer_name, customer_email,
-         customer_phone, shipping_address, notes, created_by, finalized_at)
+         customer_phone, shipping_address, notes, created_by, finalized_at,
+         idempotency_key)
       VALUES
         (${data.userId}, 'manual', ${data.status}, ${data.customerName},
          ${data.customerEmail}, ${data.customerPhone},
          ${data.address ? JSON.stringify(data.address) : null}::jsonb,
          ${data.notes}, ${data.createdBy},
-         ${soldAtSql(data)})
+         ${soldAtSql(data)}, ${data.idempotencyKey})
       RETURNING id, order_number AS "orderNumber"`);
 
     for (const item of items) {
@@ -161,7 +202,11 @@ export async function insertManualOrder(
         (order_id, from_status, to_status, actor_user_id)
       VALUES (${order.id}, NULL, ${data.status}, ${data.createdBy})`);
 
-    return { orderId: order.id, orderNumber: order.orderNumber };
+    return {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      alreadyExisted: false,
+    };
   });
 }
 
