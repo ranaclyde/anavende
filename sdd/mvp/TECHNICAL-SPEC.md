@@ -685,6 +685,18 @@ CREATE TABLE order_status_history (
 );
 ```
 
+```sql
+-- Claves de idempotencia de las acciones que no crean una fila propia
+-- donde guardarla: agregar a una orden y registrar una devolución (§8.5).
+CREATE TABLE action_keys (
+  key         uuid PRIMARY KEY,
+  action      text NOT NULL,           -- qué acción la usó, para leerla después
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+```
+
+`action_keys` no se limpia: suma una fila por cada envío de esas dos acciones, unas pocas por día.
+
 `unit_price` es el **precio final ya con descuento** al momento de crear la orden. No se guarda el descuento por separado: la orden registra lo que se acordó cobrar, no cómo se llegó a ese número.
 
 > **`user_id` es `RESTRICT`, y antes decía `SET NULL`.** Corregido en F4.5b (migración `0010`) por una contradicción que estaba escrita acá mismo, dos líneas más abajo: `SET NULL` dice «la orden sobrevive a que se borre la cuenta» y el CHECK `web_order_has_user` dice «una orden web siempre tiene comprador». Las dos no pueden ser ciertas. Al borrar una identidad, la cascada intentaba poner el `user_id` en NULL y el CHECK la rechazaba: el borrado fallaba igual, pero con una violación de CHECK que no explica nada. Apareció cuando la limpieza de un test de F4.3 reventó.
@@ -939,6 +951,26 @@ Un formulario se arma con **react-hook-form** siguiendo la guía de shadcn/ui (`
 - **Los errores del servidor** vuelven con `applyServerErrors(form, result)` (`lib/form.ts`): los de `VALIDATION`, y los de dominio que traen el árbol de campos (un nombre o un SKU repetido), van a su campo con `setError`, con rutas anidadas (`address.street`, `rows.0.quantity`); lo demás va arriba, en `root.server`. Escribir en cualquier campo apaga el de arriba.
 - **Lo que no es del formulario sigue igual:** el borrador (`useDraft`), el aviso de salir sin guardar (`useLeaveWarning`) y `SaveStatus` se alimentan de `formState.isDirty` y `getValues()`.
 
+### 6.5 Cortes de red (#248)
+
+Una Server Action que no puede salir del navegador (`Failed to fetch`) no rechaza: **espera a que vuelva la conexión y se manda sola**. Lo hace Next con `experimental.useOffline` en `next.config.ts` (guía en `node_modules/next/dist/docs/01-app/02-guides/offline-support.md`): detecta el corte, consulta la conexión cada medio segundo a tres segundos, y cuando vuelve repite el pedido una vez. Mientras tanto la transición sigue pendiente, así que el formulario se queda montado con lo escrito y su botón cargando.
+
+> **Por qué así y no atajando el rechazo en cada llamada.** Antes, el rechazo subía a `app/admin/error.tsx`, que reemplazaba al formulario con todo lo escrito (ANAVENDE-NEXTJS-4, 2026-11-02). Atajarlo pedía tocar las 63 llamadas a acciones y dejaba en Ana el reintento; un reemplazo de `useTransition` con un aviso rojo se probó y se descartó. Con la opción de Next ninguna llamada cambia y, en el celular, la carga se completa sin volver a tocar nada. Es experimental: si una versión de Next la cambia, el E2E de abajo lo marca.
+
+**Lo que ve quien usa.** Un componente, `OfflineNotice`, montado junto al `<Toaster />` del panel, de la tienda y de las pantallas de ingreso (`app/(auth)`, que hasta ahora no tenían avisos: ingresar o registrarse también esperan la red), lee `useOffline()` (`next/offline`):
+
+- **Con el corte**, un aviso flotante ámbar con `id` fijo, que no se va solo ni se puede cerrar: «Sin conexión», y abajo «Lo que estés guardando se manda solo cuando vuelva la señal. No cierres la página.» Es la segunda excepción de DR §6.15, junto a «Se actualizó AnaVende»: informa un estado, no un error.
+- **Al volver la conexión**, el aviso se va (`toast.dismiss`). Lo que estaba esperando sigue su curso: su confirmación, su navegación o su error del servidor, como siempre.
+- **Mientras dura el corte, salir de la página pide confirmación** (`beforeunload`). Sin red, la página no vuelve a cargar y la acción que espera se pierde. El aviso de salir sin guardar de los formularios (`useLeaveWarning`) se apaga mientras guardan; este lo cubre sin tocarlos.
+
+**Lo que no cambia.** El despliegue con la página abierta (`UnrecognizedActionError`) no es un corte: el pedido llega y el servidor contesta que la acción no existe. Lo sigue atajando el formulario de producto, y en el resto la pantalla de error con «Se actualizó AnaVende».
+
+**El límite que queda.** Si la red se corta **a mitad de la respuesta**, `fetch` ya se resolvió y Next no repite: el rechazo sube a la pantalla de error como antes. Es raro; si aparece en Sentry, se ataja donde pase.
+
+**Repetir puede duplicar.** Next repite el pedido dando por hecho que el primero no llegó, y no siempre es así: si la conexión se cae después de mandarlo, el servidor ya lo hizo. Las ediciones escriben el valor final y repetirlas no cambia nada; las altas con nombre único fallan con «ya existe». Las tres que tocan stock u órdenes llevan clave de idempotencia (§8.5).
+
+**Probado** con un E2E que corta la red (`context.setOffline`) al crear un producto: el aviso aparece, lo escrito sigue, y al volver la red el producto se crea sin tocar nada más. La guía advierte que `next dev` no es una referencia confiable para esto; si el E2E no anda sobre `next dev`, corre sobre `next build && next start`.
+
 ---
 
 ## 7. Reglas de negocio en el código
@@ -1062,6 +1094,18 @@ El paso 3 implementa la **reconfirmación** de RF-11: el cliente envía un ident
 Un doble clic o un reintento del navegador no puede generar dos órdenes. La acción de confirmación recibe una **clave de idempotencia** generada al abrir el checkout; si ya existe una orden con esa clave, se devuelve la existente en lugar de crear otra. La clave se guarda en `orders` con un índice único.
 
 > **La columna faltaba.** §5.6 nunca la declaró: esta sección daba por existente algo que el modelo de datos no tenía, y se descubrió al escribir F4.3. Agregada en la migración `0008` y ya escrita arriba, en §5.6.
+
+> **Tres acciones más, desde #248.** Con los cortes de red Next repite la acción sola (§6.5), y repetir una que suma duplica. Las tres que mueven stock llevan clave:
+>
+> | Acción | Qué duplicaría | Dónde se guarda la clave |
+> |---|---|---|
+> | Crear una orden manual (RF-24) | Otra orden, con su reserva | `orders.idempotency_key`, como el checkout. Si choca, se devuelve la orden que ya existe, igual que acá abajo. La clave **no** la genera la página, como en el checkout: al volver atrás después de crear una, el router puede traer la pantalla de su caché con la misma clave, y la venta siguiente devolvería la orden anterior sin guardarse. Se genera en el cliente y se renueva, como en las otras dos |
+> | Agregar un producto a una orden (RF-22) | La suma de unidades, y su reserva | `action_keys` (§5.6) |
+> | Registrar una devolución (RF-25) | Otra devolución, y el stock vuelve dos veces | `action_keys` (§5.6) |
+>
+> **La clave la genera el cliente** al abrir la pantalla o el diálogo, y se renueva después de cada envío que salió bien: agregar el mismo producto dos veces a propósito son dos claves. Tiene que funcionar fuera de un contexto seguro (`crypto.randomUUID` no existe en `http://` a una IP, que es como se prueba en el celular en local), así que se arma con `crypto.getRandomValues`. **La clave se inserta primero, en la misma transacción**, con `INSERT … ON CONFLICT DO NOTHING RETURNING`: si no devuelve fila, otra transacción con esa clave ya se confirmó y la acción contesta `ok` sin repetir nada. Si la primera falló y se deshizo, la clave no quedó, y el reintento corre de verdad. A diferencia de la orden, `ON CONFLICT` no aborta la transacción: no hace falta releer afuera.
+>
+> **Lo demás no lleva clave.** Las ediciones escriben el valor final, reponer stock guarda el total nuevo, y producto, marca, categoría, color, variante y usuario tienen un nombre o un email único: el reintento falla con «ya existe». Una dirección, un medio de pago o una promoción repetidos quedan a la vista y se borran. **Agregar al carrito también suma** (`modules/cart/operations.ts`), y no lleva clave (decisión del 2026-12-11): no reserva stock, y la cantidad repetida se ve en el carrito y en el resumen del checkout antes de confirmar la compra.
 
 > **Mirar antes de insertar no alcanza, y por eso la clave la hace cumplir el índice.** Dos peticiones con la misma clave que llegan a la vez consultan las dos, las dos no encuentran nada y las dos insertan: es la misma carrera que el stock, con el mismo final. Quien decide es el índice único; la segunda transacción se cae con violación de unicidad y **ahí** se lee la orden que ganó y se la devuelve. Esa relectura tiene que ocurrir **fuera** de la transacción que falló, porque una transacción abortada no puede seguir consultando: de ahí que la creación de orden abra su propia transacción en vez de recibir una.
 

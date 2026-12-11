@@ -1,6 +1,7 @@
 import { AdminSidebar } from "@/components/admin/sidebar";
 import { VersionNotice } from "@/components/admin/version-notice";
 import { AdminFrame } from "@/components/admin/theme";
+import { OfflineNotice } from "@/components/ui/offline-notice";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_COOKIE, parseTheme } from "@/lib/admin-theme";
 import { requireAdmin } from "@/lib/session";
@@ -41,6 +42,7 @@ export default async function AdminLayout({
           antes que su contenido. Adentro de `AdminFrame` porque `sonner`
           no usa portal y así hereda la escala y el modo. */}
       <Toaster />
+      <OfflineNotice />
 
       {/* Avisa si hubo un despliegue con el panel abierto: desde ahí
           «Guardar» falla (`lib/version.ts`). */}

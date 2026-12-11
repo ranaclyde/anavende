@@ -11,6 +11,7 @@ import { ResumeFavorite } from "@/components/shop/favorite";
 import { SiteFooter } from "@/components/shop/site-footer";
 import { SiteHeader } from "@/components/shop/site-header";
 import { WelcomeToast } from "@/components/shop/welcome-toast";
+import { OfflineNotice } from "@/components/ui/offline-notice";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { getSession } from "@/lib/session";
@@ -84,6 +85,7 @@ export default async function ShopLayout({
         <SiteFooter socialLinks={shopSettings?.socialLinks} />
 
         <Toaster />
+        <OfflineNotice />
         {session ? (
           <WelcomeToast firstName={session.profile.firstName} />
         ) : null}
