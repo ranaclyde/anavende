@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { db } from "@/db";
 import { action } from "@/lib/action";
+import { claimActionKey } from "@/lib/action-keys";
 import { domainError } from "@/lib/errors";
 import {
   addItem,
@@ -134,10 +135,14 @@ export const increaseItemQuantity = action
     return { quantity: input.quantity };
   });
 
-/** Viaja la variante: si ya está en la orden, el dominio suma sobre su renglón. */
+/**
+ * Viaja la variante: si ya está en la orden, el dominio suma sobre su renglón.
+ * Con la clave de un envío anterior no suma otra vez (TS §8.5).
+ */
 export const addOrderItem = action
   .input(
     z.object({
+      idempotencyKey: z.uuid(),
       orderNumber: z.number().int().positive(),
       variantId: z.uuid(),
       quantity: z.number().int().min(1).max(9999),
@@ -147,14 +152,18 @@ export const addOrderItem = action
   .handler(async ({ input, ctx }) => {
     const orderId = await orderIdOr404(input.orderNumber);
 
-    const result = await db.transaction((tx) =>
-      addItem(tx, {
+    const result = await db.transaction(async (tx) => {
+      if (!(await claimActionKey(tx, input.idempotencyKey, "addOrderItem"))) {
+        return { repeated: true as const };
+      }
+      const added = await addItem(tx, {
         orderId,
         variantId: input.variantId,
         quantity: input.quantity,
         actorUserId: ctx.session.profile.id,
-      }),
-    );
+      });
+      return { ...added, repeated: false as const };
+    });
 
     refresh();
     return result;

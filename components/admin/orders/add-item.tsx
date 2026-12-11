@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
+import { useActionKey } from "@/components/ui/use-action-key";
 import { formatMoney } from "@/lib/money";
 import { addOrderItem } from "@/modules/orders/actions-admin";
 import type { VariantForOrder } from "@/modules/orders/queries-manual";
@@ -106,6 +107,7 @@ function QuantityStep({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
+  const sending = useActionKey();
 
   const has = variant.available;
 
@@ -113,6 +115,7 @@ function QuantityStep({
     setError(null);
     startTransition(async () => {
       const r = await addOrderItem({
+        idempotencyKey: sending.key,
         orderNumber,
         variantId: variant.variantId,
         quantity,
@@ -121,6 +124,7 @@ function QuantityStep({
         setError(r.message);
         return;
       }
+      sending.renew();
       // Avisa porque mueve el stock, que no se ve desde acá.
       notify(
         `Agregaste ${quantity === 1 ? "1 unidad" : `${quantity} unidades`} de ${variant.name}${
