@@ -15,6 +15,8 @@ versiones de la aplicación comparadas con `package-lock.json`.
 Actualizado el 2026-12-03: los PRs de Dependabot de diciembre, juntos.
 Actualizado el 2026-12-09: Playwright ya no espera a F10.2, E4 sale sin el SDK de Resend,
 y se sacaron las verificaciones de F0, que repetían `PROGRESO.md`.
+Actualizado el 2026-12-11: `write-excel-file` reemplaza a ExcelJS; se va el
+override de `uuid` y entra uno de `archiver-node` (#273).
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
@@ -33,7 +35,7 @@ y se sacaron las verificaciones de F0, que repetían `PROGRESO.md`.
 | mdast (sanitizador del servidor, §16) | — | `from-markdown` 2.1.0, `to-markdown` 2.2.5, `gfm` 3.1.0, `micromark-extension-gfm` 3.0.0 |
 | React Email | — | **`react-email` 6.11.18**, y es el paquete entero. `@react-email/components` está **deprecado en todas sus versiones**: la 6 unificó componentes, `render` y CLI en uno solo. Se instaló el deprecado primero y se revirtió — los mantenedores son los de `resend/react-email`, así que no es un secuestro del paquete |
 | Resend (envío de E4) | resend 6.x | **Sin SDK**: E4 sale por la API REST con `fetch` desde el 2026-09-15 (F6.4, `lib/email/send.ts`). Desvío anotado en TS §2.1 |
-| ExcelJS | 4.x | 4.4.0, con `uuid` forzado (ver «Overrides de npm») |
+| write-excel-file | 4.x | **4.1.13**, desde el 2026-12-11 (#273). Reemplaza a ExcelJS 4.4.0, abandonado, que traía `unzipper` 0.10 y `glob` 7 con avisos de seguridad sin arreglo posible. Los tests releen el libro con `read-excel-file` 9.3.26 y miran el XML con `fflate` 0.8.4, las dos de desarrollo |
 | Sentry | @sentry/nextjs | **11.21.0** (2026-12-01, desde 10.77.1). La 11 junta por defecto lo que no se le niega: `sendDefaultPii` se reemplazó por `dataCollection`, en `lib/sentry-scrub.ts` |
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
 | Vitest | — | **5.1.2**, con `@vitest/coverage-v8` 5.1.2, que va a la par. Entró en F4.0 (2026-09-06) con la 5.0.0. Pidió subir `@types/node` de `^20` a `^22`, que era entonces la versión de Node de §2.1 y de producción; desde el 2026-12-02 es `^24`, con Node 24 |
@@ -85,7 +87,7 @@ su condición.
 | Override | Por qué | Se saca cuando |
 |---|---|---|
 | `esbuild` `^0.25.12` para `@esbuild-kit/core-utils` | `drizzle-kit` (desarrollo) trae `@esbuild-kit/esm-loader`, que pide `esbuild ~0.18.20`, vulnerable. Ni `drizzle-kit` 0.31.11, la última al 2026-12-01, dejó de traerlo | `drizzle-kit` deja de depender de `@esbuild-kit/esm-loader` |
-| `uuid` `^11.1.1` para `exceljs` | `exceljs` 4.4.0 pide `uuid ^8.3.0`, vulnerable. Va a producción: es la exportación a Excel. No publica versiones desde 2024 | Sale una versión de `exceljs` que pide `uuid` corregido, o se reemplaza `exceljs` |
+| `archiver-node` `^9.0.0` para `write-excel-file` | `write-excel-file` 4.1.13 pide `archiver-node ^8.0.9`, que trae `minimatch` 10 y `readdir-glob` 3, vulnerables (GHSA-g3hv-75wg-m249). La 9.0.0, del mismo autor y del 2026-12-11, solo cambia esas dependencias: el código es idéntico y pide Node ≥ 20. Va a producción | Sale una versión de `write-excel-file` que pide `archiver-node` 9 |
 
 El 2026-12-01 se sacaron dos que ya no hacían falta, porque el rango de
 quien depende ya admite la versión corregida: `glob` para Sentry (la 11.21
@@ -93,3 +95,5 @@ pide `^14.0.3`; corregida desde 14.0.6) y `minimatch` para `typescript-eslint`
 (la 8.74 pide `^11.0.1`; corregida desde 11.0.8). La versión corregida la
 mantiene el lockfile (14.0.7 y 11.0.10), no el rango: si una reinstalación la
 bajara, Dependabot vuelve a avisar.
+
+El 2026-12-11 se fue el de `uuid` para `exceljs`, con `exceljs` (#273).
