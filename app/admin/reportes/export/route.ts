@@ -14,7 +14,7 @@ import {
 /**
  * Exportación de los reportes a `.xlsx` (TS §15). El rol se verifica acá
  * porque el layout del panel no envuelve a un `route.ts`; el resto recibe 404,
- * no 403. Corre en Node porque ExcelJS usa sus APIs.
+ * no 403. Corre en Node porque `write-excel-file/node` usa sus APIs.
  */
 export const runtime = "nodejs";
 

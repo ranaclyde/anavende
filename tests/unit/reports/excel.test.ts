@@ -1,4 +1,5 @@
-import ExcelJS from "exceljs";
+import { strFromU8, unzipSync } from "fflate";
+import readExcelFile from "read-excel-file/node";
 import { describe, expect, test } from "vitest";
 
 import { buildSpreadsheet, fileName } from "@/modules/reports/excel";
@@ -7,7 +8,8 @@ import type { Totals } from "@/modules/reports/queries";
 
 /**
  * Exportación a Excel (RF-28 · TS §15). Sin base: se arma el libro y se vuelve
- * a abrir con ExcelJS para mirar lo que de verdad quedó adentro.
+ * a abrir para mirar lo que de verdad quedó adentro: los valores con
+ * `read-excel-file` y el resto en el XML.
  */
 
 const period = readPeriod({}, "2026-10-15");
@@ -66,22 +68,57 @@ async function open() {
     generatedAt: new Date("2026-10-15T15:30:00Z"),
   });
 
-  const workbook = new ExcelJS.Workbook();
-  // Los tipos de ExcelJS piden un `ArrayBuffer` (su `Buffer` es eso), no el
-  // `Buffer` de Node: se le pasa justo el pedazo que ocupa el archivo.
-  await workbook.xlsx.load(
-    file.buffer.slice(
-      file.byteOffset,
-      file.byteOffset + file.byteLength,
-    ) as ArrayBuffer,
-  );
-  return workbook;
+  const [sheets, xml] = await Promise.all([
+    readExcelFile(file),
+    Promise.resolve(unzipSync(file)),
+  ]);
+  return { sheets, xml };
+}
+
+type Workbook = Awaited<ReturnType<typeof open>>;
+
+function rows({ sheets }: Workbook, name: string) {
+  const sheet = sheets.find((h) => h.sheet === name);
+  if (!sheet) throw new Error(`No está la hoja «${name}»`);
+  return sheet.data;
+}
+
+/** El XML de la hoja: el formato, la fila fija y el filtro no son valores. */
+function sheetXml(workbook: Workbook, name: string): string {
+  const index = workbook.sheets.findIndex((h) => h.sheet === name);
+  return strFromU8(workbook.xml[`xl/worksheets/sheet${index + 1}.xml`]);
+}
+
+// Los que Excel trae de fábrica y no se escriben en `styles.xml`.
+const BUILT_IN_FORMATS: Record<string, string> = {
+  "3": "#,##0",
+  "9": "0%",
+};
+
+/** El formato numérico de una celda, como lo ve Excel. */
+function formatOf(workbook: Workbook, name: string, cell: string): string {
+  const style = sheetXml(workbook, name).match(
+    new RegExp(`<c r="${cell}" s="(\\d+)"`),
+  )?.[1];
+  if (!style) throw new Error(`La celda ${cell} no tiene estilo`);
+
+  const styles = strFromU8(workbook.xml["xl/styles.xml"]);
+  const xfs = styles.match(/<cellXfs[^>]*>(.*?)<\/cellXfs>/)![1];
+  const id = [...xfs.matchAll(/<xf\b([^>]*)>/g)][
+    Number.parseInt(style, 10)
+  ][1].match(/numFmtId="(\d+)"/)?.[1];
+  if (!id) throw new Error(`La celda ${cell} no tiene formato`);
+
+  const custom = styles.match(
+    new RegExp(`<numFmt numFmtId="${id}" formatCode="([^"]*)"`),
+  )?.[1];
+  return (custom ?? BUILT_IN_FORMATS[id]).replaceAll("&quot;", '"');
 }
 
 describe("la planilla de reportes (RF-28)", () => {
   test("una hoja por reporte, en el orden de la pantalla", async () => {
-    const workbook = await open();
-    expect(workbook.worksheets.map((h) => h.name)).toEqual([
+    const { sheets } = await open();
+    expect(sheets.map((h) => h.sheet)).toEqual([
       "Totales",
       "Ventas por día",
       "Más vendidos",
@@ -93,42 +130,36 @@ describe("la planilla de reportes (RF-28)", () => {
   });
 
   test("los totales dicen el período y comparan con el anterior", async () => {
-    const sheet = (await open()).getWorksheet("Totales")!;
-    expect(sheet.getCell("A2").value).toBe(
-      "Período: del 1–15 de octubre de 2026",
-    );
-    expect(sheet.getCell("A3").value).toBe(
-      "Comparado con: el 1–15 de septiembre de 2026",
-    );
+    const workbook = await open();
+    const sheet = rows(workbook, "Totales");
+    expect(sheet[1][0]).toBe("Período: del 1–15 de octubre de 2026");
+    expect(sheet[2][0]).toBe("Comparado con: el 1–15 de septiembre de 2026");
     // La hora es la de acá: 15:30 UTC son las 12:30.
-    expect(sheet.getCell("A4").value).toBe("Generado el 15/10/2026, 12:30");
+    expect(sheet[3][0]).toBe("Generado el 15/10/2026, 12:30");
 
-    const soldRow = sheet.getRow(8);
-    expect(soldRow.getCell(1).value).toBe("Vendido");
-    expect(soldRow.getCell(2).value).toBe(12500.5);
-    expect(soldRow.getCell(2).numFmt).toBe('"$" #,##0.00;-"$" #,##0.00');
-    expect(soldRow.getCell(4).value).toBe(0.25);
-    expect(soldRow.getCell(4).numFmt).toBe("0%");
+    expect(sheet[7].slice(0, 2)).toEqual(["Vendido", 12500.5]);
+    expect(formatOf(workbook, "Totales", "B8")).toBe(
+      '"$" #,##0.00;-"$" #,##0.00',
+    );
+    expect(sheet[7][3]).toBe(0.25);
+    expect(formatOf(workbook, "Totales", "D8")).toBe("0%");
 
     // Órdenes: de 5 a 4 es −20 %; las unidades no cambiaron.
-    expect(sheet.getRow(10).getCell(4).value).toBe(-0.2);
-    expect(sheet.getRow(11).getCell(4).value).toBe(0);
+    expect(sheet[9][3]).toBe(-0.2);
+    expect(sheet[10][3]).toBe(0);
   });
 
   test("los montos y las fechas son números y fechas, no texto", async () => {
-    const sheet = (await open()).getWorksheet("Ventas por día")!;
-    const dayRow = sheet.getRow(3);
-    expect(dayRow.getCell(1).value).toEqual(new Date("2026-10-02T00:00:00Z"));
-    expect(dayRow.getCell(1).numFmt).toBe("dd/mm/yyyy");
-    expect(dayRow.getCell(2).value).toBe(12500.5);
-    expect(dayRow.getCell(3).value).toBe(4);
+    const workbook = await open();
+    const dayRow = rows(workbook, "Ventas por día")[2];
+    expect(dayRow).toEqual([new Date("2026-10-02T00:00:00Z"), 12500.5, 4]);
+    expect(formatOf(workbook, "Ventas por día", "A3")).toBe("dd/mm/yyyy");
+    expect(formatOf(workbook, "Ventas por día", "C3")).toBe("#,##0");
   });
 
   test("más vendidos con puesto, y el desglose por color en su hoja", async () => {
     const workbook = await open();
-    const bestSellers = workbook.getWorksheet("Más vendidos")!;
-    expect(bestSellers.getRow(2).values).toEqual([
-      undefined,
+    expect(rows(workbook, "Más vendidos")[1]).toEqual([
       1,
       "Auricular Cloud II",
       "HyperX",
@@ -136,11 +167,10 @@ describe("la planilla de reportes (RF-28)", () => {
       9000,
     ]);
 
-    const colors = workbook.getWorksheet("Por color")!;
     expect(
-      colors
-        .getRows(2, 3)!
-        .map((f) => [f.getCell(1).value, f.getCell(3).value]),
+      rows(workbook, "Por color")
+        .slice(1)
+        .map((f) => [f[0], f[2]]),
     ).toEqual([
       ["Auricular Cloud II", "Negro"],
       ["Auricular Cloud II", "Rojo"],
@@ -149,21 +179,17 @@ describe("la planilla de reportes (RF-28)", () => {
   });
 
   test("web y manual con la parte de cada uno", async () => {
-    const sheet = (await open()).getWorksheet("Web y carga manual")!;
-    expect(sheet.getRow(2).values).toEqual([undefined, "Web", 2500.5, 1, 0.2]);
-    expect(sheet.getRow(3).values).toEqual([
-      undefined,
-      "Carga manual",
-      10000,
-      3,
-      0.8,
-    ]);
+    const workbook = await open();
+    const sheet = rows(workbook, "Web y carga manual");
+    expect(sheet[1]).toEqual(["Web", 2500.5, 1, 0.2]);
+    expect(sheet[2]).toEqual(["Carga manual", 10000, 3, 0.8]);
+    expect(formatOf(workbook, "Web y carga manual", "D2")).toBe("0%");
   });
 
   test("el encabezado de cada tabla queda fijo y con filtro", async () => {
-    const sheet = (await open()).getWorksheet("Por categoría")!;
-    expect(sheet.views[0]).toMatchObject({ state: "frozen", ySplit: 1 });
-    expect(sheet.autoFilter).toBeTruthy();
+    const xml = sheetXml(await open(), "Por categoría");
+    expect(xml).toMatch(/<pane [^>]*ySplit="1"[^>]*state="frozen"/);
+    expect(xml).toContain('<autoFilter ref="A1:C2"/>');
   });
 });
 
