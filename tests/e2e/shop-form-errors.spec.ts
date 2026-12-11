@@ -295,3 +295,23 @@ test("dirección: lo escrito en «Otra» no frena si se eligió otra localidad",
   await page.getByRole("button", { name: "Guardar dirección" }).click();
   await expect(page).toHaveURL(/\/mi-cuenta\/direcciones$/);
 });
+
+test("contraseña: la actual equivocada lo dice en su campo, y se va al editarla", async ({
+  page,
+}) => {
+  await signIn(page, customer);
+  await page.goto("/mi-cuenta");
+  const current = page.getByLabel("Contraseña actual");
+  await current.fill("no-es-esta-1234");
+  await page.getByLabel("Contraseña nueva").fill("Prueba-nueva-1234");
+  await page.getByLabel("Repetila").fill("Prueba-nueva-1234");
+  await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+
+  const wrong = page.getByText("Esa no es tu contraseña actual.");
+  await expect(wrong).toBeVisible();
+  await expect(current).toHaveAttribute("aria-invalid", "true");
+  await expect(current).toBeFocused();
+
+  await current.fill(customer.password);
+  await expect(wrong).toHaveCount(0);
+});
