@@ -232,6 +232,13 @@
       "when": 1796830962662,
       "tag": "0032_telefono_opcional",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797021344287,
+      "tag": "0033_claves_de_acciones",
+      "breakpoints": true
     }
   ]
 }

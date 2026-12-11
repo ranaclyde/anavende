@@ -55,12 +55,13 @@ function orderAddress(input: ValidManualOrder): ShippingAddressSnapshot | null {
   };
 }
 
-/** Sin clave de idempotencia: el doble clic lo evita la pantalla deshabilitando el botón. */
+/** La clave es del envío: un reintento sin red no crea otra orden (TS §8.5). */
 export const createManualOrder = action
-  .input(manualOrderSchema)
+  .input(manualOrderSchema.and(z.object({ idempotencyKey: z.uuid() })))
   .auth("admin")
   .handler(async ({ input, ctx }) => {
     const order = await insertManualOrder({
+      idempotencyKey: input.idempotencyKey,
       createdBy: ctx.session.profile.id,
       userId: input.accountId ?? null,
       status: input.status,

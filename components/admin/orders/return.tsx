@@ -22,6 +22,7 @@ import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { useActionKey } from "@/components/ui/use-action-key";
 import { applyServerErrors } from "@/lib/form";
 import { recordReturn } from "@/modules/returns/actions";
 import { MAX_REASON_LENGTH, adminReturnInput } from "@/modules/returns/schemas";
@@ -101,6 +102,7 @@ function ReturnDialog({
   items: RowToReturn[];
 }) {
   const [isPending, startTransition] = useTransition();
+  const sending = useActionKey();
   const form = useForm<
     z.input<typeof adminReturnInput>,
     unknown,
@@ -147,7 +149,10 @@ function ReturnDialog({
 
   const submit = form.handleSubmit((input) => {
     startTransition(async () => {
-      const r = await recordReturn(input);
+      const r = await recordReturn({
+        ...input,
+        idempotencyKey: sending.key,
+      });
 
       if (!r.ok) {
         // `RETURN_EXCEEDS_SOLD` si entre medio se registró otra devolución del
@@ -161,6 +166,7 @@ function ReturnDialog({
         return;
       }
 
+      sending.renew();
       notify(
         `Registraste la devolución de ${selectedItems.length === 1 ? "1 renglón" : `${selectedItems.length} renglones`} de la orden #${orderNumber}.`,
       );
@@ -182,7 +188,9 @@ function ReturnDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(v) => (v ? null : close())}>
+    // Mientras guarda no se cierra: vuelto a abrir, un segundo envío sin red
+    // llevaría otra clave y se registrarían los dos (TS §8.5).
+    <Dialog open={open} onOpenChange={(v) => (v || isPending ? null : close())}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
