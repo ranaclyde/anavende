@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, useRef, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import type { z } from "zod";
 
+import { PasswordField } from "@/components/shop/password-field";
 import { SocialProviderButtons } from "@/components/shop/social-providers";
 import {
   Turnstile,
@@ -24,6 +25,7 @@ import {
 import { TextField } from "@/components/ui/form-fields";
 import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { applyServerErrors } from "@/lib/form";
+import { withStrongPassword } from "@/lib/password-strength";
 import { signUpUser } from "@/modules/users/actions";
 import type { SocialProvider } from "@/modules/users/providers";
 import { signUpSchema } from "@/modules/users/schemas";
@@ -46,7 +48,11 @@ export function SignUpForm({
     unknown,
     z.output<typeof signUpSchema>
   >({
-    resolver: zodResolver(signUpSchema),
+    resolver: withStrongPassword(zodResolver(signUpSchema), "password", (v) => [
+      v.firstName,
+      v.lastName,
+      v.email,
+    ]),
     defaultValues: {
       firstName: "",
       lastName: "",
@@ -57,6 +63,10 @@ export function SignUpForm({
   });
   useClearServerError(form);
   const { control } = form;
+  const personal = useWatch({
+    control,
+    name: ["firstName", "lastName", "email"],
+  });
 
   // El token de Turnstile, uno por envío.
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -146,14 +156,12 @@ export function SignUpForm({
             hint="Por acá coordinamos la entrega y el pago."
           />
 
-          <TextField
+          <PasswordField
             control={control}
             name="password"
             id="password"
             label="Contraseña"
-            type="password"
-            autoComplete="new-password"
-            hint="Al menos 8 caracteres."
+            userInputs={personal}
           />
 
           <ServerError form={form} />

@@ -7,11 +7,13 @@ import type { z } from "zod";
 
 import { usePausedAccount } from "@/components/shop/paused-account";
 import { PAUSE_NOTICE_ID } from "@/components/shop/paused-account-id";
+import { PasswordField } from "@/components/shop/password-field";
 import { RepeatedPassword } from "@/components/shop/repeated-password";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/form-fields";
 import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { applyServerErrors } from "@/lib/form";
+import { withStrongPassword } from "@/lib/password-strength";
 import { changePassword } from "@/modules/users/actions";
 import { changePasswordSchema } from "@/modules/users/schemas";
 
@@ -37,7 +39,11 @@ export function ChangePasswordForm({
     unknown,
     z.output<typeof changePasswordSchema>
   >({
-    resolver: zodResolver(changePasswordSchema),
+    resolver: withStrongPassword(
+      zodResolver(changePasswordSchema),
+      "newPassword",
+      () => [email],
+    ),
     defaultValues: { current: "", newPassword: "", repeated: "" },
   });
   useClearServerError(form);
@@ -100,14 +106,12 @@ export function ChangePasswordForm({
           />
         )}
 
-        <TextField
+        <PasswordField
           control={control}
           name="newPassword"
           id="nueva"
           label={hasPassword ? "Contraseña nueva" : "Contraseña"}
-          type="password"
-          autoComplete="new-password"
-          hint="Al menos 8 caracteres."
+          userInputs={[email]}
         />
 
         <RepeatedPassword

@@ -64,7 +64,8 @@ test("comprador se registra, compra y el stock queda reservado", async ({
   await page.getByLabel("Apellido").fill("De Prueba");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Teléfono").fill("2920 555555");
-  await page.getByLabel("Contraseña").fill(`Prueba-${word}`);
+  // No sale del email: el indicador la daría por débil (#267).
+  await page.getByLabel("Contraseña").fill("mate con bizcochitos");
   await page.getByRole("button", { name: "Crear cuenta" }).click();
 
   await expect(

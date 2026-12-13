@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
+import { PasswordField } from "@/components/shop/password-field";
 import { RepeatedPassword } from "@/components/shop/repeated-password";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,9 +16,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { TextField } from "@/components/ui/form-fields";
 import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { applyServerErrors } from "@/lib/form";
+import { withStrongPassword } from "@/lib/password-strength";
 import { definePassword } from "@/modules/users/actions";
 import { setPasswordSchema } from "@/modules/users/schemas";
 
@@ -33,7 +34,7 @@ export function UpdatePasswordForm() {
     unknown,
     z.output<typeof setPasswordSchema>
   >({
-    resolver: zodResolver(setPasswordSchema),
+    resolver: withStrongPassword(zodResolver(setPasswordSchema), "newPassword"),
     defaultValues: { newPassword: "", repeated: "" },
   });
   useClearServerError(form);
@@ -66,14 +67,11 @@ export function UpdatePasswordForm() {
           className="flex flex-col gap-5"
           noValidate
         >
-          <TextField
+          <PasswordField
             control={form.control}
             name="newPassword"
             id="password"
             label="Contraseña nueva"
-            type="password"
-            autoComplete="new-password"
-            hint="Al menos 8 caracteres."
           />
 
           <RepeatedPassword
