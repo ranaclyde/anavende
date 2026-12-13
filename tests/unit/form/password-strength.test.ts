@@ -27,6 +27,11 @@ describe("rate", () => {
     expect(await rate("x9#Lq2v")).toEqual({ level: "weak", missing: 1 });
   });
 
+  test("cuenta el largo como Zod, sin frenar lo que el servidor acepta", async () => {
+    // Cuatro emojis son 8 unidades para Zod y GoTrue, aunque se vean como 4.
+    expect((await rate("😀😀😀😀ab")).missing).toBe(0);
+  });
+
   test("el nombre de quien se registra cuenta como fácil de adivinar", async () => {
     const without = await rate("rosapereyra77");
     const withName = await rate("rosapereyra77", ["Rosa", "Pereyra"]);
@@ -120,5 +125,19 @@ describe("si el medidor no carga", () => {
     const values = { email: "rosa@ejemplo.test", password: "perro123" };
     const r = await fresh(passes, "password")(values, undefined, options);
     expect(r).toEqual({ values, errors: {} });
+  });
+  test("si tarda, el envío sigue sin esperarlo", async () => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    // La descarga de los diccionarios que no termina nunca.
+    vi.doMock("@zxcvbn-ts/core", () => new Promise(() => {}));
+    const { withStrongPassword: fresh, STRENGTH_TIMEOUT_MS } =
+      await import("@/lib/password-strength");
+
+    const values = { email: "rosa@ejemplo.test", password: "perro123" };
+    const pending = fresh(passes, "password")(values, undefined, options);
+    await vi.advanceTimersByTimeAsync(STRENGTH_TIMEOUT_MS);
+    expect(await pending).toEqual({ values, errors: {} });
+    vi.useRealTimers();
   });
 });

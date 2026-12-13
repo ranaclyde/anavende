@@ -91,6 +91,8 @@ export default async function MyAccountPage({
           ) : null}
           <ChangePasswordForm
             email={profile.email}
+            firstName={profile.firstName}
+            lastName={profile.lastName}
             hasPassword={identity.hasPassword}
           />
         </CardContent>

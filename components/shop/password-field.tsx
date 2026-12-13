@@ -140,29 +140,36 @@ function Strength({
     };
   }, [password, inputsKey]);
 
-  if (!result) return null;
-  const level = LEVELS[result.level];
+  const level = result ? LEVELS[result.level] : null;
 
+  // La región viva está desde la primera tecla, vacía hasta que llega el
+  // nivel: insertada ya con texto, los lectores de pantalla no la anuncian.
   return (
     <div id={id} className="flex flex-col gap-1.5">
-      <div aria-hidden className="flex gap-1 pt-0.5">
-        {[1, 2, 3].map((n) => (
-          <span
-            key={n}
-            className={cn(
-              "h-1 flex-1 rounded-pill transition-colors duration-150",
-              n <= level.filled ? level.bar : "bg-border",
-            )}
-          />
-        ))}
-      </div>
+      {level ? (
+        <div aria-hidden className="flex gap-1 pt-0.5">
+          {[1, 2, 3].map((n) => (
+            <span
+              key={n}
+              className={cn(
+                "h-1 flex-1 rounded-pill transition-colors duration-150",
+                n <= level.filled ? level.bar : "bg-border",
+              )}
+            />
+          ))}
+        </div>
+      ) : null}
       <p role="status" aria-atomic className="text-body-sm text-ink-secondary">
-        Seguridad:{" "}
-        <strong className={cn("font-semibold", level.text)}>
-          {level.label}
-        </strong>
+        {level ? (
+          <>
+            Seguridad:{" "}
+            <strong className={cn("font-semibold", level.text)}>
+              {level.label}
+            </strong>
+          </>
+        ) : null}
       </p>
-      {result.level === "weak" ? (
+      {result?.level === "weak" ? (
         <p className="text-caption text-ink-secondary">
           {advice(result.missing)}
         </p>

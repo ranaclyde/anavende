@@ -12,6 +12,9 @@ export const MIN_PASSWORD_LENGTH = 8;
 
 export const WEAK_PASSWORD_MESSAGE = "Elegí una contraseña más segura.";
 
+/** Lo que espera el envío al medidor antes de seguir sin él. */
+export const STRENGTH_TIMEOUT_MS = 3000;
+
 /** Palabras de la tienda que nadie debería usar de contraseña. */
 const SHOP_WORDS = ["anavende", "ana vende"];
 
@@ -52,7 +55,8 @@ export async function rate(
   password: string,
   userInputs: string[] = [],
 ): Promise<{ level: PasswordLevel; missing: number }> {
-  const missing = Math.max(0, MIN_PASSWORD_LENGTH - [...password].length);
+  // Contado como Zod y GoTrue, para no frenar lo que ellos aceptan.
+  const missing = Math.max(0, MIN_PASSWORD_LENGTH - password.length);
   if (missing > 0) return { level: "weak", missing };
 
   const zxcvbn = await loadStrength();
@@ -73,7 +77,8 @@ function words(inputs: string[]): string[] {
 
 /**
  * Suma al resolver del formulario el rechazo de una contraseña débil. Si el
- * medidor no carga, no bloquea: manda GoTrue, que es la regla de verdad.
+ * medidor no carga, o tarda más de `STRENGTH_TIMEOUT_MS`, no bloquea: manda
+ * GoTrue, que es la regla de verdad.
  */
 export function withStrongPassword<TIn extends FieldValues, TContext, TOut>(
   resolver: Resolver<TIn, TContext, TOut>,
@@ -86,10 +91,18 @@ export function withStrongPassword<TIn extends FieldValues, TContext, TOut>(
 
     const password = String(values[field] ?? "");
     let level: PasswordLevel;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      ({ level } = await rate(password, userInputs?.(values) ?? []));
+      ({ level } = await Promise.race([
+        rate(password, userInputs?.(values) ?? []),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(reject, STRENGTH_TIMEOUT_MS);
+        }),
+      ]));
     } catch {
       return result;
+    } finally {
+      clearTimeout(timer);
     }
     if (level !== "weak") return result;
 

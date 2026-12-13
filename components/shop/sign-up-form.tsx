@@ -3,8 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useRef, useState, useTransition } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import {
+  type Control,
+  useForm,
+  useFormState,
+  useWatch,
+  type UseFormTrigger,
+} from "react-hook-form";
 import type { z } from "zod";
 
 import { PasswordField } from "@/components/shop/password-field";
@@ -63,10 +76,6 @@ export function SignUpForm({
   });
   useClearServerError(form);
   const { control } = form;
-  const personal = useWatch({
-    control,
-    name: ["firstName", "lastName", "email"],
-  });
 
   // El token de Turnstile, uno por envío.
   const [captcha, setCaptcha] = useState<string | null>(null);
@@ -156,13 +165,7 @@ export function SignUpForm({
             hint="Por acá coordinamos la entrega y el pago."
           />
 
-          <PasswordField
-            control={control}
-            name="password"
-            id="password"
-            label="Contraseña"
-            userInputs={personal}
-          />
+          <SignUpPasswordField control={control} trigger={form.trigger} />
 
           <ServerError form={form} />
 
@@ -178,7 +181,8 @@ export function SignUpForm({
             variant="brand"
             size="lg"
             className="w-full"
-            loading={submitting}
+            // También mientras se mide la contraseña, antes de ir al servidor.
+            loading={submitting || form.formState.isSubmitting}
             loadingLabel="Creando la cuenta"
             disabled={captchaMissing}
             aria-describedby={captchaMissing ? noticeId : undefined}
@@ -202,5 +206,45 @@ export function SignUpForm({
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+type SignUpValues = z.input<typeof signUpSchema>;
+
+/**
+ * La contraseña se mide contra el nombre y el email: se leen acá y no en el
+ * formulario, para que cada tecla en esos campos no lo vuelva a dibujar
+ * entero. Si la contraseña quedó rechazada por débil y cambian, se vuelve a
+ * medir: el aviso no puede quedar por un nombre que ya no está.
+ */
+function SignUpPasswordField({
+  control,
+  trigger,
+}: {
+  control: Control<SignUpValues, unknown, z.output<typeof signUpSchema>>;
+  trigger: UseFormTrigger<SignUpValues>;
+}) {
+  const personal = useWatch({
+    control,
+    name: ["firstName", "lastName", "email"],
+  });
+  const { errors } = useFormState({ control, name: "password" });
+  const weak = errors.password?.type === "weak";
+  const personalKey = personal.join("\n");
+
+  // Solo cuando cambian el nombre o el email, no cuando cambia `weak`.
+  const recheck = useEffectEvent(() => {
+    if (weak) void trigger("password");
+  });
+  useEffect(() => recheck(), [personalKey]);
+
+  return (
+    <PasswordField
+      control={control}
+      name="password"
+      id="password"
+      label="Contraseña"
+      userInputs={personal}
+    />
   );
 }

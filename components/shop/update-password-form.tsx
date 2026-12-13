@@ -87,7 +87,8 @@ export function UpdatePasswordForm() {
             variant="brand"
             size="lg"
             className="w-full"
-            loading={submitting}
+            // También mientras se mide la contraseña, antes de ir al servidor.
+            loading={submitting || form.formState.isSubmitting}
             loadingLabel="Guardando"
           >
             Guardar contraseña

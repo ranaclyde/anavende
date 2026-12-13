@@ -24,9 +24,13 @@ import { changePasswordSchema } from "@/modules/users/schemas";
  */
 export function ChangePasswordForm({
   email,
+  firstName,
+  lastName,
   hasPassword,
 }: {
   email: string;
+  firstName: string;
+  lastName: string;
   hasPassword: boolean;
 }) {
   const [saving, startTransition] = useTransition();
@@ -34,6 +38,7 @@ export function ChangePasswordForm({
   // calculado en cada render diría «cambiamos» a quien recién la definió.
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const paused = usePausedAccount();
+  const personal = [firstName, lastName, email];
   const form = useForm<
     z.input<typeof changePasswordSchema>,
     unknown,
@@ -42,7 +47,7 @@ export function ChangePasswordForm({
     resolver: withStrongPassword(
       zodResolver(changePasswordSchema),
       "newPassword",
-      () => [email],
+      () => personal,
     ),
     defaultValues: { current: "", newPassword: "", repeated: "" },
   });
@@ -111,7 +116,7 @@ export function ChangePasswordForm({
           name="newPassword"
           id="nueva"
           label={hasPassword ? "Contraseña nueva" : "Contraseña"}
-          userInputs={[email]}
+          userInputs={personal}
         />
 
         <RepeatedPassword
@@ -128,7 +133,8 @@ export function ChangePasswordForm({
             variant="secondary"
             size="lg"
             className="w-full sm:w-auto"
-            loading={saving}
+            // También mientras se mide la contraseña, antes de ir al servidor.
+            loading={saving || form.formState.isSubmitting}
             loadingLabel="Guardando"
           >
             {hasPassword ? "Cambiar contraseña" : "Definir contraseña"}

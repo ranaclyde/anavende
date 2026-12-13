@@ -58,3 +58,24 @@ test("alta: el propio nombre no es una contraseña segura", async ({ page }) => 
     page.getByRole("status").filter({ hasText: "Seguridad" }),
   ).toHaveText("Seguridad: Débil");
 });
+
+test("si se corrige el nombre, el aviso de débil se va sin tocar la contraseña", async ({
+  page,
+}) => {
+  await page.goto("/registro");
+  await page.getByLabel("Nombre").fill("Zorbelina");
+  await page.getByLabel("Apellido").fill("Truqueta");
+  const password = page.getByLabel("Contraseña");
+  await password.fill("zorbelinatruqueta");
+  await page.getByRole("button", { name: "Crear cuenta" }).click();
+  await expect(password).toHaveAttribute("aria-invalid", "true");
+
+  await page.getByLabel("Nombre").fill("Ana");
+  await page.getByLabel("Apellido").fill("Pérez");
+
+  await expect(
+    page.getByRole("status").filter({ hasText: "Seguridad" }),
+  ).not.toHaveText("Seguridad: Débil");
+  await expect(password).not.toHaveAttribute("aria-invalid");
+  await expect(page.getByText("Elegí una contraseña más segura.")).toBeHidden();
+});
