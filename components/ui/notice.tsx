@@ -37,3 +37,24 @@ export function notifyNewVersion() {
     },
   });
 }
+
+const OFFLINE = "sin-conexion";
+
+/**
+ * Sin red, lo que se está guardando espera y se manda solo (TS §6.5). No
+ * informa un error sino un estado: se va con `dismissOffline` cuando vuelve
+ * la conexión.
+ */
+export function notifyOffline() {
+  toast.warning("Sin conexión", {
+    id: OFFLINE,
+    description:
+      "Lo que estés guardando se manda solo cuando vuelva la señal. No cierres la página.",
+    duration: Infinity,
+    dismissible: false,
+  });
+}
+
+export function dismissOffline() {
+  toast.dismiss(OFFLINE);
+}

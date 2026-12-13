@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { db } from "@/db";
+import { newActionKey } from "@/lib/action-key";
 import { TIME_ZONE } from "@/lib/dates";
 import {
   counters,
@@ -54,8 +55,19 @@ function asSession(userId: string, role: "admin" | "customer") {
   };
 }
 
+/** Las claves no cuelgan de una orden: se borran a mano. */
+const keys: string[] = [];
+function key(): string {
+  const k = newActionKey();
+  keys.push(k);
+  return k;
+}
+
 afterEach(async () => {
   session.current = null;
+  for (const k of keys.splice(0)) {
+    await db.execute(sql`DELETE FROM action_keys WHERE key = ${k}`);
+  }
   await cleanOrders();
   await cleanCustomers();
   await cleanCatalog();
@@ -115,6 +127,7 @@ describe("quién puede devolver", () => {
 
     expect(
       await recordReturn({
+        idempotencyKey: key(),
         orderNumber: order.orderNumber,
         reason: "Se arrepintió",
         items: [
@@ -139,6 +152,7 @@ describe("quién puede devolver", () => {
     // FA-15: las registra la administradora; el comprador solo cancela (RF-23).
     expect(
       await recordReturn({
+        idempotencyKey: key(),
         orderNumber: order.orderNumber,
         reason: "Se arrepintió",
         items: [
@@ -154,6 +168,7 @@ describe("quién puede devolver", () => {
 
     expect(
       await recordReturn({
+        idempotencyKey: key(),
         orderNumber: 999_999_999,
         reason: "Se arrepintió",
         items: [
@@ -175,6 +190,7 @@ describe("registrar (RF-25)", () => {
 
     asSession(ana.userId, "admin");
     const r = await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Le quedaba chico",
       items: [
@@ -211,6 +227,7 @@ describe("registrar (RF-25)", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Vino fallado",
       items: [
@@ -244,6 +261,7 @@ describe("registrar (RF-25)", () => {
     asSession(ana.userId, "admin");
     // La pantalla esconde el campo, pero el texto pudo quedar escrito de antes.
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Se arrepintió",
       items: [
@@ -269,6 +287,7 @@ describe("registrar (RF-25)", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Devolvió las dos cosas",
       items: [
@@ -295,6 +314,7 @@ describe("registrar (RF-25)", () => {
     asSession(ana.userId, "admin");
     // Sin el esquema, el NOT NULL de `returns.reason` daría un error genérico.
     const r = await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "   ",
       items: [
@@ -313,6 +333,7 @@ describe("registrar (RF-25)", () => {
     asSession(ana.userId, "admin");
     expect(
       await recordReturn({
+        idempotencyKey: key(),
         orderNumber: order.orderNumber,
         reason: "Se arrepintió",
         items: [],
@@ -329,6 +350,7 @@ describe("registrar (RF-25)", () => {
     asSession(ana.userId, "admin");
     expect(
       await recordReturn({
+        idempotencyKey: key(),
         orderNumber: await orderNumberOf(orderId),
         reason: "Se arrepintió",
         items: [{ itemId: row.id, quantity: 1, restocks: true }],
@@ -342,6 +364,7 @@ describe("registrar (RF-25)", () => {
 
     asSession(ana.userId, "admin");
     const r = await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Devolvió de más",
       items: [
@@ -366,6 +389,7 @@ describe("registrar (RF-25)", () => {
     asSession(ana.userId, "admin");
     const returnUnits = (quantity: number) =>
       recordReturn({
+        idempotencyKey: key(),
         orderNumber: order.orderNumber,
         reason: "De a poco",
         items: [
@@ -387,6 +411,55 @@ describe("registrar (RF-25)", () => {
   });
 });
 
+describe("el reintento no registra dos veces (TS §8.5)", () => {
+  test("la misma clave dos veces registra una sola devolución", async () => {
+    const ana = await createCustomer();
+    const order = await createSoldOrder();
+    const sent = {
+      idempotencyKey: key(),
+      orderNumber: order.orderNumber,
+      reason: "Le quedaba chico",
+      items: [
+        { itemId: order.items[0].orderItemId, quantity: 1, restocks: true },
+      ],
+    };
+
+    asSession(ana.userId, "admin");
+    const first = await recordReturn(sent);
+    expect(first.ok).toBe(true);
+    expect(await recordReturn(sent)).toEqual({
+      ok: true,
+      data: { returnId: null },
+    });
+
+    expect(await orderReturns(order.orderNumber)).toHaveLength(1);
+    // 10 − 4 vendidas = 6, y vuelve 1 sola vez.
+    expect(await counters(order.items[0].variantId)).toMatchObject({
+      stockTotal: 7,
+    });
+  });
+
+  test("si el primer intento falló, el reintento con la misma clave registra", async () => {
+    const ana = await createCustomer();
+    const order = await createSoldOrder();
+    const idempotencyKey = key();
+    const line = (quantity: number) => ({
+      idempotencyKey,
+      orderNumber: order.orderNumber,
+      reason: "Le quedaba chico",
+      items: [{ itemId: order.items[0].orderItemId, quantity, restocks: true }],
+    });
+
+    asSession(ana.userId, "admin");
+    expect(await recordReturn(line(9))).toMatchObject({
+      ok: false,
+      code: "RETURN_EXCEEDS_SOLD",
+    });
+    expect((await recordReturn(line(2))).ok).toBe(true);
+    expect(await orderReturns(order.orderNumber)).toHaveLength(1);
+  });
+});
+
 describe("anular (RF-25)", () => {
   test("revierte lo repuesto, guarda el motivo y libera el cupo", async () => {
     const ana = await createCustomer();
@@ -394,6 +467,7 @@ describe("anular (RF-25)", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Me confundí de producto",
       items: [
@@ -424,6 +498,7 @@ describe("anular (RF-25)", () => {
     // El cupo quedó libre: RF-25, «se anula y se vuelve a cargar».
     expect(
       await recordReturn({
+        idempotencyKey: key(),
         orderNumber: order.orderNumber,
         reason: "Ahora sí",
         items: [
@@ -439,6 +514,7 @@ describe("anular (RF-25)", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Se arrepintió",
       items: [
@@ -468,6 +544,7 @@ describe("anular (RF-25)", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Se arrepintió",
       items: [
@@ -500,11 +577,13 @@ describe("lo que la pantalla lee", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Una",
       items: [{ itemId, quantity: 1, restocks: true }],
     });
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Otra",
       items: [{ itemId, quantity: 2, restocks: true }],
@@ -531,6 +610,7 @@ describe("lo que la pantalla lee", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Vuelve al stock",
       items: [
@@ -538,6 +618,7 @@ describe("lo que la pantalla lee", () => {
       ],
     });
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "Rota",
       items: [
@@ -579,6 +660,7 @@ describe("lo que la pantalla lee", () => {
 
     asSession(ana.userId, "admin");
     await recordReturn({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       reason: "De hoy",
       items: [

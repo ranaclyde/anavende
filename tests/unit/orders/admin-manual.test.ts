@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { db } from "@/db";
+import { newActionKey } from "@/lib/action-key";
 import { todayInArgentina } from "@/lib/dates";
 import { counters, cleanCatalog, createVariant } from "@/tests/support/catalog";
 import { cleanCustomers, createCustomer } from "@/tests/support/customers";
@@ -46,6 +47,7 @@ const created: number[] = [];
 /** Lo mínimo que el formulario manda, para variar sólo lo que cada test mira. */
 function formInput(variantId: string, changes: Record<string, unknown> = {}) {
   return {
+    idempotencyKey: newActionKey(),
     items: [{ variantId, quantity: 1, price: "1000.00" }],
     status: "finalizada" as const,
     saleDate: todayInArgentina(),
@@ -105,6 +107,34 @@ describe("quién puede cargar una venta", () => {
   });
 });
 
+describe("la clave del envío (TS §8.5)", () => {
+  test("sin clave no se carga", async () => {
+    const ana = await createCustomer();
+    const { variantId } = await createVariant({ total: 5 });
+
+    asSession(ana.userId, "admin");
+    const r = await createManualOrder(
+      formInput(variantId, { idempotencyKey: undefined }),
+    );
+    expect(r).toMatchObject({ ok: false, code: "VALIDATION" });
+  });
+
+  test("la misma clave dos veces devuelve la misma orden", async () => {
+    const ana = await createCustomer();
+    const { variantId } = await createVariant({ total: 5 });
+    const sent = formInput(variantId);
+
+    asSession(ana.userId, "admin");
+    const first = await createManualOrder(sent);
+    const second = await createManualOrder(sent);
+
+    expect(first.ok && second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    created.push(first.data.orderNumber);
+    expect(second.data.orderNumber).toBe(first.data.orderNumber);
+  });
+});
+
 describe("lo que escribe una persona (RF-24)", () => {
   test("la coma decimal se acepta y el email vacío se guarda en nulo", async () => {
     const ana = await createCustomer();
@@ -158,6 +188,7 @@ describe("lo que escribe una persona (RF-24)", () => {
     asSession(ana.userId, "admin");
 
     const r = await createManualOrder({
+      idempotencyKey: newActionKey(),
       items: [],
       status: "finalizada",
       saleDate: todayInArgentina(),

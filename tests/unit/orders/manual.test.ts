@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { db } from "@/db";
+import { newActionKey } from "@/lib/action-key";
 import { isDomainError } from "@/lib/errors";
 import { insertManualOrder } from "@/modules/orders/manual";
 import { readAdminOrder } from "@/modules/orders/queries-admin";
@@ -11,6 +12,7 @@ import {
   stockMovements,
   createVariant,
 } from "@/tests/support/catalog";
+import { twoCompeting } from "@/tests/support/concurrency";
 import { cleanCustomers, createCustomer } from "@/tests/support/customers";
 import {
   readOrderStatus,
@@ -47,6 +49,7 @@ afterEach(async () => {
 /** Lo mínimo que pide una orden manual, para no repetirlo en cada test. */
 function baseData(items: Parameters<typeof insertManualOrder>[0]["items"]) {
   return {
+    idempotencyKey: newActionKey(),
     createdBy: null as unknown as string,
     userId: null,
     status: "finalizada" as const,
@@ -344,5 +347,92 @@ describe("lo que no se puede cargar", () => {
       stockTotal: 10,
       reservedStock: 0,
     });
+  });
+});
+
+describe("el reintento no crea otra orden (TS §8.5)", () => {
+  test("la misma clave dos veces devuelve la misma orden", async () => {
+    const ana = await createCustomer();
+    const { variantId } = await createVariant({ total: 10 });
+    const data = {
+      ...baseData([{ variantId, quantity: 3, unitPrice: "1500.00" }]),
+      createdBy: ana.userId,
+      status: "activa" as const,
+    };
+
+    const first = await create(data);
+    const second = await create(data);
+
+    expect(first.alreadyExisted).toBe(false);
+    expect(second).toEqual({ ...first, alreadyExisted: true });
+    expect(await counters(variantId)).toEqual({
+      stockTotal: 10,
+      reservedStock: 3,
+    });
+  });
+
+  test("dos claves son dos órdenes", async () => {
+    const ana = await createCustomer();
+    const { variantId } = await createVariant({ total: 10 });
+    const items = [{ variantId, quantity: 1, unitPrice: "1000.00" }];
+
+    const a = await create({ ...baseData(items), createdBy: ana.userId });
+    const b = await create({ ...baseData(items), createdBy: ana.userId });
+
+    expect(a.orderNumber).not.toBe(b.orderNumber);
+  });
+
+  test("si el primer intento falló, el reintento con la misma clave la crea", async () => {
+    const ana = await createCustomer();
+    const { variantId } = await createVariant({ total: 10 });
+    const idempotencyKey = newActionKey();
+    const line = { variantId, quantity: 1, unitPrice: "1000.00" };
+
+    const error = await insertManualOrder({
+      ...baseData([
+        line,
+        {
+          variantId: "00000000-0000-0000-0000-000000000000",
+          quantity: 1,
+          unitPrice: "1000.00",
+        },
+      ]),
+      idempotencyKey,
+      createdBy: ana.userId,
+    }).catch((e: unknown) => e);
+    expect(isDomainError(error) && error.code).toBe("NOT_FOUND");
+
+    const order = await create({
+      ...baseData([line]),
+      idempotencyKey,
+      createdBy: ana.userId,
+    });
+    expect(order.alreadyExisted).toBe(false);
+  });
+
+  test("dos a la vez con la misma clave: una sola orden", async () => {
+    const ana = await createCustomer();
+    const { variantId } = await createVariant({ total: 10 });
+    const data = {
+      ...baseData([{ variantId, quantity: 2, unitPrice: "1000.00" }]),
+      createdBy: ana.userId,
+      status: "activa" as const,
+    };
+
+    const [a, b] = await twoCompeting(
+      async (tx) => {
+        await tx.execute(
+          sql`SELECT 1 FROM product_variants WHERE id = ${variantId} FOR UPDATE`,
+        );
+      },
+      () => create(data),
+      () => create(data),
+    );
+
+    expect(a.status).toBe("fulfilled");
+    expect(b.status).toBe("fulfilled");
+    if (a.status !== "fulfilled" || b.status !== "fulfilled") return;
+    expect(a.value.orderNumber).toBe(b.value.orderNumber);
+    expect(await counters(variantId)).toMatchObject({ reservedStock: 2 });
   });
 });

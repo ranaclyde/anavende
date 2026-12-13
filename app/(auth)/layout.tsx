@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HorizontalLogo } from "@/components/shop/logo";
+import { OfflineNotice } from "@/components/ui/offline-notice";
+import { Toaster } from "@/components/ui/sonner";
 import { NO_INDEX } from "@/lib/seo";
 
 // Se hereda campo por campo: las páginas siguen poniendo su título.
@@ -23,6 +25,9 @@ export default function AuthLayout({
         <HorizontalLogo />
       </Link>
       <div className="w-full max-w-sm">{children}</div>
+
+      <Toaster />
+      <OfflineNotice />
     </main>
   );
 }

@@ -132,6 +132,8 @@ const nextConfig: NextConfig = {
   // valores para todo el proceso: sin esto pisaría los de
   // `modules/media/process.ts`.
   experimental: {
+    // Sin red, una Server Action espera y se manda sola al volver (TS §6.5).
+    useOffline: true,
     imgOptConcurrency: 1,
     imgOptOperationCache: false,
   },

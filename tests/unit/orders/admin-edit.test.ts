@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { db } from "@/db";
+import { newActionKey } from "@/lib/action-key";
 import { counters, cleanCatalog, createVariant } from "@/tests/support/catalog";
 import {
   addToCart,
@@ -56,8 +57,19 @@ function asSession(userId: string, role: "admin" | "customer") {
   };
 }
 
+/** Las claves no cuelgan de una orden: se borran a mano. */
+const keys: string[] = [];
+function key(): string {
+  const k = newActionKey();
+  keys.push(k);
+  return k;
+}
+
 afterEach(async () => {
   session.current = null;
+  for (const k of keys.splice(0)) {
+    await db.execute(sql`DELETE FROM action_keys WHERE key = ${k}`);
+  }
   await cleanOrders();
   await cleanCustomers();
   await cleanCatalog();
@@ -402,6 +414,7 @@ describe("sumar desde el panel (RF-22, F7.2a)", () => {
     asSession(customer.userId, "customer");
     expect(
       await addOrderItem({
+        idempotencyKey: key(),
         orderNumber: order.orderNumber,
         variantId: order.variants[0],
         quantity: 1,
@@ -443,6 +456,7 @@ describe("sumar desde el panel (RF-22, F7.2a)", () => {
 
     asSession(ana.userId, "admin");
     const r = await addOrderItem({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       variantId,
       quantity: 3,
@@ -450,7 +464,7 @@ describe("sumar desde el panel (RF-22, F7.2a)", () => {
 
     expect(r).toEqual({
       ok: true,
-      data: { mergedIntoLine: false, quantity: 3 },
+      data: { mergedIntoLine: false, quantity: 3, repeated: false },
     });
     expect(await counters(variantId)).toEqual({
       stockTotal: 4,
@@ -466,6 +480,7 @@ describe("sumar desde el panel (RF-22, F7.2a)", () => {
 
     asSession(ana.userId, "admin");
     const r = await addOrderItem({
+      idempotencyKey: key(),
       orderNumber: order.orderNumber,
       variantId: order.variants[0],
       quantity: 2,
@@ -473,7 +488,7 @@ describe("sumar desde el panel (RF-22, F7.2a)", () => {
 
     expect(r).toEqual({
       ok: true,
-      data: { mergedIntoLine: true, quantity: 4 },
+      data: { mergedIntoLine: true, quantity: 4, repeated: false },
     });
     const after = (await readAdminOrder(order.orderNumber))!;
     expect(after.items).toHaveLength(1);
@@ -525,6 +540,7 @@ describe("sumar desde el panel (RF-22, F7.2a)", () => {
     });
 
     const fake = await addOrderItem({
+      idempotencyKey: key(),
       orderNumber: 999_999_999,
       variantId: ownOrder.variants[0],
       quantity: 1,
@@ -548,10 +564,90 @@ describe("sumar desde el panel (RF-22, F7.2a)", () => {
     ).toMatchObject({ ok: false, code: "INVALID_ORDER_STATE" });
     expect(
       await addOrderItem({
+        idempotencyKey: key(),
         orderNumber: order.orderNumber,
         variantId: order.variants[0],
         quantity: 1,
       }),
     ).toMatchObject({ ok: false, code: "INVALID_ORDER_STATE" });
+  });
+});
+
+describe("el reintento no suma dos veces (TS §8.5)", () => {
+  test("la misma clave dos veces suma una sola vez", async () => {
+    const customer = await createCustomer();
+    const ana = await createCustomer();
+    const order = await createOrderFor(customer, [{ stock: 10, quantity: 2 }]);
+    const sent = {
+      idempotencyKey: key(),
+      orderNumber: order.orderNumber,
+      variantId: order.variants[0],
+      quantity: 3,
+    };
+
+    asSession(ana.userId, "admin");
+    expect(await addOrderItem(sent)).toMatchObject({
+      ok: true,
+      data: { quantity: 5, repeated: false },
+    });
+    expect(await addOrderItem(sent)).toEqual({
+      ok: true,
+      data: { repeated: true },
+    });
+
+    expect((await readAdminOrder(order.orderNumber))!.items[0].quantity).toBe(
+      5,
+    );
+    expect(await counters(order.variants[0])).toMatchObject({
+      reservedStock: 5,
+    });
+  });
+
+  test("dos claves, el mismo producto: suma dos veces", async () => {
+    const customer = await createCustomer();
+    const ana = await createCustomer();
+    const order = await createOrderFor(customer, [{ stock: 10, quantity: 2 }]);
+
+    asSession(ana.userId, "admin");
+    for (let i = 0; i < 2; i++) {
+      await addOrderItem({
+        idempotencyKey: key(),
+        orderNumber: order.orderNumber,
+        variantId: order.variants[0],
+        quantity: 1,
+      });
+    }
+
+    expect((await readAdminOrder(order.orderNumber))!.items[0].quantity).toBe(
+      4,
+    );
+  });
+
+  test("si el primer intento falló, el reintento con la misma clave suma", async () => {
+    const customer = await createCustomer();
+    const ana = await createCustomer();
+    // 5 en total con 2 reservadas: pedir 4 no entra.
+    const order = await createOrderFor(customer, [{ stock: 5, quantity: 2 }]);
+    const sent = {
+      idempotencyKey: key(),
+      orderNumber: order.orderNumber,
+      variantId: order.variants[0],
+      quantity: 4,
+    };
+
+    asSession(ana.userId, "admin");
+    expect(await addOrderItem(sent)).toMatchObject({
+      ok: false,
+      code: "INSUFFICIENT_STOCK",
+    });
+
+    await db.execute(sql`
+      UPDATE product_variants SET stock_total = 10
+       WHERE id = ${order.variants[0]}`);
+
+    expect(await addOrderItem(sent)).toMatchObject({
+      ok: true,
+      data: { quantity: 6, repeated: false },
+    });
   });
 });
