@@ -17,6 +17,7 @@ Actualizado el 2026-12-09: Playwright ya no espera a F10.2, E4 sale sin el SDK d
 y se sacaron las verificaciones de F0, que repetían `PROGRESO.md`.
 Actualizado el 2026-12-11: `write-excel-file` reemplaza a ExcelJS; se va el
 override de `uuid` y entra uno de `archiver-node` (#273).
+Actualizado el 2026-12-12: entra zxcvbn-ts, para el indicador de la contraseña (#267).
 
 | Pieza | Referencia (TS §2.1) | Instalada |
 |---|---|---|
@@ -38,6 +39,7 @@ override de `uuid` y entra uno de `archiver-node` (#273).
 | write-excel-file | 4.x | **4.1.13**, desde el 2026-12-11 (#273). Reemplaza a ExcelJS 4.4.0, abandonado, que traía `unzipper` 0.10 y `glob` 7 con avisos de seguridad sin arreglo posible. Los tests releen el libro con `read-excel-file` 9.3.26 y miran el XML con `fflate` 0.8.4, las dos de desarrollo |
 | Sentry | @sentry/nextjs | **11.21.0** (2026-12-01, desde 10.77.1). La 11 junta por defecto lo que no se le niega: `sendDefaultPii` se reemplazó por `dataCollection`, en `lib/sentry-scrub.ts` |
 | decimal.js (aritmética de montos, §7.1) | — | 10.6.0 |
+| zxcvbn-ts (indicador de seguridad de la contraseña, §16) | 4.x | `@zxcvbn-ts/core` 4.3.0, `language-common` 4.2.0, `language-es-es` 4.1.3, desde el 2026-12-12 (#267). Solo en el navegador, con `import()` diferido (`lib/password-strength.ts`) |
 | Vitest | — | **5.1.2**, con `@vitest/coverage-v8` 5.1.2, que va a la par. Entró en F4.0 (2026-09-06) con la 5.0.0. Pidió subir `@types/node` de `^20` a `^22`, que era entonces la versión de Node de §2.1 y de producción; desde el 2026-12-02 es `^24`, con Node 24 |
 | Playwright | — | **1.65.1** (`@playwright/test`; entró el 2026-09-08 con la 1.63.0). Instalado para poder **ver y medir el teléfono**, que hasta hoy era a ciegas; sólo se bajó Chromium (`npx playwright install chromium`). La suite de extremo a extremo llegó con F10.1 y F10.2 (`npm run e2e`) |
 | PostgreSQL (servidor DATA) | 15+ | **15.8** (`supabase/postgres:15.8.1.085`). El stack local va en 17 (`supabase/config.toml`): producción sube a 17 con #243 |
