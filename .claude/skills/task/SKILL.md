@@ -41,6 +41,28 @@ urgencia se resuelve no demorando, no salteando.
   gh issue create --title "…" --body-file <archivo> --label <etiquetas>
   ```
 
+  El título es `Prefijo: Acción`, con mayúscula después de los dos
+  puntos. El prefijo dice dónde se hace el cambio, no el tema ni quién
+  avisó, y sale de esta lista:
+
+  - Servicios, con el nombre que usa su dueño: `Google Cloud:`,
+    `Search Console:`, `Cloudflare:`, `Gmail:`, `GitHub:` (la
+    configuración del repositorio en la web, no sus archivos).
+  - Servidores: lo que corre en el VPS, `Coolify:` o `Supabase:`, sea
+    desde su panel o por SSH.
+  - El repositorio: `Tienda:`, `Panel:`, `Tests:`, `Esquema:` (las
+    migraciones), `Docs:` (`docs/`, `sdd/` y las referencias de diseño) y
+    `Flujo:` (skills, CI, plantillas, `.husky/` y las herramientas, como
+    ESLint).
+
+  Si el cambio toca dos lugares, va el de la mayor parte del trabajo.
+
+  Una tarea del plan lleva su ID después del prefijo. Lo que ya cuenta el
+  cuerpo no se repite en el título. Por ejemplo: «Coolify: Actualizar
+  paquetes del servidor (kernel, Docker, GCC)» o «Supabase: F0.10 Backup
+  con restauración de prueba». Un lugar nuevo se suma a esta lista antes
+  de usarlo.
+
   Si lo que se entiende en este paso cambia el pedido, se actualiza el
   cuerpo (`gh issue edit`). Lo que queda para después, en cambio, va
   siempre a un issue: es lo que deja presente lo pendiente. Las
