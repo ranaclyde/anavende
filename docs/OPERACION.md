@@ -186,7 +186,10 @@ por vez, y verificando la tienda desde afuera entre una y otra:
   las notas de migración de Traefik y copiar la configuración entera. Se
   cambia la línea `image:`, **Save** y **Restart Proxy**: si la imagen nueva
   no baja, el proxy viejo sigue andando. Para volver atrás, la etiqueta
-  anterior y otro reinicio.
+  anterior y otro reinicio. El proxy publica solo el 80 y el 443 (TCP y
+  UDP). Su tablero queda apagado: `--api.insecure=false` y sin el `8080`
+  en `ports`, porque el tablero no pide contraseña y lo único que lo
+  frenaría sería el firewall.
 - **Coolify**: el botón **Upgrade** del panel, con un backup antes
   (_Settings → Backup → Back Up Now_). La tienda y el proxy no se cortan;
   el panel, unos minutos. Si el botón se cuelga, el mismo upgrade a mano, por
