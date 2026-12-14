@@ -6,6 +6,11 @@ import { expect, test, type Browser, type Page } from "./support/test";
 import { axeFindings } from "./support/accessibility";
 import { testData, type Account, type Order } from "./support/test-data";
 import { darkPanel, signIn } from "./support/session";
+import {
+  TURNSTILE_KEYS,
+  turnstileShown,
+  forceTurnstileKey,
+} from "./support/turnstile";
 
 /**
  * Todas las pantallas pasan axe (DESIGN-REFERENCE §9, FS RNF-02). Cada página
@@ -252,6 +257,9 @@ async function browserFor(
       : { viewport: { width: 1280, height: 900 } },
   );
   if (dark) await darkPanel(context);
+  // La casilla casi nunca se ve; acá se la fuerza para revisarla.
+  if (who === "visitante")
+    await forceTurnstileKey(context, TURNSTILE_KEYS.casilla);
   const page = await context.newPage();
   if (who === "admin") await signIn(page, admin);
   if (who === "compradora") await signIn(page, customer);
@@ -274,11 +282,9 @@ async function checkScreens(page: Page, screens: Screen[], label: string) {
     const findings = await axeFindings(page);
     expect.soft(findings, `${label} ${url}`).toEqual([]);
 
-    // Turnstile llega después de la carga y puede ensanchar la página:
-    // se mide cuando ya dio su token.
-    await expect(
-      page.getByText("Esperá un segundo: estamos comprobando"),
-    ).toHaveCount(0, { timeout: 15_000 });
+    // Turnstile llega después de la carga y, con la casilla a la vista,
+    // puede ensanchar la página: se mide cuando ya apareció.
+    await turnstileShown(page);
 
     // Sin scroll horizontal de la página entera: una tabla puede deslizarse
     // dentro de su caja, la pantalla no. Contra el ancho pedido y no contra
