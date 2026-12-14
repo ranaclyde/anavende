@@ -88,7 +88,6 @@ export function ForgotPasswordForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {/* Enviado antes de que cargue el JavaScript, los datos no van a la URL. */}
         <form
           method="post"
           onSubmit={(e) => form.handleSubmit(requestLink)(e)}

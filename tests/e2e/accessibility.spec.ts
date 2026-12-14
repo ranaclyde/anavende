@@ -257,7 +257,6 @@ async function browserFor(
       : { viewport: { width: 1280, height: 900 } },
   );
   if (dark) await darkPanel(context);
-  // La casilla casi nunca se ve; acá se la fuerza para revisarla.
   if (who === "visitante")
     await forceTurnstileKey(context, TURNSTILE_KEYS.casilla);
   const page = await context.newPage();

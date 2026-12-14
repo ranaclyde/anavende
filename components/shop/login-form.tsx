@@ -142,7 +142,6 @@ export function LoginForm({
           available={providers}
         />
 
-        {/* Enviado antes de que cargue el JavaScript, los datos no van a la URL. */}
         <form
           method="post"
           onSubmit={(e) => form.handleSubmit(signIn)(e)}

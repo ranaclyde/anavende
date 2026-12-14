@@ -116,14 +116,12 @@ test("si Cloudflare pide la casilla, aparece compacta y el envío la espera", as
 
   const captcha = page.locator("[data-turnstile]");
   await expect(captcha).toHaveAttribute("data-turnstile", "casilla");
-  // Compacta: entra en la tarjeta sin salirse de costado.
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - 320,
   );
   expect(overflow).toBe(0);
 
   await fillSignIn(page);
-  // Ocupado, el botón se llama «Ingresando»: se lo busca por su tipo.
   const button = page.locator("form button[type=submit]");
   await button.click();
   await expect(button).toHaveAttribute("aria-busy", "true");

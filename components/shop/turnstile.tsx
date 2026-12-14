@@ -133,7 +133,6 @@ export function Turnstile({
   const [loadFailed, setLoadFailed] = useState(false);
   // El widget cargó pero no pudo verificar. Cloudflare reintenta solo.
   const [failed, setFailed] = useState(false);
-  // Un envío esperó el token más de la cuenta.
   const [slow, setSlow] = useState(false);
   // Si Cloudflare pidió que la persona toque la casilla.
   const [interactive, setInteractive] = useState(false);
@@ -147,6 +146,7 @@ export function Turnstile({
   // con `hidden`: el aviso sigue llegando al lector de pantalla, y el widget
   // sigue andando para renovar el token.
   const fold = !interactive && !failed && !loadFailed && !slow;
+
   const blocked = useRef(false);
 
   /**

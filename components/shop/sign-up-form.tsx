@@ -108,7 +108,6 @@ export function SignUpForm({
           available={providers}
         />
 
-        {/* Enviado antes de que cargue el JavaScript, los datos no van a la URL. */}
         <form
           method="post"
           onSubmit={(e) => form.handleSubmit(signUp)(e)}

@@ -27,7 +27,6 @@ export async function forceTurnstileKey(
   });
 }
 
-/** Espera a que cada captcha de la página muestre la casilla o el error. */
 export async function turnstileShown(page: Page) {
   await page.waitForFunction(
     () =>
