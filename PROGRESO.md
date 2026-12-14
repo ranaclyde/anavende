@@ -3019,7 +3019,7 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
    es: cargar el catálogo (F2.8, punto 1), abrir la tienda, y recién ahí, en
    Search Console, **Sitemaps → `sitemap.xml` → Enviar**, y en **Inspección de
    URLs** pedir la indexación de la home y de algunas fichas.
-9. **Borrar lo que quedó de la instalación de DonWeb, desde el 2026-12-07** (→ #225).
+9. ✅ **Borrar lo que quedó de la instalación de DonWeb. Hecho el 2026-12-14** (→ #225).
    El 2026-11-30 se actualizaron Docker (29.10.1), Traefik (3.8.0, con la
    etiqueta fija) y Coolify (4.7.10), y Coolify pasó a la ruta oficial
    (`VERSIONS.md` y `docs/OPERACION.md`, «Actualizar el servidor APP»).
@@ -3028,6 +3028,11 @@ este punto; sin punto que cerrar, la compuerta vuelve a depender sólo de F10.1.
    `/root/coolify-db-2026-11-30.sql`. Si en una semana el panel, los deploys
    y la tarea `limpiar-cuentas` siguieron andando, se borran las dos:
    `rm -r /root/app/data/coolify /root/coolify-db-2026-11-30.sql`.
+   **Se borraron el 2026-12-14**, y con ellas otros restos de DonWeb: el nginx
+   del sistema, que estaba deshabilitado porque el 80 lo ocupa Traefik, y
+   certbot, con un certificado vencido para el nombre del VPS en
+   `dattaweb.com`, que Traefik ya sirve con el suyo. Después, el panel anduvo
+   y un redeploy terminó en «Success» sin cortar la tienda.
 
 ---
 
