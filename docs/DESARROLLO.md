@@ -88,7 +88,9 @@ demorando, no salteando.
 
 Lleva issue lo que la persona dueña quiere que quede en el historial: si un
 trabajo no tiene, `task` pregunta si se crea. Lo que queda para después va
-siempre a un issue, y Dependabot no lleva. El tablero, el proyecto «AnaVende», tiene
+siempre a un issue, y Dependabot no lleva. El título dice primero dónde
+se hace el cambio («Coolify: Actualizar paquetes del servidor»); la lista
+de prefijos está en `task`, paso 1. El tablero, el proyecto «AnaVende», tiene
 cinco columnas: Backlog, Próximo, En progreso, En revisión y Hecho. Lo que
 está en pausa queda en Backlog, con un comentario que dice por qué y hasta
 cuándo. Los movimientos son casi todos automáticos:

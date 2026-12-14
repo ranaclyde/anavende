@@ -7,7 +7,7 @@ labels: []
 
 ## Qué hay que hacer
 
-<!-- Una o dos frases. Si es una tarea del plan, su ID al principio del título (F1.7). -->
+<!-- Una o dos frases. El título es «Prefijo: Acción», y el prefijo dice dónde se hace el cambio (Coolify, Supabase, Google Cloud, Tienda, Panel…): la lista está en la skill task, paso 1. Si es una tarea del plan, su ID va después del prefijo («Supabase: F0.10 Backup…»). -->
 
 ## Por qué
 
