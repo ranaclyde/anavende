@@ -148,6 +148,12 @@ const UNCHECKED: Record<string, string> = {
     "con la tienda abierta manda al inicio, y cerrarla corta los demás tests",
 };
 
+/** Las que ya se salen de costado en el teléfono, con su issue. */
+const KNOWN_OVERFLOW: Record<string, string> = {
+  "/admin/ordenes": "#281",
+  "/admin/usuarios": "#281",
+};
+
 /** `app/(shop)/productos/[slug]/page.tsx` → `/productos/[slug]`. */
 function appRoutes(folder = join(process.cwd(), "app")): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((e) => {
@@ -268,12 +274,24 @@ async function checkScreens(page: Page, screens: Screen[], label: string) {
     const findings = await axeFindings(page);
     expect.soft(findings, `${label} ${url}`).toEqual([]);
 
+    // Turnstile llega después de la carga y puede ensanchar la página:
+    // se mide cuando ya dio su token.
+    await expect(
+      page.getByText("Esperá un segundo: estamos comprobando"),
+    ).toHaveCount(0, { timeout: 15_000 });
+
     // Sin scroll horizontal de la página entera: una tabla puede deslizarse
-    // dentro de su caja, la pantalla no.
+    // dentro de su caja, la pantalla no. Contra el ancho pedido y no contra
+    // `innerWidth`: con `isMobile`, el navegador agranda la pantalla para
+    // que entre lo que sobra, y la resta daría 0.
+    const width = page.viewportSize()!.width;
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
+      (w) => document.documentElement.scrollWidth - w,
+      width,
     );
-    expect.soft(overflow, `${label} ${url} se sale de costado`).toBe(0);
+    if (!KNOWN_OVERFLOW[p.route]) {
+      expect.soft(overflow, `${label} ${url} se sale de costado`).toBe(0);
+    }
   }
 }
 

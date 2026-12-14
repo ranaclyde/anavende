@@ -245,6 +245,11 @@ desactiva y se avisa. Una variante con stock reservado no se puede quitar.
 - **Alta** (`/registro`): Turnstile para frenar robots, y un email para
   confirmar la dirección. Hasta confirmarla, la persona puede navegar pero
   no hacer pedidos.
+- **El captcha** (alta, ingreso, recuperación y reenvío,
+  `components/shop/turnstile.tsx`) casi nunca se ve: verifica en segundo
+  plano y el botón se habilita solo. La casilla aparece solo si Cloudflare
+  pide que la persona la toque, y con menos de 300 px de ancho va compacta.
+  Si no puede verificar, lo dice debajo del formulario.
 - **Con Google** (`/ingresar` y `/registro`): el mismo botón crea la cuenta o
   entra, y vuelve por `/api/auth/callback`. La primera vez la vuelta crea el
   perfil ahí mismo, sin pantalla aparte (`modules/users/google-profile.ts`):
