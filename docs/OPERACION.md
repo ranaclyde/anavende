@@ -115,6 +115,15 @@ volver a desplegar; cambiarla en Coolify sin reconstruir no hace nada.
   de Google es una elegida o la inicial genérica, y se traen el nombre y el
   apellido por separado. Apagada, el ingreso anda igual, las cuentas nuevas
   salen con su blobatar y el nombre se parte en el primer espacio.
+- **Las reglas de las contraseñas** también son de GoTrue, en el mismo
+  entorno: `GOTRUE_PASSWORD_MIN_LENGTH=8`,
+  `GOTRUE_PASSWORD_HIBP_ENABLED=true`, `GOTRUE_PASSWORD_HIBP_FAIL_CLOSED=false`
+  y `GOTRUE_PASSWORD_HIBP_BLOOM_ENABLED=true`. La primera pide 8 caracteres;
+  las otras rechazan las contraseñas que aparecieron en filtraciones, según
+  Have I Been Pwned, y si ese servicio no contesta dejan pasar en vez de
+  trabar el alta. Se aplican al recrear el contenedor de Auth. La tienda no
+  las repite: su indicador de seguridad es una ayuda, y lo que GoTrue rechaza
+  llega con el motivo al campo (`TECHNICAL-SPEC.md` §16, «Contraseñas»).
 - El número de WhatsApp, el email que recibe los avisos y el modo
   mantenimiento viven en la base (`site_settings`), igual que los medios de
   pago (`payment_methods`). Ana los cambia desde el panel sin desplegar.

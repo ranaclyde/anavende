@@ -218,6 +218,8 @@ minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 password_requirements = ""
+# En producción GoTrue además rechaza las contraseñas filtradas (GOTRUE_PASSWORD_HIBP_*,
+# docs/OPERACION.md). Esta versión de la CLI no tiene esa opción, así que en local no se chequea.
 
 # Configure passkey sign-ins.
 # [auth.passkey]

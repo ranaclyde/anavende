@@ -27,6 +27,7 @@ import {
   passwordResetSchema,
   resendSchema,
 } from "@/modules/users/schemas";
+import { weakPasswordMessage } from "@/modules/users/weak-password";
 
 const MINUTE = 60_000;
 
@@ -79,6 +80,10 @@ export const signUpUser = action
     });
 
     if (signUpError?.code === "captcha_failed") throw captchaFailed();
+
+    if (signUpError?.code === "weak_password") {
+      throw fieldError("password", weakPasswordMessage(signUpError));
+    }
 
     // Tope de emails por hora de GoTrue: sin email, tampoco se crea la cuenta.
     if (signUpError?.code === "over_email_send_rate_limit") {
@@ -336,7 +341,10 @@ async function comesFromRecentLink() {
 }
 
 /** `field` es el nombre del esquema: es lo que el formulario busca. */
-function fieldError(field: "current" | "newPassword", message: string) {
+function fieldError(
+  field: "current" | "newPassword" | "password",
+  message: string,
+) {
   return domainError("VALIDATION", {
     fields: { properties: { [field]: { errors: [message] } } },
   });
@@ -369,10 +377,7 @@ export const definePassword = action
     }
 
     if (error.code === "weak_password") {
-      throw fieldError(
-        "newPassword",
-        "Esa contraseña es muy fácil de adivinar. Probá con una más larga.",
-      );
+      throw fieldError("newPassword", weakPasswordMessage(error));
     }
 
     throw new Error(`updateUser falló: ${error.message}`);
@@ -413,10 +418,7 @@ export const changePassword = action
     }
 
     if (error.code === "weak_password") {
-      throw fieldError(
-        "newPassword",
-        "Esa contraseña es muy fácil de adivinar. Probá con una más larga.",
-      );
+      throw fieldError("newPassword", weakPasswordMessage(error));
     }
 
     // *Secure password change*: GoTrue pide reingresar pasadas 24 horas.
