@@ -3,14 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
-  useState,
-  useTransition,
-} from "react";
+import { useEffect, useEffectEvent, useId, useRef, useTransition } from "react";
 import {
   type Control,
   useForm,
@@ -22,11 +15,7 @@ import type { z } from "zod";
 
 import { PasswordField } from "@/components/shop/password-field";
 import { SocialProviderButtons } from "@/components/shop/social-providers";
-import {
-  Turnstile,
-  TURNSTILE_ENABLED,
-  type TurnstileHandle,
-} from "@/components/shop/turnstile";
+import { Turnstile, type TurnstileHandle } from "@/components/shop/turnstile";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -78,18 +67,18 @@ export function SignUpForm({
   const { control } = form;
 
   // El token de Turnstile, uno por envío.
-  const [captcha, setCaptcha] = useState<string | null>(null);
   const turnstile = useRef<TurnstileHandle>(null);
   const noticeId = useId();
-  const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
   const signUp = () => {
     startTransition(async () => {
+      const captcha = await turnstile.current?.token();
+      if (captcha === null) return;
       const r = await signUpUser({
         ...form.getValues(),
         // Para que el enlace del email devuelva a la ficha y no a «Mi cuenta».
         returnTo,
-        captcha: captcha ?? undefined,
+        captcha,
       });
       turnstile.current?.reset();
 
@@ -119,7 +108,9 @@ export function SignUpForm({
           available={providers}
         />
 
+        {/* Enviado antes de que cargue el JavaScript, los datos no van a la URL. */}
         <form
+          method="post"
           onSubmit={(e) => form.handleSubmit(signUp)(e)}
           className="flex flex-col gap-5"
           noValidate
@@ -169,12 +160,7 @@ export function SignUpForm({
 
           <ServerError form={form} />
 
-          <Turnstile
-            action="alta"
-            ref={turnstile}
-            onToken={setCaptcha}
-            noticeId={noticeId}
-          />
+          <Turnstile action="alta" ref={turnstile} noticeId={noticeId} />
 
           <Button
             type="submit"
@@ -184,8 +170,7 @@ export function SignUpForm({
             // También mientras se mide la contraseña, antes de ir al servidor.
             loading={submitting || form.formState.isSubmitting}
             loadingLabel="Creando la cuenta"
-            disabled={captchaMissing}
-            aria-describedby={captchaMissing ? noticeId : undefined}
+            aria-describedby={noticeId}
           >
             Crear cuenta
           </Button>

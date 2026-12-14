@@ -6,11 +6,7 @@ import { useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
-import {
-  Turnstile,
-  TURNSTILE_ENABLED,
-  type TurnstileHandle,
-} from "@/components/shop/turnstile";
+import { Turnstile, type TurnstileHandle } from "@/components/shop/turnstile";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -43,17 +39,14 @@ export function ForgotPasswordForm() {
   const submitting = form.formState.isSubmitting;
 
   // El token de Turnstile, uno por envío.
-  const [captcha, setCaptcha] = useState<string | null>(null);
   const turnstile = useRef<TurnstileHandle>(null);
   const noticeId = useId();
-  const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
   const requestLink = async () => {
+    const captcha = await turnstile.current?.token();
+    if (captcha === null) return;
     const { email } = form.getValues();
-    const r = await requestPasswordReset({
-      email,
-      captcha: captcha ?? undefined,
-    });
+    const r = await requestPasswordReset({ email, captcha });
     turnstile.current?.reset();
 
     if (!r.ok) {
@@ -95,7 +88,9 @@ export function ForgotPasswordForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {/* Enviado antes de que cargue el JavaScript, los datos no van a la URL. */}
         <form
+          method="post"
           onSubmit={(e) => form.handleSubmit(requestLink)(e)}
           className="flex flex-col gap-5"
           noValidate
@@ -114,7 +109,6 @@ export function ForgotPasswordForm() {
           <Turnstile
             action="recuperacion"
             ref={turnstile}
-            onToken={setCaptcha}
             noticeId={noticeId}
           />
 
@@ -125,8 +119,7 @@ export function ForgotPasswordForm() {
             className="w-full"
             loading={submitting}
             loadingLabel="Mandando el email"
-            disabled={captchaMissing}
-            aria-describedby={captchaMissing ? noticeId : undefined}
+            aria-describedby={noticeId}
           >
             Mandame el enlace
           </Button>

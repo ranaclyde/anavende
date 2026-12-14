@@ -8,11 +8,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { SocialProviderButtons } from "@/components/shop/social-providers";
-import {
-  Turnstile,
-  TURNSTILE_ENABLED,
-  type TurnstileHandle,
-} from "@/components/shop/turnstile";
+import { Turnstile, type TurnstileHandle } from "@/components/shop/turnstile";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -75,10 +71,8 @@ export function LoginForm({
   const { control } = form;
 
   // Un token por envío, para ingresar o para reenviar la verificación.
-  const [captcha, setCaptcha] = useState<string | null>(null);
   const turnstile = useRef<TurnstileHandle>(null);
   const noticeId = useId();
-  const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
   const banned = account?.code === "USER_BANNED";
   const closed = account?.code === "ACCOUNT_CLOSED";
@@ -91,9 +85,11 @@ export function LoginForm({
     setResent(false);
 
     startTransition(async () => {
+      const captcha = await turnstile.current?.token();
+      if (captcha === null) return;
       const r = await signInUser({
         ...form.getValues(),
-        captcha: captcha ?? undefined,
+        captcha,
       });
       turnstile.current?.reset();
 
@@ -118,10 +114,12 @@ export function LoginForm({
   const resend = () => {
     if (!unverifiedEmail) return;
     startResend(async () => {
+      const captcha = await turnstile.current?.token();
+      if (captcha === null) return;
       const r = await resendVerification({
         email: unverifiedEmail,
         returnTo,
-        captcha: captcha ?? undefined,
+        captcha,
       });
       turnstile.current?.reset();
       if (r.ok) setResent(true);
@@ -144,7 +142,9 @@ export function LoginForm({
           available={providers}
         />
 
+        {/* Enviado antes de que cargue el JavaScript, los datos no van a la URL. */}
         <form
+          method="post"
           onSubmit={(e) => form.handleSubmit(signIn)(e)}
           className="flex flex-col gap-5"
           noValidate
@@ -269,8 +269,7 @@ export function LoginForm({
                   size="sm"
                   loading={resending}
                   loadingLabel="Reenviando"
-                  disabled={captchaMissing}
-                  aria-describedby={captchaMissing ? noticeId : undefined}
+                  aria-describedby={noticeId}
                   onClick={resend}
                 >
                   Reenviar verificación
@@ -281,12 +280,7 @@ export function LoginForm({
 
           {!banned && !closed && !unverified && <ServerError form={form} />}
 
-          <Turnstile
-            action="ingreso"
-            ref={turnstile}
-            onToken={setCaptcha}
-            noticeId={noticeId}
-          />
+          <Turnstile action="ingreso" ref={turnstile} noticeId={noticeId} />
 
           <Button
             type="submit"
@@ -295,8 +289,7 @@ export function LoginForm({
             className="w-full"
             loading={submitting}
             loadingLabel="Ingresando"
-            disabled={captchaMissing}
-            aria-describedby={captchaMissing ? noticeId : undefined}
+            aria-describedby={noticeId}
           >
             Ingresar
           </Button>

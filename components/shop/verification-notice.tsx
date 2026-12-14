@@ -3,11 +3,7 @@
 import Link from "next/link";
 import { useId, useRef, useState, useTransition } from "react";
 
-import {
-  Turnstile,
-  TURNSTILE_ENABLED,
-  type TurnstileHandle,
-} from "@/components/shop/turnstile";
+import { Turnstile, type TurnstileHandle } from "@/components/shop/turnstile";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -36,20 +32,16 @@ export function VerificationNotice({
   const [error, setError] = useState<string | null>(null);
 
   // El reenvío también pide el token de Turnstile.
-  const [captcha, setCaptcha] = useState<string | null>(null);
   const turnstile = useRef<TurnstileHandle>(null);
   const noticeId = useId();
-  const captchaMissing = TURNSTILE_ENABLED && !captcha;
 
   const resend = () => {
     if (!email) return;
     setError(null);
     startTransition(async () => {
-      const r = await resendVerification({
-        email,
-        returnTo,
-        captcha: captcha ?? undefined,
-      });
+      const captcha = await turnstile.current?.token();
+      if (captcha === null) return;
+      const r = await resendVerification({ email, returnTo, captcha });
       turnstile.current?.reset();
       if (r.ok) setResent(true);
       else setError(r.message);
@@ -89,7 +81,6 @@ export function VerificationNotice({
                   <Turnstile
                     action="reenvio"
                     ref={turnstile}
-                    onToken={setCaptcha}
                     noticeId={noticeId}
                   />
                 </div>
@@ -99,8 +90,7 @@ export function VerificationNotice({
                   size="md"
                   loading={resending}
                   loadingLabel="Reenviando"
-                  disabled={captchaMissing}
-                  aria-describedby={captchaMissing ? noticeId : undefined}
+                  aria-describedby={noticeId}
                   onClick={resend}
                 >
                   No me llegó, reenviar
