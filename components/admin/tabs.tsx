@@ -35,7 +35,12 @@ export function AdminTabs({
 
   return (
     // En el teléfono, una sola tira que se desliza.
-    <nav aria-label={label} className="max-w-full max-md:overflow-x-auto">
+    <nav
+      aria-label={label}
+      // `relative`: los conteos `sr-only` se ubican acá y no en la página,
+      // que si no se ensancha con ellos.
+      className="relative max-w-full max-md:overflow-x-auto"
+    >
       <ul
         className={cn(
           "flex flex-wrap gap-1 max-md:flex-nowrap",

@@ -153,12 +153,6 @@ const UNCHECKED: Record<string, string> = {
     "con la tienda abierta manda al inicio, y cerrarla corta los demás tests",
 };
 
-/** Las que ya se salen de costado en el teléfono, con su issue. */
-const KNOWN_OVERFLOW: Record<string, string> = {
-  "/admin/ordenes": "#281",
-  "/admin/usuarios": "#281",
-};
-
 /** `app/(shop)/productos/[slug]/page.tsx` → `/productos/[slug]`. */
 function appRoutes(folder = join(process.cwd(), "app")): string[] {
   return readdirSync(folder, { withFileTypes: true }).flatMap((e) => {
@@ -294,9 +288,7 @@ async function checkScreens(page: Page, screens: Screen[], label: string) {
       (w) => document.documentElement.scrollWidth - w,
       width,
     );
-    if (!KNOWN_OVERFLOW[p.route]) {
-      expect.soft(overflow, `${label} ${url} se sale de costado`).toBe(0);
-    }
+    expect.soft(overflow, `${label} ${url} se sale de costado`).toBe(0);
   }
 }
 
