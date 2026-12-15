@@ -124,9 +124,10 @@ volver a desplegar; cambiarla en Coolify sin reconstruir no hace nada.
   trabar el alta. Se aplican al recrear el contenedor de Auth. La tienda no
   las repite: su indicador de seguridad es una ayuda, y lo que GoTrue rechaza
   llega con el motivo al campo (`TECHNICAL-SPEC.md` §16, «Contraseñas»).
-- El número de WhatsApp, el email que recibe los avisos y el modo
-  mantenimiento viven en la base (`site_settings`), igual que los medios de
-  pago (`payment_methods`). Ana los cambia desde el panel sin desplegar.
+- El número de WhatsApp, el email que recibe los avisos, el modo
+  mantenimiento, los datos de quién vende y el enlace de Data Fiscal viven
+  en la base (`site_settings`), igual que los medios de pago
+  (`payment_methods`). Ana los cambia desde el panel sin desplegar.
 
 ## Lo que corre solo
 
