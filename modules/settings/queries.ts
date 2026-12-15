@@ -8,6 +8,7 @@ import { ALL_ALLOWED, type AllowedScenes } from "@/lib/scenes";
 import { PAGE_SIZE } from "@/modules/catalog/pagination";
 import { logoUrlFor } from "@/modules/media/upload";
 import type { ActivePromotion } from "@/modules/settings/promotions";
+import type { SellerDetails } from "@/modules/settings/schemas";
 
 /**
  * La sesión de Postgres está en UTC: sin esto, de 21 a 24 una promoción que
@@ -185,6 +186,8 @@ export type SocialLinks = {
 type ShopSettings = {
   socialLinks: SocialLinks;
   scenes: AllowedScenes;
+  /** `null` = el pie no muestra Data Fiscal. */
+  dataFiscalUrl: string | null;
 };
 
 /**
@@ -192,18 +195,22 @@ type ShopSettings = {
  * pedido. Sin fila, ninguna red y todas las escenas, como el DEFAULT.
  */
 export const readShopSettings = cache(async (): Promise<ShopSettings> => {
-  const [row] = await db.execute<SocialLinks & AllowedScenes>(sql`
+  const [row] = await db.execute<
+    SocialLinks & AllowedScenes & { dataFiscalUrl: string | null }
+  >(sql`
       SELECT facebook_url    AS facebook,
              instagram_url   AS instagram,
              halloween_scene AS halloween,
              christmas_scene AS navidad,
-             easter_scene    AS pascua
+             easter_scene    AS pascua,
+             data_fiscal_url AS "dataFiscalUrl"
         FROM site_settings WHERE id = 1
     `);
   if (!row) {
     return {
       socialLinks: { facebook: null, instagram: null },
       scenes: ALL_ALLOWED,
+      dataFiscalUrl: null,
     };
   }
   return {
@@ -213,6 +220,7 @@ export const readShopSettings = cache(async (): Promise<ShopSettings> => {
       navidad: row.navidad,
       pascua: row.pascua,
     },
+    dataFiscalUrl: row.dataFiscalUrl,
   };
 });
 
@@ -284,3 +292,54 @@ export async function readNotificationEmail(): Promise<string | null> {
   `);
   return row?.email ?? null;
 }
+
+type SellerRow = {
+  sellerName: string | null;
+  sellerTaxId: string | null;
+  sellerAddress: string | null;
+  dataFiscalUrl: string | null;
+};
+
+const readSellerRow = async (): Promise<SellerRow | undefined> => {
+  const [row] = await db.execute<SellerRow>(sql`
+    SELECT seller_name     AS "sellerName",
+           seller_tax_id   AS "sellerTaxId",
+           seller_address  AS "sellerAddress",
+           data_fiscal_url AS "dataFiscalUrl"
+      FROM site_settings
+     WHERE id = 1
+  `);
+  return row;
+};
+
+/**
+ * Para la solapa de Legales, que distingue «no hay fila» (hay que guardar
+ * Configuración primero) de «hay fila sin datos». Las columnas vacías no van.
+ */
+export async function readSellerDetails(): Promise<{
+  rowExists: boolean;
+  details: Partial<SellerDetails>;
+}> {
+  const row = await readSellerRow();
+  if (!row) return { rowExists: false, details: {} };
+
+  const details = Object.fromEntries(
+    Object.entries(row).filter(([, value]) => value !== null),
+  ) as Partial<SellerDetails>;
+  return { rowExists: true, details };
+}
+
+export type PublicSeller = { name: string; taxId: string; address: string };
+
+/** Lo que muestra el atajo `[quien-vende]`; `null` si falta alguno de los tres. */
+export const readPublicSeller = cache(
+  async (): Promise<PublicSeller | null> => {
+    const row = await readSellerRow();
+    if (!row?.sellerName || !row.sellerTaxId || !row.sellerAddress) return null;
+    return {
+      name: row.sellerName,
+      taxId: row.sellerTaxId,
+      address: row.sellerAddress,
+    };
+  },
+);

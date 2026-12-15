@@ -239,6 +239,13 @@
       "when": 1797021344287,
       "tag": "0033_claves_de_acciones",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797347405086,
+      "tag": "0034_quien_vende",
+      "breakpoints": true
     }
   ]
 }

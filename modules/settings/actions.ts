@@ -11,6 +11,7 @@ import { deleteFiles, logoKeys, removeLogo } from "@/modules/media/upload";
 import { forgetMaintenanceSwitch } from "@/modules/settings/maintenance";
 import {
   writeMaintenanceMode,
+  writeSellerDetails,
   writeSiteSettings,
 } from "@/modules/settings/service";
 import {
@@ -25,6 +26,7 @@ import {
   maintenanceModeInput,
   paymentMethodMoveInput,
   paymentMethodIdInput,
+  sellerDetailsInput,
 } from "@/modules/settings/schemas";
 
 // Sin conteo de uso a propósito: nada apunta a `payment_methods`, así que RN-11
@@ -289,4 +291,23 @@ export const setMaintenanceMode = action
     // El aviso de «solo vos la ves así» está en el layout de la tienda.
     revalidatePath("/", "layout");
     return { enabled };
+  });
+
+/** RF-29: la solapa «Quién vende» de Legales. */
+export const saveSellerDetails = action
+  .input(sellerDetailsInput)
+  .auth("admin")
+  .handler(async ({ input }) => {
+    const saved = await writeSellerDetails(input);
+
+    if (saved === null) {
+      throw domainError("VALIDATION", {
+        message:
+          "Primero guardá Configuración: ahí se crean los datos del sitio.",
+      });
+    }
+
+    // Las páginas legales y el pie de toda la tienda.
+    revalidatePath("/", "layout");
+    return saved;
   });

@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import type { SiteSettings } from "@/modules/settings/queries";
+import type { SellerDetails } from "@/modules/settings/schemas";
 
 // Fuera de `actions.ts` para que `db:configuracion` corra esta misma sentencia:
 // una Server Action no se puede llamar desde un script. Rol, validación y
@@ -67,4 +68,27 @@ export async function writeMaintenanceMode(
     RETURNING maintenance_mode AS enabled`);
 
   return row?.enabled ?? null;
+}
+
+/**
+ * UPDATE y no UPSERT, como el mantenimiento: sin fila devuelve `null`. Solo
+ * nombra sus columnas, para no pisar lo que se guarda en Configuración.
+ */
+export async function writeSellerDetails(
+  input: SellerDetails,
+): Promise<SellerDetails | null> {
+  const [row] = await db.execute<SellerDetails>(sql`
+    UPDATE site_settings
+       SET seller_name     = ${input.sellerName},
+           seller_tax_id   = ${input.sellerTaxId},
+           seller_address  = ${input.sellerAddress},
+           data_fiscal_url = ${input.dataFiscalUrl},
+           updated_at      = now()
+     WHERE id = 1
+    RETURNING seller_name     AS "sellerName",
+              seller_tax_id   AS "sellerTaxId",
+              seller_address  AS "sellerAddress",
+              data_fiscal_url AS "dataFiscalUrl"`);
+
+  return row ?? null;
 }
