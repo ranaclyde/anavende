@@ -122,6 +122,7 @@ const SCREENS: Screen[] = [
     who: "admin",
     url: () => "/admin/legales/garantias",
   },
+  { route: "/admin/legales/quien-vende", who: "admin" },
   { route: "/admin/ordenes", who: "admin" },
   {
     route: "/admin/ordenes/[numero]",

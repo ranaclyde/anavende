@@ -8,6 +8,8 @@ type AdminTab = {
   isActive: boolean;
   /** Cuántos hay de esto. Solo el segmentado lo dibuja. */
   count?: number;
+  /** Desde la computadora ancha no se dibuja: lo que abre ya está a la vista. */
+  hiddenFromXl?: boolean;
 };
 
 /**
@@ -50,7 +52,10 @@ export function AdminTabs({
         )}
       >
         {tabs.map((tab) => (
-          <li key={tab.href} className="shrink-0">
+          <li
+            key={tab.href}
+            className={cn("shrink-0", tab.hiddenFromXl && "xl:hidden")}
+          >
             <Link
               href={tab.href}
               aria-current={tab.isActive ? "page" : undefined}
