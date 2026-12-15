@@ -56,6 +56,8 @@ test("sin datos, la página legal no muestra la tarjeta ni el atajo", async ({
   ).toBeVisible();
   await expect(page.getByText("[quien-vende]")).toHaveCount(0);
   await expect(page.getByText("Razón social")).toHaveCount(0);
+  // Sin enlace, el pie no muestra Data Fiscal.
+  await expect(page.locator('footer a[href*="qr.afip.gob.ar"]')).toHaveCount(0);
 });
 
 test("un CUIT con el dígito mal se rechaza al lado del campo", async ({
@@ -107,6 +109,16 @@ test("se cargan con el teclado, el HTML de ARCA queda como enlace, y la tienda l
   await expect(card.getByText("20-12345678-6")).toBeVisible();
   await expect(card.getByText("San Martín 100, Viedma")).toBeVisible();
   await expect(page.getByText("[quien-vende]")).toHaveCount(0);
+
+  // El pie: solo el logo de Data Fiscal, que abre ARCA en otra pestaña.
+  const footer = page.locator("footer");
+  const dataFiscal = footer.getByRole("link", { name: /Data Fiscal/ });
+  await expect(dataFiscal).toHaveAttribute(
+    "href",
+    "http://qr.afip.gob.ar/?qr=PruebaE2E_1",
+  );
+  await expect(dataFiscal).toHaveAttribute("target", "_blank");
+  await expect(footer.getByText("San Martín 100, Viedma")).toHaveCount(0);
 });
 
 test("a 320 px, la página legal con la tarjeta no desborda", async ({
