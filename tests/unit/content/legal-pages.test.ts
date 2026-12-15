@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
@@ -6,6 +8,7 @@ import { writeLegalText, readLegalText } from "@/modules/content/legal-text";
 import { sanitizeMarkdown } from "@/modules/content/markdown";
 import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 import { legalText } from "@/modules/content/schemas.server";
+import { inRolledBackTransaction } from "@/tests/support/transaction";
 
 /**
  * Escribe de verdad: `writeLegalText` abre su propia conexión y una
@@ -43,6 +46,39 @@ describe("las páginas que crea la migración", () => {
     ]) {
       expect(content).toContain(cookie);
     }
+  });
+});
+
+describe("el atajo de quién vende reemplaza al «Completar» (#246)", () => {
+  const COMPLETAR = "**Completar: nombre o razón social, CUIT y domicilio.**";
+  const migration = readFileSync(
+    "db/migrations/0035_atajo_quien_vende.sql",
+    "utf8",
+  );
+
+  test("donde sigue escrito, queda el atajo como lo guarda el sanitizador; donde se editó, no toca nada", async () => {
+    await inRolledBackTransaction(async (tx) => {
+      const original = `### Quién vende\n\n${COMPLETAR}\n\n### Uso del sitio`;
+      await tx.execute(
+        sql`UPDATE legal_pages SET content = ${original} WHERE slug = 'terminos'`,
+      );
+      await tx.execute(
+        sql`UPDATE legal_pages SET content = 'Texto editado' WHERE slug = 'privacidad'`,
+      );
+
+      await tx.execute(sql.raw(migration));
+
+      const rows = await tx.execute<{ slug: string; content: string }>(
+        sql`SELECT slug, content FROM legal_pages WHERE slug IN ('terminos', 'privacidad') ORDER BY slug`,
+      );
+      const bySlug = Object.fromEntries(rows.map((r) => [r.slug, r.content]));
+
+      expect(bySlug.terminos).toBe(
+        "### Quién vende\n\n\\[quien-vende]\n\n### Uso del sitio",
+      );
+      expect(sanitizeMarkdown(bySlug.terminos)).toBe(bySlug.terminos);
+      expect(bySlug.privacidad).toBe("Texto editado");
+    });
   });
 });
 
