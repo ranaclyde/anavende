@@ -288,7 +288,7 @@ export const DATA_FISCAL_HINT =
   "No encontramos el enlace de Data Fiscal. Pegá el código que te dio ARCA o el enlace que empieza con qr.afip.gob.ar.";
 
 const DATA_FISCAL_PATTERN =
-  /(https?:\/\/)?qr\.afip\.gob\.ar\/\?qr=([A-Za-z0-9_-]+)/i;
+  /(https?:\/\/)?qr\.afip\.gob\.ar\/\?qr=([A-Za-z0-9_,=-]+)/i;
 
 /**
  * El primer enlace a Data Fiscal de lo pegado, sea el HTML que da ARCA o el

@@ -775,7 +775,7 @@ CREATE TABLE site_settings (
   seller_name           text,                -- RF-29, #246: se editan desde Legales
   seller_tax_id         text CHECK (seller_tax_id ~ '^[0-9]{11}$'),  -- el CUIT, sin guiones
   seller_address        text,
-  data_fiscal_url       text CHECK (data_fiscal_url ~ '^https?://qr\.afip\.gob\.ar/\?qr='),
+  data_fiscal_url       text CHECK (data_fiscal_url ~ '^https?://qr\.afip\.gob\.ar/\?qr=[A-Za-z0-9_,=-]+$'),
   updated_at            timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT singleton CHECK (id = 1)
 );

@@ -44,7 +44,7 @@ export const siteSettings = pgTable(
     check("site_settings_seller_tax_id", sql`${t.sellerTaxId} ~ '^[0-9]{11}$'`),
     check(
       "site_settings_data_fiscal_url",
-      sql`${t.dataFiscalUrl} ~ '^https?://qr\\.afip\\.gob\\.ar/\\?qr=[A-Za-z0-9_-]+$'`,
+      sql`${t.dataFiscalUrl} ~ '^https?://qr\\.afip\\.gob\\.ar/\\?qr=[A-Za-z0-9_,=-]+$'`,
     ),
   ],
 ).enableRLS();

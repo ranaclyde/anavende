@@ -1,0 +1,2 @@
+ALTER TABLE "site_settings" DROP CONSTRAINT "site_settings_data_fiscal_url";--> statement-breakpoint
+ALTER TABLE "site_settings" ADD CONSTRAINT "site_settings_data_fiscal_url" CHECK ("site_settings"."data_fiscal_url" ~ '^https?://qr\.afip\.gob\.ar/\?qr=[A-Za-z0-9_,=-]+$');

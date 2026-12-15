@@ -253,6 +253,13 @@
       "when": 1797347466273,
       "tag": "0035_atajo_quien_vende",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797348568686,
+      "tag": "0036_data_fiscal_comas",
+      "breakpoints": true
     }
   ]
 }

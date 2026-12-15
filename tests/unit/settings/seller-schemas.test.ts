@@ -101,6 +101,14 @@ describe("el enlace de Data Fiscal", () => {
     );
   });
 
+  test("conserva el código entero, con las comas del final que pone ARCA", () => {
+    expect(
+      extractDataFiscalUrl(
+        `<a href="http://qr.afip.gob.ar/?qr=Xd2-r7-DRF3a1tsT1Dw3Fw,," target="_F960AFIPInfo"><img src="x"></a>`,
+      ),
+    ).toBe("http://qr.afip.gob.ar/?qr=Xd2-r7-DRF3a1tsT1Dw3Fw,,");
+  });
+
   test("rechaza lo que no es de qr.afip.gob.ar", () => {
     for (const input of [
       "https://qr.afip.gob.ar.evil.com/?qr=x",

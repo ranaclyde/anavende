@@ -144,6 +144,19 @@ describe("lo que lee la tienda", () => {
 });
 
 describe("la base", () => {
+  test("acepta el código de ARCA con las comas del final", async () => {
+    await writeSiteSettings(settings);
+
+    await writeSellerDetails({
+      ...seller,
+      dataFiscalUrl: "http://qr.afip.gob.ar/?qr=Xd2-r7-DRF3a1tsT1Dw3Fw,,",
+    });
+
+    expect((await readShopSettings()).dataFiscalUrl).toBe(
+      "http://qr.afip.gob.ar/?qr=Xd2-r7-DRF3a1tsT1Dw3Fw,,",
+    );
+  });
+
   test("rechaza un CUIT que no son 11 dígitos", async () => {
     await writeSiteSettings(settings);
 
