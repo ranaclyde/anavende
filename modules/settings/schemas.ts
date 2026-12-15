@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { normalizeAmount, compare, isMoney, money } from "@/lib/money";
+import { isValidCuit } from "@/lib/cuit";
 import { argentinePhone } from "@/lib/phone";
 import {
   INTEGER_PATTERN,
@@ -279,3 +280,60 @@ export const siteSettingsFormInput = siteSettingsInput.extend({
 
 /** El estado deseado y no «cambiá»: otra pestaña pudo haberlo cambiado ya. */
 export const maintenanceModeInput = z.object({ enabled: z.boolean() });
+
+// Quién vende (RF-29, #246): se guarda en `site_settings`, se edita en Legales.
+
+export const INVALID_CUIT = "El CUIT no es válido: revisá los números.";
+export const DATA_FISCAL_HINT =
+  "No encontramos el enlace de Data Fiscal. Pegá el código que te dio ARCA o el enlace que empieza con qr.afip.gob.ar.";
+
+const DATA_FISCAL_PATTERN =
+  /(https?:\/\/)?qr\.afip\.gob\.ar\/\?qr=([A-Za-z0-9_-]+)/i;
+
+/**
+ * El primer enlace a Data Fiscal de lo pegado, sea el HTML que da ARCA o el
+ * enlace solo. Se rearma con el código, así no se guarda nada más.
+ */
+export function extractDataFiscalUrl(input: string): string | null {
+  const match = DATA_FISCAL_PATTERN.exec(input);
+  if (!match) return null;
+
+  // Lo que viene antes no puede ser parte del nombre del servidor
+  // («evil.com/qr.afip…», «xqr.afip…»).
+  const before = input.slice(0, match.index);
+  if (!match[1] && /[\w./-]$/.test(before)) return null;
+
+  const scheme = match[1]?.toLowerCase() ?? "http://";
+  return `${scheme}qr.afip.gob.ar/?qr=${match[2]}`;
+}
+
+const sellerText = (missing: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, missing)
+    .max(200, "No puede pasar de 200 caracteres.");
+
+export const sellerDetailsInput = z.object({
+  sellerName: sellerText("Escribí la razón social o tu nombre."),
+  sellerTaxId: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, ""))
+    .refine(isValidCuit, INVALID_CUIT),
+  sellerAddress: sellerText("Escribí el domicilio."),
+  dataFiscalUrl: z
+    .string()
+    .trim()
+    .max(2000, DATA_FISCAL_HINT)
+    .transform((input, ctx) => {
+      if (input === "") return null;
+      const url = extractDataFiscalUrl(input);
+      if (!url) {
+        ctx.addIssue({ code: "custom", message: DATA_FISCAL_HINT });
+        return z.NEVER;
+      }
+      return url;
+    }),
+});
+
+export type SellerDetails = z.output<typeof sellerDetailsInput>;
