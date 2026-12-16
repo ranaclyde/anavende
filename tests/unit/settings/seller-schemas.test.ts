@@ -157,6 +157,25 @@ describe("el enlace de Data Fiscal", () => {
     ).toBe("http://qr.afip.gob.ar/?qr=Xd2-r7-DRF3a1tsT1Dw3Fw,,");
   });
 
+  test("no corta un código con caracteres que no conoce: lo rechaza", () => {
+    for (const input of [
+      `<a href="http://qr.afip.gob.ar/?qr=Ab+cD/eF,,">x</a>`,
+      "http://qr.afip.gob.ar/?qr=Ab%2BcD",
+      "qr.afip.gob.ar/?qr=Ab/cD",
+    ]) {
+      expect(extractDataFiscalUrl(input)).toBeNull();
+    }
+  });
+
+  test("el código termina en la comilla, en otro parámetro o en un espacio", () => {
+    expect(extractDataFiscalUrl("http://qr.afip.gob.ar/?qr=AbC&x=1")).toBe(
+      "http://qr.afip.gob.ar/?qr=AbC",
+    );
+    expect(extractDataFiscalUrl("ver qr.afip.gob.ar/?qr=AbC,, gracias")).toBe(
+      "http://qr.afip.gob.ar/?qr=AbC,,",
+    );
+  });
+
   test("rechaza lo que no es de qr.afip.gob.ar", () => {
     for (const input of [
       "https://qr.afip.gob.ar.evil.com/?qr=x",

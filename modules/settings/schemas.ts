@@ -266,6 +266,11 @@ export function extractDataFiscalUrl(input: string): string | null {
   const before = input.slice(0, match.index);
   if (!match[1] && /[\w./-]$/.test(before)) return null;
 
+  // Ni lo que sigue puede ser parte del código: un enlace cortado abriría
+  // una página de ARCA sin los datos.
+  const after = input.slice(match.index + match[0].length);
+  if (after && !/^["'&<>\s]/.test(after)) return null;
+
   const scheme = match[1]?.toLowerCase() ?? "http://";
   return `${scheme}qr.afip.gob.ar/?qr=${match[2]}`;
 }
