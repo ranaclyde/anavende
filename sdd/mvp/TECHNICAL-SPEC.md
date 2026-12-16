@@ -772,7 +772,7 @@ CREATE TABLE site_settings (
   halloween_scene       boolean NOT NULL DEFAULT true,  -- F9.5: se puede encender en su período
   christmas_scene       boolean NOT NULL DEFAULT true,
   easter_scene          boolean NOT NULL DEFAULT true,  -- la Semana Santa, calculada cada año
-  seller_name           text,                -- RF-29, #246: se editan desde Legales
+  seller_name           text,                -- RF-29, #246: los tres o ninguno
   seller_tax_id         text CHECK (seller_tax_id ~ '^[0-9]{11}$'),  -- el CUIT, sin guiones
   seller_address        text,
   data_fiscal_url       text CHECK (data_fiscal_url ~ '^https?://qr\.afip\.gob\.ar/\?qr=[A-Za-z0-9_,=-]+$'),
@@ -839,7 +839,7 @@ CREATE INDEX payment_promotions_method_idx ON payment_promotions (payment_method
 
 > **La fila de `site_settings` la crea la pantalla de configuración, no una migración.** Sus dos columnas de texto son `NOT NULL` y no hay número de WhatsApp ni email que una migración pueda inventar, así que la primera vez que la vendedora guarda es también la primera vez que la fila existe: se escribe con `INSERT … ON CONFLICT (id) DO UPDATE`, con el `id = 1` explícito para que el conflicto tenga contra qué chocar. Con un `UPDATE` a secas esa primera vez no afectaría ninguna fila y la pantalla diría «se guardó» sin haber guardado nada. Consecuencia para todo lo que lea esta tabla: **hay que contemplar que no haya fila** (§10.3). `updated_at` se escribe a mano al pisar, porque su `DEFAULT` solo corre al insertar.
 >
-> **Los datos de quién vende están en esta fila pero no son de Configuración** (RF-29, #246, 2026-12-15). Son cuatro columnas que pueden quedar vacías, porque la fila que ya existe no los tiene, y lo obligatorio lo controla el formulario de Legales. Cada pantalla escribe **solo sus columnas**, para que guardar una no pise la otra. Legales hace un `UPDATE` y no un `INSERT`: no puede crear la fila, porque no tiene el WhatsApp ni el email que exige. Sin fila, la solapa avisa «Primero guardá Configuración» en lugar de decir que guardó. Se eligieron columnas y no una tabla propia, como la de la marca de agua, porque son datos del sitio y en producción la fila ya existe; y columnas y no un `jsonb`, para que cada una tenga su `CHECK` como el resto de la tabla.
+> **Los datos de quién vende se guardan con Configuración** (RF-20, RF-29, #246; 2026-12-16). Son cuatro columnas que pueden quedar vacías: la fila que ya existe no los tiene, y el formulario acepta los tres datos o ninguno (`siteSettingsInput`), para que guardar el WhatsApp no espere a tenerlos. Van en el mismo UPSERT que el resto de la fila. Primero se editaban aparte, en una solapa de Legales con su propio `UPDATE`; se movieron a Configuración a pedido de la dueña, el 2026-12-16. Se eligieron columnas y no una tabla propia, como la de la marca de agua, porque son datos del sitio y en producción la fila ya existe; y columnas y no un `jsonb`, para que cada una tenga su `CHECK` como el resto de la tabla.
 >
 > **El atajo `[quien-vende]` no es Markdown.** Es un párrafo cuyo texto es exactamente ese, y lo reconoce el componente que dibuja la página legal, no el sanitizador (§16). Para la lista blanca sigue siendo un párrafo de texto, así que ni el editor ni lo guardado cambian. El enlace de Data Fiscal se guarda tal cual lo da ARCA, por `http`, si `https` no responde; la imagen del logo la sirve la tienda desde `public/`, porque ARCA la sirve por `http` y una página `https` no la mostraría.
 >

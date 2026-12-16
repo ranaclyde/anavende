@@ -5,12 +5,15 @@ import {
   DATA_FISCAL_HINT,
   INVALID_CUIT,
   extractDataFiscalUrl,
-  sellerDetailsInput,
+  siteSettingsInput,
 } from "@/modules/settings/schemas";
 
-// RF-29, #246.
+// RF-20 y RF-29, #246: quién vende se guarda con la configuración.
 
 const base = {
+  whatsappNumber: "11 5555 5555",
+  adminNotificationEmail: "ventas@anavende.com.ar",
+  lowStockThreshold: 3,
   sellerName: "Ana Vende",
   sellerTaxId: "20-12345678-6",
   sellerAddress: "San Martín 100, Viedma",
@@ -38,7 +41,7 @@ describe("el CUIT", () => {
 
   test("se guarda en sus 11 dígitos, se escriba con guiones o con espacios", () => {
     for (const written of ["20-12345678-6", "20 12345678 6", " 20123456786 "]) {
-      const parsed = sellerDetailsInput.parse({
+      const parsed = siteSettingsInput.parse({
         ...base,
         sellerTaxId: written,
       });
@@ -47,7 +50,7 @@ describe("el CUIT", () => {
   });
 
   test("con el dígito verificador mal, el formulario lo dice", () => {
-    const result = sellerDetailsInput.safeParse({
+    const result = siteSettingsInput.safeParse({
       ...base,
       sellerTaxId: "20-12345678-5",
     });
@@ -56,22 +59,67 @@ describe("el CUIT", () => {
   });
 });
 
-describe("la razón social y el domicilio", () => {
-  test("son obligatorios", () => {
-    const result = sellerDetailsInput.safeParse({
+describe("quién vende: los tres datos o ninguno", () => {
+  test("vacío se guarda: la configuración no espera a quién vende", () => {
+    const parsed = siteSettingsInput.parse({
       ...base,
-      sellerName: "  ",
+      sellerName: "",
+      sellerTaxId: "",
+      sellerAddress: " ",
+    });
+    expect(parsed).toMatchObject({
+      sellerName: null,
+      sellerTaxId: null,
+      sellerAddress: null,
+      dataFiscalUrl: null,
+    });
+  });
+
+  test("sin nombrarlos también: un envío viejo sigue valiendo", () => {
+    const { sellerName, sellerTaxId, sellerAddress, dataFiscalUrl, ...rest } =
+      base;
+    void [sellerName, sellerTaxId, sellerAddress, dataFiscalUrl];
+    expect(siteSettingsInput.parse(rest).sellerName).toBeNull();
+  });
+
+  test("con uno solo, pide los otros dos", () => {
+    const result = siteSettingsInput.safeParse({
+      ...base,
+      sellerTaxId: "",
       sellerAddress: "",
     });
     expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => [i.path[0], i.message])).toEqual([
+      ["sellerTaxId", "Escribí el CUIT."],
+      ["sellerAddress", "Escribí el domicilio."],
+    ]);
+  });
+
+  test("con el CUIT solo, pide la razón social y el domicilio", () => {
+    const result = siteSettingsInput.safeParse({
+      ...base,
+      sellerName: "",
+      sellerAddress: "",
+    });
     expect(result.error?.issues.map((i) => i.path[0])).toEqual([
       "sellerName",
       "sellerAddress",
     ]);
   });
 
+  test("Data Fiscal solo no obliga a cargar los otros", () => {
+    const parsed = siteSettingsInput.parse({
+      ...base,
+      sellerName: "",
+      sellerTaxId: "",
+      sellerAddress: "",
+      dataFiscalUrl: "qr.afip.gob.ar/?qr=AbC",
+    });
+    expect(parsed.dataFiscalUrl).toBe("http://qr.afip.gob.ar/?qr=AbC");
+  });
+
   test("no pasan de 200 caracteres", () => {
-    const result = sellerDetailsInput.safeParse({
+    const result = siteSettingsInput.safeParse({
       ...base,
       sellerAddress: "a".repeat(201),
     });
@@ -122,11 +170,11 @@ describe("el enlace de Data Fiscal", () => {
   });
 
   test("vacío no es un error: Data Fiscal es opcional", () => {
-    expect(sellerDetailsInput.parse(base).dataFiscalUrl).toBeNull();
+    expect(siteSettingsInput.parse(base).dataFiscalUrl).toBeNull();
   });
 
   test("del formulario se guarda solo el enlace", () => {
-    const parsed = sellerDetailsInput.parse({
+    const parsed = siteSettingsInput.parse({
       ...base,
       dataFiscalUrl: ARCA_HTML,
     });
@@ -134,7 +182,7 @@ describe("el enlace de Data Fiscal", () => {
   });
 
   test("si no hay enlace, el formulario lo dice", () => {
-    const result = sellerDetailsInput.safeParse({
+    const result = siteSettingsInput.safeParse({
       ...base,
       dataFiscalUrl: "<a href='https://evil.com'>x</a>",
     });

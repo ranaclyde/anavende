@@ -60,48 +60,64 @@ test("sin datos, la página legal no muestra la tarjeta ni el atajo", async ({
   await expect(page.locator('footer a[href*="qr.afip.gob.ar"]')).toHaveCount(0);
 });
 
-test("un CUIT con el dígito mal se rechaza al lado del campo", async ({
+test("en Configuración, un CUIT solo pide los otros dos, y uno mal se rechaza", async ({
   page,
 }) => {
   await signIn(page, admin);
-  await page.goto("/admin/legales/quien-vende");
+  await page.goto("/admin/configuracion");
 
-  await page.getByLabel("Razón social o nombre").fill("Ana Prueba");
   await page.getByLabel("CUIT").fill("20-12345678-5");
-  await page.getByLabel("Domicilio").fill("San Martín 100, Viedma");
-  await page.getByRole("button", { name: "Guardar datos" }).click();
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
 
   await expect(page.getByLabel("CUIT")).toHaveAttribute("aria-invalid", "true");
   await expect(
     page.getByText("El CUIT no es válido: revisá los números."),
   ).toBeVisible();
+
+  await page.getByLabel("CUIT").fill("20-12345678-6");
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
+  await expect(
+    page.getByText("Escribí la razón social o tu nombre."),
+  ).toBeVisible();
+  await expect(page.getByText("Escribí el domicilio.")).toBeVisible();
 });
 
-test("se cargan con el teclado, el HTML de ARCA queda como enlace, y la tienda los muestra", async ({
+test("desde Legales, el enlace lleva a quién vende en Configuración", async ({
   page,
 }) => {
   await signIn(page, admin);
-  await page.goto("/admin/legales/quien-vende");
+  await page.goto("/admin/legales/terminos");
 
-  await page.getByLabel("Razón social o nombre").focus();
-  await page.keyboard.type("Ana Prueba");
-  await page.keyboard.press("Tab");
-  await page.keyboard.type("20-12345678-6");
-  await page.keyboard.press("Tab");
-  await page.keyboard.type("San Martín 100, Viedma");
-  await page.keyboard.press("Tab");
-  await page.keyboard.insertText(ARCA_HTML);
-  await page.keyboard.press("Tab");
+  await page
+    .getByRole("link", { name: "Configuración", exact: true })
+    .last()
+    .click();
+  await page.waitForURL("**/admin/configuracion#quien-vende");
   await expect(
-    page.getByRole("button", { name: "Guardar datos" }),
-  ).toBeFocused();
-  await page.keyboard.press("Enter");
+    page.getByRole("group", { name: "Quién vende" }),
+  ).toBeInViewport();
+});
+
+test("se cargan en Configuración, el HTML de ARCA queda como enlace, y la tienda los muestra", async ({
+  page,
+}) => {
+  await signIn(page, admin);
+  await page.goto("/admin/configuracion");
+
+  await page.getByLabel("Razón social o nombre").fill("Ana Prueba");
+  await page.getByLabel("CUIT").fill("20 12345678 6");
+  await page.getByLabel("Domicilio").fill("San Martín 100, Viedma");
+  await page.getByLabel(/Data Fiscal/).fill(ARCA_HTML);
+  await page.getByRole("button", { name: "Guardar cambios" }).click();
 
   await expect(page.getByLabel(/Data Fiscal/)).toHaveValue(
     "http://qr.afip.gob.ar/?qr=PruebaE2E_1",
   );
-  await page.reload();
   await expect(page.getByLabel("CUIT")).toHaveValue("20-12345678-6");
+  await page.reload();
+  await expect(page.getByLabel("Razón social o nombre")).toHaveValue(
+    "Ana Prueba",
+  );
 
   await page.goto("/legales/terminos");
   const card = page.locator("dl");
@@ -131,20 +147,4 @@ test("a 320 px, la página legal con la tarjeta no desborda", async ({
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
-});
-
-test("en la computadora ancha, quién vende sigue igual al cambiar de solapa", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await signIn(page, admin);
-  await page.goto("/admin/legales/terminos");
-
-  const name = page.getByLabel("Razón social o nombre");
-  await name.fill("Sin guardar todavía");
-  await page.getByRole("link", { name: "Cómo comprar" }).click();
-  await page.waitForURL("**/admin/legales/como-comprar");
-
-  await expect(name).toHaveValue("Sin guardar todavía");
-  await expect(page.getByRole("link", { name: "Quién vende" })).toBeHidden();
 });

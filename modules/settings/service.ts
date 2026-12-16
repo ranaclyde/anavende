@@ -4,7 +4,6 @@ import { sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import type { SiteSettings } from "@/modules/settings/queries";
-import type { SellerDetails } from "@/modules/settings/schemas";
 
 // Fuera de `actions.ts` para que `db:configuracion` corra esta misma sentencia:
 // una Server Action no se puede llamar desde un script. Rol, validación y
@@ -23,11 +22,14 @@ export async function writeSiteSettings(
     INSERT INTO site_settings
            (id, whatsapp_number, admin_notification_email, low_stock_threshold,
             facebook_url, instagram_url, halloween_scene, christmas_scene,
-            easter_scene)
+            easter_scene, seller_name, seller_tax_id, seller_address,
+            data_fiscal_url)
     VALUES (1, ${input.whatsappNumber}, ${input.adminNotificationEmail},
             ${input.lowStockThreshold}, ${input.facebookUrl},
             ${input.instagramUrl}, ${input.halloweenScene},
-            ${input.christmasScene}, ${input.easterScene})
+            ${input.christmasScene}, ${input.easterScene},
+            ${input.sellerName}, ${input.sellerTaxId}, ${input.sellerAddress},
+            ${input.dataFiscalUrl})
     ON CONFLICT (id) DO UPDATE
        SET whatsapp_number          = EXCLUDED.whatsapp_number,
            admin_notification_email = EXCLUDED.admin_notification_email,
@@ -37,6 +39,10 @@ export async function writeSiteSettings(
            halloween_scene          = EXCLUDED.halloween_scene,
            christmas_scene          = EXCLUDED.christmas_scene,
            easter_scene             = EXCLUDED.easter_scene,
+           seller_name              = EXCLUDED.seller_name,
+           seller_tax_id            = EXCLUDED.seller_tax_id,
+           seller_address           = EXCLUDED.seller_address,
+           data_fiscal_url          = EXCLUDED.data_fiscal_url,
            updated_at               = now()
     RETURNING whatsapp_number          AS "whatsappNumber",
               admin_notification_email AS "adminNotificationEmail",
@@ -45,7 +51,11 @@ export async function writeSiteSettings(
               instagram_url            AS "instagramUrl",
               halloween_scene          AS "halloweenScene",
               christmas_scene          AS "christmasScene",
-              easter_scene             AS "easterScene"`);
+              easter_scene             AS "easterScene",
+              seller_name              AS "sellerName",
+              seller_tax_id            AS "sellerTaxId",
+              seller_address           AS "sellerAddress",
+              data_fiscal_url          AS "dataFiscalUrl"`);
 
   return row;
 }
@@ -68,27 +78,4 @@ export async function writeMaintenanceMode(
     RETURNING maintenance_mode AS enabled`);
 
   return row?.enabled ?? null;
-}
-
-/**
- * UPDATE y no UPSERT, como el mantenimiento: sin fila devuelve `null`. Solo
- * nombra sus columnas, para no pisar lo que se guarda en Configuración.
- */
-export async function writeSellerDetails(
-  input: SellerDetails,
-): Promise<SellerDetails | null> {
-  const [row] = await db.execute<SellerDetails>(sql`
-    UPDATE site_settings
-       SET seller_name     = ${input.sellerName},
-           seller_tax_id   = ${input.sellerTaxId},
-           seller_address  = ${input.sellerAddress},
-           data_fiscal_url = ${input.dataFiscalUrl},
-           updated_at      = now()
-     WHERE id = 1
-    RETURNING seller_name     AS "sellerName",
-              seller_tax_id   AS "sellerTaxId",
-              seller_address  AS "sellerAddress",
-              data_fiscal_url AS "dataFiscalUrl"`);
-
-  return row ?? null;
 }

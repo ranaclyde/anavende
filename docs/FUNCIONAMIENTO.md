@@ -308,11 +308,10 @@ descripción de producto (RF-29). El contacto del final de cada una no está
 en su texto: sale de Configuración.
 
 **Quién vende** —la razón social, el CUIT y el domicilio— se carga una sola
-vez (#246). En la computadora ancha va al costado del editor; en el teléfono,
-en su propia solapa (`/admin/legales/quien-vende`). El CUIT se controla con
-su dígito verificador. Los datos se guardan en la fila de `site_settings`,
-pero cada pantalla escribe solo sus columnas: guardar Configuración no los
-borra. Sin esa fila, la solapa pide guardar Configuración primero.
+vez (#246), en la primera sección del formulario de Configuración, y se
+guarda con el resto. Van los tres o ninguno: si se carga uno, el formulario
+pide los otros dos. El CUIT se controla con su dígito verificador. Debajo del
+título de Legales, un enlace lleva a esa sección.
 
 Para mostrarlos, se escribe `[quien-vende]` solo en una línea del texto: ahí
 la página dibuja la tarjeta con los tres datos (`modules/content/seller-shortcut.ts`).

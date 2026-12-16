@@ -244,44 +244,7 @@ function socialProfileUrl({
     .default(null);
 }
 
-export const siteSettingsInput = z.object({
-  whatsappNumber: whatsappNumber,
-  adminNotificationEmail: notificationEmail,
-  lowStockThreshold: stockThreshold,
-  facebookUrl: socialProfileUrl({
-    network: "Facebook",
-    domains: ["facebook.com", "fb.com"],
-    example: "facebook.com/anavende",
-  }),
-  instagramUrl: socialProfileUrl({
-    network: "Instagram",
-    domains: ["instagram.com"],
-    example: "instagram.com/anavende",
-  }),
-  // Un envío que no las nombre no apaga ninguna.
-  halloweenScene: z.boolean().default(true),
-  christmasScene: z.boolean().default(true),
-  easterScene: z.boolean().default(true),
-});
-
-/**
- * El formulario (TS §6.4): el umbral se escribe como texto. Manda lo escrito
- * y el servidor lo vuelve a transformar con `siteSettingsInput`.
- */
-export const siteSettingsFormInput = siteSettingsInput.extend({
-  lowStockThreshold: z
-    .string()
-    .trim()
-    // `Number` daría 3 con «3,5» o «3e0»: lo que no es un entero no pasa.
-    .regex(INTEGER_PATTERN, THRESHOLD_HINT)
-    .pipe(z.coerce.number())
-    .pipe(stockThreshold),
-});
-
-/** El estado deseado y no «cambiá»: otra pestaña pudo haberlo cambiado ya. */
-export const maintenanceModeInput = z.object({ enabled: z.boolean() });
-
-// Quién vende (RF-29, #246): se guarda en `site_settings`, se edita en Legales.
+// Quién vende (RF-29, #246): va con la configuración, en `site_settings`.
 
 export const INVALID_CUIT = "El CUIT no es válido: revisá los números.";
 export const DATA_FISCAL_HINT =
@@ -307,33 +270,100 @@ export function extractDataFiscalUrl(input: string): string | null {
   return `${scheme}qr.afip.gob.ar/?qr=${match[2]}`;
 }
 
-const sellerText = (missing: string) =>
-  z
-    .string()
-    .trim()
-    .min(1, missing)
-    .max(200, "No puede pasar de 200 caracteres.");
+const sellerText = z
+  .string()
+  .trim()
+  .max(200, "No puede pasar de 200 caracteres.")
+  .default("")
+  .transform((v) => v || null);
 
-export const sellerDetailsInput = z.object({
-  sellerName: sellerText("Escribí la razón social o tu nombre."),
-  sellerTaxId: z
-    .string()
-    .transform((v) => v.replace(/[\s-]/g, ""))
-    .refine(isValidCuit, INVALID_CUIT),
-  sellerAddress: sellerText("Escribí el domicilio."),
-  dataFiscalUrl: z
-    .string()
-    .trim()
-    .max(2000, DATA_FISCAL_HINT)
-    .transform((input, ctx) => {
-      if (input === "") return null;
-      const url = extractDataFiscalUrl(input);
-      if (!url) {
-        ctx.addIssue({ code: "custom", message: DATA_FISCAL_HINT });
-        return z.NEVER;
-      }
-      return url;
-    }),
+const sellerTaxId = z
+  .string()
+  .default("")
+  .transform((v) => v.replace(/[\s-]/g, "") || null)
+  .refine((v) => v === null || isValidCuit(v), INVALID_CUIT);
+
+const dataFiscalUrl = z
+  .string()
+  .trim()
+  .max(2000, DATA_FISCAL_HINT)
+  .default("")
+  .transform((input, ctx) => {
+    if (input === "") return null;
+    const url = extractDataFiscalUrl(input);
+    if (!url) {
+      ctx.addIssue({ code: "custom", message: DATA_FISCAL_HINT });
+      return z.NEVER;
+    }
+    return url;
+  });
+
+const SELLER_MISSING = {
+  sellerName: "Escribí la razón social o tu nombre.",
+  sellerTaxId: "Escribí el CUIT.",
+  sellerAddress: "Escribí el domicilio.",
+} as const;
+
+/**
+ * La tarjeta de quién vende necesita los tres datos: o están todos o
+ * ninguno, así la configuración se guarda aunque todavía no se hayan cargado.
+ */
+function requireWholeSeller(
+  v: Record<keyof typeof SELLER_MISSING, string | null>,
+  ctx: z.RefinementCtx,
+) {
+  const fields = Object.keys(SELLER_MISSING) as (keyof typeof SELLER_MISSING)[];
+  if (fields.every((f) => v[f] === null)) return;
+  for (const f of fields) {
+    if (v[f] === null) {
+      ctx.addIssue({ code: "custom", path: [f], message: SELLER_MISSING[f] });
+    }
+  }
+}
+
+const siteSettingsFields = z.object({
+  whatsappNumber: whatsappNumber,
+  adminNotificationEmail: notificationEmail,
+  lowStockThreshold: stockThreshold,
+  facebookUrl: socialProfileUrl({
+    network: "Facebook",
+    domains: ["facebook.com", "fb.com"],
+    example: "facebook.com/anavende",
+  }),
+  instagramUrl: socialProfileUrl({
+    network: "Instagram",
+    domains: ["instagram.com"],
+    example: "instagram.com/anavende",
+  }),
+  // Un envío que no las nombre no apaga ninguna.
+  halloweenScene: z.boolean().default(true),
+  christmasScene: z.boolean().default(true),
+  easterScene: z.boolean().default(true),
+  // Quién vende (RF-29): sin nombrarlos, vacíos.
+  sellerName: sellerText,
+  sellerTaxId,
+  sellerAddress: sellerText,
+  dataFiscalUrl,
 });
 
-export type SellerDetails = z.output<typeof sellerDetailsInput>;
+export const siteSettingsInput =
+  siteSettingsFields.superRefine(requireWholeSeller);
+
+/**
+ * El formulario (TS §6.4): el umbral se escribe como texto. Manda lo escrito
+ * y el servidor lo vuelve a transformar con `siteSettingsInput`.
+ */
+export const siteSettingsFormInput = siteSettingsFields
+  .extend({
+    lowStockThreshold: z
+      .string()
+      .trim()
+      // `Number` daría 3 con «3,5» o «3e0»: lo que no es un entero no pasa.
+      .regex(INTEGER_PATTERN, THRESHOLD_HINT)
+      .pipe(z.coerce.number())
+      .pipe(stockThreshold),
+  })
+  .superRefine(requireWholeSeller);
+
+/** El estado deseado y no «cambiá»: otra pestaña pudo haberlo cambiado ya. */
+export const maintenanceModeInput = z.object({ enabled: z.boolean() });

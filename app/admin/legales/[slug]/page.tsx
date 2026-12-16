@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { LegalHeader } from "@/components/admin/legal/header";
 import { LegalTextForm } from "@/components/admin/legal/form";
+import { LegalTabs } from "@/components/admin/legal/tabs";
 import { dateWithTime } from "@/lib/dates";
 import { readLegalText } from "@/modules/content/legal-text";
 import { legalPage } from "@/modules/content/legal-pages";
@@ -22,11 +24,17 @@ export default async function EditLegalTextPage({ params }: Props) {
   const text = await readLegalText(page.slug);
 
   return (
-    <LegalTextForm
-      slug={page.slug}
-      title={page.title}
-      content={text?.content ?? ""}
-      updatedAt={text ? dateWithTime(text.updatedAt.toISOString()) : "nunca"}
-    />
+    <div className="flex w-full max-w-admin-form flex-col gap-4">
+      <LegalHeader />
+
+      <LegalTabs />
+
+      <LegalTextForm
+        slug={page.slug}
+        title={page.title}
+        content={text?.content ?? ""}
+        updatedAt={text ? dateWithTime(text.updatedAt.toISOString()) : "nunca"}
+      />
+    </div>
   );
 }

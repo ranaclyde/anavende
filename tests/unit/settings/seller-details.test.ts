@@ -11,36 +11,35 @@ import {
 import { db } from "@/db";
 import {
   readPublicSeller,
-  readSellerDetails,
   readShopSettings,
   readSiteSettings,
 } from "@/modules/settings/queries";
-import {
-  sellerDetailsInput,
-  siteSettingsInput,
-} from "@/modules/settings/schemas";
+import { siteSettingsInput } from "@/modules/settings/schemas";
 import {
   writeMaintenanceMode,
-  writeSellerDetails,
   writeSiteSettings,
 } from "@/modules/settings/service";
 
 /**
- * RF-29, §5.9, #246. Escribe de verdad: la fila de configuración que hubiera
- * se guarda entera y se repone al terminar.
+ * RF-20, RF-29, §5.9, #246: quién vende se guarda con la configuración.
+ * Escribe de verdad: la fila que hubiera se guarda entera y se repone al
+ * terminar.
  */
 
-const seller = sellerDetailsInput.parse({
-  sellerName: "Ana Vende",
-  sellerTaxId: "20-12345678-6",
-  sellerAddress: "San Martín 100, Viedma",
-  dataFiscalUrl: "http://qr.afip.gob.ar/?qr=AbC_123-x",
+const empty = siteSettingsInput.parse({
+  whatsappNumber: "11 5555 5555",
+  adminNotificationEmail: "ventas@anavende.com.ar",
+  lowStockThreshold: 3,
 });
 
 const settings = siteSettingsInput.parse({
   whatsappNumber: "11 5555 5555",
   adminNotificationEmail: "ventas@anavende.com.ar",
   lowStockThreshold: 3,
+  sellerName: "Ana Vende",
+  sellerTaxId: "20-12345678-6",
+  sellerAddress: "San Martín 100, Viedma",
+  dataFiscalUrl: "http://qr.afip.gob.ar/?qr=AbC_123-x",
 });
 
 let previous: unknown;
@@ -67,50 +66,43 @@ beforeEach(async () => {
   await db.execute(sql`DELETE FROM site_settings WHERE id = 1`);
 });
 
-describe("guardar quién vende", () => {
-  test("sin fila no la crea: devuelve null", async () => {
-    expect(await writeSellerDetails(seller)).toBeNull();
-    expect(await readSiteSettings()).toBeNull();
-    expect(await readSellerDetails()).toEqual({
-      rowExists: false,
-      details: {},
+describe("guardar quién vende con la configuración", () => {
+  test("la primera vez crea la fila con quién vende", async () => {
+    expect(await writeSiteSettings(settings)).toMatchObject({
+      sellerName: "Ana Vende",
+      sellerTaxId: "20123456786",
+      sellerAddress: "San Martín 100, Viedma",
+      dataFiscalUrl: "http://qr.afip.gob.ar/?qr=AbC_123-x",
     });
+    expect(await readSiteSettings()).toEqual(settings);
   });
 
-  test("con fila, se lee lo que se guardó", async () => {
-    await writeSiteSettings(settings);
+  test("sin quién vende, se guarda vacío", async () => {
+    await writeSiteSettings(empty);
 
-    expect(await writeSellerDetails(seller)).toEqual(seller);
-    expect(await readSellerDetails()).toEqual({
-      rowExists: true,
-      details: seller,
+    expect(await readSiteSettings()).toMatchObject({
+      sellerName: null,
+      sellerTaxId: null,
+      sellerAddress: null,
+      dataFiscalUrl: null,
     });
-  });
-
-  test("con fila y sin datos, se lee vacío", async () => {
-    await writeSiteSettings(settings);
-
-    expect(await readSellerDetails()).toEqual({ rowExists: true, details: {} });
     expect(await readPublicSeller()).toBeNull();
   });
 
-  test("guardar la configuración no borra quién vende", async () => {
+  test("vaciarlo en el formulario lo borra", async () => {
     await writeSiteSettings(settings);
-    await writeSellerDetails(seller);
 
-    await writeSiteSettings({ ...settings, lowStockThreshold: 7 });
+    await writeSiteSettings(empty);
 
-    expect((await readSellerDetails()).details).toEqual(seller);
+    expect((await readSiteSettings())?.sellerName).toBeNull();
   });
 
-  test("guardar quién vende no toca el WhatsApp ni el mantenimiento", async () => {
-    await writeSiteSettings(settings);
+  test("no toca el mantenimiento", async () => {
+    await writeSiteSettings(empty);
     await writeMaintenanceMode(true);
 
-    await writeSellerDetails(seller);
+    await writeSiteSettings(settings);
 
-    const after = await readSiteSettings();
-    expect(after?.whatsappNumber).toBe(settings.whatsappNumber);
     const [row] = await db.execute<{ maintenance: boolean }>(sql`
       SELECT maintenance_mode AS maintenance FROM site_settings WHERE id = 1`);
     expect(row.maintenance).toBe(true);
@@ -120,7 +112,6 @@ describe("guardar quién vende", () => {
 describe("lo que lee la tienda", () => {
   test("la tarjeta tiene los tres datos", async () => {
     await writeSiteSettings(settings);
-    await writeSellerDetails(seller);
 
     expect(await readPublicSeller()).toEqual({
       name: "Ana Vende",
@@ -131,7 +122,6 @@ describe("lo que lee la tienda", () => {
 
   test("el pie recibe el enlace de Data Fiscal", async () => {
     await writeSiteSettings(settings);
-    await writeSellerDetails(seller);
 
     expect((await readShopSettings()).dataFiscalUrl).toBe(
       "http://qr.afip.gob.ar/?qr=AbC_123-x",
@@ -145,10 +135,8 @@ describe("lo que lee la tienda", () => {
 
 describe("la base", () => {
   test("acepta el código de ARCA con las comas del final", async () => {
-    await writeSiteSettings(settings);
-
-    await writeSellerDetails({
-      ...seller,
+    await writeSiteSettings({
+      ...settings,
       dataFiscalUrl: "http://qr.afip.gob.ar/?qr=Xd2-r7-DRF3a1tsT1Dw3Fw,,",
     });
 
@@ -158,7 +146,7 @@ describe("la base", () => {
   });
 
   test("rechaza un CUIT que no son 11 dígitos", async () => {
-    await writeSiteSettings(settings);
+    await writeSiteSettings(empty);
 
     await expect(
       db.execute(
@@ -168,7 +156,7 @@ describe("la base", () => {
   });
 
   test("rechaza un enlace que no es de Data Fiscal", async () => {
-    await writeSiteSettings(settings);
+    await writeSiteSettings(empty);
 
     await expect(
       db.execute(
