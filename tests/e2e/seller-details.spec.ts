@@ -132,3 +132,19 @@ test("a 320 px, la página legal con la tarjeta no desborda", async ({
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("en la computadora ancha, quién vende sigue igual al cambiar de solapa", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await signIn(page, admin);
+  await page.goto("/admin/legales/terminos");
+
+  const name = page.getByLabel("Razón social o nombre");
+  await name.fill("Sin guardar todavía");
+  await page.getByRole("link", { name: "Cómo comprar" }).click();
+  await page.waitForURL("**/admin/legales/como-comprar");
+
+  await expect(name).toHaveValue("Sin guardar todavía");
+  await expect(page.getByRole("link", { name: "Quién vende" })).toBeHidden();
+});
