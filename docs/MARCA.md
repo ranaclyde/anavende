@@ -14,10 +14,10 @@ está lo que hace falta para aplicarlas.
 
 | Versión | Qué es | Dónde va |
 |---|---|---|
-| **Isotipo** | La cuadrícula: A, joystick, auriculares y V | Encabezado en el teléfono, favicon, imagen para compartir, datos para Google |
-| **Horizontal** | Isotipo + «AnaVende» | Encabezado en la computadora, ingreso, mantenimiento, pie, panel, correos |
+| **Isotipo** | La cuadrícula: A, joystick, auriculares y V | Encabezado en el teléfono, favicon, imagen para compartir, datos para Google, y el pie, en burdeos sobre una placa blanca |
+| **Horizontal** | Isotipo + «AnaVende» | Encabezado en la computadora, ingreso, mantenimiento, panel, correos |
 | **Palabra** | «AnaVende» sola, grande | El hero de la home, y nada más |
-| **Clara** | Cualquiera de las dos, en blanco | Sobre fondo oscuro: el pie de la tienda y el panel en modo oscuro |
+| **Clara** | Cualquiera de las dos, en blanco | Sobre fondo oscuro: el panel en modo oscuro |
 
 El color es uno solo: burdeos `#832833`, el `--brand` de la tienda. En
 oscuro, blanco. Nada más: no hay versión en gris, en negro ni en degradé.
@@ -87,8 +87,9 @@ convertida en trazo, así que no se carga ninguna fuente para dibujarla.
   partes —«A», «na», «V», «ende»— por lo mismo.
 - **`components/shop/logo.tsx`** — `LogoMark`, `HorizontalLogo` y `Logo` (el
   del encabezado, con enlace). Dibujan los trazos en línea con el color del
-  token `--logo`, que cambia solo con el tema del panel; `claro` lo pide
-  blanco sobre el pie.
+  token `--logo`, que cambia solo con el tema del panel; `light` lo pide
+  blanco. El pie usa el isotipo en burdeos sobre una placa blanca, con el
+  nombre en texto al costado (#246).
 - **`public/marca/`** y **`app/favicon.ico`** — los archivos para lo que no
   puede dibujar un componente:
 
@@ -98,6 +99,7 @@ convertida en trazo, así que no se carga ninguna fuente para dibujarla.
   | `logo.png` | 512 × 512, el logo de los datos estructurados (Google) |
   | `logo-horizontal.png` | La horizontal a 80px de alto, para los correos |
   | `og.png` | La vista previa al compartir un enlace: isotipo blanco sobre burdeos |
+  | `data-fiscal.jpg` | El logo oficial de Data Fiscal de ARCA, para el pie. No sale de `lib/logo.ts`: se bajó de ARCA |
   | `app/favicon.ico` | La pestaña: 16, 32 y 48px |
 
 ## Cómo se regeneran los archivos

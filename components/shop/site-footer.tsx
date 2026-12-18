@@ -1,13 +1,12 @@
+import Image from "next/image";
 import Link from "next/link";
 
-import { HorizontalLogo } from "@/components/shop/logo";
+import { LogoMark } from "@/components/shop/logo";
 import { FacebookIcon, InstagramIcon } from "@/components/ui/social-icons";
 import { LEGAL_PAGES } from "@/modules/content/legal-pages";
 import type { SocialLinks } from "@/modules/settings/queries";
 
 /** Pie de la tienda (DESIGN-REFERENCE §5.1). */
-
-type FooterPaymentMethod = { id: string; name: string };
 
 const legal = (slug: string) => {
   const p = LEGAL_PAGES.find((p) => p.slug === slug)!;
@@ -48,11 +47,12 @@ const GROUP_TITLE_CLASSES =
   "text-caption font-semibold tracking-wide text-ink-inverse uppercase";
 
 export function SiteFooter({
-  paymentMethods = [],
   socialLinks = { facebook: null, instagram: null },
+  dataFiscalUrl = null,
 }: {
-  paymentMethods?: FooterPaymentMethod[];
   socialLinks?: SocialLinks;
+  /** Sin enlace, el pie no muestra Data Fiscal (RF-29). */
+  dataFiscalUrl?: string | null;
 }) {
   const profiles = [
     { network: "Instagram", href: socialLinks.instagram, Icon: InstagramIcon },
@@ -64,13 +64,20 @@ export function SiteFooter({
       <div className="mx-auto max-w-shop px-4 py-12 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-8 md:flex-row md:justify-between md:gap-10">
           <div className="flex max-w-sm flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              {/* Versión clara: el burdeos no se lee sobre este fondo. */}
-              <HorizontalLogo light className="self-start" />
-              {/* El eslogan en su forma canónica: acá no rota. */}
-              <p className="text-body text-white/85">
-                Ana vende, vos elegís la tecnología.
-              </p>
+            {/* El isotipo en burdeos sobre una placa, y el nombre al costado (DR §5.1). */}
+            <div className="flex items-center gap-3.5">
+              <span className="flex size-15 shrink-0 items-center justify-center rounded-[14px] bg-white">
+                <LogoMark className="size-10.5" />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <p className="text-[1.625rem] leading-tight font-semibold tracking-[-0.03em] text-ink-inverse">
+                  AnaVende
+                </p>
+                {/* El eslogan partido: el nombre de arriba ya dice «Ana vende» (DR §2.4). */}
+                <p className="text-body text-white/85">
+                  Vos elegís la tecnología.
+                </p>
+              </div>
             </div>
             {profiles.length > 0 && (
               // `-ml-2.5`: alinea el primer ícono con el isotipo y no con su aire.
@@ -123,30 +130,29 @@ export function SiteFooter({
               </nav>
             ))}
           </div>
-
-          {paymentMethods.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <h2 className={GROUP_TITLE_CLASSES}>Medios de pago</h2>
-              <ul className="flex flex-wrap gap-2">
-                {paymentMethods.map((m) => (
-                  <li
-                    key={m.id}
-                    className="rounded-pill bg-white/10 px-3 py-1 text-body-sm text-white/85"
-                  >
-                    {m.name}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-caption text-white/50">
-                El pago se coordina por WhatsApp: la página no cobra en línea.
-              </p>
-            </div>
-          )}
         </div>
 
-        <p className="mt-8 border-t border-white/10 pt-6 text-caption text-white/50 md:mt-10">
-          © {new Date().getFullYear()} AnaVende
-        </p>
+        <div className="mt-8 flex flex-col gap-5 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between md:mt-10">
+          <p className="text-caption text-white/50">
+            © {new Date().getFullYear()} AnaVende
+          </p>
+          {dataFiscalUrl ? (
+            <a
+              href={dataFiscalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="self-start rounded-[4px] sm:self-auto"
+            >
+              <Image
+                src="/marca/data-fiscal.jpg"
+                alt="Data Fiscal: los datos fiscales de AnaVende en ARCA (se abre en otra pestaña)"
+                width={239}
+                height={327}
+                className="h-20 w-auto"
+              />
+            </a>
+          ) : null}
+        </div>
       </div>
     </footer>
   );

@@ -7,7 +7,11 @@ import type { z } from "zod";
 
 import { SaveStatus } from "@/components/admin/save-status";
 import { CardSection, SectionCard } from "@/components/admin/card";
-import { TextField } from "@/components/admin/form";
+import {
+  OptionalLabel,
+  TextAreaField,
+  TextField,
+} from "@/components/admin/form";
 import { ServerError, useClearServerError } from "@/components/ui/server-error";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,6 +23,7 @@ import {
   controlProps,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { formatCuit } from "@/lib/cuit";
 import type { Scene } from "@/lib/scenes";
 import { applyServerErrors } from "@/lib/form";
 import { localPhone } from "@/lib/phone";
@@ -91,6 +96,10 @@ export function SettingsForm({
         easterScene: v.easterScene ?? true,
         halloweenScene: v.halloweenScene ?? true,
         christmasScene: v.christmasScene ?? true,
+        sellerName: v.sellerName ?? "",
+        sellerTaxId: v.sellerTaxId ?? "",
+        sellerAddress: v.sellerAddress ?? "",
+        dataFiscalUrl: v.dataFiscalUrl ?? "",
       });
 
       if (!result.ok) {
@@ -98,8 +107,8 @@ export function SettingsForm({
         return;
       }
 
-      // Se pisan los campos con lo guardado: el número normalizado confirma
-      // que se entendió.
+      // Se pisan los campos con lo guardado: el número normalizado, el CUIT
+      // con guiones y Data Fiscal como enlace confirman que se entendió.
       form.reset(formValues(result.data, defaultThreshold));
       setSaved(true);
       setJustSaved(true);
@@ -112,9 +121,50 @@ export function SettingsForm({
       <SectionCard id="datos-de-la-tienda" title="Datos de la tienda">
         {saved ? null : <NotConfigured threshold={defaultThreshold} />}
 
-        {/* Lo que ve el comprador */}
+        {/* RF-29: lo muestra el atajo [quien-vende] de las páginas legales. */}
         <CardSection
           first
+          id="quien-vende"
+          title="Quién vende"
+          hint="Se muestra donde escribas [quien-vende] en una página legal. Completá los tres datos, o dejalos vacíos."
+        >
+          <TextField
+            control={control}
+            name="sellerName"
+            label="Razón social o nombre"
+            autoComplete="off"
+            className="sm:max-w-96"
+          />
+          <TextField
+            control={control}
+            name="sellerTaxId"
+            label="CUIT"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="20-12345678-6"
+            className="tabular-nums sm:max-w-48"
+          />
+          <TextField
+            control={control}
+            name="sellerAddress"
+            label="Domicilio"
+            hint="Sale solo en las páginas legales, no en el pie."
+            autoComplete="off"
+            className="sm:max-w-96"
+          />
+          <TextAreaField
+            control={control}
+            name="dataFiscalUrl"
+            label={<OptionalLabel>Data Fiscal</OptionalLabel>}
+            hint="Pegá el código que te dio ARCA al completar el Formulario 960/D, o solo el enlace."
+            rows={3}
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </CardSection>
+
+        {/* Lo que ve el comprador */}
+        <CardSection
           id="contacto"
           title="Contacto"
           hint="Por dónde te contactan los compradores."
@@ -314,6 +364,10 @@ function formValues(
     easterScene: settings?.easterScene ?? true,
     halloweenScene: settings?.halloweenScene ?? true,
     christmasScene: settings?.christmasScene ?? true,
+    sellerName: settings?.sellerName ?? "",
+    sellerTaxId: settings?.sellerTaxId ? formatCuit(settings.sellerTaxId) : "",
+    sellerAddress: settings?.sellerAddress ?? "",
+    dataFiscalUrl: settings?.dataFiscalUrl ?? "",
   };
 }
 

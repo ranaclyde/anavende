@@ -44,6 +44,12 @@ export type SiteSettings = {
   halloweenScene: boolean;
   christmasScene: boolean;
   easterScene: boolean;
+  /** Quién vende (RF-29): los tres o ninguno; el CUIT en sus 11 dígitos. */
+  sellerName: string | null;
+  sellerTaxId: string | null;
+  sellerAddress: string | null;
+  /** Solo el enlace a `qr.afip.gob.ar`, nunca el HTML de ARCA. */
+  dataFiscalUrl: string | null;
 };
 
 /**
@@ -59,7 +65,11 @@ export async function readSiteSettings(): Promise<SiteSettings | null> {
            instagram_url             AS "instagramUrl",
            halloween_scene           AS "halloweenScene",
            christmas_scene           AS "christmasScene",
-           easter_scene              AS "easterScene"
+           easter_scene              AS "easterScene",
+           seller_name               AS "sellerName",
+           seller_tax_id             AS "sellerTaxId",
+           seller_address            AS "sellerAddress",
+           data_fiscal_url           AS "dataFiscalUrl"
       FROM site_settings
      WHERE id = 1
   `);
@@ -185,6 +195,8 @@ export type SocialLinks = {
 type ShopSettings = {
   socialLinks: SocialLinks;
   scenes: AllowedScenes;
+  /** `null` = el pie no muestra Data Fiscal. */
+  dataFiscalUrl: string | null;
 };
 
 /**
@@ -192,18 +204,22 @@ type ShopSettings = {
  * pedido. Sin fila, ninguna red y todas las escenas, como el DEFAULT.
  */
 export const readShopSettings = cache(async (): Promise<ShopSettings> => {
-  const [row] = await db.execute<SocialLinks & AllowedScenes>(sql`
+  const [row] = await db.execute<
+    SocialLinks & AllowedScenes & { dataFiscalUrl: string | null }
+  >(sql`
       SELECT facebook_url    AS facebook,
              instagram_url   AS instagram,
              halloween_scene AS halloween,
              christmas_scene AS navidad,
-             easter_scene    AS pascua
+             easter_scene    AS pascua,
+             data_fiscal_url AS "dataFiscalUrl"
         FROM site_settings WHERE id = 1
     `);
   if (!row) {
     return {
       socialLinks: { facebook: null, instagram: null },
       scenes: ALL_ALLOWED,
+      dataFiscalUrl: null,
     };
   }
   return {
@@ -213,6 +229,7 @@ export const readShopSettings = cache(async (): Promise<ShopSettings> => {
       navidad: row.navidad,
       pascua: row.pascua,
     },
+    dataFiscalUrl: row.dataFiscalUrl,
   };
 });
 
@@ -284,3 +301,37 @@ export async function readNotificationEmail(): Promise<string | null> {
   `);
   return row?.email ?? null;
 }
+
+type SellerRow = {
+  sellerName: string | null;
+  sellerTaxId: string | null;
+  sellerAddress: string | null;
+  dataFiscalUrl: string | null;
+};
+
+const readSellerRow = async (): Promise<SellerRow | undefined> => {
+  const [row] = await db.execute<SellerRow>(sql`
+    SELECT seller_name     AS "sellerName",
+           seller_tax_id   AS "sellerTaxId",
+           seller_address  AS "sellerAddress",
+           data_fiscal_url AS "dataFiscalUrl"
+      FROM site_settings
+     WHERE id = 1
+  `);
+  return row;
+};
+
+export type PublicSeller = { name: string; taxId: string; address: string };
+
+/** Lo que muestra el atajo `[quien-vende]`; `null` si falta alguno de los tres. */
+export const readPublicSeller = cache(
+  async (): Promise<PublicSeller | null> => {
+    const row = await readSellerRow();
+    if (!row?.sellerName || !row.sellerTaxId || !row.sellerAddress) return null;
+    return {
+      name: row.sellerName,
+      taxId: row.sellerTaxId,
+      address: row.sellerAddress,
+    };
+  },
+);

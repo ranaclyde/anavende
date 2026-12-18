@@ -239,6 +239,27 @@
       "when": 1797021344287,
       "tag": "0033_claves_de_acciones",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797347405086,
+      "tag": "0034_quien_vende",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797347466273,
+      "tag": "0035_atajo_quien_vende",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797348568686,
+      "tag": "0036_data_fiscal_comas",
+      "breakpoints": true
     }
   ]
 }
