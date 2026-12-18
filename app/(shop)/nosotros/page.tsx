@@ -17,7 +17,7 @@ import { whatsappLink, aboutUsMessage } from "@/lib/whatsapp";
 import { readSiteSettings } from "@/modules/settings/queries";
 
 const DESCRIPTION =
-  "AnaVende es el emprendimiento de Ana: empezó en 2020 y hoy vende tecnología nueva, con entrega en Viedma, Carmen de Patagones y alrededores.";
+  "AnaVende es el emprendimiento de Ana: tecnología nueva, con retiro y envío en Viedma, Carmen de Patagones y alrededores.";
 
 export const metadata: Metadata = {
   title: "Nosotros",
@@ -47,17 +47,17 @@ const HISTORY = [
   {
     when: "2020",
     title: "Empecé revendiendo un poco de todo",
-    text: "En plena pandemia arranqué vendiendo artículos de lo más variados. Fue mi forma de ponerme en marcha, y de aprender qué necesitaba la gente de acá.",
+    text: "En plena pandemia arranqué vendiendo artículos de lo más variados. Así aprendí qué necesitaba la gente de acá.",
   },
   {
-    when: "Después",
+    when: "Con el tiempo",
     title: "Me quedé con la tecnología",
-    text: "Con el tiempo me fui enfocando en lo que más me pedían: teclados, mouses, auriculares, cables y todo lo que hace falta para trabajar, estudiar y jugar.",
+    text: "Me fui enfocando en lo que más me pedían: teclados, mouses, auriculares, cables y todo lo que hace falta para trabajar, estudiar y jugar.",
   },
   {
     when: "Hoy",
     title: "La tienda, también en la web",
-    text: "Acá podés ver todo lo que tengo, con el precio y el stock al día, y armar tu pedido a cualquier hora. Del otro lado sigo estando yo.",
+    text: "Acá podés ver todo lo que tengo, con el precio y el stock al día, y armar tu pedido a cualquier hora.",
   },
 ];
 
@@ -71,29 +71,29 @@ const HOW_I_WORK: {
   {
     Icon: PackageCheck,
     title: "Todo nuevo, en su caja",
-    text: "Lo que vendo es nuevo y viene en su caja original. Elijo cada producto antes de sumarlo a la tienda.",
-  },
-  {
-    Icon: Truck,
-    title: "Te lo llevo",
-    text: "Entrego a domicilio en Viedma, Carmen de Patagones y alrededores. El envío lo coordinamos por WhatsApp.",
+    text: "Lo que vendo es nuevo y viene en su caja original.",
   },
   {
     Icon: House,
-    title: "O pasás a buscarlo",
-    text: "Si preferís retirarlo, acordamos día y horario, y te paso la dirección cuando confirmamos la compra.",
+    title: "Pasás a buscarlo",
+    text: "Es lo que te recomiendo: acordamos día y horario, te paso la dirección y ahí mismo podés probarlo.",
+  },
+  {
+    Icon: Truck,
+    title: "O te lo envío",
+    text: "Si preferís, te lo mando a domicilio por mensajería, dentro de la zona. El envío lo pagás aparte, al recibirlo.",
   },
   {
     Icon: HandCoins,
-    title: "El pago, a tu manera",
-    text: "La web no cobra: cuando armás tu pedido, coordinamos el pago por WhatsApp con el medio que te quede más cómodo.",
+    title: "El pago, por WhatsApp",
+    text: "La web no cobra: cuando armás tu pedido, coordinamos el pago con alguno de los medios que acepto.",
   },
   {
     Icon: ShieldCheck,
     title: "Con garantía",
     text: (
       <>
-        Si algo viene con falla de fábrica, lo resolvemos. Está todo en{" "}
+        Si algo viene con falla, lo resolvemos. Está todo en{" "}
         <Link
           href="/legales/garantias"
           className="font-medium text-brand underline-offset-4 hover:underline"
@@ -142,14 +142,12 @@ function Introduction() {
         </h1>
         <div className="flex max-w-prose flex-col gap-4 text-body-lg text-ink-secondary">
           <p>
-            AnaVende es mi emprendimiento. Lo empecé en 2020, en plena pandemia,
-            y desde entonces cada producto que ves acá lo elijo yo, y cada
-            consulta la respondo yo.
+            AnaVende es mi emprendimiento. Cada producto que ves acá lo elijo
+            yo, y cada consulta la respondo yo.
           </p>
           <p>
-            Vendo tecnología nueva en Viedma, Carmen de Patagones y alrededores:
-            lo que hace falta para trabajar, estudiar y jugar, con la
-            tranquilidad de comprarle a alguien que te conoce el nombre.
+            Vendo tecnología nueva en Viedma, Carmen de Patagones y alrededores,
+            con la tranquilidad de comprarle a alguien que te conoce el nombre.
           </p>
         </div>
       </div>
