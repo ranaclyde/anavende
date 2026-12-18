@@ -82,7 +82,7 @@ la única salida es WhatsApp, que se explica sola.
 
 | # | Señala | Título | Texto |
 |---|---|---|---|
-| 1 | Las dos opciones de entrega | ¿Envío o retiro? | Te lo llevamos o pasás a buscarlo, como te quede mejor. El costo del envío lo charlamos por WhatsApp. |
+| 1 | Las dos opciones de entrega | ¿Envío o retiro? | Te recomendamos retirarlo: ahí mismo podés probarlo. Si preferís, te lo enviamos por mensajería y el envío lo pagás al recibirlo. |
 | 2 | Medios de pago (opcional) | ¿Con qué pagás? | Para que vayas viendo cuál te queda más cómodo. Lo elegís cuando coordinamos. |
 | 3 | «Confirmar pedido» | Último paso | Al confirmar te guardamos lo que elegiste y le avisamos a la vendedora. Después seguimos por WhatsApp. |
 

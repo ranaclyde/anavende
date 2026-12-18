@@ -28,7 +28,7 @@ const CHECKOUT_STEPS: HintStep[] = [
   {
     element: "entrega",
     title: "¿Envío o retiro?",
-    text: "Te lo llevamos o pasás a buscarlo, como te quede mejor. El costo del envío lo charlamos por WhatsApp.",
+    text: "Te recomendamos retirarlo: ahí mismo podés probarlo. Si preferís, te lo enviamos por mensajería y el envío lo pagás al recibirlo.",
   },
   {
     element: "pagos",
@@ -195,7 +195,8 @@ function Summary({
         </p>
       </div>
       <p className="text-caption text-ink-secondary">
-        Sin costo de envío: se coordina y se paga aparte.
+        No incluye el envío: si lo elegís, lo pagás a la mensajería al
+        recibirlo.
       </p>
     </>
   );
