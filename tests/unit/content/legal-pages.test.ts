@@ -18,6 +18,28 @@ import { inRolledBackTransaction } from "@/tests/support/transaction";
 
 const valid = (input: unknown) => legalText.safeParse(input);
 
+/**
+ * El texto que deja la migración, no el que hay hoy en la base: desde ahí lo
+ * edita la vendedora en el panel. Se borra la fila y se vuelve a correr la
+ * migración dentro de una transacción que se deshace.
+ */
+async function firstText(slug: string): Promise<string> {
+  const migration = readFileSync(
+    "db/migrations/0020_paginas_legales.sql",
+    "utf8",
+  );
+  let content = "";
+  await inRolledBackTransaction(async (tx) => {
+    await tx.execute(sql`DELETE FROM legal_pages WHERE slug = ${slug}`);
+    await tx.execute(sql.raw(migration));
+    const [row] = await tx.execute<{ content: string }>(
+      sql`SELECT content FROM legal_pages WHERE slug = ${slug}`,
+    );
+    content = row.content;
+  });
+  return content;
+}
+
 describe("las páginas que crea la migración", () => {
   test.each(LEGAL_PAGES.map((p) => p.slug))(
     "«%s» existe y su texto ya es Markdown de la lista blanca",
@@ -32,13 +54,13 @@ describe("las páginas que crea la migración", () => {
   );
 
   test("«Garantías y devoluciones» dice cómo arrepentirse (RF-29)", async () => {
-    const text = await readLegalText("garantias");
-    expect(text!.content).toContain("Cómo arrepentirte de una compra");
-    expect(text!.content).toContain("Mis compras");
+    const content = await firstText("garantias");
+    expect(content).toContain("Cómo arrepentirte de una compra");
+    expect(content).toContain("Mis compras");
   });
 
   test("«Privacidad» nombra lo que se guarda en el navegador", async () => {
-    const { content } = (await readLegalText("privacidad"))!;
+    const content = await firstText("privacidad");
     for (const cookie of [
       "sesión",
       "compra pendiente",
