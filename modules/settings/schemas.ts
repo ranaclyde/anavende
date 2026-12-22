@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { normalizeAmount, compare, isMoney, money } from "@/lib/money";
+import { isValidCuit } from "@/lib/cuit";
 import { argentinePhone } from "@/lib/phone";
 import {
   INTEGER_PATTERN,
@@ -243,7 +244,89 @@ function socialProfileUrl({
     .default(null);
 }
 
-export const siteSettingsInput = z.object({
+// Quién vende (RF-29, #246): va con la configuración, en `site_settings`.
+
+export const INVALID_CUIT = "El CUIT no es válido: revisá los números.";
+export const DATA_FISCAL_HINT =
+  "No encontramos el enlace de Data Fiscal. Pegá el código que te dio ARCA o el enlace que empieza con qr.afip.gob.ar.";
+
+const DATA_FISCAL_PATTERN =
+  /(https?:\/\/)?qr\.afip\.gob\.ar\/\?qr=([A-Za-z0-9_,=-]+)/i;
+
+/**
+ * El primer enlace a Data Fiscal de lo pegado, sea el HTML que da ARCA o el
+ * enlace solo. Se rearma con el código, así no se guarda nada más.
+ */
+export function extractDataFiscalUrl(input: string): string | null {
+  const match = DATA_FISCAL_PATTERN.exec(input);
+  if (!match) return null;
+
+  // Lo que viene antes no puede ser parte del nombre del servidor
+  // («evil.com/qr.afip…», «xqr.afip…»).
+  const before = input.slice(0, match.index);
+  if (!match[1] && /[\w./-]$/.test(before)) return null;
+
+  // Ni lo que sigue puede ser parte del código: un enlace cortado abriría
+  // una página de ARCA sin los datos.
+  const after = input.slice(match.index + match[0].length);
+  if (after && !/^["'&<>\s]/.test(after)) return null;
+
+  const scheme = match[1]?.toLowerCase() ?? "http://";
+  return `${scheme}qr.afip.gob.ar/?qr=${match[2]}`;
+}
+
+const sellerText = z
+  .string()
+  .trim()
+  .max(200, "No puede pasar de 200 caracteres.")
+  .default("")
+  .transform((v) => v || null);
+
+const sellerTaxId = z
+  .string()
+  .default("")
+  .transform((v) => v.replace(/[\s-]/g, "") || null)
+  .refine((v) => v === null || isValidCuit(v), INVALID_CUIT);
+
+const dataFiscalUrl = z
+  .string()
+  .trim()
+  .max(2000, DATA_FISCAL_HINT)
+  .default("")
+  .transform((input, ctx) => {
+    if (input === "") return null;
+    const url = extractDataFiscalUrl(input);
+    if (!url) {
+      ctx.addIssue({ code: "custom", message: DATA_FISCAL_HINT });
+      return z.NEVER;
+    }
+    return url;
+  });
+
+const SELLER_MISSING = {
+  sellerName: "Escribí la razón social o tu nombre.",
+  sellerTaxId: "Escribí el CUIT.",
+  sellerAddress: "Escribí el domicilio.",
+} as const;
+
+/**
+ * La tarjeta de quién vende necesita los tres datos: o están todos o
+ * ninguno, así la configuración se guarda aunque todavía no se hayan cargado.
+ */
+function requireWholeSeller(
+  v: Record<keyof typeof SELLER_MISSING, string | null>,
+  ctx: z.RefinementCtx,
+) {
+  const fields = Object.keys(SELLER_MISSING) as (keyof typeof SELLER_MISSING)[];
+  if (fields.every((f) => v[f] === null)) return;
+  for (const f of fields) {
+    if (v[f] === null) {
+      ctx.addIssue({ code: "custom", path: [f], message: SELLER_MISSING[f] });
+    }
+  }
+}
+
+const siteSettingsFields = z.object({
   whatsappNumber: whatsappNumber,
   adminNotificationEmail: notificationEmail,
   lowStockThreshold: stockThreshold,
@@ -261,21 +344,31 @@ export const siteSettingsInput = z.object({
   halloweenScene: z.boolean().default(true),
   christmasScene: z.boolean().default(true),
   easterScene: z.boolean().default(true),
+  // Quién vende (RF-29): sin nombrarlos, vacíos.
+  sellerName: sellerText,
+  sellerTaxId,
+  sellerAddress: sellerText,
+  dataFiscalUrl,
 });
+
+export const siteSettingsInput =
+  siteSettingsFields.superRefine(requireWholeSeller);
 
 /**
  * El formulario (TS §6.4): el umbral se escribe como texto. Manda lo escrito
  * y el servidor lo vuelve a transformar con `siteSettingsInput`.
  */
-export const siteSettingsFormInput = siteSettingsInput.extend({
-  lowStockThreshold: z
-    .string()
-    .trim()
-    // `Number` daría 3 con «3,5» o «3e0»: lo que no es un entero no pasa.
-    .regex(INTEGER_PATTERN, THRESHOLD_HINT)
-    .pipe(z.coerce.number())
-    .pipe(stockThreshold),
-});
+export const siteSettingsFormInput = siteSettingsFields
+  .extend({
+    lowStockThreshold: z
+      .string()
+      .trim()
+      // `Number` daría 3 con «3,5» o «3e0»: lo que no es un entero no pasa.
+      .regex(INTEGER_PATTERN, THRESHOLD_HINT)
+      .pipe(z.coerce.number())
+      .pipe(stockThreshold),
+  })
+  .superRefine(requireWholeSeller);
 
 /** El estado deseado y no «cambiá»: otra pestaña pudo haberlo cambiado ya. */
 export const maintenanceModeInput = z.object({ enabled: z.boolean() });

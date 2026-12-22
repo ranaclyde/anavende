@@ -1,4 +1,4 @@
-import { AdminHeader } from "@/components/admin/header";
+import { LegalHeader } from "@/components/admin/legal/header";
 import { LegalTabs } from "@/components/admin/legal/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function LegalLoading() {
   return (
     <div className="flex w-full max-w-admin-form flex-col gap-4">
-      <AdminHeader title="Legales" subtitle="Páginas legales de la tienda." />
+      <LegalHeader />
 
       <LegalTabs />
 

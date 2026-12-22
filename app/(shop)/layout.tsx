@@ -82,7 +82,10 @@ export default async function ShopLayout({
           </PausedAccountProvider>
         </main>
 
-        <SiteFooter socialLinks={shopSettings?.socialLinks} />
+        <SiteFooter
+          socialLinks={shopSettings?.socialLinks}
+          dataFiscalUrl={shopSettings?.dataFiscalUrl}
+        />
 
         <Toaster />
         <OfflineNotice />

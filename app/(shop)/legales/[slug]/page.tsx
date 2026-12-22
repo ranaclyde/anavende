@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { TextBlocks } from "@/components/shop/formatted-text";
+import { SellerCard } from "@/components/shop/seller-card";
 import { Button } from "@/components/ui/button";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { longDate } from "@/lib/dates";
@@ -13,7 +14,11 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { readLegalText } from "@/modules/content/legal-text";
 import { markdownNodes } from "@/modules/content/markdown";
 import { LEGAL_PAGES, legalPage } from "@/modules/content/legal-pages";
-import { readSiteSettings } from "@/modules/settings/queries";
+import {
+  SELLER_SHORTCUT,
+  splitAtSellerShortcut,
+} from "@/modules/content/seller-shortcut";
+import { readPublicSeller, readSiteSettings } from "@/modules/settings/queries";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -49,13 +54,14 @@ export default async function LegalPage({ params }: Props) {
   const page = legalPage(slug);
   if (!page) notFound();
 
-  const [text, settings] = await Promise.all([
+  const [text, settings, seller] = await Promise.all([
     readLegalText(page.slug),
     readSiteSettings(),
+    readPublicSeller(),
   ]);
   if (!text) notFound();
 
-  const nodes = markdownNodes(text.content);
+  const segments = splitAtSellerShortcut(markdownNodes(text.content));
 
   return (
     <div className="mx-auto w-full max-w-shop px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -80,13 +86,17 @@ export default async function LegalPage({ params }: Props) {
 
           {/* 18px: se lee de corrido, y en el teléfono 16px de gris cansa (DR §3.3). */}
           <div className="flex flex-col gap-5 text-body-lg text-ink-secondary">
-            <TextBlocks
-              nodes={nodes}
-              headingStyle={{
-                level: "h2",
-                className: "mt-5 text-heading text-ink first:mt-0",
-              }}
-            />
+            {segments.map((segment, i) =>
+              segment.kind === "text" ? (
+                <TextBlocks
+                  key={i}
+                  nodes={segment.nodes}
+                  headingStyle={HEADING_STYLE}
+                />
+              ) : seller ? (
+                <SellerCard key={i} seller={seller} />
+              ) : null,
+            )}
           </div>
 
           {settings ? (
@@ -210,6 +220,15 @@ function OtherPages({ current }: { current: string }) {
   );
 }
 
+const HEADING_STYLE = {
+  level: "h2",
+  className: "mt-5 text-heading text-ink first:mt-0",
+} as const;
+
 function plainText(markdown: string): string {
-  return markdown.replace(/[*#_]/g, "").replace(/^- /gm, "");
+  return markdown
+    .replaceAll(`\\${SELLER_SHORTCUT}`, "")
+    .replaceAll(SELLER_SHORTCUT, "")
+    .replace(/[*#_]/g, "")
+    .replace(/^- /gm, "");
 }

@@ -299,6 +299,31 @@ El inicio del panel y los reportes usan esa misma definición, así que «este
 mes» da lo mismo en los dos. Los reportes se exportan a Excel desde
 `/admin/reportes`.
 
+## Páginas legales y quién vende
+
+Las cuatro páginas del pie —«Cómo comprar», «Garantías y devoluciones»,
+«Términos y condiciones» y «Política de privacidad»— se escriben en
+`/admin/legales`, una solapa por página, con el mismo editor que la
+descripción de producto (RF-29). El contacto del final de cada una no está
+en su texto: sale de Configuración.
+
+**Quién vende** —la razón social, el CUIT y el domicilio— se carga una sola
+vez (#246), en la primera sección del formulario de Configuración, y se
+guarda con el resto. Van los tres o ninguno: si se carga uno, el formulario
+pide los otros dos. El CUIT se controla con su dígito verificador. Debajo del
+título de Legales, un enlace lleva a esa sección.
+
+Para mostrarlos, se escribe `[quien-vende]` solo en una línea del texto: ahí
+la página dibuja la tarjeta con los tres datos (`modules/content/seller-shortcut.ts`).
+Sin datos cargados no dibuja nada. El domicilio sale solo ahí, nunca en el
+pie.
+
+**Data Fiscal** (Formulario 960/D de ARCA) es opcional. El campo acepta el
+HTML que da ARCA o el enlace solo, y guarda únicamente el enlace a
+`qr.afip.gob.ar`. Con el enlace cargado, el pie muestra el logo oficial a la
+derecha del ©, servido por la tienda (`public/marca/data-fiscal.jpg`), y abre
+la página de ARCA en otra pestaña.
+
 ## Fechas especiales
 
 En **Pascua** (la Semana Santa, del Domingo de Ramos al de Pascua),

@@ -29,11 +29,24 @@ export const siteSettings = pgTable(
     halloweenScene: boolean("halloween_scene").notNull().default(true),
     christmasScene: boolean("christmas_scene").notNull().default(true),
     easterScene: boolean("easter_scene").notNull().default(true),
+    /** Quién vende (RF-29): se edita en Legales, no en Configuración. */
+    sellerName: text("seller_name"),
+    /** El CUIT, en sus 11 dígitos. */
+    sellerTaxId: text("seller_tax_id"),
+    sellerAddress: text("seller_address"),
+    dataFiscalUrl: text("data_fiscal_url"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
-  (t) => [check("singleton", sql`${t.id} = 1`)],
+  (t) => [
+    check("singleton", sql`${t.id} = 1`),
+    check("site_settings_seller_tax_id", sql`${t.sellerTaxId} ~ '^[0-9]{11}$'`),
+    check(
+      "site_settings_data_fiscal_url",
+      sql`${t.dataFiscalUrl} ~ '^https?://qr\\.afip\\.gob\\.ar/\\?qr=[A-Za-z0-9_,=-]+$'`,
+    ),
+  ],
 ).enableRLS();
 
 export const paymentMethods = pgTable("payment_methods", {

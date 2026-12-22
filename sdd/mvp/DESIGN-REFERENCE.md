@@ -190,7 +190,7 @@ Es un juego con el nombre: «Ana **vende**» y del otro lado quien elige. Repart
 
 **La última palabra rota.** «la tecnología» es la forma canónica, la que se usa cuando hay una sola oportunidad de decirlo: el pie del sitio, los emails, cualquier lugar donde aparezca solo. Pero está pensada para cambiar por la categoría concreta —«vos elegís **los joysticks**», «vos elegís **los auriculares**»— y ahí es donde funciona mejor: se lee distinto cada vez y **conversa con el isotipo**, que es exactamente esa cuadrícula (§2.3: una **A**, un joystick, unos auriculares y una **V**).
 
-**Dónde rota y dónde no.** Rota donde hay contexto que la justifique: la portada de una categoría, una campaña, la cabecera de una sección del catálogo. **No** rota donde la persona lo ve una sola vez y necesita saber de qué se trata —emails, pie de página—: ahí va la forma canónica. Una frase que cambia sin motivo visible parece un error, no un gesto.
+**Dónde rota y dónde no.** Rota donde hay contexto que la justifique: la portada de una categoría, una campaña, la cabecera de una sección del catálogo. **No** rota donde la persona lo ve una sola vez y necesita saber de qué se trata —emails, pie de página—: ahí va la forma canónica. Una frase que cambia sin motivo visible parece un error, no un gesto. **En el pie va partida** (2026-12-15): «AnaVende» arriba y «Vos elegís la tecnología.» debajo, porque al lado del nombre «Ana vende» sonaba repetido (§5.1).
 
 **Nunca:** cambiar el orden de las dos mitades, tutearlo («tú eliges»), ni sustituir la palabra final por una marca —«vos elegís Logitech» convierte la identidad en publicidad de un tercero—.
 
@@ -668,7 +668,8 @@ En esa pantalla el `<form>` convive con «Colores y stock», que es su hermana y
 │                    máx. 1200px                           │
 │                                                          │
 ├──────────────────────────────────────────────────────────┤
-│  Marca y eslogan · Tienda · Ayuda · Legales · Medios de pago │  pie oscuro
+│  [AV] AnaVende / Vos elegís… · Tienda · Ayuda · Legales      │  pie oscuro
+│  © 2026 AnaVende                              [Data Fiscal]  │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -680,7 +681,8 @@ En esa pantalla el `<form>` convive con «Colores y stock», que es su hermana y
 - **El carrito es una píldora** (F3.8, no un ícono con insignia encima). Vacía, solo el ícono. Con productos, el número va en un **círculo burdeos de 28px con texto blanco** adentro de la píldora (2026-10-21), y desde 100 dice «99+».
 - La fila de categorías **desaparece en el panel del comprador y en el checkout**: ahí no se está explorando.
 - **El pie agrupa sus enlaces en tres** (2026-10-21): **«Tienda»** —«Productos», «Categorías» (§7.6), «Nosotros» y, desde el 2026-11-17, «Servicio técnico» (§7.7)—, **«Ayuda»** y **«Legales»**, en ese orden. **En el teléfono, un grupo debajo del otro** y con poco aire entre ellos (2026-10-21): de a dos por fila los nombres largos partían la columna. Cada enlace mide **40px de alto, una excepción a los 44 de §9** pedida para que el pie no mida 850px: sigue muy por encima de los 24px de WCAG 2.5.8, y sin espacio entre filas no hay toques que caigan en el vecino.
-- **Debajo de la marca va el eslogan en su forma canónica** (§2.4), «Ana vende, vos elegís la tecnología.», y debajo «Tu tienda de confianza para productos de tecnología y accesorios.», en lugar del aviso de zona de entrega y de la lista de categorías (2026-10-21, pedido tuyo). La zona sigue en la home, la ficha, el carrito y el checkout (RN-10).
+- **La marca del pie es el isotipo burdeos en una placa blanca, y al costado el nombre y el eslogan** (2026-12-15, #246). Antes era el logo horizontal en su versión clara, y el pie quedaba todo en negro y blanco. La placa tiene el radio de una tarjeta chica y le devuelve al logo su color. Al costado va «AnaVende» en texto, más grande, y debajo «Vos elegís la tecnología.»: **es el eslogan canónico (§2.4) partido en dos**, porque el nombre de arriba ya dice «Ana vende» y repetirlo sonaba a eco. Las redes sociales siguen debajo. Más abajo va «Tu tienda de confianza para productos de tecnología y accesorios.», que reemplazó el 2026-10-21 al aviso de zona de entrega y a la lista de categorías. La zona sigue en la home, la ficha, el carrito y el checkout (RN-10).
+- **La franja de abajo lleva el © a la izquierda y el logo de Data Fiscal a la derecha** (RF-29), solo si el enlace está cargado. El logo es la imagen oficial, servida por la tienda, a unos 80px de alto, y abre la página de ARCA en otra pestaña. En el teléfono va al final, debajo del ©. El pie no lleva los datos de quién vende: esos están en las páginas legales.
 
 ### 5.2 Panel de administración
 
