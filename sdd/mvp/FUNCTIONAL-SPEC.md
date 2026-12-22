@@ -140,7 +140,7 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Búsqueda:**
 
-- Campo de texto libre que busca en nombre y descripción del producto, y en el nombre de la marca. De la descripción se busca **el texto, no las marcas de formato**: que una palabra esté en negrita no cambia si se encuentra.
+- Campo de texto libre que busca en nombre y descripción del producto, y en el nombre de la marca y de la categoría. De la descripción se busca **el texto, no las marcas de formato**: que una palabra esté en negrita no cambia si se encuentra.
 - Insensible a mayúsculas y acentos.
 - Muestra la cantidad de resultados y el término buscado, con opción de limpiar.
 
@@ -155,7 +155,7 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Ordenamiento:**
 
-- Relevancia (por defecto; si hay búsqueda activa prioriza coincidencia, si no, destacados/novedad).
+- Relevancia (por defecto; si hay búsqueda activa prioriza coincidencia según dónde aparece el término —la marca y el nombre primero, después el SKU o la categoría, después lo que se parece al nombre y al final lo que solo nombra la descripción—; si no, destacados/novedad).
 - Precio: menor a mayor.
 - Precio: mayor a menor.
 - Más nuevos primero.
@@ -180,7 +180,7 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Contenido:**
 
-- Galería de imágenes de la variante seleccionada (hasta 5), con miniaturas y vista ampliada.
+- Galería de imágenes de la variante seleccionada (hasta 10), con miniaturas y vista ampliada. En la computadora se ven hasta 6 casilleros: con más fotos, el último dice «+N» y abre la vista ampliada (2026-12-21).
 - Nombre, marca, categoría.
 - Precio final; si el descuento es mayor que cero: precio original tachado, y nada más (RN-04c).
 - Selector de color (variantes). Cada opción indica si está sin stock.
@@ -726,7 +726,7 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 - [ ] Se pueden agregar, editar y quitar variantes de color; el color se elige del catálogo de colores (RF-18).
 - [ ] **Una variante puede ser de dos colores** («Negro/Rojo»), nunca de más (2026-10-05). El segundo se elige al cargar la variante, del mismo catálogo, sin tener que crear la combinación antes. «Negro/Rojo» y «Rojo/Negro» son la misma variante: un producto no puede tener las dos. El orden de carga decide cómo se escribe el nombre y qué mitad de la muestra ocupa cada color, que en la tienda y en el panel se ve **partida en diagonal**.
 - [ ] Cada variante tiene su propio **stock total** editable.
-- [ ] Cada variante admite **hasta 5 imágenes**, con orden definible y una marcada como principal.
+- [ ] Cada variante admite **hasta 10 imágenes**, con orden definible y una marcada como principal. Hasta el 2026-12-21 eran 5.
 - [ ] Una variante puede configurarse para **reutilizar las imágenes de otra variante** del mismo producto, en lugar de tener las propias. Se ofrecen las variantes que tienen imágenes de verdad —no las que a su vez están reutilizando— y hay que borrar las propias antes: si no, quedarían guardadas sin verse en ninguna parte.
 - [ ] Un producto sin color relevante se carga con una única variante («Único»): la ficha pública no muestra el selector de color, pero dice «Color: Único».
 - [ ] No se puede quitar una variante con stock reservado por órdenes activas; el sistema lo impide e indica qué órdenes la usan.
@@ -747,7 +747,7 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 | ----------------------------------- | ----------------------------------------------------------------------------------- |
 | Formatos aceptados en la subida     | JPG, PNG, WEBP                                                                      |
 | Tamaño máximo por archivo (entrada) | 10 MB                                                                               |
-| Máximo de imágenes por variante     | 5                                                                                   |
+| Máximo de imágenes por variante     | 10                                                                                  |
 | Formato de salida                   | WEBP                                                                                |
 | Variantes generadas                 | Miniatura, tarjeta de catálogo y detalle (tamaños definidos en `TECHNICAL-SPEC.md`) |
 | Objetivo de peso                    | Reducción sustancial respecto del original, priorizando calidad visual del producto |
@@ -1121,7 +1121,7 @@ una acción mueve el stock o no se puede deshacer:
 - [ ] El aviso de **zona de entrega y retiro** está presente en: home, ficha de producto, carrito y checkout (RN-10). Ninguno nombra a la empresa de mensajería. **El pie no lo lleva desde el 2026-10-21**: en su lugar va el eslogan.
 - [ ] El texto legal es editable desde el panel sin necesidad de un deploy.
 - [ ] El texto de cada página admite hasta **15.000 caracteres**, el triple que una descripción de producto: una política de privacidad que cuenta lo que se guarda en el navegador ya pasa los 5.000. El tope está para que un pegado accidental no publique un libro, no para acotar lo que hay que decir.
-- [ ] **El plazo para arrepentirse es de 10 días corridos desde el pedido, mientras la orden siga activa** (decisión de negocio del 2026-10-16). Casi todas las ventas se entregan en el día, así que en la práctica el plazo lo corta la entrega; después rigen los cambios y devoluciones, que se aceptan solo por falla de fábrica.
+- [ ] **El plazo para arrepentirse es de 10 días corridos desde la celebración del contrato o desde la entrega del producto, lo que ocurra después** (art. 1110 del CCyCN y art. 34 de la Ley 24.240; decisión del 2026-12-18, que reemplaza la del 2026-10-16). Mientras la orden está activa, el arrepentimiento es cancelarla (RF-23); después de la entrega, es la devolución (RF-25), coordinada por WhatsApp. Aparte del arrepentimiento, la página explica la garantía legal (6 meses como mínimo, art. 11) y los cambios sin falla, que son política de la tienda (3 días corridos desde la entrega).
 - [ ] **Hay un «Botón de arrepentimiento»** en el pie de todas las páginas, y una tarjeta arriba de «Garantías y devoluciones», que llevan a «Mis compras»: ahí el comprador decide qué pedido cancelar (RF-23). Sin sesión, el ingreso vuelve ahí.
 - [ ] **El contacto de cada página no está en su texto**: sale de la configuración (RF-20), con el email al que llegan los pedidos y el WhatsApp, para que cambiar de casilla sea cambiarla en un solo lugar.
 - [ ] **Los datos de quién vende se cargan una sola vez**, en la sección «Quién vende», la primera del formulario de Configuración (#246; 2026-12-16, antes en una solapa de Legales): la razón social o el nombre, el CUIT y el domicilio, **los tres o ninguno**, para que la configuración se pueda guardar antes de tenerlos. Si se carga uno, el formulario pide los otros dos. El CUIT se escribe con o sin guiones, se guarda en sus 11 dígitos y **se rechaza si el dígito verificador no corresponde**. Debajo del título de Legales, un texto con un enlace a esa sección dice dónde se cambian.
@@ -1441,7 +1441,7 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 
 | #    | Supuesto                                                                                                                                           | Impacto si es incorrecto                      |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| S-01 | El límite de 5 imágenes es **por variante de color**, no por producto.                                                                             | Cambia el modelo de datos y la UI de carga    |
+| S-01 | El límite de 10 imágenes es **por variante de color**, no por producto.                                                                            | Cambia el modelo de datos y la UI de carga    |
 | S-02 | Existe una sola vendedora/administradora operando el panel, con posibilidad de sumar otras cuentas admin.                                          | —                                             |
 | S-03 | El descuento es un **monto absoluto en ARS** que se resta al precio; `0` significa sin oferta. Confirmado por el negocio.                          | —                                             |
 | S-04 | El número de WhatsApp de ventas es único para todo el sitio.                                                                                       | —                                             |
@@ -1467,7 +1467,7 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 | Sin pago online, se maneja por WhatsApp                      | RN-01                                        |
 | Panel protegido de gestión                                   | RF-14 a RF-28                                |
 | ABM de productos con imágenes                                | RF-15, RF-16, RF-17                          |
-| Máx. 5 imágenes, hasta 10 MB, conversión a WEBP              | RF-17                                        |
+| Máx. 10 imágenes, hasta 10 MB, conversión a WEBP             | RF-17                                        |
 | Crear/modificar/resetear/bloquear usuarios con razón y aviso | RF-26, RF-27                                 |
 | Órdenes activas / finalizadas / canceladas                   | RF-13, RF-21                                 |
 | Completar orden parcialmente, quitar productos               | RF-22                                        |
@@ -1536,3 +1536,4 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 | 2026-11-18 | Servicio técnico (RF-42), fuera del MVP (FA-24)                                                                                                                                | Decisión tuya, un día después de especificarlo y sin código escrito. La especificación queda para cuando se haga                                                                                                                                                                                                                                                                                                                                                                                             |
 | 2026-11-20 | Hero de columnas de categorías (RF-01, F10.7d); el hero deja de disfrazarse por fecha (RF-38)                                                                                  | Decisión tuya, después de comparar unas quince direcciones en la tienda. El hero muestra seis categorías por día, sorteadas entre todas las que tienen productos, con su foto y su cantidad: no se limita a las destacadas, que ya están en los chips y las secciones. El adorno del logo sigue                                                                                                                                                                                                              |
 | 2026-11-28 | Login con Facebook, descartado del todo (FA-23)                                                                                                                                | Decisión tuya: no se hace ni después del MVP. Se sacó del código; el enlace a la página de Facebook de la tienda (RF-29) no tiene nada que ver y sigue                                                                                                                                                                       |
+| 2026-12-18 | El arrepentimiento se cuenta desde la entrega, no desde el pedido (RF-29) | La ley cuenta los 10 días desde la entrega o la celebración del contrato, lo último (art. 1110 CCyCN, art. 34 LDC); el plazo desde el pedido le daba a quien compra menos de lo que marca. Los textos legales los revisa un abogado (#280) |

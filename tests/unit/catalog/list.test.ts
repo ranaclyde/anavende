@@ -320,6 +320,11 @@ describe("contra la base", () => {
       ).toHaveLength(3);
     });
 
+    test("buscar por el nombre de la categoría trae sus productos", async () => {
+      const r = await rows(withFilters({ q: `cables ${brand}` }), 3);
+      expect(r.map((p) => p.id).sort()).toEqual([cable, monitor].sort());
+    });
+
     test("la descripción también se busca, y el guion de «USB-C» sobrevive", async () => {
       const r = await rows(withFilters({ q: "usb-c", brand: brandA }), 3);
       expect(r.map((p) => p.id)).toEqual([cable]);

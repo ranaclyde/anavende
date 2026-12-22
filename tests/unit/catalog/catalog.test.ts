@@ -591,3 +591,128 @@ describe("la búsqueda tolera errores de tipeo", () => {
     expect((await names("tecaldo mecanico"))[0]).toBe("Teclado Mecánico K120");
   });
 });
+
+describe("la relevancia mira dónde aparece el término", () => {
+  const T4 = `zzr${randomUUID().slice(0, 8)}`;
+  let brand: string;
+  let other: string;
+  let headphones: string;
+
+  async function createOne(
+    name: string,
+    o: {
+      brand?: string;
+      category?: string;
+      description?: string;
+      featured?: boolean;
+    } = {},
+  ): Promise<void> {
+    const [row] = await db.execute<{ id: string }>(sql`
+      INSERT INTO products (name, slug, description, brand_id, category_id,
+                            price, is_featured)
+      VALUES (${name}, ${slugify(`${name}-${T4}`)}, ${o.description ?? ""},
+              ${o.brand ?? brand}, ${o.category ?? catA}, '1000.00',
+              ${o.featured ?? false})
+      RETURNING id`);
+    created.products.push(row.id);
+  }
+
+  beforeAll(async () => {
+    const [b] = await db.execute<{ id: string }>(sql`
+      INSERT INTO brands (name, slug)
+      VALUES (${`Marca ${T4}`}, ${slugify(`marca-${T4}`)})
+      RETURNING id`);
+    brand = b.id;
+    created.brands.push(brand);
+    slugOf.set(brand, slugify(`marca-${T4}`));
+
+    const [o] = await db.execute<{ id: string }>(sql`
+      INSERT INTO brands (name, slug)
+      VALUES (${`Otra ${T4}`}, ${slugify(`otra-${T4}`)})
+      RETURNING id`);
+    other = o.id;
+    created.brands.push(other);
+    slugOf.set(other, slugify(`otra-${T4}`));
+
+    const [c] = await db.execute<{ id: string }>(sql`
+      INSERT INTO categories (name, slug)
+      VALUES (${`Auriculares ${T4}`}, ${slugify(`auriculares-${T4}`)})
+      RETURNING id`);
+    headphones = c.id;
+    created.categories.push(headphones);
+
+    // Destacado y con «A» al principio: hoy gana por las dos cosas.
+    await createOne("Adaptador Jack 3,5 mm", {
+      description: "Para conectar los auriculares al celular.",
+      featured: true,
+    });
+    await createOne("Combo Gamer con Auriculares");
+    await createOne("Auriculares Bluetooth");
+    // En singular: buscar «auriculares» no lo contiene, solo se le parece.
+    await createOne("Auricular Gamer Z");
+    // Un accesorio de otra marca que nombra la primera.
+    await createOne(`Funda para Marca ${T4}`, {
+      brand: other,
+      description: `Compatible con Marca ${T4} WH-1000.`,
+    });
+    await createOne("WH-1000", { category: headphones });
+    await createOne("Teclado Mecánico");
+  });
+
+  async function names(
+    q: string,
+    sort: ShopFilters["sort"] = "relevancia",
+  ): Promise<string[]> {
+    const pageResult = await readCatalogPageProducts({
+      ...EMPTY_SHOP_FILTERS,
+      q,
+      sort,
+      brand: [slugOf.get(brand)!, slugOf.get(other)!],
+    });
+    return pageResult.products.map((p) => p.name);
+  }
+
+  test("primero el nombre, después la categoría y al final la descripción", async () => {
+    expect(await names("auricular")).toEqual([
+      "Auricular Gamer Z",
+      "Auriculares Bluetooth",
+      "Combo Gamer con Auriculares",
+      "WH-1000",
+      "Adaptador Jack 3,5 mm",
+    ]);
+  });
+
+  test("el nombre de la categoría encuentra sus productos, sin acentos", async () => {
+    expect(await names("AURÍCULARES")).toContain("WH-1000");
+  });
+
+  test("el plural pone lo que se le parece antes que la descripción", async () => {
+    expect(await names("auriculares")).toEqual([
+      "Auriculares Bluetooth",
+      "Combo Gamer con Auriculares",
+      "WH-1000",
+      "Auricular Gamer Z",
+      "Adaptador Jack 3,5 mm",
+    ]);
+  });
+
+  test("buscar la marca pone sus productos antes que los accesorios de otras", async () => {
+    const found = await names(`marca ${T4}`);
+    expect(found).toHaveLength(7);
+    expect(found.at(-1)).toBe(`Funda para Marca ${T4}`);
+  });
+
+  test("marca y nombre juntos encuentran el producto antes que su descripción en otro", async () => {
+    expect((await names(`marca ${T4} wh-1000`))[0]).toBe("WH-1000");
+  });
+
+  test("otro orden elegido se respeta", async () => {
+    expect(await names("auricular", "nombre")).toEqual([
+      "Adaptador Jack 3,5 mm",
+      "Auricular Gamer Z",
+      "Auriculares Bluetooth",
+      "Combo Gamer con Auriculares",
+      "WH-1000",
+    ]);
+  });
+});

@@ -44,6 +44,7 @@ function searchCondition(q: string): SQL {
        immutable_unaccent(lower(p.name))             ILIKE '%' || ${term} || '%'
     OR immutable_unaccent(lower(p.sku))              ILIKE '%' || ${term} || '%'
     OR immutable_unaccent(lower(b.name))             ILIKE '%' || ${term} || '%'
+    OR immutable_unaccent(lower(c.name))             ILIKE '%' || ${term} || '%'
     OR immutable_unaccent(lower(p.description_text)) ILIKE '%' || ${term} || '%'
   )`;
 }

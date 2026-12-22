@@ -184,7 +184,8 @@ se cancela (`modules/returns/record.ts`).
    por color: no aparece al filtrar por color. Si en la categoría la mayoría
    de los productos tiene color, el panel avisa
    (`colorSoldCategory`).
-3. **Fotos de cada color.** Se suben por `/api/admin/upload`, se convierten
+3. **Fotos de cada color.** Hasta 10 por color (`MAX_PER_VARIANT`). Se
+   suben por `/api/admin/upload`, se convierten
    en el momento y el original no se guarda (ver
    [Arquitectura](ARQUITECTURA.md#fotos)). Una variante puede reutilizar las
    fotos de otra del mismo producto. Tocar una miniatura, o «Ver más grande»

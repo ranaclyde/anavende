@@ -328,8 +328,8 @@ export function Checkout({
           ) : null}
 
           <p className="text-caption text-ink-secondary">
-            Entregamos en Viedma, Carmen de Patagones y alrededores. El costo
-            del envío se coordina y abona junto con el pago por WhatsApp.
+            Entregamos en Viedma, Carmen de Patagones y alrededores. El envío es
+            por mensajería y su costo lo pagás al recibirlo.
           </p>
         </Section>
 

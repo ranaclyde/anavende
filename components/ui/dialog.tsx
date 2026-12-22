@@ -147,11 +147,16 @@ function DialogContent({
   className,
   children,
   closeLabel = "Cerrar",
+  overlayClassName,
+  closeClassName,
   onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   closeLabel?: string;
+  /** Para el visor de fotos, que no tiene caja y oscurece más el fondo. */
+  overlayClassName?: string;
+  closeClassName?: string;
 }) {
   const focusHandlers = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
 
@@ -160,7 +165,7 @@ function DialogContent({
 
   return (
     <DialogPrimitive.Portal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         {...frame}
@@ -190,6 +195,7 @@ function DialogContent({
             "absolute top-4 right-4 inline-flex size-8 items-center justify-center",
             "rounded-pill text-ink-secondary transition-colors duration-150",
             "hover:bg-surface-sunken hover:text-ink",
+            closeClassName,
           )}
         >
           <X aria-hidden className="size-4" />

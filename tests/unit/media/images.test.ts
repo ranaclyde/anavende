@@ -283,8 +283,8 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
       expect(row.sortOrder).toBe(0);
     });
 
-    test("la sexta imagen de una variante se rechaza (RF-17)", async () => {
-      for (let i = 1; i < 5; i++) {
+    test("la undécima imagen de una variante se rechaza (RF-17)", async () => {
+      for (let i = 1; i < 10; i++) {
         await publishVariantImage({
           productId: product,
           variantId: variant,
@@ -306,7 +306,7 @@ describe("publicación y limpieza (§9.1, §9.4)", () => {
    * Si Storage falla a mitad no queda nada: ni archivos ni fila.
    *
    * La variante vacía va en OTRO producto: `variant_product_color_key` impide
-   * dos sin color en el mismo, y reusar la que ya tiene cinco fallaría por el
+   * dos sin color en el mismo, y reusar la que ya tiene diez fallaría por el
    * tope.
    */
   describe("sin huérfanos cuando falla a mitad", () => {

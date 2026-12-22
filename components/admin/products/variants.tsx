@@ -258,7 +258,7 @@ export function ProductVariants({
       {/* Las reglas de las fotos, una vez para toda la sección. */}
       {variants.length === 0 ? null : (
         <p className="text-caption text-ink-secondary">
-          Hasta 5 fotos por color. Mejor si son de 1400&nbsp;×&nbsp;1400.
+          Hasta 10 fotos por color. Mejor si son de 1400&nbsp;×&nbsp;1400.
         </p>
       )}
 
