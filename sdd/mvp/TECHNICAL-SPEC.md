@@ -96,7 +96,7 @@
 | **Conexión directa a Postgres, sin PostgREST ni RLS como autorización** | La autorización vive en el servidor de Next. RLS por persona se evaluó y se descartó: como el JWT no llega a Postgres por la vía de Drizzle, quedaría inerte salvo un rediseño del acceso a datos (§13.8). Sí está activado sin políticas, como cerrojo frente a PostgREST.                                                                            |
 | **Server Actions en lugar de una API REST**                             | No hay otro consumidor previsto. Evita mantener una capa de endpoints, tipos de request/response y un cliente HTTP para lo mismo que ya resuelve una función tipada.                                                                                                                                                                                   |
 | **`numeric(12,2)` en lugar de centavos enteros**                        | Decisión del negocio: la base se lee y se audita a mano. Se compensa con la disciplina de P4 (§7.1).                                                                                                                                                                                                                                                   |
-| **sharp síncrono, sin cola**                                            | Cinco imágenes por variante, cargadas por una sola persona. Una cola sumaría un worker, un broker y estados intermedios en la UI para resolver un problema que no existe a esta escala.                                                                                                                                                                |
+| **sharp síncrono, sin cola**                                            | Hasta diez imágenes por variante, cargadas de a una por una sola persona. Una cola sumaría un worker, un broker y estados intermedios en la UI para resolver un problema que no existe a esta escala.                                                                                                                                                                |
 | **Sin `cacheComponents` en el MVP**                                     | Es opt-in y todavía evoluciona. El catálogo es chico y las consultas se resuelven en milisegundos; la caché se suma después, con medición, y no antes (§12).                                                                                                                                                                                           |
 | **Almacenamiento tras una interfaz**                                    | El backend es Supabase Storage, pero un adaptador de tres métodos (§9.4) evita que el SDK se filtre por todo el código y deja abierta la sustitución.                                                                                                                                                                                                  |
 
@@ -1154,7 +1154,7 @@ valida tipo y tamaño  ──────▶ verifica rol admin
 (feedback inmediato)          verifica tipo real por magic bytes
                               (no confía en el Content-Type)
                               verifica tamaño ≤ 10 MB
-                              verifica ≤ 5 imágenes en la variante
+                              verifica ≤ 10 imágenes en la variante
                               sharp: metadata + 3 variantes WEBP ──────▶ sube las 3
                               INSERT variant_images
 ◀──────────────────────────── devuelve la imagen creada

@@ -54,11 +54,11 @@ describe("validación (RF-16)", () => {
     ).toBe(false);
   });
 
-  test("un orden de seis imágenes se rechaza: entran cinco (RF-17)", () => {
+  test("un orden de once imágenes se rechaza: entran diez (RF-17)", () => {
     expect(
       imageOrderInput.safeParse({
         variantId: crypto.randomUUID(),
-        ids: Array.from({ length: 6 }, () => crypto.randomUUID()),
+        ids: Array.from({ length: 11 }, () => crypto.randomUUID()),
       }).success,
     ).toBe(false);
   });

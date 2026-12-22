@@ -925,13 +925,15 @@ El tachado va **primero en la tarjeta** porque así se lee un cartel de oferta �
 
 **Las miniaturas van primero en el DOM**, que es donde se ven. Se puede dejar la foto primera y girar la fila con `flex-row-reverse`, y eso es exactamente el desacuerdo entre orden visual y orden de lectura que §9 no permite.
 
+**En la computadora se ven seis casilleros como máximo** (2026-12-21, cuando el tope pasó de 5 a 10 fotos por color). Seis de 64px con 8px entre ellos miden 424px, y la foto más baja, la del escritorio más angosto (1024px), mide unos 450. Con siete fotos o más, los cinco primeros son miniaturas y el sexto muestra la sexta foto desenfocada, con «+N» encima: N son las que no tienen miniatura. Apretarlo abre el visor en la sexta foto, y queda marcado mientras se mira cualquiera de esas. Una columna con todas pasaría del alto de la foto, y desplazarla esconde que hay más.
+
 **Las flechas se apagan en las puntas, no dan la vuelta.** Con encastre de desplazamiento, saltar de la última a la primera arrastra la pista entera de un lado al otro y se ve como un error.
 
 #### Visor ampliado
 
 No hay botón de ampliar: **lo anuncia el cursor** —lupa con más sobre la foto—. Un ícono de 36px en una esquina le pide a alguien que descubra un control para hacer lo que ya intentó, que es tocar la foto.
 
-El visor ocupa casi toda la pantalla, con las miniaturas a la izquierda, las flechas abajo a la derecha y la cruz arriba a la derecha. **Un clic en cualquier lugar que no sea un control cierra**: sin eso, la única salida sería esa cruz.
+El visor ocupa casi toda la pantalla **sin caja**: la foto va directo sobre el velo, que en el visor es casi negro (90%, con un desenfoque leve) en vez del 40% de los demás diálogos. Con una caja blanca de toda la pantalla, una foto cuadrada quedaba flotando entre dos franjas de blanco; acotar la caja a la foto la haría cambiar de tamaño con cada proporción, y la tira y las flechas saltarían. Arriba, al centro, la posición («3 de 10»); la foto en el medio, con las flechas a sus costados; abajo, una tira horizontal con todas las miniaturas, de 64px; y la cruz arriba a la derecha, en blanco. **Las flechas y la cruz miden 56px**, con el ícono a 28px: un toque que no acierta cae en el fondo, y el fondo cierra el visor. En el teléfono (el panel abre el visor en cualquier ancho) las flechas van sobre la foto, porque a los costados le sacarían la mitad del ancho. **Cambiar de foto no deja el marco vacío:** al abrir el visor se descargan las fotos del color y se anota el tamaño de cada una, así la siguiente se encuadra sin esperar a la red. La miniatura elegida lleva un anillo blanco: el burdeos no se distingue sobre el negro. Hasta el 2026-12-21 las miniaturas iban en una columna de 48px pegada al borde izquierdo y las flechas en la esquina de abajo, a más de 600px de la foto en una pantalla ancha. Con diez fotos se notaba: las miniaturas eran chicas para distinguirlas y pasar de foto obligaba a cruzar la pantalla. Si la tira no entra a lo ancho, se desplaza y sigue a la foto elegida. Con una sola foto no hay tira, ni flechas, ni posición. **Un clic en cualquier lugar que no sea un control cierra**: sin eso, la única salida sería esa cruz.
 
 Tiene **dos niveles**:
 

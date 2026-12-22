@@ -180,7 +180,7 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Contenido:**
 
-- Galería de imágenes de la variante seleccionada (hasta 5), con miniaturas y vista ampliada.
+- Galería de imágenes de la variante seleccionada (hasta 10), con miniaturas y vista ampliada. En la computadora se ven hasta 6 casilleros: con más fotos, el último dice «+N» y abre la vista ampliada (2026-12-21).
 - Nombre, marca, categoría.
 - Precio final; si el descuento es mayor que cero: precio original tachado, y nada más (RN-04c).
 - Selector de color (variantes). Cada opción indica si está sin stock.
@@ -726,7 +726,7 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 - [ ] Se pueden agregar, editar y quitar variantes de color; el color se elige del catálogo de colores (RF-18).
 - [ ] **Una variante puede ser de dos colores** («Negro/Rojo»), nunca de más (2026-10-05). El segundo se elige al cargar la variante, del mismo catálogo, sin tener que crear la combinación antes. «Negro/Rojo» y «Rojo/Negro» son la misma variante: un producto no puede tener las dos. El orden de carga decide cómo se escribe el nombre y qué mitad de la muestra ocupa cada color, que en la tienda y en el panel se ve **partida en diagonal**.
 - [ ] Cada variante tiene su propio **stock total** editable.
-- [ ] Cada variante admite **hasta 5 imágenes**, con orden definible y una marcada como principal.
+- [ ] Cada variante admite **hasta 10 imágenes**, con orden definible y una marcada como principal. Hasta el 2026-12-21 eran 5.
 - [ ] Una variante puede configurarse para **reutilizar las imágenes de otra variante** del mismo producto, en lugar de tener las propias. Se ofrecen las variantes que tienen imágenes de verdad —no las que a su vez están reutilizando— y hay que borrar las propias antes: si no, quedarían guardadas sin verse en ninguna parte.
 - [ ] Un producto sin color relevante se carga con una única variante («Único»): la ficha pública no muestra el selector de color, pero dice «Color: Único».
 - [ ] No se puede quitar una variante con stock reservado por órdenes activas; el sistema lo impide e indica qué órdenes la usan.
@@ -747,7 +747,7 @@ Ruta `/admin`, accesible sólo con rol `admin`. Un `customer` que intente accede
 | ----------------------------------- | ----------------------------------------------------------------------------------- |
 | Formatos aceptados en la subida     | JPG, PNG, WEBP                                                                      |
 | Tamaño máximo por archivo (entrada) | 10 MB                                                                               |
-| Máximo de imágenes por variante     | 5                                                                                   |
+| Máximo de imágenes por variante     | 10                                                                                  |
 | Formato de salida                   | WEBP                                                                                |
 | Variantes generadas                 | Miniatura, tarjeta de catálogo y detalle (tamaños definidos en `TECHNICAL-SPEC.md`) |
 | Objetivo de peso                    | Reducción sustancial respecto del original, priorizando calidad visual del producto |
@@ -1441,7 +1441,7 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 
 | #    | Supuesto                                                                                                                                           | Impacto si es incorrecto                      |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| S-01 | El límite de 5 imágenes es **por variante de color**, no por producto.                                                                             | Cambia el modelo de datos y la UI de carga    |
+| S-01 | El límite de 10 imágenes es **por variante de color**, no por producto.                                                                            | Cambia el modelo de datos y la UI de carga    |
 | S-02 | Existe una sola vendedora/administradora operando el panel, con posibilidad de sumar otras cuentas admin.                                          | —                                             |
 | S-03 | El descuento es un **monto absoluto en ARS** que se resta al precio; `0` significa sin oferta. Confirmado por el negocio.                          | —                                             |
 | S-04 | El número de WhatsApp de ventas es único para todo el sitio.                                                                                       | —                                             |
@@ -1467,7 +1467,7 @@ Los recomendados persiguen dos intenciones distintas y por eso son **dos bloques
 | Sin pago online, se maneja por WhatsApp                      | RN-01                                        |
 | Panel protegido de gestión                                   | RF-14 a RF-28                                |
 | ABM de productos con imágenes                                | RF-15, RF-16, RF-17                          |
-| Máx. 5 imágenes, hasta 10 MB, conversión a WEBP              | RF-17                                        |
+| Máx. 10 imágenes, hasta 10 MB, conversión a WEBP             | RF-17                                        |
 | Crear/modificar/resetear/bloquear usuarios con razón y aviso | RF-26, RF-27                                 |
 | Órdenes activas / finalizadas / canceladas                   | RF-13, RF-21                                 |
 | Completar orden parcialmente, quitar productos               | RF-22                                        |
