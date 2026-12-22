@@ -214,13 +214,17 @@ export function PhotoViewer({
   // El tamaño de cada foto ya descargada, para encuadrar la siguiente sin
   // esperar a que cargue: si no, el marco queda vacío un instante al cambiar.
   const knownSizes = useRef(new Map<string, Dimensions>());
+  // Las que ya se pidieron: el panel pasa un arreglo nuevo en cada render y,
+  // sin esto, cada movimiento del mouse con zoom las volvería a pedir.
+  const requested = useRef(new Set<string>());
 
   // Con el visor abierto se descargan las fotos del color (diez como mucho),
   // así pasar a la siguiente no espera a la red.
   useEffect(() => {
     if (!open) return;
     for (const photo of images) {
-      if (knownSizes.current.has(photo.large)) continue;
+      if (requested.current.has(photo.large)) continue;
+      requested.current.add(photo.large);
       const loader = new window.Image();
       loader.onload = () =>
         knownSizes.current.set(photo.large, {
@@ -399,6 +403,10 @@ export function PhotoViewer({
               {/* `<img>` a propósito: ver el comentario del componente. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                // Un elemento por foto: con el mismo, el navegador sigue
+                // pintando la anterior hasta decodificar la nueva, y la
+                // estira al tamaño de esta.
+                key={img.large}
                 src={img.large}
                 alt={img.alt ?? description}
                 onLoad={(e) => {
