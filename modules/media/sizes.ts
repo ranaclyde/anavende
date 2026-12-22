@@ -70,7 +70,7 @@ export const ACCEPTED_TYPES = [
 /** Mebibytes, que es como lo cuenta Storage. */
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-export const MAX_PER_VARIANT = 5;
+export const MAX_PER_VARIANT = 10;
 
 /**
  * Lo que se guarda en `variant_images.storage_key`: la base sin sufijo, no la
