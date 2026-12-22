@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -26,51 +26,82 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * De la ficha y del visor (`compact`). En la ficha se dibuja aunque haya una
- * sola foto (ver `Gallery`).
+ * De la ficha (columna) y del visor (`strip`, tira horizontal). En la ficha se
+ * dibuja aunque haya una sola foto (ver `Gallery`).
+ *
+ * Con `limit`, si hay más fotos que casilleros, el último casillero no es una
+ * miniatura: muestra «+N» sobre la foto que sigue y llama a `onMore` con su
+ * índice. Así la columna nunca pasa del alto de la foto.
  */
 export function Thumbnails({
   images,
   current,
   description,
   onSelect,
-  compact,
+  strip,
+  limit,
+  onMore,
 }: {
   images: readonly ViewerPhoto[];
   current: number;
   description: string;
   onSelect: (i: number) => void;
-  compact?: boolean;
+  strip?: boolean;
+  limit?: number;
+  onMore?: (i: number) => void;
 }) {
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // La tira puede no entrar a lo ancho: la elegida se trae a la vista, sea
+  // por clic, por flecha o por teclado. `scrollTo` y no `scrollIntoView`, que
+  // también movería lo que está detrás del diálogo.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!strip || !list) return;
+    const item = list.children[current] as HTMLElement | undefined;
+    if (!item) return;
+    // `relative` en la lista: así `offsetLeft` se mide desde ella y no
+    // depende de cuánto se desplazó.
+    const left = item.offsetLeft;
+    const right = left + item.offsetWidth;
+    if (left < list.scrollLeft) {
+      list.scrollTo({ left: left - 8, behavior: scrollBehavior() });
+    } else if (right > list.scrollLeft + list.clientWidth) {
+      list.scrollTo({
+        left: right - list.clientWidth + 8,
+        behavior: scrollBehavior(),
+      });
+    }
+  }, [strip, current]);
+
+  const overflow =
+    limit !== undefined && images.length > limit ? limit - 1 : null;
+  const shown = overflow === null ? images : images.slice(0, overflow);
+
   return (
     <ul
+      ref={listRef}
       className={cn(
-        "shrink-0 flex-col gap-2",
-        compact ? "flex" : "hidden md:flex",
+        "shrink-0 gap-2",
+        strip
+          ? // `p-1`: el anillo de la elegida sale de la caja y el desborde lo cortaría.
+            "relative flex max-w-full overflow-x-auto p-1 [scrollbar-width:thin]"
+          : "hidden flex-col md:flex",
       )}
     >
-      {images.map((img, i) => (
-        <li key={img.large}>
+      {shown.map((img, i) => (
+        <li key={img.large} className="shrink-0">
           <button
             type="button"
             onClick={() => onSelect(i)}
             aria-current={i === current ? "true" : undefined}
-            className={cn(
-              // El borde no es decorativo: una foto de fondo blanco sobre
-              // superficie blanca no se ve.
-              "relative block overflow-hidden rounded-panel-image",
-              "border border-border bg-surface transition-shadow duration-150",
-              compact ? "size-12" : "size-16",
-              i === current
-                ? "ring-2 ring-brand ring-offset-2 ring-offset-canvas"
-                : "opacity-70 hover:opacity-100",
-            )}
+            className={tileClass(i === current)}
           >
             <Image
               src={img.thumbnail}
               alt=""
               fill
-              sizes={compact ? "48px" : "64px"}
+              sizes="64px"
               className="object-contain"
             />
             <span className="sr-only">
@@ -79,11 +110,68 @@ export function Thumbnails({
           </button>
         </li>
       ))}
+      {overflow !== null ? (
+        <li className="shrink-0">
+          <button
+            type="button"
+            onClick={() => onMore?.(overflow)}
+            aria-current={current >= overflow ? "true" : undefined}
+            // Sin la opacidad de las demás: el «+N» tiene que leerse.
+            className={tileClass(current >= overflow, false)}
+          >
+            <Image
+              src={images[overflow].thumbnail}
+              alt=""
+              fill
+              sizes="64px"
+              className="scale-110 object-contain blur-[2px]"
+            />
+            <span
+              aria-hidden
+              className="absolute inset-0 grid place-items-center bg-surface/70 text-body font-semibold text-ink"
+            >
+              +{images.length - overflow}
+            </span>
+            <span className="sr-only">
+              Ver las {images.length} fotos de {description} en grande
+            </span>
+          </button>
+        </li>
+      ) : null}
     </ul>
   );
 }
 
+function tileClass(selected: boolean, dim = true): string {
+  return cn(
+    // El borde no es decorativo: una foto de fondo blanco sobre superficie
+    // blanca no se ve.
+    "relative block size-16 overflow-hidden rounded-panel-image",
+    "border border-border bg-surface transition-shadow duration-150",
+    selected
+      ? "ring-2 ring-brand ring-offset-2 ring-offset-canvas"
+      : dim && "opacity-70 hover:opacity-100",
+  );
+}
+
+/**
+ * La regla de `prefers-reduced-motion` de `globals.css` apaga `scroll-behavior`
+ * de CSS, no el `behavior: "smooth"` que se pasa por JavaScript.
+ */
+function scrollBehavior(): ScrollBehavior {
+  return prefersReducedMotion() ? "instant" : "smooth";
+}
+
 type Dimensions = { w: number; h: number };
+
+// Las medidas del visor, en px, para encuadrar la foto sin medirla (ver abajo).
+// Tienen que coincidir con las clases de cada franja.
+const DIALOG_MARGIN = 32; // `calc(100dvh-2rem)`
+const TOP_BAND = 56; // `h-14`
+const STRIP_BAND = 96; // `h-24`
+const SIDE_PADDING = 24; // `px-6`
+const ARROW = 40; // `size-10`
+const GAP = 24; // `gap-6`
 
 /**
  * Dos niveles: encuadrada y a tamaño real, recorrible con el mouse. La foto
@@ -119,9 +207,20 @@ export function PhotoViewer({
   const img = images[Math.min(current, images.length - 1)] as
     ViewerPhoto | undefined;
 
+  const several = images.length > 1;
+
   // Se calcula y no se mide: medir obligaría a pintar un cuadro con la foto
-  // en el lugar equivocado.
-  const fitArea = { w: viewport.w * 0.72, h: viewport.h * 0.8 };
+  // en el lugar equivocado. Lo que se resta es el margen del diálogo, la
+  // franja del contador, la de la tira o su espacio, y las flechas.
+  const fitArea = {
+    w:
+      viewport.w -
+      DIALOG_MARGIN -
+      SIDE_PADDING * 2 -
+      (several ? (ARROW + GAP) * 2 : 0),
+    h:
+      viewport.h - DIALOG_MARGIN - TOP_BAND - (several ? STRIP_BAND : TOP_BAND),
+  };
   const scale =
     naturalSize && viewport.w
       ? Math.min(fitArea.w / naturalSize.w, fitArea.h / naturalSize.h, 1)
@@ -212,89 +311,99 @@ export function PhotoViewer({
             si no la única salida sería la cruz. */}
         <div
           onClick={() => onOpenChange(false)}
-          className="relative flex h-full w-full items-center justify-center"
+          className="flex h-full w-full flex-col items-center"
         >
-          {images.length > 1 ? (
+          {/* El título del diálogo ya lo anuncia: esto es solo para la vista. */}
+          <p
+            aria-hidden
+            className="flex h-14 shrink-0 items-center text-body-sm text-ink tabular-nums"
+          >
+            {several ? `${current + 1} de ${images.length}` : null}
+          </p>
+
+          <div className="flex min-h-0 w-full flex-1 items-center justify-center gap-6 px-6">
+            {several ? (
+              <ViewerButton
+                direction="anterior"
+                available={current > 0}
+                onClick={() => goTo(current - 1)}
+              />
+            ) : null}
+
+            <div
+              ref={frameRef}
+              onClick={toggleZoom}
+              onMouseMove={panAround}
+              style={fitted ? { width: fitted.w, height: fitted.h } : undefined}
+              className={cn(
+                "relative shrink-0 overflow-hidden rounded-image bg-surface",
+                fitted ? "" : "max-h-[65dvh] max-w-[72vw]",
+                zoom
+                  ? "cursor-zoom-out"
+                  : zoomable
+                    ? "cursor-zoom-in"
+                    : "cursor-default",
+              )}
+            >
+              {/* `<img>` a propósito: ver el comentario del componente. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={img.large}
+                alt={img.alt ?? description}
+                onLoad={(e) => {
+                  setNaturalSize({
+                    w: e.currentTarget.naturalWidth,
+                    h: e.currentTarget.naturalHeight,
+                  });
+                  measureWindow();
+                }}
+                style={
+                  naturalSize
+                    ? {
+                        width: naturalSize.w,
+                        height: naturalSize.h,
+                        transformOrigin: "0 0",
+                        transform: zoom
+                          ? `translate(${pan.x}px, ${pan.y}px) scale(1)`
+                          : `translate(0px, 0px) scale(${scale})`,
+                      }
+                    : undefined
+                }
+                className={cn(
+                  "block max-w-none",
+                  naturalSize ? "" : "max-h-[65dvh] max-w-[72vw]",
+                  animating
+                    ? "transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]"
+                    : "",
+                )}
+              />
+            </div>
+
+            {several ? (
+              <ViewerButton
+                direction="siguiente"
+                available={current < images.length - 1}
+                onClick={() => goTo(current + 1)}
+              />
+            ) : null}
+          </div>
+
+          {several ? (
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute top-1/2 left-4 -translate-y-1/2"
+              className="flex h-24 max-w-full shrink-0 items-center px-6"
             >
               <Thumbnails
-                compact
+                strip
                 images={images}
                 current={current}
                 description={description}
                 onSelect={goTo}
               />
             </div>
-          ) : null}
-
-          <div
-            ref={frameRef}
-            onClick={toggleZoom}
-            onMouseMove={panAround}
-            style={fitted ? { width: fitted.w, height: fitted.h } : undefined}
-            className={cn(
-              "relative overflow-hidden rounded-image bg-surface",
-              fitted ? "" : "max-h-[80dvh] max-w-[72vw]",
-              zoom
-                ? "cursor-zoom-out"
-                : zoomable
-                  ? "cursor-zoom-in"
-                  : "cursor-default",
-            )}
-          >
-            {/* `<img>` a propósito: ver el comentario del componente. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={img.large}
-              alt={img.alt ?? description}
-              onLoad={(e) => {
-                setNaturalSize({
-                  w: e.currentTarget.naturalWidth,
-                  h: e.currentTarget.naturalHeight,
-                });
-                measureWindow();
-              }}
-              style={
-                naturalSize
-                  ? {
-                      width: naturalSize.w,
-                      height: naturalSize.h,
-                      transformOrigin: "0 0",
-                      transform: zoom
-                        ? `translate(${pan.x}px, ${pan.y}px) scale(1)`
-                        : `translate(0px, 0px) scale(${scale})`,
-                    }
-                  : undefined
-              }
-              className={cn(
-                "block max-w-none",
-                naturalSize ? "" : "max-h-[80dvh] max-w-[72vw]",
-                animating
-                  ? "transition-transform duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]"
-                  : "",
-              )}
-            />
-          </div>
-
-          {images.length > 1 ? (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="absolute right-6 bottom-6 flex gap-2"
-            >
-              <ViewerButton
-                direction="anterior"
-                available={current > 0}
-                onClick={() => goTo(current - 1)}
-              />
-              <ViewerButton
-                direction="siguiente"
-                available={current < images.length - 1}
-                onClick={() => goTo(current + 1)}
-              />
-            </div>
-          ) : null}
+          ) : (
+            <div className="h-14 shrink-0" />
+          )}
         </div>
       </DialogContent>
     </Dialog>
@@ -311,22 +420,26 @@ function ViewerButton({
   onClick: () => void;
 }) {
   const Icon = direction === "anterior" ? ChevronLeft : ChevronRight;
+  // El envoltorio frena el clic: una flecha apagada no corre su `onClick`,
+  // y el clic llegaría al fondo, que cierra el visor.
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!available}
-      className={cn(
-        "flex size-10 items-center justify-center rounded-pill",
-        "border border-border bg-surface text-ink-secondary",
-        "transition-colors duration-150 hover:text-ink",
-        "disabled:cursor-not-allowed disabled:opacity-40",
-      )}
-    >
-      <Icon aria-hidden className="size-5" />
-      <span className="sr-only">
-        {direction === "anterior" ? "Foto anterior" : "Foto siguiente"}
-      </span>
-    </button>
+    <span className="shrink-0" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={!available}
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-pill",
+          "border border-border bg-surface text-ink-secondary",
+          "transition-colors duration-150 hover:text-ink",
+          "disabled:cursor-not-allowed disabled:opacity-40",
+        )}
+      >
+        <Icon aria-hidden className="size-5" />
+        <span className="sr-only">
+          {direction === "anterior" ? "Foto anterior" : "Foto siguiente"}
+        </span>
+      </button>
+    </span>
   );
 }

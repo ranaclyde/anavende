@@ -14,6 +14,10 @@ import type { DetailVariant } from "@/modules/catalog/products/product-detail";
 
 type GalleryImages = DetailVariant["images"];
 
+// Los casilleros que entran al alto de la foto en el escritorio más angosto
+// (1024px). Con más fotos, el último dice «+N» y abre el visor.
+const THUMBNAIL_SLOTS = 6;
+
 /**
  * La regla de `prefers-reduced-motion` de `globals.css` apaga `scroll-behavior`
  * de CSS, no el `behavior: "smooth"` que se pasa por JavaScript.
@@ -68,6 +72,11 @@ export function Gallery({
         current={current}
         description={description}
         onSelect={onSelect}
+        limit={THUMBNAIL_SLOTS}
+        onMore={(i) => {
+          onSelect(i);
+          setViewerOpen(true);
+        }}
       />
 
       <div className="relative min-w-0 flex-1">
