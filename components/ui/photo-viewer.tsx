@@ -95,7 +95,7 @@ export function Thumbnails({
             type="button"
             onClick={() => onSelect(i)}
             aria-current={i === current ? "true" : undefined}
-            className={tileClass(i === current)}
+            className={tileClass(i === current, { onDark: strip })}
           >
             <Image
               src={img.thumbnail}
@@ -117,7 +117,7 @@ export function Thumbnails({
             onClick={() => onMore?.(overflow)}
             aria-current={current >= overflow ? "true" : undefined}
             // Sin la opacidad de las demás: el «+N» tiene que leerse.
-            className={tileClass(current >= overflow, false)}
+            className={tileClass(current >= overflow, { dim: false })}
           >
             <Image
               src={images[overflow].thumbnail}
@@ -142,14 +142,20 @@ export function Thumbnails({
   );
 }
 
-function tileClass(selected: boolean, dim = true): string {
+function tileClass(
+  selected: boolean,
+  { dim = true, onDark = false }: { dim?: boolean; onDark?: boolean } = {},
+): string {
   return cn(
     // El borde no es decorativo: una foto de fondo blanco sobre superficie
     // blanca no se ve.
     "relative block size-16 overflow-hidden rounded-panel-image",
     "border border-border bg-surface transition-shadow duration-150",
     selected
-      ? "ring-2 ring-brand ring-offset-2 ring-offset-canvas"
+      ? // Sobre el velo del visor, el burdeos no se distingue del negro.
+        onDark
+        ? "ring-2 ring-white ring-offset-2 ring-offset-black"
+        : "ring-2 ring-brand ring-offset-2 ring-offset-canvas"
       : dim && "opacity-70 hover:opacity-100",
   );
 }
@@ -170,8 +176,11 @@ const DIALOG_MARGIN = 32; // `calc(100dvh-2rem)`
 const TOP_BAND = 56; // `h-14`
 const STRIP_BAND = 96; // `h-24`
 const SIDE_PADDING = 24; // `px-6`
-const ARROW = 40; // `size-10`
+const ARROW = 56; // `size-14`
 const GAP = 24; // `gap-6`
+const NARROW = 640; // `sm`
+const NARROW_PADDING = 8; // `max-sm:px-2`
+const MIN_FIT = 80;
 
 /**
  * Dos niveles: encuadrada y a tamaño real, recorrible con el mouse. La foto
@@ -202,6 +211,25 @@ export function PhotoViewer({
   const [zoom, setZoom] = useState(false);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [animating, setAnimating] = useState(false);
+  // El tamaño de cada foto ya descargada, para encuadrar la siguiente sin
+  // esperar a que cargue: si no, el marco queda vacío un instante al cambiar.
+  const knownSizes = useRef(new Map<string, Dimensions>());
+
+  // Con el visor abierto se descargan las fotos del color (diez como mucho),
+  // así pasar a la siguiente no espera a la red.
+  useEffect(() => {
+    if (!open) return;
+    for (const photo of images) {
+      if (knownSizes.current.has(photo.large)) continue;
+      const loader = new window.Image();
+      loader.onload = () =>
+        knownSizes.current.set(photo.large, {
+          w: loader.naturalWidth,
+          h: loader.naturalHeight,
+        });
+      loader.src = photo.large;
+    }
+  }, [open, images]);
   const frameRef = useRef<HTMLDivElement>(null);
 
   const img = images[Math.min(current, images.length - 1)] as
@@ -209,17 +237,27 @@ export function PhotoViewer({
 
   const several = images.length > 1;
 
+  // En el teléfono (el panel abre el visor en cualquier ancho) las flechas
+  // van sobre la foto: a los costados le sacarían la mitad del ancho.
+  const narrow = viewport.w < NARROW;
+
   // Se calcula y no se mide: medir obligaría a pintar un cuadro con la foto
   // en el lugar equivocado. Lo que se resta es el margen del diálogo, la
-  // franja del contador, la de la tira o su espacio, y las flechas.
+  // franja del contador, la de la tira o su espacio, y las flechas. El piso
+  // evita una escala de cero o negativa en una ventana diminuta.
   const fitArea = {
-    w:
+    w: Math.max(
+      MIN_FIT,
       viewport.w -
-      DIALOG_MARGIN -
-      SIDE_PADDING * 2 -
-      (several ? (ARROW + GAP) * 2 : 0),
-    h:
+        DIALOG_MARGIN -
+        (narrow
+          ? NARROW_PADDING * 2
+          : SIDE_PADDING * 2 + (several ? (ARROW + GAP) * 2 : 0)),
+    ),
+    h: Math.max(
+      MIN_FIT,
       viewport.h - DIALOG_MARGIN - TOP_BAND - (several ? STRIP_BAND : TOP_BAND),
+    ),
   };
   const scale =
     naturalSize && viewport.w
@@ -270,8 +308,10 @@ export function PhotoViewer({
 
   function goTo(i: number) {
     if (i < 0 || i > images.length - 1) return;
-    // Sin esto, la nueva se encuadraría con la escala de la anterior.
-    setNaturalSize(null);
+    // Sin esto, la nueva se encuadraría con la escala de la anterior. Sin
+    // apagar la transición del zoom, la nueva se animaría desde la anterior.
+    setNaturalSize(knownSizes.current.get(images[i].large) ?? null);
+    setAnimating(false);
     setZoom(false);
     setPan({ x: 0, y: 0 });
     onSelect(i);
@@ -297,7 +337,18 @@ export function PhotoViewer({
       <DialogContent
         closeLabel="Cerrar la galería"
         // `max-h-none`: el tope de alto del diálogo achicaría la galería.
-        className="h-[calc(100dvh-2rem)] max-h-none w-[calc(100vw-2rem)] max-w-none gap-0 overflow-hidden p-0"
+        // Sin caja: la foto va sobre el velo, que se oscurece casi del todo.
+        // Una caja blanca de toda la pantalla dejaba la foto flotando.
+        className="h-[calc(100dvh-2rem)] max-h-none w-[calc(100vw-2rem)] max-w-none gap-0 overflow-hidden rounded-none bg-transparent p-0 shadow-none admin:p-0"
+        overlayClassName="bg-black/90 backdrop-blur-sm"
+        // El foco de siempre es oscuro en el panel oscuro y no se vería
+        // sobre el velo: acá, un anillo blanco con un borde negro.
+        style={
+          {
+            "--shadow-focus": "0 0 0 2px #000, 0 0 0 4px #fff",
+          } as React.CSSProperties
+        }
+        closeClassName="top-0 right-1 size-14 text-white/85 hover:bg-white/15 hover:text-white [&_svg]:size-7"
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") goTo(current - 1);
           if (e.key === "ArrowRight") goTo(current + 1);
@@ -316,12 +367,12 @@ export function PhotoViewer({
           {/* El título del diálogo ya lo anuncia: esto es solo para la vista. */}
           <p
             aria-hidden
-            className="flex h-14 shrink-0 items-center text-body-sm text-ink tabular-nums"
+            className="flex h-14 shrink-0 items-center text-body-sm text-white tabular-nums"
           >
             {several ? `${current + 1} de ${images.length}` : null}
           </p>
 
-          <div className="flex min-h-0 w-full flex-1 items-center justify-center gap-6 px-6">
+          <div className="relative flex min-h-0 w-full flex-1 items-center justify-center gap-6 px-6 max-sm:px-2">
             {several ? (
               <ViewerButton
                 direction="anterior"
@@ -351,10 +402,12 @@ export function PhotoViewer({
                 src={img.large}
                 alt={img.alt ?? description}
                 onLoad={(e) => {
-                  setNaturalSize({
+                  const size = {
                     w: e.currentTarget.naturalWidth,
                     h: e.currentTarget.naturalHeight,
-                  });
+                  };
+                  knownSizes.current.set(img.large, size);
+                  setNaturalSize(size);
                   measureWindow();
                 }}
                 style={
@@ -423,19 +476,28 @@ function ViewerButton({
   // El envoltorio frena el clic: una flecha apagada no corre su `onClick`,
   // y el clic llegaría al fondo, que cierra el visor.
   return (
-    <span className="shrink-0" onClick={(e) => e.stopPropagation()}>
+    <span
+      onClick={(e) => e.stopPropagation()}
+      className={cn(
+        "shrink-0",
+        "max-sm:absolute max-sm:top-1/2 max-sm:z-10 max-sm:-translate-y-1/2",
+        direction === "anterior" ? "max-sm:left-4" : "max-sm:right-4",
+      )}
+    >
       <button
         type="button"
         onClick={onClick}
         disabled={!available}
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-pill",
+          // Grandes a propósito: un toque que no acierta cae en el fondo, y
+          // el fondo cierra el visor.
+          "flex size-14 shrink-0 items-center justify-center rounded-pill",
           "border border-border bg-surface text-ink-secondary",
           "transition-colors duration-150 hover:text-ink",
           "disabled:cursor-not-allowed disabled:opacity-40",
         )}
       >
-        <Icon aria-hidden className="size-5" />
+        <Icon aria-hidden className="size-7" />
         <span className="sr-only">
           {direction === "anterior" ? "Foto anterior" : "Foto siguiente"}
         </span>
