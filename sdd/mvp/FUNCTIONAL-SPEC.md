@@ -140,7 +140,7 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Búsqueda:**
 
-- Campo de texto libre que busca en nombre y descripción del producto, y en el nombre de la marca. De la descripción se busca **el texto, no las marcas de formato**: que una palabra esté en negrita no cambia si se encuentra.
+- Campo de texto libre que busca en nombre y descripción del producto, y en el nombre de la marca y de la categoría. De la descripción se busca **el texto, no las marcas de formato**: que una palabra esté en negrita no cambia si se encuentra.
 - Insensible a mayúsculas y acentos.
 - Muestra la cantidad de resultados y el término buscado, con opción de limpiar.
 
@@ -155,7 +155,7 @@ Ver detalle en §12 (Fuera de alcance).
 
 **Ordenamiento:**
 
-- Relevancia (por defecto; si hay búsqueda activa prioriza coincidencia, si no, destacados/novedad).
+- Relevancia (por defecto; si hay búsqueda activa prioriza coincidencia según dónde aparece el término —la marca y el nombre primero, después el SKU o la categoría, después lo que se parece al nombre y al final lo que solo nombra la descripción—; si no, destacados/novedad).
 - Precio: menor a mayor.
 - Precio: mayor a menor.
 - Más nuevos primero.

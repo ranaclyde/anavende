@@ -32,14 +32,35 @@ function similarity(q: string): SQL {
   return sql`strict_word_similarity(${normalizedTerm(q)}, ${BRAND_AND_NAME})`;
 }
 
-function containsTerm(q: string): SQL {
-  const term = normalizedTerm(escapeWildcards(q));
+/** Subconsulta y no JOIN: así sirve en todo FROM que tenga `p`. */
+const CATEGORY_NAME = sql`(SELECT cs.name FROM categories cs WHERE cs.id = p.category_id)`;
+
+function likeTerm(q: string): SQL {
+  return sql`'%' || ${normalizedTerm(escapeWildcards(q))} || '%'`;
+}
+
+function inNameOrBrand(q: string): SQL {
+  const term = likeTerm(q);
   return sql`(
-       immutable_unaccent(lower(p.name))             ILIKE '%' || ${term} || '%'
-    OR immutable_unaccent(lower(p.sku))              ILIKE '%' || ${term} || '%'
-    OR immutable_unaccent(lower(b.name))             ILIKE '%' || ${term} || '%'
-    OR immutable_unaccent(lower(p.description_text)) ILIKE '%' || ${term} || '%'
+       immutable_unaccent(lower(p.name))             ILIKE ${term}
+    OR immutable_unaccent(lower(b.name))             ILIKE ${term}
   )`;
+}
+
+function inSkuOrCategory(q: string): SQL {
+  const term = likeTerm(q);
+  return sql`(
+       immutable_unaccent(lower(p.sku))              ILIKE ${term}
+    OR immutable_unaccent(lower(${CATEGORY_NAME}))   ILIKE ${term}
+  )`;
+}
+
+function inDescription(q: string): SQL {
+  return sql`immutable_unaccent(lower(p.description_text)) ILIKE ${likeTerm(q)}`;
+}
+
+function containsTerm(q: string): SQL {
+  return sql`(${inNameOrBrand(q)} OR ${inSkuOrCategory(q)} OR ${inDescription(q)})`;
 }
 
 /**
@@ -107,11 +128,20 @@ const SORT_SQL: Record<ShopFilters["sort"], SQL> = {
   novedades: sql`p.created_at DESC`,
 };
 
-/** Con búsqueda y orden por omisión, lo que contiene el término tal cual vale 1. */
+/**
+ * Con búsqueda y orden por omisión, por niveles según dónde está el término
+ * (§10.1). La descripción va última: nombra accesorios y compatibilidades.
+ */
 function orderSql(f: ShopFilters): SQL {
   if (!f.q || f.sort !== "relevancia") return SORT_SQL[f.sort];
-  return sql`CASE WHEN ${containsTerm(f.q)} THEN 1
-                  ELSE ${similarity(f.q)} END DESC, ${SORT_SQL.relevancia}`;
+  const prefix = sql`${normalizedTerm(escapeWildcards(f.q))} || '%'`;
+  return sql`CASE WHEN immutable_unaccent(lower(p.name)) ILIKE ${prefix}
+                    OR ${BRAND_AND_NAME} ILIKE ${prefix} THEN 5
+                  WHEN ${BRAND_AND_NAME} ILIKE ${likeTerm(f.q)} THEN 4
+                  WHEN ${inSkuOrCategory(f.q)} THEN 3
+                  WHEN ${similarity(f.q)} >= ${SIMILARITY_THRESHOLD}
+                    THEN 1 + ${similarity(f.q)}
+                  ELSE 1 END DESC, ${SORT_SQL.relevancia}`;
 }
 
 /**
